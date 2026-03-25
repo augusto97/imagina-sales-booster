@@ -1,0 +1,139 @@
+<?php
+/**
+ * Plugin activator.
+ *
+ * @package WSB
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class WSB_Activator {
+
+    /**
+     * Run activation tasks.
+     */
+    public static function activate(): void {
+        self::create_tables();
+        self::create_defaults();
+        self::register_cpt();
+        self::schedule_crons();
+
+        update_option( 'wsb_version', WSB_VERSION );
+        flush_rewrite_rules();
+    }
+
+    /**
+     * Create custom database tables.
+     */
+    private static function create_tables(): void {
+        global $wpdb;
+        $charset = $wpdb->get_charset_collate();
+
+        $sql = array();
+
+        // Analytics table.
+        $sql[] = "CREATE TABLE {$wpdb->prefix}wsb_analytics (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            module VARCHAR(50) NOT NULL,
+            product_id BIGINT UNSIGNED NOT NULL,
+            event_type ENUM('impression','click','conversion') NOT NULL,
+            event_date DATE NOT NULL,
+            count INT UNSIGNED DEFAULT 1,
+            UNIQUE KEY uq_module_product_event_date (module, product_id, event_type, event_date),
+            KEY idx_event_date (event_date),
+            KEY idx_product (product_id)
+        ) ENGINE=InnoDB {$charset};";
+
+        // Waitlist table.
+        $sql[] = "CREATE TABLE {$wpdb->prefix}wsb_waitlist (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            product_id BIGINT UNSIGNED NOT NULL,
+            email VARCHAR(200) NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            notified_at DATETIME DEFAULT NULL,
+            status ENUM('waiting','notified','purchased') DEFAULT 'waiting',
+            UNIQUE KEY uq_product_email (product_id, email),
+            KEY idx_product_status (product_id, status)
+        ) ENGINE=InnoDB {$charset};";
+
+        // Coupon clips table.
+        $sql[] = "CREATE TABLE {$wpdb->prefix}wsb_coupon_clips (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            coupon_id BIGINT UNSIGNED NOT NULL,
+            session_id VARCHAR(100) NOT NULL,
+            user_id BIGINT UNSIGNED DEFAULT 0,
+            clipped_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            used TINYINT(1) DEFAULT 0,
+            KEY idx_session (session_id),
+            KEY idx_coupon (coupon_id)
+        ) ENGINE=InnoDB {$charset};";
+
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        foreach ( $sql as $query ) {
+            dbDelta( $query );
+        }
+    }
+
+    /**
+     * Set default options.
+     */
+    private static function create_defaults(): void {
+        $defaults = array(
+            'license_key'       => '',
+            'analytics_enabled' => true,
+            'analytics_retention_days' => 90,
+            'default_position'  => 'auto',
+            'lazy_load'         => true,
+            'object_cache'      => true,
+            'debug_mode'        => false,
+        );
+
+        if ( false === get_option( 'wsb_global_settings' ) ) {
+            add_option( 'wsb_global_settings', wp_json_encode( $defaults ), '', 'yes' );
+        }
+    }
+
+    /**
+     * Register custom post types (needed for rewrite rules flush).
+     */
+    private static function register_cpt(): void {
+        $cpts = array(
+            'wsb_size_guide'     => __( 'Size Guide', 'wsb-pro' ),
+            'wsb_faq_set'        => __( 'FAQ Set', 'wsb-pro' ),
+            'wsb_aplus_template' => __( 'A+ Template', 'wsb-pro' ),
+            'wsb_flash_sale'     => __( 'Flash Sale', 'wsb-pro' ),
+        );
+
+        foreach ( $cpts as $slug => $label ) {
+            if ( ! post_type_exists( $slug ) ) {
+                register_post_type( $slug, array(
+                    'labels'       => array( 'name' => $label ),
+                    'public'       => false,
+                    'show_ui'      => false,
+                    'supports'     => array( 'title', 'editor' ),
+                    'show_in_rest' => false,
+                ) );
+            }
+        }
+    }
+
+    /**
+     * Schedule cron jobs.
+     */
+    private static function schedule_crons(): void {
+        $crons = array(
+            'wsb_recalculate_best_sellers' => 'six_hours',
+            'wsb_recalculate_satisfaction'  => 'six_hours',
+            'wsb_cleanup_analytics'        => 'weekly',
+            'wsb_cleanup_coupon_clips'     => 'daily',
+            'wsb_cleanup_waitlist'         => 'monthly',
+            'wsb_check_flash_sales'        => 'hourly',
+        );
+
+        foreach ( $crons as $hook => $recurrence ) {
+            if ( ! wp_next_scheduled( $hook ) ) {
+                wp_schedule_event( time(), $recurrence, $hook );
+            }
+        }
+    }
+}

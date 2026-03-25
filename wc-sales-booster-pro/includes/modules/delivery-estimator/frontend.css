@@ -1,0 +1,127 @@
+/**
+ * Delivery Estimator — Frontend Styles
+ *
+ * Clean block with truck icon, delivery date, and countdown to cutoff.
+ * Green accent for fast-delivery feel.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* -------------------------------------------------------
+   Base
+   ------------------------------------------------------- */
+.wsb-delivery-estimator {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--wsb-de-bg, #f0fdf4);
+    color: var(--wsb-de-text, #374151);
+    border: 1px solid var(--wsb-de-border, #bbf7d0);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 10px 0;
+}
+
+/* -------------------------------------------------------
+   Icon
+   ------------------------------------------------------- */
+.wsb-delivery-estimator__icon {
+    flex-shrink: 0;
+    color: var(--wsb-de-icon, #16a34a);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 2px;
+}
+
+.wsb-delivery-estimator__icon svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+}
+
+/* -------------------------------------------------------
+   Content
+   ------------------------------------------------------- */
+.wsb-delivery-estimator__content {
+    flex: 1;
+    min-width: 0;
+}
+
+/* -------------------------------------------------------
+   Message (main line with countdown context)
+   ------------------------------------------------------- */
+.wsb-delivery-estimator__message {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: var(--wsb-de-text, #374151);
+}
+
+/* -------------------------------------------------------
+   Countdown to cutoff
+   ------------------------------------------------------- */
+.wsb-delivery-estimator__countdown {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: var(--wsb-de-highlight, #15803d);
+    font-weight: 600;
+}
+
+.wsb-delivery-estimator__countdown-label {
+    font-weight: 400;
+}
+
+.wsb-delivery-estimator__countdown-time {
+    font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------
+   Delivery date line
+   ------------------------------------------------------- */
+.wsb-delivery-estimator__date {
+    margin: 0;
+    font-size: 14px;
+}
+
+.wsb-delivery-estimator__date-label {
+    color: var(--wsb-de-text, #374151);
+}
+
+.wsb-delivery-estimator__date strong {
+    color: var(--wsb-de-highlight, #15803d);
+}
+
+/* -------------------------------------------------------
+   Responsive — tablet
+   ------------------------------------------------------- */
+@media (max-width: 1024px) {
+    .wsb-delivery-estimator {
+        padding: 10px 14px;
+        gap: 10px;
+        font-size: 13px;
+    }
+}
+
+/* -------------------------------------------------------
+   Responsive — mobile
+   ------------------------------------------------------- */
+@media (max-width: 768px) {
+    .wsb-delivery-estimator {
+        padding: 10px 12px;
+        gap: 8px;
+        font-size: 13px;
+        border-radius: 6px;
+    }
+
+    .wsb-delivery-estimator__icon svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .wsb-delivery-estimator__date {
+        font-size: 13px;
+    }
+}

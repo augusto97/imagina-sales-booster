@@ -1,0 +1,62 @@
+:root {
+  /* Primary - Used for active states, CTAs, selected items */
+  --wsb-primary-50: #EEF2FF;
+  --wsb-primary-100: #E0E7FF;
+  --wsb-primary-500: #6366F1;
+  --wsb-primary-600: #4F46E5;
+  --wsb-primary-700: #4338CA;
+
+  /* Neutral - Backgrounds, borders, text */
+  --wsb-gray-50: #F9FAFB;
+  --wsb-gray-100: #F3F4F6;
+  --wsb-gray-200: #E5E7EB;
+  --wsb-gray-300: #D1D5DB;
+  --wsb-gray-500: #6B7280;
+  --wsb-gray-700: #374151;
+  --wsb-gray-900: #111827;
+
+  /* Semantic */
+  --wsb-success: #10B981;
+  --wsb-warning: #F59E0B;
+  --wsb-danger: #EF4444;
+  --wsb-info: #3B82F6;
+
+  /* Surfaces */
+  --wsb-bg-page: #F9FAFB;
+  --wsb-bg-card: #FFFFFF;
+  --wsb-bg-sidebar: #1F2937;
+  --wsb-text-sidebar: #E5E7EB;
+
+  /* Spacing scale */
+  --wsb-space-1: 4px;
+  --wsb-space-2: 8px;
+  --wsb-space-3: 12px;
+  --wsb-space-4: 16px;
+  --wsb-space-5: 20px;
+  --wsb-space-6: 24px;
+  --wsb-space-8: 32px;
+
+  /* Border radius */
+  --wsb-radius-sm: 6px;
+  --wsb-radius-md: 8px;
+  --wsb-radius-lg: 12px;
+  --wsb-radius-xl: 16px;
+
+  /* Shadows */
+  --wsb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --wsb-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --wsb-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+
+  /* Typography */
+  --wsb-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --wsb-text-xs: 12px;
+  --wsb-text-sm: 13px;
+  --wsb-text-base: 14px;
+  --wsb-text-lg: 16px;
+  --wsb-text-xl: 18px;
+  --wsb-text-2xl: 24px;
+
+  /* Sidebar width */
+  --wsb-sidebar-width: 260px;
+  --wsb-topbar-height: 56px;
+}

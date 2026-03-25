@@ -1,0 +1,368 @@
+/**
+ * Countdown Timer — Frontend Styles
+ *
+ * Designs: flip-clock (default), progress-bar, minimal, circular
+ * BEM naming: .wsb-countdown__element--modifier
+ * Mobile-first responsive
+ */
+
+/* ==========================================================================
+   CSS Custom Properties (overridable via inline style or theme)
+   ========================================================================== */
+
+.wsb-countdown {
+    --wsb-ct-bg: #1a1a2e;
+    --wsb-ct-text: #ffffff;
+    --wsb-ct-accent: #e94560;
+    --wsb-ct-label: #a0a0b0;
+    --wsb-ct-radius: 8px;
+    --wsb-ct-font: inherit;
+}
+
+/* ==========================================================================
+   Base / Shared
+   ========================================================================== */
+
+.wsb-countdown {
+    font-family: var(--wsb-ct-font);
+    margin: 16px 0;
+    box-sizing: border-box;
+}
+
+.wsb-countdown *,
+.wsb-countdown *::before,
+.wsb-countdown *::after {
+    box-sizing: border-box;
+}
+
+.wsb-countdown__header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--wsb-ct-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.wsb-countdown__icon {
+    font-size: 14px;
+    line-height: 1;
+}
+
+.wsb-countdown__timer {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.wsb-countdown__unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.wsb-countdown__label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--wsb-ct-label);
+    font-weight: 500;
+}
+
+.wsb-countdown__separator {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--wsb-ct-text);
+    opacity: 0.5;
+    align-self: flex-start;
+    padding-top: 8px;
+}
+
+.wsb-countdown__expired {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--wsb-ct-accent);
+    text-align: center;
+    padding: 12px;
+}
+
+/* Hidden state when timer is running */
+.wsb-countdown[data-wsb-expired="true"] .wsb-countdown__header,
+.wsb-countdown[data-wsb-expired="true"] .wsb-countdown__timer {
+    display: none;
+}
+
+.wsb-countdown[data-wsb-expired="true"] .wsb-countdown__expired {
+    display: block;
+}
+
+/* ==========================================================================
+   Flip Clock Design
+   ========================================================================== */
+
+.wsb-countdown--flip-clock {
+    background: var(--wsb-ct-bg);
+    border-radius: var(--wsb-ct-radius);
+    padding: 16px;
+    text-align: center;
+}
+
+.wsb-countdown--flip-clock .wsb-countdown__header {
+    justify-content: center;
+}
+
+.wsb-countdown--flip-clock .wsb-countdown__timer {
+    justify-content: center;
+    gap: 6px;
+}
+
+.wsb-countdown--flip-clock .wsb-countdown__digits {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--wsb-ct-text);
+    font-size: 28px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    min-width: 56px;
+    height: 52px;
+    border-radius: 6px;
+    position: relative;
+    overflow: hidden;
+}
+
+.wsb-countdown--flip-clock .wsb-countdown__digits::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.wsb-countdown--flip-clock .wsb-countdown__separator {
+    font-size: 24px;
+    padding-top: 6px;
+}
+
+/* ==========================================================================
+   Progress Bar Design
+   ========================================================================== */
+
+.wsb-countdown--progress-bar {
+    background: var(--wsb-ct-bg);
+    border-radius: var(--wsb-ct-radius);
+    padding: 14px 16px;
+}
+
+.wsb-countdown--progress-bar .wsb-countdown__timer {
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+.wsb-countdown--progress-bar .wsb-countdown__digits {
+    color: var(--wsb-ct-text);
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    min-width: 40px;
+    text-align: center;
+}
+
+.wsb-countdown--progress-bar .wsb-countdown__progress {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.wsb-countdown--progress-bar .wsb-countdown__progress-fill {
+    height: 100%;
+    background: var(--wsb-ct-accent);
+    border-radius: 3px;
+    transition: width 1s linear;
+}
+
+/* ==========================================================================
+   Minimal Design
+   ========================================================================== */
+
+.wsb-countdown--minimal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--wsb-ct-accent);
+    border-radius: var(--wsb-ct-radius);
+    background: transparent;
+}
+
+.wsb-countdown--minimal .wsb-countdown__header {
+    margin-bottom: 0;
+}
+
+.wsb-countdown--minimal .wsb-countdown__timer {
+    gap: 2px;
+}
+
+.wsb-countdown--minimal .wsb-countdown__unit {
+    flex-direction: row;
+    gap: 2px;
+}
+
+.wsb-countdown--minimal .wsb-countdown__digits {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--wsb-ct-accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.wsb-countdown--minimal .wsb-countdown__label {
+    font-size: 11px;
+    color: var(--wsb-ct-accent);
+    opacity: 0.7;
+}
+
+.wsb-countdown--minimal .wsb-countdown__separator {
+    font-size: 14px;
+    color: var(--wsb-ct-accent);
+    opacity: 0.5;
+    padding-top: 0;
+    align-self: center;
+}
+
+/* ==========================================================================
+   Circular Design
+   ========================================================================== */
+
+.wsb-countdown--circular {
+    background: var(--wsb-ct-bg);
+    border-radius: var(--wsb-ct-radius);
+    padding: 16px;
+    text-align: center;
+}
+
+.wsb-countdown--circular .wsb-countdown__header {
+    justify-content: center;
+}
+
+.wsb-countdown--circular .wsb-countdown__timer {
+    justify-content: center;
+    gap: 12px;
+}
+
+.wsb-countdown--circular .wsb-countdown__unit {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 3px solid var(--wsb-ct-accent);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+}
+
+.wsb-countdown--circular .wsb-countdown__digits {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--wsb-ct-text);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.wsb-countdown--circular .wsb-countdown__label {
+    font-size: 8px;
+    line-height: 1;
+}
+
+.wsb-countdown--circular .wsb-countdown__separator {
+    display: none;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (min-width: 480px) {
+    .wsb-countdown--flip-clock .wsb-countdown__digits {
+        font-size: 36px;
+        min-width: 68px;
+        height: 60px;
+    }
+
+    .wsb-countdown--circular .wsb-countdown__unit {
+        width: 72px;
+        height: 72px;
+    }
+
+    .wsb-countdown--circular .wsb-countdown__digits {
+        font-size: 24px;
+    }
+
+    .wsb-countdown--circular .wsb-countdown__label {
+        font-size: 9px;
+    }
+}
+
+@media (min-width: 768px) {
+    .wsb-countdown--flip-clock .wsb-countdown__timer {
+        gap: 10px;
+    }
+
+    .wsb-countdown--flip-clock .wsb-countdown__digits {
+        font-size: 42px;
+        min-width: 80px;
+        height: 68px;
+    }
+
+    .wsb-countdown--circular .wsb-countdown__timer {
+        gap: 16px;
+    }
+
+    .wsb-countdown--circular .wsb-countdown__unit {
+        width: 84px;
+        height: 84px;
+    }
+
+    .wsb-countdown--circular .wsb-countdown__digits {
+        font-size: 28px;
+    }
+
+    .wsb-countdown--circular .wsb-countdown__label {
+        font-size: 10px;
+    }
+}
+
+/* ==========================================================================
+   Animations
+   ========================================================================== */
+
+@keyframes wsb-ct-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+.wsb-countdown--urgent .wsb-countdown__digits {
+    animation: wsb-ct-pulse 1s ease-in-out infinite;
+}
+
+/* Fade in on load */
+.wsb-countdown {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.wsb-countdown--active {
+    opacity: 1;
+    transform: translateY(0);
+}

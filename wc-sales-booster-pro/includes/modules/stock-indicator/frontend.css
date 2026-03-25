@@ -1,0 +1,162 @@
+/**
+ * Stock Indicator — Frontend Styles
+ *
+ * Visual progress bar showing remaining stock.
+ * BEM naming: .wsb-stock-indicator__element--modifier
+ * Mobile-first responsive
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties (overridable via inline style or theme)
+   ========================================================================== */
+
+.wsb-stock-indicator {
+    --wsb-si-bg: #e5e7eb;
+    --wsb-si-text: #374151;
+    --wsb-si-fill: #EF4444;
+    --wsb-si-height: 8px;
+    --wsb-si-radius: 4px;
+    --wsb-si-font: inherit;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+.wsb-stock-indicator {
+    font-family: var(--wsb-si-font);
+    margin: 12px 0;
+    box-sizing: border-box;
+}
+
+.wsb-stock-indicator *,
+.wsb-stock-indicator *::before,
+.wsb-stock-indicator *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Progress Bar
+   ========================================================================== */
+
+.wsb-stock-indicator__bar {
+    width: 100%;
+    height: var(--wsb-si-height);
+    background: var(--wsb-si-bg);
+    border-radius: var(--wsb-si-radius);
+    overflow: hidden;
+    position: relative;
+}
+
+.wsb-stock-indicator__fill {
+    height: 100%;
+    border-radius: var(--wsb-si-radius);
+    background: var(--wsb-si-fill);
+    transition: width 0.6s ease-out, background-color 0.4s ease;
+    min-width: 0;
+}
+
+/* Animated fill on load */
+.wsb-stock-indicator--animate .wsb-stock-indicator__fill {
+    width: 0% !important;
+}
+
+.wsb-stock-indicator--animate.wsb-stock-indicator--loaded .wsb-stock-indicator__fill {
+    width: var(--wsb-si-target-width) !important;
+    transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94), background-color 0.4s ease;
+}
+
+/* ==========================================================================
+   Message
+   ========================================================================== */
+
+.wsb-stock-indicator__message {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--wsb-si-text);
+    line-height: 1.4;
+}
+
+.wsb-stock-indicator__icon {
+    font-size: 14px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Color Modifiers (can be applied by JS)
+   ========================================================================== */
+
+.wsb-stock-indicator--level-high .wsb-stock-indicator__fill {
+    background-color: #10B981;
+}
+
+.wsb-stock-indicator--level-medium .wsb-stock-indicator__fill {
+    background-color: #F59E0B;
+}
+
+.wsb-stock-indicator--level-low .wsb-stock-indicator__fill {
+    background-color: #EF4444;
+}
+
+.wsb-stock-indicator--level-low .wsb-stock-indicator__message {
+    color: #DC2626;
+}
+
+/* ==========================================================================
+   Urgency pulse for very low stock (1-2 items)
+   ========================================================================== */
+
+@keyframes wsb-si-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+.wsb-stock-indicator--critical .wsb-stock-indicator__message {
+    animation: wsb-si-pulse 1.5s ease-in-out infinite;
+    color: #DC2626;
+    font-weight: 700;
+}
+
+.wsb-stock-indicator--critical .wsb-stock-indicator__fill {
+    animation: wsb-si-pulse 1.5s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (min-width: 480px) {
+    .wsb-stock-indicator__message {
+        font-size: 14px;
+    }
+}
+
+@media (min-width: 768px) {
+    .wsb-stock-indicator {
+        max-width: 400px;
+    }
+}
+
+/* ==========================================================================
+   Fade in
+   ========================================================================== */
+
+.wsb-stock-indicator {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.wsb-stock-indicator--visible {
+    opacity: 1;
+    transform: translateY(0);
+}

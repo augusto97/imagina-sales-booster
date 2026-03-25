@@ -1,0 +1,187 @@
+/**
+ * Return Policy — Frontend Styles
+ *
+ * Compact block with icon, text, and expandable detail section.
+ * BEM naming: .wsb-return-policy__element--modifier
+ * Mobile-first responsive.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties (overridable via inline style or theme)
+   ========================================================================== */
+
+.wsb-return-policy {
+    --_bg: var(--wsb-rp-bg, #f0fdf4);
+    --_text: var(--wsb-rp-text, #1e293b);
+    --_accent: var(--wsb-rp-accent, #10b981);
+    --_icon: var(--wsb-rp-icon, #10b981);
+    --_border: var(--wsb-rp-border, #d1fae5);
+}
+
+/* ==========================================================================
+   Base Container
+   ========================================================================== */
+
+.wsb-return-policy {
+    background: var(--_bg);
+    border: 1px solid var(--_border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 10px 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.5;
+    box-sizing: border-box;
+}
+
+.wsb-return-policy *,
+.wsb-return-policy *::before,
+.wsb-return-policy *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Header: Icon + Text + Toggle
+   ========================================================================== */
+
+.wsb-return-policy__header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.wsb-return-policy__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--_icon);
+    line-height: 1;
+}
+
+.wsb-return-policy__icon svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+
+.wsb-return-policy__text {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--_text);
+}
+
+/* ==========================================================================
+   Toggle Button
+   ========================================================================== */
+
+.wsb-return-policy__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--_accent);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.2s ease, transform 0.3s ease;
+}
+
+.wsb-return-policy__toggle:hover {
+    background: rgba(16, 185, 129, 0.1);
+}
+
+.wsb-return-policy__toggle:focus-visible {
+    outline: 2px solid var(--_accent);
+    outline-offset: 2px;
+}
+
+.wsb-return-policy__toggle svg {
+    transition: transform 0.3s ease;
+}
+
+.wsb-return-policy__toggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+/* ==========================================================================
+   Expandable Detail
+   ========================================================================== */
+
+.wsb-return-policy__detail {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height 0.35s ease, opacity 0.25s ease, margin-top 0.35s ease;
+    margin-top: 0;
+}
+
+.wsb-return-policy__detail--open {
+    max-height: 300px;
+    opacity: 1;
+    margin-top: 10px;
+}
+
+.wsb-return-policy__detail-text {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--_text);
+    line-height: 1.6;
+    padding-left: 30px;
+}
+
+/* ==========================================================================
+   Link
+   ========================================================================== */
+
+.wsb-return-policy__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--_accent);
+    text-decoration: none;
+    padding-left: 30px;
+    transition: opacity 0.2s ease;
+}
+
+.wsb-return-policy__link:hover {
+    opacity: 0.8;
+    text-decoration: underline;
+}
+
+.wsb-return-policy__link svg {
+    flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 600px) {
+    .wsb-return-policy {
+        padding: 10px 12px;
+        border-radius: 6px;
+    }
+
+    .wsb-return-policy__header {
+        gap: 8px;
+    }
+
+    .wsb-return-policy__text {
+        font-size: 12px;
+    }
+
+    .wsb-return-policy__detail-text,
+    .wsb-return-policy__link {
+        padding-left: 28px;
+    }
+}

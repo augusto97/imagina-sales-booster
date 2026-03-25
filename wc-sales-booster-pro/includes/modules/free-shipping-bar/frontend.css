@@ -1,0 +1,199 @@
+/**
+ * Free Shipping Bar – Frontend Styles
+ *
+ * BEM: .wsb-shipping-bar, .wsb-shipping-bar__element--modifier
+ * Mobile-first responsive design.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* === Base Container === */
+
+.wsb-shipping-bar {
+    --_bg: var(--wsb-fsb-bg, #f0fdf4);
+    --_bar-bg: var(--wsb-fsb-bar-bg, #e5e7eb);
+    --_bar-fill: var(--wsb-fsb-bar-fill, #10b981);
+    --_bar-complete: var(--wsb-fsb-bar-complete, #059669);
+    --_text: var(--wsb-fsb-text, #1e293b);
+    --_highlight: var(--wsb-fsb-highlight, #059669);
+    --_border: var(--wsb-fsb-border, #d1fae5);
+
+    background: var(--_bg);
+    border: 1px solid var(--_border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 12px 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.4;
+    position: relative;
+    overflow: hidden;
+}
+
+/* === Header: Icon + Message === */
+
+.wsb-shipping-bar__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.wsb-shipping-bar__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--_highlight);
+}
+
+.wsb-shipping-bar__message {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--_text);
+}
+
+.wsb-shipping-bar__message strong {
+    color: var(--_highlight);
+    font-weight: 700;
+}
+
+/* === Progress Track === */
+
+.wsb-shipping-bar__track {
+    width: 100%;
+    height: 8px;
+    background: var(--_bar-bg);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+/* === Progress Fill === */
+
+.wsb-shipping-bar__fill {
+    height: 100%;
+    background: var(--_bar-fill);
+    border-radius: 4px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+
+.wsb-shipping-bar--complete .wsb-shipping-bar__fill {
+    background: var(--_bar-complete);
+}
+
+/* Shimmer effect on active bar */
+.wsb-shipping-bar__fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.3),
+        transparent
+    );
+    animation: wsb-fsb-shimmer 2s infinite;
+}
+
+@keyframes wsb-fsb-shimmer {
+    0% {
+        left: -100%;
+    }
+    100% {
+        left: 100%;
+    }
+}
+
+/* === Complete State === */
+
+.wsb-shipping-bar--complete .wsb-shipping-bar__icon {
+    animation: wsb-fsb-bounce 0.5s ease;
+}
+
+@keyframes wsb-fsb-bounce {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    30% {
+        transform: translateY(-4px);
+    }
+    60% {
+        transform: translateY(-2px);
+    }
+}
+
+/* === Celebration Sparkles === */
+
+.wsb-shipping-bar__celebration {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.wsb-shipping-bar__sparkle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--_highlight);
+    opacity: 0;
+    animation: wsb-fsb-sparkle 1.5s ease forwards;
+}
+
+.wsb-shipping-bar__sparkle:nth-child(1) {
+    top: 20%;
+    left: 25%;
+    animation-delay: 0s;
+}
+
+.wsb-shipping-bar__sparkle:nth-child(2) {
+    top: 30%;
+    left: 55%;
+    animation-delay: 0.2s;
+}
+
+.wsb-shipping-bar__sparkle:nth-child(3) {
+    top: 15%;
+    left: 80%;
+    animation-delay: 0.4s;
+}
+
+@keyframes wsb-fsb-sparkle {
+    0% {
+        opacity: 0;
+        transform: scale(0) translateY(0);
+    }
+    40% {
+        opacity: 1;
+        transform: scale(1.2) translateY(-10px);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.5) translateY(-25px);
+    }
+}
+
+/* === Responsive === */
+
+@media (max-width: 600px) {
+    .wsb-shipping-bar {
+        padding: 10px 12px;
+    }
+
+    .wsb-shipping-bar__message {
+        font-size: 12px;
+    }
+
+    .wsb-shipping-bar__track {
+        height: 6px;
+    }
+}

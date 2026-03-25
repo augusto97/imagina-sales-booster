@@ -1,0 +1,123 @@
+/**
+ * Savings Calculator — Frontend Styles
+ *
+ * Savings badge/highlight box with green accent.
+ * BEM naming: .wsb-savings__element--modifier
+ * Mobile-first responsive
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties (overridable via inline style or theme)
+   ========================================================================== */
+
+.wsb-savings {
+    --wsb-sc-bg: #ecfdf5;
+    --wsb-sc-text: #065f46;
+    --wsb-sc-accent: #10B981;
+    --wsb-sc-icon: #10B981;
+    --wsb-sc-radius: 6px;
+    --wsb-sc-font: inherit;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+.wsb-savings {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    margin: 8px 0;
+    background: var(--wsb-sc-bg);
+    border-radius: var(--wsb-sc-radius);
+    border: 1px solid var(--wsb-sc-accent);
+    border-left: 3px solid var(--wsb-sc-accent);
+    font-family: var(--wsb-sc-font);
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.wsb-savings *,
+.wsb-savings *::before,
+.wsb-savings *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Icon
+   ========================================================================== */
+
+.wsb-savings__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--wsb-sc-icon);
+    line-height: 1;
+}
+
+.wsb-savings__icon svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+}
+
+/* ==========================================================================
+   Text
+   ========================================================================== */
+
+.wsb-savings__text {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--wsb-sc-text);
+    line-height: 1.4;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (min-width: 480px) {
+    .wsb-savings__text {
+        font-size: 14px;
+    }
+
+    .wsb-savings__icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .wsb-savings {
+        padding: 10px 16px;
+    }
+}
+
+/* ==========================================================================
+   Animations
+   ========================================================================== */
+
+.wsb-savings {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.wsb-savings--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Highlight pulse on variation change */
+@keyframes wsb-sc-highlight {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+    70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.wsb-savings--updated {
+    animation: wsb-sc-highlight 0.6s ease-out;
+}
