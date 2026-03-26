@@ -52,13 +52,14 @@ class WSB_Loader {
             $this->ajax_handler->init();
         }
 
+        // REST API (must be available on both admin and frontend for rest_api_init).
+        $rest_api = new WSB_Rest_API( $this->module_manager, $this->cache_manager );
+        add_action( 'rest_api_init', array( $rest_api, 'register_routes' ) );
+
         // Initialize admin.
         if ( is_admin() ) {
             $admin = new WSB_Admin();
             $admin->init();
-
-            $rest_api = new WSB_Rest_API( $this->module_manager, $this->cache_manager );
-            add_action( 'rest_api_init', array( $rest_api, 'register_routes' ) );
         }
 
         // Cron hooks.
