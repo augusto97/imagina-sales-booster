@@ -586,15 +586,31 @@ class WSB_Rest_API {
     public function create_flash_sale( WP_REST_Request $request ): WP_REST_Response {
         $data = $request->get_json_params();
 
-        $product_ids = isset( $data['product_ids'] ) ? array_map( 'absint', (array) $data['product_ids'] ) : array();
-        $sale_price  = isset( $data['sale_price'] ) ? floatval( $data['sale_price'] ) : 0;
-        $discount    = isset( $data['discount_percent'] ) ? floatval( $data['discount_percent'] ) : 0;
-        $start       = sanitize_text_field( $data['start'] ?? '' );
-        $end         = sanitize_text_field( $data['end'] ?? '' );
-        $title       = sanitize_text_field( $data['title'] ?? '' );
+        $product_ids  = isset( $data['product_ids'] ) ? array_map( 'absint', (array) $data['product_ids'] ) : array();
+        $category_ids = isset( $data['category_ids'] ) ? array_map( 'absint', (array) $data['category_ids'] ) : array();
+        $scope        = sanitize_text_field( $data['scope'] ?? 'products' );
+        $sale_price   = isset( $data['sale_price'] ) ? floatval( $data['sale_price'] ) : 0;
+        $discount     = isset( $data['discount_percent'] ) ? floatval( $data['discount_percent'] ) : 0;
+        $start        = sanitize_text_field( $data['start'] ?? '' );
+        $end          = sanitize_text_field( $data['end'] ?? '' );
+        $title        = sanitize_text_field( $data['title'] ?? '' );
+
+        // Resolve category IDs to product IDs.
+        if ( 'categories' === $scope && ! empty( $category_ids ) ) {
+            $cat_products = wc_get_products( array(
+                'limit'    => 200,
+                'status'   => 'publish',
+                'category' => array_map( static function ( $cid ) {
+                    $term = get_term( $cid, 'product_cat' );
+                    return $term && ! is_wp_error( $term ) ? $term->slug : '';
+                }, $category_ids ),
+                'return'   => 'ids',
+            ) );
+            $product_ids = array_unique( array_merge( $product_ids, $cat_products ) );
+        }
 
         if ( empty( $product_ids ) ) {
-            return new WP_REST_Response( array( 'message' => 'No products selected.' ), 400 );
+            return new WP_REST_Response( array( 'message' => 'No products found for the selected criteria.' ), 400 );
         }
         if ( empty( $start ) || empty( $end ) ) {
             return new WP_REST_Response( array( 'message' => 'Start and end dates are required.' ), 400 );
