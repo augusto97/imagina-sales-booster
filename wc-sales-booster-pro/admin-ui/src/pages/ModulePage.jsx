@@ -85,13 +85,24 @@ export default function ModulePage() {
     setLoading(true);
     try {
       const data = await apiFetch(`modules/${id}`);
-      setConfig(data || { enabled: false, config: {}, rules: {} });
-    } catch {
-      setConfig({ enabled: false, config: {}, rules: {} });
+      // The API returns { id, name, enabled, config: { enabled, settings, design, rules, ... } }
+      // Normalize into a flat structure for the form.
+      const apiConfig = data?.config || {};
+      setConfig({
+        enabled: data?.enabled ?? false,
+        config: apiConfig.settings || {},
+        design: apiConfig.design || {},
+        rules: apiConfig.rules || {},
+        hook: apiConfig.hook || '',
+        priority: apiConfig.priority || 10,
+      });
+    } catch (err) {
+      setConfig({ enabled: false, config: {}, design: {}, rules: {} });
+      addToast('Failed to load module: ' + (err.message || 'Unknown error'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, addToast]);
 
   useEffect(() => {
     fetchConfig();
@@ -100,13 +111,31 @@ export default function ModulePage() {
   const handleSave = async () => {
     setSaving(true);
     try {
+      // Send only the fields the REST API expects at top level.
+      const payload = {
+        enabled: config.enabled || false,
+        settings: config.config || {},
+        design: config.design || {},
+      };
+      if (config.hook) payload.hook = config.hook;
+      if (config.priority) payload.priority = config.priority;
+
       await apiFetch(`modules/${id}`, {
         method: 'PUT',
-        body: config,
+        body: payload,
       });
+
+      // Save rules separately if they exist.
+      if (config.rules && Object.keys(config.rules).length > 0) {
+        await apiFetch(`modules/${id}/rules`, {
+          method: 'PUT',
+          body: config.rules,
+        });
+      }
+
       addToast('Module settings saved', 'success');
-    } catch {
-      addToast('Failed to save settings', 'error');
+    } catch (err) {
+      addToast('Failed to save: ' + (err.message || 'Unknown error'), 'error');
     } finally {
       setSaving(false);
     }

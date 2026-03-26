@@ -101,7 +101,7 @@ const styles = {
 };
 
 export default function Dashboard() {
-  const { modules, loading, toggleModule } = useModules();
+  const { modules, loading, error, toggleModule } = useModules();
   const { addToast } = useToast();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -156,6 +156,21 @@ export default function Dashboard() {
         <PageHeader title="Dashboard" description="Manage all conversion modules" />
         <ContentArea>
           <div style={{ textAlign: 'center', padding: 60, color: '#6B7280' }}>Loading modules...</div>
+        </ContentArea>
+      </>
+    );
+  }
+
+  if (error) {
+    return (
+      <>
+        <PageHeader title="Dashboard" description="Manage all conversion modules" />
+        <ContentArea>
+          <div style={{ textAlign: 'center', padding: 60 }}>
+            <div style={{ color: '#EF4444', fontWeight: 600, marginBottom: 8 }}>Failed to connect to API</div>
+            <div style={{ color: '#6B7280', fontSize: 13, marginBottom: 16 }}>{error.message || 'Could not load modules from the server.'}</div>
+            <div style={{ color: '#9CA3AF', fontSize: 12 }}>Modules shown below with default states. Changes won't persist until the API is reachable.</div>
+          </div>
         </ContentArea>
       </>
     );

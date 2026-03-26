@@ -580,9 +580,16 @@ class WSB_Module_Manager {
 
         // Level 4: Global module rules (Level 2 & 3 resolved by rule engine conditions).
         $config = $this->get_config( $module_id );
-        return isset( $config['rules'] ) ? $config['rules'] : array(
-            'status' => ! empty( $config['enabled'] ) ? 'active' : 'inactive',
-            'logic'  => 'show_when',
+        if ( isset( $config['rules'] ) && ! empty( $config['rules'] ) ) {
+            return $config['rules'];
+        }
+
+        // No rules configured: if the module reached this point it's because
+        // init_frontend() already confirmed it's enabled, so default to active
+        // with no conditions (show on all products).
+        return array(
+            'status'     => 'active',
+            'logic'      => 'show_when',
             'conditions' => array( 'relation' => 'OR', 'groups' => array() ),
         );
     }
