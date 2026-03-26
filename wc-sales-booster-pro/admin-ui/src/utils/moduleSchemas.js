@@ -729,12 +729,68 @@ const urgency_escalator = {
             ],
             default: 'medium',
         },
+        {
+            key: 'width',
+            label: 'Width',
+            type: 'select',
+            options: [
+                { value: 'auto', label: 'Auto (fit content)' },
+                { value: 'full', label: 'Full Width (100%)' },
+                { value: '300px', label: '300px' },
+                { value: '400px', label: '400px' },
+                { value: '500px', label: '500px' },
+            ],
+            default: 'auto',
+        },
+        {
+            key: 'alignment',
+            label: 'Alignment',
+            type: 'select',
+            options: [
+                { value: 'left', label: 'Left' },
+                { value: 'center', label: 'Center' },
+                { value: 'right', label: 'Right' },
+            ],
+            default: 'left',
+        },
+        {
+            key: 'margin_top',
+            label: 'Top Margin (px)',
+            type: 'number',
+            default: 8,
+            min: 0,
+            max: 60,
+        },
+        {
+            key: 'margin_bottom',
+            label: 'Bottom Margin (px)',
+            type: 'number',
+            default: 8,
+            min: 0,
+            max: 60,
+        },
     ],
     design: [
-        { key: 'color_normal', label: 'Level 1-2 Color (calm/attention)', type: 'color', default: '#6B7280' },
-        { key: 'color_warning', label: 'Level 2 Color (attention)', type: 'color', default: '#F59E0B' },
-        { key: 'color_urgent', label: 'Level 3-5 Color (urgent/critical/final)', type: 'color', default: '#EF4444' },
-        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 6, min: 0, max: 20 },
+        // ── Normal level (calm) ──
+        { key: 'color_normal', label: 'Normal — Text Color', type: 'color', default: '#6B7280' },
+        { key: 'bg_normal', label: 'Normal — Background', type: 'color', default: '#F3F4F6' },
+        { key: 'border_normal', label: 'Normal — Border', type: 'color', default: '#D1D5DB' },
+        // ── Warning level ──
+        { key: 'color_warning', label: 'Warning — Text Color', type: 'color', default: '#92400E' },
+        { key: 'bg_warning', label: 'Warning — Background', type: 'color', default: '#FFFBEB' },
+        { key: 'border_warning', label: 'Warning — Border', type: 'color', default: '#FDE68A' },
+        // ── Urgent level ──
+        { key: 'color_urgent', label: 'Urgent — Text Color', type: 'color', default: '#991B1B' },
+        { key: 'bg_urgent', label: 'Urgent — Background', type: 'color', default: '#FEF2F2' },
+        { key: 'border_urgent', label: 'Urgent — Border', type: 'color', default: '#FECACA' },
+        // ── Shape ──
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 6, min: 0, max: 30 },
+        { key: 'font_weight', label: 'Font Weight', type: 'select', options: [
+            { value: '400', label: 'Normal (400)' },
+            { value: '500', label: 'Medium (500)' },
+            { value: '600', label: 'Semi-Bold (600)' },
+            { value: '700', label: 'Bold (700)' },
+        ], default: '600' },
     ],
 };
 
