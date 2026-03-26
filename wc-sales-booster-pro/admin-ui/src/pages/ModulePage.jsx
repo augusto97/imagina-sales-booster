@@ -8,6 +8,7 @@ import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
 import { MODULES } from '../utils/constants';
 import { MODULE_SCHEMAS, POSITION_OPTIONS_MAP } from '../utils/moduleSchemas';
+import ProductSearch from '../components/ProductSearch';
 
 const MODULE_TABS = [
     { id: 'general', label: 'General' },
@@ -39,7 +40,8 @@ function FlashSalesManager({ addToast }) {
     const [sales, setSales] = useState([]);
     const [loadingSales, setLoadingSales] = useState(true);
     const [showForm, setShowForm] = useState(false);
-    const [form, setForm] = useState({ title: '', product_ids: '', discount_percent: '', sale_price: '', start: '', end: '', price_mode: 'discount' });
+    const [form, setForm] = useState({ title: '', product_ids: [], category_ids: [], discount_percent: '', sale_price: '', start: '', end: '', price_mode: 'discount', scope: 'products' });
+    const [categories, setCategories] = useState([]);
     const [creating, setCreating] = useState(false);
 
     const fetchSales = useCallback(async () => {
@@ -53,19 +55,30 @@ function FlashSalesManager({ addToast }) {
 
     useEffect(() => { fetchSales(); }, [fetchSales]);
 
+    // Fetch categories for the category selector.
+    useEffect(() => {
+        apiFetch('categories').then(data => setCategories(data || [])).catch(() => {});
+    }, []);
+
     const handleCreate = async () => {
-        if (!form.product_ids || !form.start || !form.end) {
-            addToast('Fill in product IDs, start and end dates.', 'error');
+        const hasProducts = form.scope === 'products' ? form.product_ids.length > 0 : form.category_ids.length > 0;
+        if (!hasProducts || !form.start || !form.end) {
+            addToast('Select products or categories, and set start/end dates.', 'error');
             return;
         }
         setCreating(true);
         try {
             const body = {
                 title: form.title,
-                product_ids: form.product_ids.split(',').map(id => parseInt(id.trim(), 10)).filter(Boolean),
                 start: form.start,
                 end: form.end,
+                scope: form.scope,
             };
+            if (form.scope === 'products') {
+                body.product_ids = form.product_ids;
+            } else {
+                body.category_ids = form.category_ids;
+            }
             if (form.price_mode === 'discount') {
                 body.discount_percent = parseFloat(form.discount_percent) || 0;
             } else {
@@ -74,7 +87,7 @@ function FlashSalesManager({ addToast }) {
             await apiFetch('flash-sales', { method: 'POST', body });
             addToast('Flash sale created!', 'success');
             setShowForm(false);
-            setForm({ title: '', product_ids: '', discount_percent: '', sale_price: '', start: '', end: '', price_mode: 'discount' });
+            setForm({ title: '', product_ids: [], category_ids: [], discount_percent: '', sale_price: '', start: '', end: '', price_mode: 'discount', scope: 'products' });
             fetchSales();
         } catch (err) {
             addToast('Failed: ' + (err.message || 'Unknown error'), 'error');
@@ -153,10 +166,46 @@ function FlashSalesManager({ addToast }) {
                         <input className="wsb-input" type="text" placeholder="e.g. Weekend Flash Sale" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
                     </div>
                     <div style={s.field}>
-                        <label style={s.label}>Product IDs</label>
-                        <input className="wsb-input" type="text" placeholder="e.g. 101, 205, 312" value={form.product_ids} onChange={e => setForm(f => ({ ...f, product_ids: e.target.value }))} />
-                        <div style={s.hint}>Comma-separated WooCommerce product IDs that will go on sale.</div>
+                        <label style={s.label}>Apply To</label>
+                        <select className="wsb-select" value={form.scope} onChange={e => setForm(f => ({ ...f, scope: e.target.value }))}>
+                            <option value="products">Specific Products</option>
+                            <option value="categories">All Products in Categories</option>
+                        </select>
                     </div>
+                    {form.scope === 'products' ? (
+                        <div style={s.field}>
+                            <ProductSearch
+                                label="Select Products"
+                                value={form.product_ids}
+                                onChange={ids => setForm(f => ({ ...f, product_ids: ids }))}
+                            />
+                        </div>
+                    ) : (
+                        <div style={s.field}>
+                            <label style={s.label}>Select Categories</label>
+                            <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #E5E7EB', borderRadius: 6, padding: 8 }}>
+                                {categories.length === 0 ? (
+                                    <div style={{ color: '#9CA3AF', fontSize: 12, padding: 8 }}>Loading categories...</div>
+                                ) : categories.filter(c => c.parent === 0).map(cat => (
+                                    <label key={cat.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontSize: 13, cursor: 'pointer' }}>
+                                        <input type="checkbox" checked={form.category_ids.includes(cat.id)}
+                                            onChange={e => {
+                                                const checked = e.target.checked;
+                                                setForm(f => ({
+                                                    ...f,
+                                                    category_ids: checked
+                                                        ? [...f.category_ids, cat.id]
+                                                        : f.category_ids.filter(id => id !== cat.id),
+                                                }));
+                                            }}
+                                        />
+                                        {cat.name} <span style={{ color: '#9CA3AF', fontSize: 11 }}>({cat.count})</span>
+                                    </label>
+                                ))}
+                            </div>
+                            <div style={s.hint}>All products in selected categories will go on sale.</div>
+                        </div>
+                    )}
                     <div style={s.field}>
                         <label style={s.label}>Price Mode</label>
                         <select className="wsb-select" value={form.price_mode} onChange={e => setForm(f => ({ ...f, price_mode: e.target.value }))}>
