@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Module: Recent Purchases — Popup Notification
+   BEM: .wsb-recent-purchases__element--modifier
+   ========================================================================== */
+
+.wsb-recent-purchases {
+    --wsb-rp-bg: #ffffff;
+    --wsb-rp-text: #1f2937;
+    --wsb-rp-text-secondary: #6b7280;
+    --wsb-rp-border: #e5e7eb;
+    --wsb-rp-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    --wsb-rp-radius: 10px;
+    --wsb-rp-width: 340px;
+    --wsb-rp-offset: 20px;
+
+    position: fixed;
+    bottom: var(--wsb-rp-offset);
+    left: var(--wsb-rp-offset);
+    z-index: 9999;
+    width: var(--wsb-rp-width);
+    max-width: calc(100vw - 40px);
+    pointer-events: none;
+}
+
+/* Notification card */
+.wsb-recent-purchases__notification {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--wsb-rp-bg);
+    border: 1px solid var(--wsb-rp-border);
+    border-radius: var(--wsb-rp-radius);
+    box-shadow: var(--wsb-rp-shadow);
+    pointer-events: auto;
+    transform: translateX(-120%);
+    opacity: 0;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+                opacity 0.4s ease;
+    will-change: transform, opacity;
+}
+
+/* Slide-in state */
+.wsb-recent-purchases--visible .wsb-recent-purchases__notification {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+/* Slide-out state */
+.wsb-recent-purchases--hiding .wsb-recent-purchases__notification {
+    transform: translateX(-120%);
+    opacity: 0;
+    transition: transform 0.3s ease-in,
+                opacity 0.3s ease-in;
+}
+
+/* Close button */
+.wsb-recent-purchases__close {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    background: none;
+    border: none;
+    font-size: 18px;
+    line-height: 1;
+    color: var(--wsb-rp-text-secondary);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    opacity: 0;
+    transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.wsb-recent-purchases__notification:hover .wsb-recent-purchases__close {
+    opacity: 1;
+}
+
+.wsb-recent-purchases__close:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: var(--wsb-rp-text);
+}
+
+/* Product thumbnail */
+.wsb-recent-purchases__image {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f3f4f6;
+}
+
+.wsb-recent-purchases__thumb {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Text content */
+.wsb-recent-purchases__content {
+    flex: 1;
+    min-width: 0;
+    padding-right: 14px;
+}
+
+.wsb-recent-purchases__text {
+    margin: 0 0 2px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--wsb-rp-text);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.wsb-recent-purchases__text strong {
+    font-weight: 600;
+}
+
+.wsb-recent-purchases__time {
+    display: block;
+    font-size: 11px;
+    color: var(--wsb-rp-text-secondary);
+    margin-top: 2px;
+}
+
+/* Verified dot */
+.wsb-recent-purchases__time::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    background: #10b981;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+}
+
+/* ==========================================================================
+   Mobile: smaller card, full-width
+   ========================================================================== */
+
+@media (max-width: 480px) {
+    .wsb-recent-purchases {
+        --wsb-rp-offset: 12px;
+        --wsb-rp-width: calc(100vw - 24px);
+        left: 12px;
+        bottom: 12px;
+    }
+
+    .wsb-recent-purchases__notification {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+
+    .wsb-recent-purchases__image {
+        width: 44px;
+        height: 44px;
+    }
+
+    .wsb-recent-purchases__text {
+        font-size: 12px;
+    }
+
+    .wsb-recent-purchases__close {
+        opacity: 1;
+    }
+}

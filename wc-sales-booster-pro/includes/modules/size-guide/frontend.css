@@ -1,0 +1,278 @@
+/**
+ * Size Guide – Frontend Styles
+ *
+ * BEM: .wsb-size-guide, .wsb-size-guide__element--modifier
+ * Supports modal and expandable display modes.
+ * Mobile-first responsive design.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* === Base Container === */
+
+.wsb-size-guide {
+    --_link: var(--wsb-sg-link, #6366f1);
+    --_bg: var(--wsb-sg-bg, #ffffff);
+    --_border: var(--wsb-sg-border, #e2e8f0);
+    --_text: var(--wsb-sg-text, #1e293b);
+    --_header-bg: var(--wsb-sg-header-bg, #f8fafc);
+
+    margin: 8px 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.4;
+}
+
+/* === Trigger Link === */
+
+.wsb-size-guide__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--_link);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+.wsb-size-guide__link:hover {
+    opacity: 0.8;
+    text-decoration: underline;
+}
+
+.wsb-size-guide__link-icon {
+    flex-shrink: 0;
+}
+
+/* === Content (hidden by default) === */
+
+.wsb-size-guide__content {
+    display: none;
+}
+
+.wsb-size-guide__content--open {
+    display: block;
+}
+
+/* === Modal Display === */
+
+.wsb-size-guide--modal .wsb-size-guide__content--open {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.wsb-size-guide__overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.wsb-size-guide--modal .wsb-size-guide__panel {
+    position: relative;
+    z-index: 1;
+    background: var(--_bg);
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    max-width: 700px;
+    width: 100%;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* === Expandable Display === */
+
+.wsb-size-guide--expandable .wsb-size-guide__content--open {
+    margin-top: 12px;
+}
+
+.wsb-size-guide--expandable .wsb-size-guide__panel {
+    background: var(--_bg);
+    border: 1px solid var(--_border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* === Header === */
+
+.wsb-size-guide__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--_border);
+    background: var(--_header-bg);
+}
+
+.wsb-size-guide__title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--_text);
+    margin: 0;
+    flex: 1;
+}
+
+/* === Unit Toggle === */
+
+.wsb-size-guide__units {
+    display: flex;
+    border: 1px solid var(--_border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.wsb-size-guide__unit-btn {
+    padding: 4px 12px;
+    border: none;
+    background: var(--_bg);
+    color: var(--_text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.wsb-size-guide__unit-btn--active {
+    background: var(--_link);
+    color: #ffffff;
+}
+
+/* === Close Button === */
+
+.wsb-size-guide__close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: var(--_text);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.2s ease;
+}
+
+.wsb-size-guide__close:hover {
+    background: var(--_border);
+}
+
+/* === Body === */
+
+.wsb-size-guide__body {
+    padding: 20px;
+    overflow-y: auto;
+    max-height: calc(85vh - 80px);
+}
+
+/* === Image === */
+
+.wsb-size-guide__image {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    display: block;
+}
+
+/* === Table === */
+
+.wsb-size-guide__table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 16px;
+}
+
+.wsb-size-guide__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 300px;
+}
+
+.wsb-size-guide__th {
+    background: var(--_header-bg);
+    color: var(--_text);
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 2px solid var(--_border);
+    white-space: nowrap;
+}
+
+.wsb-size-guide__td {
+    padding: 8px 12px;
+    color: var(--_text);
+    border-bottom: 1px solid var(--_border);
+}
+
+.wsb-size-guide__tr:nth-child(even) .wsb-size-guide__td {
+    background: var(--_header-bg);
+}
+
+.wsb-size-guide__tr:last-child .wsb-size-guide__td {
+    border-bottom: none;
+}
+
+/* === Subtitle === */
+
+.wsb-size-guide__subtitle {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--_text);
+    margin: 20px 0 10px;
+}
+
+/* === Fit Notes === */
+
+.wsb-size-guide__fit-notes {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--_header-bg);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--_text);
+}
+
+.wsb-size-guide__fit-notes p {
+    margin: 6px 0 0;
+    opacity: 0.85;
+}
+
+/* === Responsive === */
+
+@media (max-width: 600px) {
+    .wsb-size-guide--modal .wsb-size-guide__content--open {
+        padding: 12px;
+    }
+
+    .wsb-size-guide__header {
+        flex-wrap: wrap;
+        padding: 12px 16px;
+    }
+
+    .wsb-size-guide__body {
+        padding: 16px;
+    }
+
+    .wsb-size-guide__th,
+    .wsb-size-guide__td {
+        padding: 6px 8px;
+        font-size: 12px;
+    }
+}

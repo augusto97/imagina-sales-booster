@@ -1,0 +1,303 @@
+/**
+ * Review Filters — Frontend Styles
+ *
+ * Star distribution bar, filter buttons, and search input above reviews.
+ * BEM naming: .wsb-review-filters__element--modifier
+ * Mobile-first responsive
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties
+   ========================================================================== */
+
+.wsb-review-filters {
+    --wsb-rf-bar-fill: #F59E0B;
+    --wsb-rf-bar-bg: #E5E7EB;
+    --wsb-rf-active: #4F46E5;
+    --wsb-rf-text: #374151;
+    --wsb-rf-border: #E5E7EB;
+    --wsb-rf-bg: #ffffff;
+    --wsb-rf-radius: 8px;
+    --wsb-rf-font: inherit;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+.wsb-review-filters {
+    font-family: var(--wsb-rf-font);
+    color: var(--wsb-rf-text);
+    background: var(--wsb-rf-bg);
+    border: 1px solid var(--wsb-rf-border);
+    border-radius: var(--wsb-rf-radius);
+    padding: 16px;
+    margin: 0 0 24px;
+    box-sizing: border-box;
+}
+
+.wsb-review-filters *,
+.wsb-review-filters *::before,
+.wsb-review-filters *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Distribution Overview
+   ========================================================================== */
+
+.wsb-review-filters__overview {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    flex-wrap: wrap;
+}
+
+.wsb-review-filters__avg {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--wsb-rf-text);
+}
+
+.wsb-review-filters__stars {
+    display: flex;
+    gap: 1px;
+}
+
+.wsb-review-filters__star {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.wsb-review-filters__star--full {
+    color: var(--wsb-rf-bar-fill);
+}
+
+.wsb-review-filters__star--half {
+    color: var(--wsb-rf-bar-fill);
+    opacity: 0.6;
+}
+
+.wsb-review-filters__star--empty {
+    color: var(--wsb-rf-bar-bg);
+}
+
+.wsb-review-filters__total {
+    font-size: 13px;
+    color: #6B7280;
+}
+
+/* ==========================================================================
+   Star Bars
+   ========================================================================== */
+
+.wsb-review-filters__bars {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 16px;
+}
+
+.wsb-review-filters__bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: none;
+    padding: 4px 0;
+    cursor: pointer;
+    font-family: inherit;
+    width: 100%;
+    text-align: left;
+    border-radius: 4px;
+    transition: background-color 0.15s ease;
+}
+
+.wsb-review-filters__bar-row:hover {
+    background-color: #F9FAFB;
+}
+
+.wsb-review-filters__bar-row--active {
+    background-color: #EEF2FF;
+}
+
+.wsb-review-filters__bar-label {
+    font-size: 13px;
+    font-weight: 600;
+    width: 12px;
+    text-align: right;
+    color: var(--wsb-rf-text);
+    flex-shrink: 0;
+}
+
+.wsb-review-filters__bar-star {
+    font-size: 13px;
+    color: var(--wsb-rf-bar-fill);
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.wsb-review-filters__bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--wsb-rf-bar-bg);
+    border-radius: 4px;
+    overflow: hidden;
+    min-width: 0;
+}
+
+.wsb-review-filters__bar-fill {
+    display: block;
+    height: 100%;
+    background: var(--wsb-rf-bar-fill);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.wsb-review-filters__bar-count {
+    font-size: 12px;
+    color: #9CA3AF;
+    width: 28px;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Actions Row
+   ========================================================================== */
+
+.wsb-review-filters__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.wsb-review-filters__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--wsb-rf-text);
+    background: var(--wsb-rf-bg);
+    border: 1px solid var(--wsb-rf-border);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.wsb-review-filters__btn:hover {
+    border-color: var(--wsb-rf-active);
+    color: var(--wsb-rf-active);
+}
+
+.wsb-review-filters__btn--active {
+    background: var(--wsb-rf-active);
+    border-color: var(--wsb-rf-active);
+    color: #ffffff;
+}
+
+.wsb-review-filters__btn--active:hover {
+    color: #ffffff;
+    opacity: 0.9;
+}
+
+.wsb-review-filters__btn--clear {
+    color: #EF4444;
+    border-color: transparent;
+    background: transparent;
+    padding: 6px 8px;
+}
+
+.wsb-review-filters__btn--clear:hover {
+    color: #DC2626;
+    border-color: transparent;
+}
+
+/* ==========================================================================
+   Search
+   ========================================================================== */
+
+.wsb-review-filters__search {
+    flex: 1;
+    min-width: 140px;
+}
+
+.wsb-review-filters__search-input {
+    width: 100%;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    line-height: 1.3;
+    color: var(--wsb-rf-text);
+    background: var(--wsb-rf-bg);
+    border: 1px solid var(--wsb-rf-border);
+    border-radius: 20px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.wsb-review-filters__search-input:focus {
+    border-color: var(--wsb-rf-active);
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+}
+
+.wsb-review-filters__search-input::placeholder {
+    color: #9CA3AF;
+}
+
+/* ==========================================================================
+   Status Message
+   ========================================================================== */
+
+.wsb-review-filters__status {
+    font-size: 13px;
+    color: #6B7280;
+    margin: 12px 0 0;
+    padding: 0;
+    line-height: 1.4;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (min-width: 480px) {
+    .wsb-review-filters {
+        padding: 20px;
+    }
+}
+
+@media (min-width: 768px) {
+    .wsb-review-filters {
+        padding: 24px;
+    }
+
+    .wsb-review-filters__distribution {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+    }
+
+    .wsb-review-filters__overview {
+        flex-direction: column;
+        align-items: center;
+        min-width: 80px;
+        margin: 0;
+    }
+
+    .wsb-review-filters__bars {
+        flex: 1;
+        margin: 0;
+    }
+}

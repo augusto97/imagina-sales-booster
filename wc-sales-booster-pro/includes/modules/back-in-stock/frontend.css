@@ -1,0 +1,148 @@
+/**
+ * Back in Stock – Frontend Styles
+ *
+ * BEM: .wsb-back-in-stock, .wsb-back-in-stock__element--modifier
+ * Mobile-first responsive design.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* === Base Container === */
+
+.wsb-back-in-stock {
+    --_bg: var(--wsb-bis-bg, #fef3c7);
+    --_border: var(--wsb-bis-border, #f59e0b);
+    --_btn-bg: var(--wsb-bis-btn-bg, #f59e0b);
+    --_btn-text: var(--wsb-bis-btn-text, #ffffff);
+    --_text: var(--wsb-bis-text, #92400e);
+
+    background: var(--_bg);
+    border: 1px solid var(--_border);
+    border-radius: 8px;
+    padding: 20px;
+    margin: 16px 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.4;
+}
+
+/* === Heading === */
+
+.wsb-back-in-stock__heading {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--_text);
+    margin: 0 0 6px;
+}
+
+/* === Description === */
+
+.wsb-back-in-stock__description {
+    font-size: 13px;
+    color: var(--_text);
+    margin: 0 0 14px;
+    opacity: 0.85;
+}
+
+/* === Form === */
+
+.wsb-back-in-stock__form {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+/* === Field === */
+
+.wsb-back-in-stock__field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.wsb-back-in-stock__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--_text);
+}
+
+.wsb-back-in-stock__input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--_border);
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 1;
+    background: #ffffff;
+    color: #1e293b;
+    outline: none;
+    transition: border-color 0.2s ease;
+    box-sizing: border-box;
+}
+
+.wsb-back-in-stock__input:focus {
+    border-color: var(--_btn-bg);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--_btn-bg) 25%, transparent);
+}
+
+/* === Button === */
+
+.wsb-back-in-stock__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 20px;
+    background: var(--_btn-bg);
+    color: var(--_btn-text);
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.2s ease;
+}
+
+.wsb-back-in-stock__button:hover {
+    opacity: 0.9;
+}
+
+.wsb-back-in-stock__button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* === Success/Error Message === */
+
+.wsb-back-in-stock__message {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.wsb-back-in-stock__message--success {
+    background: #d1fae5;
+    color: #065f46;
+    border: 1px solid #6ee7b7;
+}
+
+.wsb-back-in-stock__message--error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+
+/* === Responsive === */
+
+@media (max-width: 600px) {
+    .wsb-back-in-stock__form {
+        flex-direction: column;
+    }
+
+    .wsb-back-in-stock__button {
+        width: 100%;
+    }
+}

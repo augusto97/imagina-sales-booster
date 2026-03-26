@@ -1,0 +1,304 @@
+/**
+ * Sticky Add to Cart — Frontend Styles
+ *
+ * Fixed bar at bottom of viewport. Slides up when original
+ * add-to-cart button scrolls out of view.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* -------------------------------------------------------
+   Base
+   ------------------------------------------------------- */
+.wsb-sticky-atc {
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 9990;
+    background: var(--wsb-satc-bg, #ffffff);
+    color: var(--wsb-satc-text, #111827);
+    border-top: 1px solid var(--wsb-satc-border, #E5E7EB);
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+    transform: translateY(100%);
+    opacity: 0;
+    visibility: hidden;
+    transition: transform 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
+    pointer-events: none;
+}
+
+.wsb-sticky-atc--bottom {
+    bottom: 0;
+}
+
+.wsb-sticky-atc--top {
+    top: 0;
+    bottom: auto;
+    border-top: none;
+    border-bottom: 1px solid var(--wsb-satc-border, #E5E7EB);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    transform: translateY(-100%);
+}
+
+/* -------------------------------------------------------
+   Visible state
+   ------------------------------------------------------- */
+.wsb-sticky-atc--visible {
+    transform: translateY(0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+/* -------------------------------------------------------
+   Inner layout
+   ------------------------------------------------------- */
+.wsb-sticky-atc__inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 20px;
+}
+
+/* -------------------------------------------------------
+   Image
+   ------------------------------------------------------- */
+.wsb-sticky-atc__image {
+    flex-shrink: 0;
+    width: 50px;
+    height: 50px;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.wsb-sticky-atc__image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* -------------------------------------------------------
+   Product info
+   ------------------------------------------------------- */
+.wsb-sticky-atc__info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.wsb-sticky-atc__name {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+}
+
+.wsb-sticky-atc__price {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.wsb-sticky-atc__price del {
+    opacity: 0.5;
+    font-weight: 400;
+}
+
+.wsb-sticky-atc__price ins {
+    text-decoration: none;
+}
+
+/* -------------------------------------------------------
+   Variations
+   ------------------------------------------------------- */
+.wsb-sticky-atc__variations {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.wsb-sticky-atc__select {
+    padding: 6px 10px;
+    border: 1px solid var(--wsb-satc-border, #E5E7EB);
+    border-radius: 6px;
+    font-size: 13px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    min-width: 100px;
+    max-width: 160px;
+    appearance: auto;
+}
+
+.wsb-sticky-atc__select:focus {
+    outline: 2px solid var(--wsb-satc-btn-bg, #4F46E5);
+    outline-offset: -2px;
+}
+
+/* -------------------------------------------------------
+   Quantity
+   ------------------------------------------------------- */
+.wsb-sticky-atc__quantity {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--wsb-satc-border, #E5E7EB);
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.wsb-sticky-atc__qty-btn {
+    width: 34px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+    padding: 0;
+    line-height: 1;
+}
+
+.wsb-sticky-atc__qty-btn:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.wsb-sticky-atc__qty-input {
+    width: 40px;
+    height: 36px;
+    border: none;
+    border-left: 1px solid var(--wsb-satc-border, #E5E7EB);
+    border-right: 1px solid var(--wsb-satc-border, #E5E7EB);
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: inherit;
+    background: transparent;
+    -moz-appearance: textfield;
+    padding: 0;
+}
+
+.wsb-sticky-atc__qty-input::-webkit-outer-spin-button,
+.wsb-sticky-atc__qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* -------------------------------------------------------
+   Add-to-cart button
+   ------------------------------------------------------- */
+.wsb-sticky-atc__button {
+    flex-shrink: 0;
+    padding: 10px 24px;
+    background: var(--wsb-satc-btn-bg, #4F46E5);
+    color: var(--wsb-satc-btn-text, #ffffff);
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    line-height: 1.4;
+}
+
+.wsb-sticky-atc__button:hover {
+    opacity: 0.9;
+}
+
+.wsb-sticky-atc__button:active {
+    transform: scale(0.97);
+}
+
+/* -------------------------------------------------------
+   Device visibility
+   ------------------------------------------------------- */
+@media (min-width: 1025px) {
+    .wsb-sticky-atc--hide-desktop {
+        display: none;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+    .wsb-sticky-atc--hide-tablet {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .wsb-sticky-atc--hide-mobile {
+        display: none;
+    }
+}
+
+/* -------------------------------------------------------
+   Responsive — tablet
+   ------------------------------------------------------- */
+@media (max-width: 1024px) {
+    .wsb-sticky-atc__inner {
+        gap: 12px;
+        padding: 8px 16px;
+    }
+
+    .wsb-sticky-atc__name {
+        font-size: 13px;
+    }
+}
+
+/* -------------------------------------------------------
+   Responsive — mobile
+   ------------------------------------------------------- */
+@media (max-width: 768px) {
+    .wsb-sticky-atc__inner {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .wsb-sticky-atc__image {
+        width: 40px;
+        height: 40px;
+    }
+
+    .wsb-sticky-atc__info {
+        flex: 1;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .wsb-sticky-atc__name {
+        font-size: 12px;
+        max-width: 120px;
+    }
+
+    .wsb-sticky-atc__price {
+        font-size: 13px;
+    }
+
+    .wsb-sticky-atc__variations {
+        display: none;
+    }
+
+    .wsb-sticky-atc__quantity {
+        display: none;
+    }
+
+    .wsb-sticky-atc__button {
+        width: 100%;
+        text-align: center;
+        padding: 12px 16px;
+        order: 10;
+    }
+}

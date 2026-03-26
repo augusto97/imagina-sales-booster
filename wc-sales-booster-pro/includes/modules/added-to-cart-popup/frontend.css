@@ -1,0 +1,469 @@
+/**
+ * Added to Cart Popup — Frontend Styles
+ *
+ * Centered modal overlay with product info, cross-sells, and CTA buttons.
+ * Supports modal, slide-in, and notification styles.
+ * BEM naming: .wsb-atc-popup__element--modifier
+ * Mobile-first responsive
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties (overridable via inline style or theme)
+   ========================================================================== */
+
+.wsb-atc-popup {
+    --wsb-atc-overlay: rgba(0, 0, 0, 0.5);
+    --wsb-atc-bg: #FFFFFF;
+    --wsb-atc-text: #374151;
+    --wsb-atc-success: #10B981;
+    --wsb-atc-cont-bg: #F3F4F6;
+    --wsb-atc-cont-text: #374151;
+    --wsb-atc-check-bg: #4F46E5;
+    --wsb-atc-check-text: #FFFFFF;
+    --wsb-atc-progress: #4F46E5;
+    --wsb-atc-font: inherit;
+    --wsb-atc-radius: 12px;
+}
+
+/* ==========================================================================
+   Base — Hidden by default
+   ========================================================================== */
+
+.wsb-atc-popup {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 99999;
+    font-family: var(--wsb-atc-font);
+    display: none;
+    box-sizing: border-box;
+}
+
+.wsb-atc-popup *,
+.wsb-atc-popup *::before,
+.wsb-atc-popup *::after {
+    box-sizing: border-box;
+}
+
+.wsb-atc-popup[hidden] {
+    display: none;
+}
+
+.wsb-atc-popup--active {
+    display: flex;
+}
+
+/* ==========================================================================
+   Overlay
+   ========================================================================== */
+
+.wsb-atc-popup__overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--wsb-atc-overlay);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.wsb-atc-popup--active .wsb-atc-popup__overlay {
+    opacity: 1;
+}
+
+/* ==========================================================================
+   Modal Content
+   ========================================================================== */
+
+.wsb-atc-popup--modal {
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.wsb-atc-popup__content {
+    position: relative;
+    background: var(--wsb-atc-bg);
+    border-radius: var(--wsb-atc-radius);
+    width: 100%;
+    max-width: 420px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    z-index: 1;
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+}
+
+.wsb-atc-popup--active .wsb-atc-popup__content {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+/* ==========================================================================
+   Slide-in Variant
+   ========================================================================== */
+
+.wsb-atc-popup--slide-in {
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 0;
+}
+
+.wsb-atc-popup--slide-in .wsb-atc-popup__content {
+    border-radius: 0;
+    max-width: 380px;
+    height: 100%;
+    max-height: 100vh;
+    transform: translateX(100%);
+    transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.wsb-atc-popup--slide-in.wsb-atc-popup--active .wsb-atc-popup__content {
+    transform: translateX(0);
+}
+
+/* ==========================================================================
+   Notification Variant
+   ========================================================================== */
+
+.wsb-atc-popup--notification {
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 16px;
+    pointer-events: none;
+}
+
+.wsb-atc-popup--notification .wsb-atc-popup__overlay {
+    display: none;
+}
+
+.wsb-atc-popup--notification .wsb-atc-popup__content {
+    pointer-events: all;
+    max-width: 360px;
+    padding: 16px;
+    transform: translateY(-20px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+}
+
+.wsb-atc-popup--notification.wsb-atc-popup--active .wsb-atc-popup__content {
+    transform: translateY(0);
+}
+
+/* ==========================================================================
+   Auto-close Progress Bar
+   ========================================================================== */
+
+.wsb-atc-popup__progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: transparent;
+    border-radius: var(--wsb-atc-radius) var(--wsb-atc-radius) 0 0;
+    overflow: hidden;
+}
+
+.wsb-atc-popup__progress-bar {
+    height: 100%;
+    background: var(--wsb-atc-progress);
+    width: 100%;
+    transform-origin: left;
+    transition: transform linear;
+}
+
+.wsb-atc-popup__progress-bar--running {
+    transform: scaleX(0);
+}
+
+/* ==========================================================================
+   Close Button
+   ========================================================================== */
+
+.wsb-atc-popup__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    color: #9CA3AF;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease, background 0.2s ease;
+    z-index: 2;
+}
+
+.wsb-atc-popup__close:hover {
+    color: var(--wsb-atc-text);
+    background: #F3F4F6;
+}
+
+/* ==========================================================================
+   Header (check icon + success message)
+   ========================================================================== */
+
+.wsb-atc-popup__header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-right: 24px;
+}
+
+.wsb-atc-popup__check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--wsb-atc-success);
+    color: #FFFFFF;
+    flex-shrink: 0;
+}
+
+.wsb-atc-popup__check svg {
+    width: 18px;
+    height: 18px;
+}
+
+.wsb-atc-popup__success-text {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--wsb-atc-text);
+    line-height: 1.3;
+}
+
+/* ==========================================================================
+   Product Info
+   ========================================================================== */
+
+.wsb-atc-popup__product {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid #E5E7EB;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.wsb-atc-popup__image {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #F9FAFB;
+}
+
+.wsb-atc-popup__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wsb-atc-popup__details {
+    flex: 1;
+    min-width: 0;
+}
+
+.wsb-atc-popup__name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--wsb-atc-text);
+    margin: 0 0 4px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.wsb-atc-popup__price {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--wsb-atc-text);
+    line-height: 1.3;
+}
+
+/* ==========================================================================
+   Cart Subtotal
+   ========================================================================== */
+
+.wsb-atc-popup__subtotal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+}
+
+.wsb-atc-popup__subtotal-label {
+    font-size: 13px;
+    color: #6B7280;
+}
+
+.wsb-atc-popup__subtotal-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--wsb-atc-text);
+}
+
+/* ==========================================================================
+   Cross-sells
+   ========================================================================== */
+
+.wsb-atc-popup__cross-sells {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #E5E7EB;
+}
+
+.wsb-atc-popup__cross-sells-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #6B7280;
+    margin: 0 0 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.wsb-atc-popup__cross-sells-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.wsb-atc-popup__cross-sell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    text-align: center;
+    padding: 6px;
+    border-radius: 8px;
+    transition: background 0.2s ease;
+}
+
+.wsb-atc-popup__cross-sell:hover {
+    background: #F9FAFB;
+}
+
+.wsb-atc-popup__cross-sell-image {
+    width: 56px;
+    height: 56px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #F3F4F6;
+    margin-bottom: 6px;
+}
+
+.wsb-atc-popup__cross-sell-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wsb-atc-popup__cross-sell-name {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--wsb-atc-text);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.wsb-atc-popup__cross-sell-price {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--wsb-atc-text);
+    margin-top: 2px;
+}
+
+/* ==========================================================================
+   Action Buttons
+   ========================================================================== */
+
+.wsb-atc-popup__actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.wsb-atc-popup__btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    text-align: center;
+    line-height: 1.3;
+    transition: opacity 0.2s ease, transform 0.1s ease;
+}
+
+.wsb-atc-popup__btn:active {
+    transform: scale(0.98);
+}
+
+.wsb-atc-popup__btn--continue {
+    background: var(--wsb-atc-cont-bg);
+    color: var(--wsb-atc-cont-text);
+}
+
+.wsb-atc-popup__btn--continue:hover {
+    opacity: 0.85;
+}
+
+.wsb-atc-popup__btn--checkout {
+    background: var(--wsb-atc-check-bg);
+    color: var(--wsb-atc-check-text);
+}
+
+.wsb-atc-popup__btn--checkout:hover {
+    opacity: 0.9;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 479px) {
+    .wsb-atc-popup__content {
+        padding: 20px 16px;
+    }
+
+    .wsb-atc-popup__cross-sells-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+    }
+
+    .wsb-atc-popup__actions {
+        flex-direction: column;
+    }
+
+    .wsb-atc-popup--slide-in .wsb-atc-popup__content {
+        max-width: 100%;
+    }
+}

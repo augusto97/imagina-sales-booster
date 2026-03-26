@@ -1,0 +1,231 @@
+/**
+ * Offer Bar – Frontend Styles
+ *
+ * BEM: .wsb-offer-bar, .wsb-offer-bar__element--modifier
+ * Mobile-first responsive design.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* === Base Container === */
+
+.wsb-offer-bar {
+    --_bg: var(--wsb-ob-bg, #4F46E5);
+    --_text: var(--wsb-ob-text, #ffffff);
+
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--_bg);
+    color: var(--_text);
+    padding: 10px 48px 10px 16px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+}
+
+/* === Position Variants === */
+
+.wsb-offer-bar--top {
+    top: 0;
+}
+
+.wsb-offer-bar--bottom {
+    bottom: 0;
+}
+
+/* === Hidden State === */
+
+.wsb-offer-bar--hidden {
+    pointer-events: none;
+    opacity: 0;
+}
+
+.wsb-offer-bar--top.wsb-offer-bar--hidden {
+    transform: translateY(-100%);
+}
+
+.wsb-offer-bar--bottom.wsb-offer-bar--hidden {
+    transform: translateY(100%);
+}
+
+/* === Inner Content === */
+
+.wsb-offer-bar__inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    max-width: 1200px;
+    width: 100%;
+}
+
+/* === Text === */
+
+.wsb-offer-bar__text {
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+}
+
+/* === CTA Button === */
+
+.wsb-offer-bar__cta {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 16px;
+    background: rgba(255, 255, 255, 0.2);
+    color: var(--_text);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s ease, transform 0.15s ease;
+    cursor: pointer;
+}
+
+.wsb-offer-bar__cta:hover {
+    background: rgba(255, 255, 255, 0.35);
+    color: var(--_text);
+    text-decoration: none;
+}
+
+.wsb-offer-bar__cta:active {
+    transform: scale(0.97);
+}
+
+/* === Close Button === */
+
+.wsb-offer-bar__close {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--_text);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    flex-shrink: 0;
+}
+
+.wsb-offer-bar__close:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.wsb-offer-bar__close:focus-visible {
+    outline: 2px solid var(--_text);
+    outline-offset: 2px;
+}
+
+/* === Slide-In Animation === */
+
+.wsb-offer-bar--anim-slide {
+    animation: wsb-ob-slide-in 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.wsb-offer-bar--top.wsb-offer-bar--anim-slide {
+    animation-name: wsb-ob-slide-in-top;
+}
+
+.wsb-offer-bar--bottom.wsb-offer-bar--anim-slide {
+    animation-name: wsb-ob-slide-in-bottom;
+}
+
+@keyframes wsb-ob-slide-in-top {
+    0% {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes wsb-ob-slide-in-bottom {
+    0% {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* === Shake Animation === */
+
+.wsb-offer-bar--anim-shake {
+    animation: wsb-ob-shake 0.6s ease 1s 1;
+}
+
+@keyframes wsb-ob-shake {
+    0%, 100% {
+        transform: translateX(0);
+    }
+    15%, 45%, 75% {
+        transform: translateX(-4px);
+    }
+    30%, 60%, 90% {
+        transform: translateX(4px);
+    }
+}
+
+/* === Pulse Animation === */
+
+.wsb-offer-bar--anim-pulse {
+    animation: wsb-ob-pulse 2s ease-in-out infinite;
+}
+
+@keyframes wsb-ob-pulse {
+    0%, 100% {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    50% {
+        box-shadow: 0 2px 16px rgba(0, 0, 0, 0.3);
+    }
+}
+
+/* === Responsive === */
+
+@media (max-width: 600px) {
+    .wsb-offer-bar {
+        padding: 8px 40px 8px 12px;
+    }
+
+    .wsb-offer-bar__inner {
+        gap: 8px;
+    }
+
+    .wsb-offer-bar__text {
+        font-size: 12px;
+    }
+
+    .wsb-offer-bar__cta {
+        font-size: 11px;
+        padding: 4px 12px;
+    }
+
+    .wsb-offer-bar__close {
+        right: 8px;
+        width: 24px;
+        height: 24px;
+    }
+}

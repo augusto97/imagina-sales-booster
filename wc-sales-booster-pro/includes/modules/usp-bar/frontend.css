@@ -1,0 +1,167 @@
+/**
+ * USP Bar — Frontend Styles
+ *
+ * Horizontal strip of benefit items with icons and configurable separators.
+ * Mobile-first responsive: scrolls horizontally or wraps to 2 rows.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* -------------------------------------------------------
+   Base
+   ------------------------------------------------------- */
+.wsb-usp-bar {
+    display: flex;
+    align-items: center;
+    background: var(--wsb-usp-bg, #f9fafb);
+    color: var(--wsb-usp-text, #374151);
+    border-top: 1px solid var(--wsb-usp-border, #E5E7EB);
+    border-bottom: 1px solid var(--wsb-usp-border, #E5E7EB);
+    padding: 10px 16px;
+    gap: 0;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* -------------------------------------------------------
+   Layout: horizontal (default)
+   ------------------------------------------------------- */
+.wsb-usp-bar--horizontal {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+/* -------------------------------------------------------
+   Layout: vertical
+   ------------------------------------------------------- */
+.wsb-usp-bar--vertical {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.wsb-usp-bar--vertical .wsb-usp-bar__separator {
+    display: none;
+}
+
+/* -------------------------------------------------------
+   Item
+   ------------------------------------------------------- */
+.wsb-usp-bar__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    white-space: nowrap;
+}
+
+/* -------------------------------------------------------
+   Icon
+   ------------------------------------------------------- */
+.wsb-usp-bar__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--wsb-usp-icon, #4F46E5);
+    flex-shrink: 0;
+}
+
+.wsb-usp-bar__svg {
+    width: var(--wsb-usp-icon-size, 20px);
+    height: var(--wsb-usp-icon-size, 20px);
+    display: block;
+}
+
+/* -------------------------------------------------------
+   Text
+   ------------------------------------------------------- */
+.wsb-usp-bar__text {
+    font-weight: 500;
+}
+
+/* -------------------------------------------------------
+   Separator — pipe
+   ------------------------------------------------------- */
+.wsb-usp-bar--sep-pipe .wsb-usp-bar__separator::after {
+    content: '|';
+    color: var(--wsb-usp-sep, #D1D5DB);
+    font-size: 14px;
+    line-height: 1;
+}
+
+/* -------------------------------------------------------
+   Separator — dot
+   ------------------------------------------------------- */
+.wsb-usp-bar--sep-dot .wsb-usp-bar__separator::after {
+    content: '\00B7';
+    color: var(--wsb-usp-sep, #D1D5DB);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* -------------------------------------------------------
+   Separator — none
+   ------------------------------------------------------- */
+.wsb-usp-bar--sep-none .wsb-usp-bar__separator {
+    display: none;
+}
+
+/* -------------------------------------------------------
+   Separator base
+   ------------------------------------------------------- */
+.wsb-usp-bar__separator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    user-select: none;
+}
+
+/* -------------------------------------------------------
+   Responsive — tablet
+   ------------------------------------------------------- */
+@media (max-width: 1024px) {
+    .wsb-usp-bar {
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+
+    .wsb-usp-bar__item {
+        padding: 4px 8px;
+    }
+}
+
+/* -------------------------------------------------------
+   Responsive — mobile
+   ------------------------------------------------------- */
+@media (max-width: 768px) {
+    .wsb-usp-bar--horizontal {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .wsb-usp-bar--horizontal::-webkit-scrollbar {
+        display: none;
+    }
+
+    .wsb-usp-bar {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    .wsb-usp-bar__item {
+        padding: 4px 6px;
+        gap: 4px;
+    }
+
+    .wsb-usp-bar__svg {
+        width: 16px;
+        height: 16px;
+    }
+}

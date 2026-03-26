@@ -1,0 +1,101 @@
+/**
+ * Geolocation — Frontend Styles
+ *
+ * BEM naming: .wsb-geolocation__element--modifier
+ * Mobile-first responsive
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties
+   ========================================================================== */
+
+.wsb-geolocation {
+    --wsb-geo-bg: #eff6ff;
+    --wsb-geo-text: #1e40af;
+    --wsb-geo-icon: #3b82f6;
+    --wsb-geo-border: #3b82f6;
+    --wsb-geo-radius: 6px;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+.wsb-geolocation {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    margin: 8px 0;
+    background: var(--wsb-geo-bg);
+    border-radius: var(--wsb-geo-radius);
+    border: 1px solid var(--wsb-geo-border);
+    border-left: 3px solid var(--wsb-geo-border);
+    color: var(--wsb-geo-text);
+    font-size: 13px;
+    line-height: 1.4;
+    box-sizing: border-box;
+    max-width: 100%;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.wsb-geolocation *,
+.wsb-geolocation *::before,
+.wsb-geolocation *::after {
+    box-sizing: border-box;
+}
+
+.wsb-geolocation--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ==========================================================================
+   Icon
+   ========================================================================== */
+
+.wsb-geolocation__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--wsb-geo-icon);
+    line-height: 1;
+}
+
+.wsb-geolocation__icon svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+}
+
+/* ==========================================================================
+   Text
+   ========================================================================== */
+
+.wsb-geolocation__text {
+    font-weight: 600;
+    color: var(--wsb-geo-text);
+    line-height: 1.4;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (min-width: 480px) {
+    .wsb-geolocation {
+        padding: 10px 16px;
+        font-size: 14px;
+    }
+
+    .wsb-geolocation__icon svg {
+        width: 18px;
+        height: 18px;
+    }
+}

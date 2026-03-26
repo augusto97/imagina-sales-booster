@@ -1,0 +1,180 @@
+/**
+ * Payment Methods — Frontend Styles
+ *
+ * Horizontal row of payment badge SVGs with size variants,
+ * alignment options, and optional grayscale filter.
+ * BEM: .wsb-payment-methods__element--modifier
+ * Mobile-first responsive.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties
+   ========================================================================== */
+
+.wsb-payment-methods {
+    --_bg: var(--wsb-pm-bg, transparent);
+    --_border: var(--wsb-pm-border, #E5E7EB);
+}
+
+/* ==========================================================================
+   Base Container
+   ========================================================================== */
+
+.wsb-payment-methods {
+    background: var(--_bg);
+    padding: 10px 0;
+    margin: 8px 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    box-sizing: border-box;
+}
+
+.wsb-payment-methods *,
+.wsb-payment-methods *::before,
+.wsb-payment-methods *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Title
+   ========================================================================== */
+
+.wsb-payment-methods__title {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: #6B7280;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+}
+
+/* ==========================================================================
+   Badge List
+   ========================================================================== */
+
+.wsb-payment-methods__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* ==========================================================================
+   Alignment Variants
+   ========================================================================== */
+
+.wsb-payment-methods--left .wsb-payment-methods__list {
+    justify-content: flex-start;
+}
+
+.wsb-payment-methods--center .wsb-payment-methods__list {
+    justify-content: center;
+}
+
+.wsb-payment-methods--center .wsb-payment-methods__title {
+    text-align: center;
+}
+
+.wsb-payment-methods--right .wsb-payment-methods__list {
+    justify-content: flex-end;
+}
+
+.wsb-payment-methods--right .wsb-payment-methods__title {
+    text-align: right;
+}
+
+/* ==========================================================================
+   Single Badge
+   ========================================================================== */
+
+.wsb-payment-methods__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 4px;
+    overflow: hidden;
+    transition: transform 0.15s ease, filter 0.2s ease;
+}
+
+.wsb-payment-methods__badge:hover {
+    transform: translateY(-1px);
+}
+
+.wsb-payment-methods__badge svg {
+    display: block;
+}
+
+/* ==========================================================================
+   Size Variants
+   ========================================================================== */
+
+/* Small */
+.wsb-payment-methods--small .wsb-payment-methods__badge svg {
+    width: 36px;
+    height: 24px;
+}
+
+.wsb-payment-methods--small .wsb-payment-methods__list {
+    gap: 6px;
+}
+
+/* Medium (default) */
+.wsb-payment-methods--medium .wsb-payment-methods__badge svg {
+    width: 48px;
+    height: 32px;
+}
+
+/* Large */
+.wsb-payment-methods--large .wsb-payment-methods__badge svg {
+    width: 60px;
+    height: 40px;
+}
+
+.wsb-payment-methods--large .wsb-payment-methods__list {
+    gap: 10px;
+}
+
+/* ==========================================================================
+   Grayscale Filter
+   ========================================================================== */
+
+.wsb-payment-methods--grayscale .wsb-payment-methods__badge {
+    filter: grayscale(100%);
+    opacity: 0.7;
+}
+
+.wsb-payment-methods--grayscale .wsb-payment-methods__badge:hover {
+    filter: grayscale(0%);
+    opacity: 1;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 600px) {
+    .wsb-payment-methods {
+        padding: 8px 0;
+    }
+
+    .wsb-payment-methods__list {
+        gap: 6px;
+    }
+
+    .wsb-payment-methods--medium .wsb-payment-methods__badge svg {
+        width: 40px;
+        height: 27px;
+    }
+
+    .wsb-payment-methods--large .wsb-payment-methods__badge svg {
+        width: 48px;
+        height: 32px;
+    }
+
+    .wsb-payment-methods__title {
+        font-size: 10px;
+    }
+}

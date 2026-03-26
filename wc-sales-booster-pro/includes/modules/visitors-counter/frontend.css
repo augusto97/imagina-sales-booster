@@ -1,0 +1,127 @@
+/**
+ * Visitors Counter — Frontend Styles
+ *
+ * Inline badge with icon, pulse animation for the live dot.
+ * BEM naming: .wsb-visitors-counter__element--modifier
+ * Mobile-first responsive
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties (overridable via inline style or theme)
+   ========================================================================== */
+
+.wsb-visitors-counter {
+    --wsb-vc-text: #374151;
+    --wsb-vc-icon: #EF4444;
+    --wsb-vc-bg: transparent;
+    --wsb-vc-font: inherit;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+.wsb-visitors-counter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--wsb-vc-font);
+    background: var(--wsb-vc-bg);
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin: 8px 0;
+    box-sizing: border-box;
+}
+
+.wsb-visitors-counter *,
+.wsb-visitors-counter *::before,
+.wsb-visitors-counter *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Icon
+   ========================================================================== */
+
+.wsb-visitors-counter__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--wsb-vc-icon);
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.wsb-visitors-counter__icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ==========================================================================
+   Text
+   ========================================================================== */
+
+.wsb-visitors-counter__text {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--wsb-vc-text);
+    line-height: 1.4;
+    transition: opacity 0.3s ease;
+}
+
+.wsb-visitors-counter__text--fading {
+    opacity: 0;
+}
+
+/* ==========================================================================
+   Live Pulse Dot
+   ========================================================================== */
+
+.wsb-visitors-counter__dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--wsb-vc-icon);
+    flex-shrink: 0;
+    animation: wsb-vc-pulse 2s ease-in-out infinite;
+}
+
+@keyframes wsb-vc-pulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.5;
+        transform: scale(0.85);
+    }
+}
+
+/* ==========================================================================
+   Fade in on load
+   ========================================================================== */
+
+.wsb-visitors-counter {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.wsb-visitors-counter--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (min-width: 480px) {
+    .wsb-visitors-counter__text {
+        font-size: 14px;
+    }
+}
