@@ -122,6 +122,13 @@ class WSB_Rest_API {
             'permission_callback' => array( $this, 'check_admin_permission' ),
         ) );
 
+        // Tags.
+        register_rest_route( self::NAMESPACE, '/tags', array(
+            'methods'             => 'GET',
+            'callback'            => array( $this, 'get_tags' ),
+            'permission_callback' => array( $this, 'check_admin_permission' ),
+        ) );
+
         // CPT endpoints: Size Guides.
         $this->register_cpt_routes( 'size-guides', 'wsb_size_guide' );
         // FAQ Sets.
@@ -404,19 +411,39 @@ class WSB_Rest_API {
 
     public function search_products( WP_REST_Request $request ): WP_REST_Response {
         $query = sanitize_text_field( $request->get_param( 'q' ) ?: '' );
+        $ids   = $request->get_param( 'ids' );
 
-        $args = array(
+        // Lookup by specific IDs (for loading selected products by ID).
+        if ( $ids ) {
+            $id_list = array_filter( array_map( 'absint', explode( ',', $ids ) ) );
+            $results = array();
+            foreach ( $id_list as $pid ) {
+                $p = wc_get_product( $pid );
+                if ( $p ) {
+                    $results[] = array(
+                        'id'    => $p->get_id(),
+                        'name'  => $p->get_name(),
+                        'price' => $p->get_price(),
+                        'image' => wp_get_attachment_image_url( $p->get_image_id(), 'thumbnail' ),
+                    );
+                }
+            }
+            return new WP_REST_Response( $results, 200 );
+        }
+
+        // Text search — require at least a query to avoid returning all products.
+        if ( empty( $query ) ) {
+            return new WP_REST_Response( array(), 200 );
+        }
+
+        $products = wc_get_products( array(
             'limit'  => 20,
             'status' => 'publish',
             'return' => 'objects',
-        );
+            's'      => $query,
+        ) );
 
-        if ( $query ) {
-            $args['s'] = $query;
-        }
-
-        $products = wc_get_products( $args );
-        $results  = array();
+        $results = array();
 
         foreach ( $products as $p ) {
             $results[] = array(
@@ -451,6 +478,30 @@ class WSB_Rest_API {
         }
 
         return new WP_REST_Response( $categories, 200 );
+    }
+
+    // ─── Tags ────────────────────────────────────────
+
+    public function get_tags(): WP_REST_Response {
+        $terms = get_terms( array(
+            'taxonomy'   => 'product_tag',
+            'hide_empty' => false,
+            'orderby'    => 'name',
+        ) );
+
+        $tags = array();
+        if ( ! is_wp_error( $terms ) ) {
+            foreach ( $terms as $term ) {
+                $tags[] = array(
+                    'id'    => $term->term_id,
+                    'name'  => $term->name,
+                    'slug'  => $term->slug,
+                    'count' => $term->count,
+                );
+            }
+        }
+
+        return new WP_REST_Response( $tags, 200 );
     }
 
     // ─── CPT CRUD ────────────────────────────────────────
@@ -588,6 +639,7 @@ class WSB_Rest_API {
 
         $product_ids  = isset( $data['product_ids'] ) ? array_map( 'absint', (array) $data['product_ids'] ) : array();
         $category_ids = isset( $data['category_ids'] ) ? array_map( 'absint', (array) $data['category_ids'] ) : array();
+        $tag_ids      = isset( $data['tag_ids'] ) ? array_map( 'absint', (array) $data['tag_ids'] ) : array();
         $scope        = sanitize_text_field( $data['scope'] ?? 'products' );
         $sale_price   = isset( $data['sale_price'] ) ? floatval( $data['sale_price'] ) : 0;
         $discount     = isset( $data['discount_percent'] ) ? floatval( $data['discount_percent'] ) : 0;
@@ -607,6 +659,20 @@ class WSB_Rest_API {
                 'return'   => 'ids',
             ) );
             $product_ids = array_unique( array_merge( $product_ids, $cat_products ) );
+        }
+
+        // Resolve tag IDs to product IDs.
+        if ( 'tags' === $scope && ! empty( $tag_ids ) ) {
+            $tag_products = wc_get_products( array(
+                'limit'  => 200,
+                'status' => 'publish',
+                'tag'    => array_map( static function ( $tid ) {
+                    $term = get_term( $tid, 'product_tag' );
+                    return $term && ! is_wp_error( $term ) ? $term->slug : '';
+                }, $tag_ids ),
+                'return' => 'ids',
+            ) );
+            $product_ids = array_unique( array_merge( $product_ids, $tag_products ) );
         }
 
         if ( empty( $product_ids ) ) {
