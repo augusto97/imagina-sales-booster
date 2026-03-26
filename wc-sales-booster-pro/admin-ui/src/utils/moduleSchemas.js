@@ -64,8 +64,9 @@ const POSITION_OPTIONS = {
 // ─── Urgency & Scarcity ─────────────────────────────
 
 const countdown_timer = {
-    positions: ['after_price', 'before_add_to_cart', 'after_rating'],
+    positions: ['after_price', 'before_add_to_cart', 'after_rating', 'after_add_to_cart', 'after_product_summary'],
     general: [
+        // ── Timer Type & Source ──
         {
             key: 'timer_type',
             label: 'Timer Type',
@@ -92,16 +93,17 @@ const countdown_timer = {
             label: 'Custom End Date',
             type: 'datetime',
             default: '',
-            hint: 'Override the WooCommerce sale end date with a custom date.',
+            hint: 'Override the WooCommerce sale end date. Leave empty to use the product sale schedule.',
             showWhen: { key: 'timer_type', value: 'fixed' },
         },
+        // ── Expiry Behavior ──
         {
             key: 'expired_action',
             label: 'When Timer Expires',
             type: 'select',
             options: [
-                { value: 'hide', label: 'Hide the timer' },
-                { value: 'message', label: 'Show a message' },
+                { value: 'hide', label: 'Hide the timer completely' },
+                { value: 'message', label: 'Show a custom message' },
             ],
             default: 'hide',
         },
@@ -112,36 +114,169 @@ const countdown_timer = {
             default: 'This offer has ended.',
             showWhen: { key: 'expired_action', value: 'message' },
         },
+        // ── Display Units ──
         {
             key: 'show_days',
-            label: 'Show Days',
+            label: 'Show Days Digit',
             type: 'toggle',
             default: true,
-            hint: 'Display the days digit in the countdown.',
+            hint: 'When disabled, days are converted to extra hours.',
         },
+        // ── Texts & Labels ──
         {
             key: 'label_text',
-            label: 'Label Text Above Timer',
+            label: 'Header Text',
             type: 'text',
             default: 'Offer ends in:',
+            hint: 'Text shown above the countdown. Leave empty to hide.',
+        },
+        {
+            key: 'label_days',
+            label: 'Label: Days',
+            type: 'text',
+            default: 'Days',
+        },
+        {
+            key: 'label_hours',
+            label: 'Label: Hours',
+            type: 'text',
+            default: 'Hours',
+        },
+        {
+            key: 'label_minutes',
+            label: 'Label: Minutes',
+            type: 'text',
+            default: 'Min',
+        },
+        {
+            key: 'label_seconds',
+            label: 'Label: Seconds',
+            type: 'text',
+            default: 'Sec',
+        },
+        // ── Icon ──
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon_type',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'clock', label: '⏰ Clock' },
+                { value: 'fire', label: '🔥 Fire' },
+                { value: 'bell', label: '🔔 Bell' },
+                { value: 'bolt', label: '⚡ Lightning' },
+            ],
+            default: 'clock',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        // ── Layout & Sizing ──
+        {
+            key: 'size',
+            label: 'Timer Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small — compact, less prominent' },
+                { value: 'medium', label: 'Medium — default balanced size' },
+                { value: 'large', label: 'Large — prominent, hero-style' },
+            ],
+            default: 'medium',
+        },
+        {
+            key: 'width',
+            label: 'Width',
+            type: 'select',
+            options: [
+                { value: 'auto', label: 'Auto (fit content)' },
+                { value: '100%', label: 'Full Width' },
+                { value: '400px', label: '400px' },
+                { value: '500px', label: '500px' },
+                { value: '600px', label: '600px' },
+            ],
+            default: 'auto',
+        },
+        {
+            key: 'alignment',
+            label: 'Alignment',
+            type: 'select',
+            options: [
+                { value: 'left', label: 'Left' },
+                { value: 'center', label: 'Center' },
+                { value: 'right', label: 'Right' },
+            ],
+            default: 'left',
+        },
+        {
+            key: 'padding',
+            label: 'Inner Padding',
+            type: 'select',
+            options: [
+                { value: 'compact', label: 'Compact' },
+                { value: 'normal', label: 'Normal' },
+                { value: 'spacious', label: 'Spacious' },
+            ],
+            default: 'normal',
+        },
+        {
+            key: 'margin_top',
+            label: 'Top Margin (px)',
+            type: 'number',
+            default: 16,
+            min: 0,
+            max: 100,
+        },
+        {
+            key: 'margin_bottom',
+            label: 'Bottom Margin (px)',
+            type: 'number',
+            default: 16,
+            min: 0,
+            max: 100,
+        },
+        {
+            key: 'border_style',
+            label: 'Border',
+            type: 'select',
+            options: [
+                { value: 'none', label: 'No border' },
+                { value: 'solid', label: 'Solid' },
+                { value: 'dashed', label: 'Dashed' },
+            ],
+            default: 'none',
         },
     ],
     design: [
+        // ── Visual Style ──
         {
             key: 'design_style',
             label: 'Timer Style',
             type: 'select',
             options: [
-                { value: 'flip-clock', label: 'Flip Clock (boxes with digits)' },
-                { value: 'progress-bar', label: 'Progress Bar' },
-                { value: 'minimal', label: 'Minimal Inline Text' },
-                { value: 'circular', label: 'Circular Dials' },
+                { value: 'flip-clock', label: 'Flip Clock — boxes with digits, classic look' },
+                { value: 'progress-bar', label: 'Progress Bar — countdown with progress indicator' },
+                { value: 'minimal', label: 'Minimal — inline text, light footprint' },
+                { value: 'circular', label: 'Circular — round dials per unit' },
             ],
             default: 'flip-clock',
         },
-        { key: 'bg_color', label: 'Background Color', type: 'color', default: '#111827' },
-        { key: 'text_color', label: 'Text Color', type: 'color', default: '#FFFFFF' },
-        { key: 'accent_color', label: 'Accent / Urgent Color', type: 'color', default: '#EF4444' },
+        // ── Colors ──
+        { key: 'bg_color', label: 'Background Color', type: 'color', default: '#1a1a2e' },
+        { key: 'text_color', label: 'Digits Color', type: 'color', default: '#FFFFFF' },
+        { key: 'accent_color', label: 'Accent / Header Color', type: 'color', default: '#e94560' },
+        { key: 'label_color', label: 'Labels Color (Days, Hours, etc.)', type: 'color', default: '#a0a0b0' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#e94560' },
+        {
+            key: 'border_radius',
+            label: 'Corner Roundness (px)',
+            type: 'number',
+            default: 8,
+            min: 0,
+            max: 50,
+        },
     ],
 };
 
