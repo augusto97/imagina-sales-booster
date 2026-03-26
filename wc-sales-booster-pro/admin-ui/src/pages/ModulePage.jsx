@@ -7,459 +7,412 @@ import Toggle from '../components/Toggle';
 import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
 import { MODULES } from '../utils/constants';
+import { MODULE_SCHEMAS, POSITION_OPTIONS_MAP } from '../utils/moduleSchemas';
 
 const MODULE_TABS = [
-  { id: 'general', label: 'General' },
-  { id: 'design', label: 'Design' },
-  { id: 'rules', label: 'Rules' },
+    { id: 'general', label: 'General' },
+    { id: 'design', label: 'Design' },
+    { id: 'rules', label: 'Rules' },
 ];
 
-const styles = {
-  form: {
-    maxWidth: 680,
-  },
-  section: {
-    background: '#fff',
-    border: '1px solid #E5E7EB',
-    borderRadius: 12,
-    padding: 24,
-    marginBottom: 20,
-  },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: 600,
-    color: '#111827',
-    marginBottom: 16,
-  },
-  row: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '12px 0',
-    borderBottom: '1px solid #F3F4F6',
-  },
-  rowLabel: {
-    fontSize: 13,
-    fontWeight: 500,
-    color: '#374151',
-  },
-  rowHint: {
-    fontSize: 12,
-    color: '#6B7280',
-    marginTop: 2,
-  },
-  placeholder: {
-    padding: '40px 0',
-    textAlign: 'center',
-    color: '#6B7280',
-    fontSize: 13,
-  },
-  ruleGroup: {
-    background: '#F9FAFB',
-    border: '1px solid #E5E7EB',
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 12,
-  },
-  ruleRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-    flexWrap: 'wrap',
-  },
+const s = {
+    form: { maxWidth: 720 },
+    card: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 24, marginBottom: 20 },
+    cardTitle: { fontSize: 15, fontWeight: 600, color: '#111827', marginBottom: 16 },
+    field: { marginBottom: 16 },
+    label: { display: 'block', fontSize: 13, fontWeight: 500, color: '#374151', marginBottom: 4 },
+    hint: { fontSize: 12, color: '#9CA3AF', marginTop: 3 },
+    row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #F3F4F6' },
+    rowLabel: { fontSize: 13, fontWeight: 500, color: '#374151' },
+    rowHint: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+    info: { background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: 8, padding: '12px 16px', fontSize: 13, color: '#4338CA', lineHeight: 1.5 },
+    placeholder: { padding: '40px 0', textAlign: 'center', color: '#6B7280', fontSize: 13 },
+    noSchema: { background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '12px 16px', fontSize: 13, color: '#92400E' },
+    ruleGroup: { background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 8, padding: 16, marginBottom: 12 },
+    ruleRow: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' },
+    colorRow: { display: 'flex', gap: 8, alignItems: 'center' },
 };
 
 export default function ModulePage() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const { addToast } = useToast();
-  const [activeTab, setActiveTab] = useState('general');
-  const [config, setConfig] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+    const { id } = useParams();
+    const navigate = useNavigate();
+    const { addToast } = useToast();
+    const [activeTab, setActiveTab] = useState('general');
+    const [config, setConfig] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
 
-  const moduleInfo = MODULES.find((m) => m.id === id);
+    const moduleInfo = MODULES.find((m) => m.id === id);
+    const schema = MODULE_SCHEMAS[id] || null;
 
-  const fetchConfig = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await apiFetch(`modules/${id}`);
-      // The API returns { id, name, enabled, config: { enabled, settings, design, rules, ... } }
-      // Normalize into a flat structure for the form.
-      const apiConfig = data?.config || {};
-      setConfig({
-        enabled: data?.enabled ?? false,
-        config: apiConfig.settings || {},
-        design: apiConfig.design || {},
-        rules: apiConfig.rules || {},
-        hook: apiConfig.hook || '',
-        priority: apiConfig.priority || 10,
-      });
-    } catch (err) {
-      setConfig({ enabled: false, config: {}, design: {}, rules: {} });
-      addToast('Failed to load module: ' + (err.message || 'Unknown error'), 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [id, addToast]);
+    const fetchConfig = useCallback(async () => {
+        setLoading(true);
+        try {
+            const data = await apiFetch(`modules/${id}`);
+            const apiConfig = data?.config || {};
+            setConfig({
+                enabled: data?.enabled ?? false,
+                settings: apiConfig.settings || {},
+                design: apiConfig.design || {},
+                rules: apiConfig.rules || {},
+                hook: apiConfig.hook || '',
+                priority: apiConfig.priority || 10,
+            });
+        } catch (err) {
+            setConfig({ enabled: false, settings: {}, design: {}, rules: {} });
+            addToast('Failed to load module: ' + (err.message || 'Unknown error'), 'error');
+        } finally {
+            setLoading(false);
+        }
+    }, [id, addToast]);
 
-  useEffect(() => {
-    fetchConfig();
-  }, [fetchConfig]);
+    useEffect(() => { fetchConfig(); }, [fetchConfig]);
 
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      // Send only the fields the REST API expects at top level.
-      const payload = {
-        enabled: config.enabled || false,
-        settings: config.config || {},
-        design: config.design || {},
-      };
-      if (config.hook) payload.hook = config.hook;
-      if (config.priority) payload.priority = config.priority;
+    const handleSave = async () => {
+        setSaving(true);
+        try {
+            // Build the payload matching what PHP sanitize_module_config expects.
+            const payload = {
+                enabled: config.enabled || false,
+                settings: config.settings || {},
+                design: config.design || {},
+            };
 
-      await apiFetch(`modules/${id}`, {
-        method: 'PUT',
-        body: payload,
-      });
+            // Map position selection to hook/priority.
+            const selectedPos = config.settings?._position;
+            if (selectedPos && POSITION_OPTIONS_MAP[selectedPos]) {
+                payload.hook = POSITION_OPTIONS_MAP[selectedPos].hook;
+                payload.priority = POSITION_OPTIONS_MAP[selectedPos].priority;
+            }
 
-      // Save rules separately if they exist.
-      if (config.rules && Object.keys(config.rules).length > 0) {
-        await apiFetch(`modules/${id}/rules`, {
-          method: 'PUT',
-          body: config.rules,
-        });
-      }
+            await apiFetch(`modules/${id}`, { method: 'PUT', body: payload });
 
-      addToast('Module settings saved', 'success');
-    } catch (err) {
-      addToast('Failed to save: ' + (err.message || 'Unknown error'), 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
+            if (config.rules && Object.keys(config.rules).length > 0) {
+                await apiFetch(`modules/${id}/rules`, { method: 'PUT', body: config.rules });
+            }
 
-  const updateConfig = (key, value) => {
-    setConfig((prev) => ({
-      ...prev,
-      config: { ...prev.config, [key]: value },
-    }));
-  };
+            addToast('Settings saved successfully!', 'success');
+        } catch (err) {
+            addToast('Failed to save: ' + (err.message || 'Unknown error'), 'error');
+        } finally {
+            setSaving(false);
+        }
+    };
 
-  if (!moduleInfo) {
-    return (
-      <>
-        <PageHeader title="Module Not Found" />
-        <ContentArea>
-          <div style={styles.placeholder}>
-            Module "{id}" not found.{' '}
-            <button className="wsb-btn wsb-btn--primary wsb-btn--sm" onClick={() => navigate('/')}>
-              Back to Dashboard
-            </button>
-          </div>
-        </ContentArea>
-      </>
-    );
-  }
+    const updateSetting = (key, value) => {
+        setConfig((prev) => ({ ...prev, settings: { ...prev.settings, [key]: value } }));
+    };
 
-  return (
-    <>
-      <PageHeader title={moduleInfo.name} description={moduleInfo.description}>
-        <button className="wsb-btn" onClick={() => navigate('/')}>Cancel</button>
-        <button className="wsb-btn wsb-btn--primary" onClick={handleSave} disabled={saving}>
-          {saving ? 'Saving...' : 'Save Changes'}
-        </button>
-      </PageHeader>
+    const updateDesign = (key, value) => {
+        setConfig((prev) => ({ ...prev, design: { ...prev.design, [key]: value } }));
+    };
 
-      <ContentArea>
-        <Tabs tabs={MODULE_TABS} activeTab={activeTab} onChange={setActiveTab} />
+    const getSetting = (key, defaultVal) => config?.settings?.[key] ?? defaultVal;
+    const getDesign = (key, defaultVal) => config?.design?.[key] ?? defaultVal;
 
-        {loading ? (
-          <div style={styles.placeholder}>Loading configuration...</div>
-        ) : (
-          <div style={styles.form}>
-            {activeTab === 'general' && (
-              <>
-                <div style={styles.section}>
-                  <div style={styles.sectionTitle}>Module Status</div>
-                  <div style={styles.row}>
-                    <div>
-                      <div style={styles.rowLabel}>Enable Module</div>
-                      <div style={styles.rowHint}>Toggle to activate this module on your store</div>
-                    </div>
-                    <Toggle
-                      checked={config.enabled || false}
-                      onChange={(val) => setConfig((prev) => ({ ...prev, enabled: val }))}
-                    />
-                  </div>
-                </div>
+    // ─── Field Renderer ──────────────────────────────
 
-                <div style={styles.section}>
-                  <div style={styles.sectionTitle}>General Settings</div>
+    const renderField = (field, getValue, setValue) => {
+        // Conditional visibility.
+        if (field.showWhen) {
+            const depValue = getValue(field.showWhen.key, undefined);
+            if (depValue !== field.showWhen.value) return null;
+        }
 
-                  <div className="wsb-form-group">
-                    <label className="wsb-label">Display Position</label>
-                    <select
-                      className="wsb-select"
-                      value={config.config?.position || 'default'}
-                      onChange={(e) => updateConfig('position', e.target.value)}
-                    >
-                      <option value="default">Default Position</option>
-                      <option value="above_price">Above Price</option>
-                      <option value="below_price">Below Price</option>
-                      <option value="above_add_to_cart">Above Add to Cart</option>
-                      <option value="below_add_to_cart">Below Add to Cart</option>
-                      <option value="after_product_summary">After Product Summary</option>
-                    </select>
-                    <div className="wsb-form-hint">Choose where this module appears on the product page</div>
-                  </div>
+        const value = getValue(field.key, field.default);
 
-                  <div className="wsb-form-group">
-                    <label className="wsb-label">Display Priority</label>
-                    <input
-                      className="wsb-input"
-                      type="number"
-                      min="1"
-                      max="100"
-                      value={config.config?.priority || 10}
-                      onChange={(e) => updateConfig('priority', parseInt(e.target.value, 10))}
-                    />
-                    <div className="wsb-form-hint">Lower numbers display first (1-100)</div>
-                  </div>
+        if (field.type === 'info') {
+            return <div key={field.key} style={s.info}>{field.text}</div>;
+        }
 
-                  <div className="wsb-form-group">
-                    <label className="wsb-label">Custom CSS Class</label>
-                    <input
-                      className="wsb-input"
-                      type="text"
-                      placeholder="e.g. my-custom-class"
-                      value={config.config?.custom_class || ''}
-                      onChange={(e) => updateConfig('custom_class', e.target.value)}
-                    />
-                  </div>
-
-                  <div style={styles.row}>
-                    <div>
-                      <div style={styles.rowLabel}>Show on Mobile</div>
-                      <div style={styles.rowHint}>Display this module on mobile devices</div>
-                    </div>
-                    <Toggle
-                      checked={config.config?.show_mobile !== false}
-                      onChange={(val) => updateConfig('show_mobile', val)}
-                    />
-                  </div>
-
-                  <div style={styles.row}>
-                    <div>
-                      <div style={styles.rowLabel}>Show on Desktop</div>
-                      <div style={styles.rowHint}>Display this module on desktop screens</div>
-                    </div>
-                    <Toggle
-                      checked={config.config?.show_desktop !== false}
-                      onChange={(val) => updateConfig('show_desktop', val)}
-                    />
-                  </div>
-                </div>
-              </>
-            )}
-
-            {activeTab === 'design' && (
-              <div style={styles.section}>
-                <div style={styles.sectionTitle}>Design Customization</div>
-
-                <div className="wsb-form-group">
-                  <label className="wsb-label">Background Color</label>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <input
-                      type="color"
-                      value={config.config?.bg_color || '#ffffff'}
-                      onChange={(e) => updateConfig('bg_color', e.target.value)}
-                      style={{ width: 40, height: 32, border: '1px solid #E5E7EB', borderRadius: 6, padding: 2, cursor: 'pointer' }}
-                    />
-                    <input
-                      className="wsb-input"
-                      type="text"
-                      value={config.config?.bg_color || '#ffffff'}
-                      onChange={(e) => updateConfig('bg_color', e.target.value)}
-                      style={{ flex: 1 }}
-                    />
-                  </div>
-                </div>
-
-                <div className="wsb-form-group">
-                  <label className="wsb-label">Text Color</label>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <input
-                      type="color"
-                      value={config.config?.text_color || '#111827'}
-                      onChange={(e) => updateConfig('text_color', e.target.value)}
-                      style={{ width: 40, height: 32, border: '1px solid #E5E7EB', borderRadius: 6, padding: 2, cursor: 'pointer' }}
-                    />
-                    <input
-                      className="wsb-input"
-                      type="text"
-                      value={config.config?.text_color || '#111827'}
-                      onChange={(e) => updateConfig('text_color', e.target.value)}
-                      style={{ flex: 1 }}
-                    />
-                  </div>
-                </div>
-
-                <div className="wsb-form-group">
-                  <label className="wsb-label">Accent Color</label>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <input
-                      type="color"
-                      value={config.config?.accent_color || '#4F46E5'}
-                      onChange={(e) => updateConfig('accent_color', e.target.value)}
-                      style={{ width: 40, height: 32, border: '1px solid #E5E7EB', borderRadius: 6, padding: 2, cursor: 'pointer' }}
-                    />
-                    <input
-                      className="wsb-input"
-                      type="text"
-                      value={config.config?.accent_color || '#4F46E5'}
-                      onChange={(e) => updateConfig('accent_color', e.target.value)}
-                      style={{ flex: 1 }}
-                    />
-                  </div>
-                </div>
-
-                <div className="wsb-form-group">
-                  <label className="wsb-label">Border Radius</label>
-                  <select
-                    className="wsb-select"
-                    value={config.config?.border_radius || 'md'}
-                    onChange={(e) => updateConfig('border_radius', e.target.value)}
-                  >
-                    <option value="none">None</option>
-                    <option value="sm">Small (6px)</option>
-                    <option value="md">Medium (8px)</option>
-                    <option value="lg">Large (12px)</option>
-                    <option value="xl">Extra Large (16px)</option>
-                  </select>
-                </div>
-
-                <div className="wsb-form-group">
-                  <label className="wsb-label">Font Size</label>
-                  <select
-                    className="wsb-select"
-                    value={config.config?.font_size || 'base'}
-                    onChange={(e) => updateConfig('font_size', e.target.value)}
-                  >
-                    <option value="xs">Extra Small (12px)</option>
-                    <option value="sm">Small (13px)</option>
-                    <option value="base">Default (14px)</option>
-                    <option value="lg">Large (16px)</option>
-                    <option value="xl">Extra Large (18px)</option>
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'rules' && (
-              <>
-                <div style={styles.section}>
-                  <div style={styles.sectionTitle}>Display Rules</div>
-                  <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 16 }}>
-                    Configure conditions that determine when this module is shown. Groups are combined with OR logic, conditions within a group with AND.
-                  </p>
-
-                  {(config.rules?.conditions?.groups || []).length === 0 ? (
-                    <div style={{ ...styles.placeholder, padding: '24px 0' }}>
-                      No rules configured. This module will display on all products.
-                    </div>
-                  ) : (
-                    config.rules.conditions.groups.map((group, gi) => (
-                      <div key={gi} style={styles.ruleGroup}>
-                        <div style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                          {gi > 0 ? 'OR' : ''} Group {gi + 1} (AND)
+        return (
+            <div key={field.key} style={s.field}>
+                {field.type === 'toggle' ? (
+                    <div style={s.row}>
+                        <div>
+                            <div style={s.rowLabel}>{field.label}</div>
+                            {field.hint && <div style={s.rowHint}>{field.hint}</div>}
                         </div>
-                        {group.rules.map((rule, ri) => (
-                          <div key={ri} style={styles.ruleRow}>
-                            <select className="wsb-select" value={rule.type} readOnly style={{ flex: '0 0 160px' }}>
-                              <option value={rule.type}>{rule.type}</option>
+                        <Toggle checked={!!value} onChange={(val) => setValue(field.key, val)} />
+                    </div>
+                ) : (
+                    <>
+                        <label style={s.label}>{field.label}</label>
+                        {field.type === 'text' && (
+                            <input className="wsb-input" type="text" value={value || ''} placeholder={field.hint || ''} onChange={(e) => setValue(field.key, e.target.value)} />
+                        )}
+                        {field.type === 'number' && (
+                            <input className="wsb-input" type="number" value={value ?? ''} min={field.min} max={field.max} onChange={(e) => setValue(field.key, parseInt(e.target.value, 10) || 0)} style={{ width: 120 }} />
+                        )}
+                        {field.type === 'textarea' && (
+                            <textarea className="wsb-input" rows={3} value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} style={{ resize: 'vertical' }} />
+                        )}
+                        {field.type === 'datetime' && (
+                            <input className="wsb-input" type="datetime-local" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} />
+                        )}
+                        {field.type === 'select' && (
+                            <select className="wsb-select" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)}>
+                                {(field.options || []).map((opt) => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
                             </select>
-                            <select className="wsb-select" value={rule.operator} readOnly style={{ flex: '0 0 100px' }}>
-                              <option value={rule.operator}>{rule.operator}</option>
-                            </select>
-                            <input className="wsb-input" value={JSON.stringify(rule.value)} readOnly style={{ flex: 1 }} />
-                            <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" title="Remove">
-                              &times;
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ))
-                  )}
+                        )}
+                        {field.type === 'color' && (
+                            <div style={s.colorRow}>
+                                <input type="color" value={value || '#000000'} onChange={(e) => setValue(field.key, e.target.value)} style={{ width: 40, height: 32, border: '1px solid #E5E7EB', borderRadius: 6, padding: 2, cursor: 'pointer' }} />
+                                <input className="wsb-input" type="text" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} style={{ width: 120 }} />
+                            </div>
+                        )}
+                        {field.type === 'range' && (
+                            <input type="range" min={field.min || 0} max={field.max || 100} value={value || field.default || 50} onChange={(e) => setValue(field.key, parseInt(e.target.value, 10))} />
+                        )}
+                        {field.hint && field.type !== 'text' && <div style={s.hint}>{field.hint}</div>}
+                    </>
+                )}
+            </div>
+        );
+    };
 
-                  <div style={{ marginTop: 12 }}>
-                    <button
-                      className="wsb-btn wsb-btn--sm"
-                      onClick={() => {
-                        setConfig((prev) => ({
-                          ...prev,
-                          rules: {
-                            ...prev.rules,
-                            conditions: {
-                              relation: 'OR',
-                              groups: [
-                                ...(prev.rules?.conditions?.groups || []),
-                                { relation: 'AND', rules: [{ type: 'on_sale', operator: 'is', value: true }] },
-                              ],
-                            },
-                          },
-                        }));
-                      }}
-                    >
-                      + Add Rule Group
-                    </button>
-                  </div>
-                </div>
+    // ─── Render ──────────────────────────────────────
 
-                <div style={styles.section}>
-                  <div style={styles.sectionTitle}>Schedule</div>
-                  <div className="wsb-form-group">
-                    <label className="wsb-label">Start Date</label>
-                    <input
-                      className="wsb-input"
-                      type="datetime-local"
-                      value={config.rules?.schedule?.start || ''}
-                      onChange={(e) =>
-                        setConfig((prev) => ({
-                          ...prev,
-                          rules: {
-                            ...prev.rules,
-                            schedule: { ...prev.rules?.schedule, start: e.target.value },
-                          },
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="wsb-form-group">
-                    <label className="wsb-label">End Date</label>
-                    <input
-                      className="wsb-input"
-                      type="datetime-local"
-                      value={config.rules?.schedule?.end || ''}
-                      onChange={(e) =>
-                        setConfig((prev) => ({
-                          ...prev,
-                          rules: {
-                            ...prev.rules,
-                            schedule: { ...prev.rules?.schedule, end: e.target.value },
-                          },
-                        }))
-                      }
-                    />
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-      </ContentArea>
-    </>
-  );
+    if (!moduleInfo) {
+        return (
+            <>
+                <PageHeader title="Module Not Found" />
+                <ContentArea>
+                    <div style={s.placeholder}>
+                        Module "{id}" not found.{' '}
+                        <button className="wsb-btn wsb-btn--primary wsb-btn--sm" onClick={() => navigate('/')}>Back to Dashboard</button>
+                    </div>
+                </ContentArea>
+            </>
+        );
+    }
+
+    return (
+        <>
+            <PageHeader title={moduleInfo.name} description={moduleInfo.description}>
+                <button className="wsb-btn" onClick={() => navigate('/')}>Cancel</button>
+                <button className="wsb-btn wsb-btn--primary" onClick={handleSave} disabled={saving}>
+                    {saving ? 'Saving...' : 'Save Changes'}
+                </button>
+            </PageHeader>
+
+            <ContentArea>
+                <Tabs tabs={MODULE_TABS} activeTab={activeTab} onChange={setActiveTab} />
+
+                {loading ? (
+                    <div style={s.placeholder}>Loading configuration...</div>
+                ) : (
+                    <div style={s.form}>
+                        {/* ── GENERAL TAB ──────────────────────── */}
+                        {activeTab === 'general' && (
+                            <>
+                                {/* Enable/Disable */}
+                                <div style={s.card}>
+                                    <div style={s.cardTitle}>Module Status</div>
+                                    <div style={s.row}>
+                                        <div>
+                                            <div style={s.rowLabel}>Enable Module</div>
+                                            <div style={s.rowHint}>Activate this module on your store</div>
+                                        </div>
+                                        <Toggle
+                                            checked={config.enabled || false}
+                                            onChange={(val) => setConfig((prev) => ({ ...prev, enabled: val }))}
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Position selector (only for modules with valid positions) */}
+                                {schema && schema.positions && schema.positions.length > 0 && (
+                                    <div style={s.card}>
+                                        <div style={s.cardTitle}>Display Position</div>
+                                        <div style={s.field}>
+                                            <label style={s.label}>Where to show this module</label>
+                                            <select
+                                                className="wsb-select"
+                                                value={getSetting('_position', schema.positions[0])}
+                                                onChange={(e) => updateSetting('_position', e.target.value)}
+                                            >
+                                                {schema.positions.map((posKey) => {
+                                                    const pos = POSITION_OPTIONS_MAP[posKey];
+                                                    return pos ? <option key={posKey} value={posKey}>{pos.label}</option> : null;
+                                                })}
+                                            </select>
+                                            <div style={s.hint}>Each module has specific positions where it makes sense. Choose the best one for your layout.</div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Module-specific settings */}
+                                {schema && schema.general && schema.general.length > 0 ? (
+                                    <div style={s.card}>
+                                        <div style={s.cardTitle}>Settings</div>
+                                        {schema.general.map((field) => renderField(field, getSetting, updateSetting))}
+                                    </div>
+                                ) : !schema ? (
+                                    <div style={s.card}>
+                                        <div style={s.noSchema}>
+                                            Configuration fields for this module are coming soon. The module will work with its default settings when enabled.
+                                        </div>
+                                    </div>
+                                ) : null}
+                            </>
+                        )}
+
+                        {/* ── DESIGN TAB ──────────────────────── */}
+                        {activeTab === 'design' && (
+                            <>
+                                {schema && schema.design && schema.design.length > 0 ? (
+                                    <div style={s.card}>
+                                        <div style={s.cardTitle}>Visual Customization</div>
+                                        {schema.design.map((field) => renderField(field, getDesign, updateDesign))}
+                                    </div>
+                                ) : (
+                                    <div style={s.card}>
+                                        <div style={s.noSchema}>
+                                            {schema ? 'This module uses default styling and has no design options.' : 'Design customization for this module is coming soon.'}
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        )}
+
+                        {/* ── RULES TAB ───────────────────────── */}
+                        {activeTab === 'rules' && (
+                            <>
+                                <div style={s.card}>
+                                    <div style={s.cardTitle}>Display Rules</div>
+                                    <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 16 }}>
+                                        Configure when this module is shown. Without rules, it shows on all products.
+                                    </p>
+
+                                    {(config.rules?.conditions?.groups || []).length === 0 ? (
+                                        <div style={{ ...s.placeholder, padding: '24px 0' }}>
+                                            No rules configured — this module displays on all products when enabled.
+                                        </div>
+                                    ) : (
+                                        config.rules.conditions.groups.map((group, gi) => (
+                                            <div key={gi} style={s.ruleGroup}>
+                                                <div style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                                    {gi > 0 ? 'OR ' : ''}Group {gi + 1} (AND)
+                                                </div>
+                                                {group.rules.map((rule, ri) => (
+                                                    <div key={ri} style={s.ruleRow}>
+                                                        <select className="wsb-select" value={rule.type} style={{ flex: '0 0 160px' }}
+                                                            onChange={(e) => {
+                                                                const groups = [...config.rules.conditions.groups];
+                                                                groups[gi].rules[ri] = { ...rule, type: e.target.value };
+                                                                setConfig((prev) => ({ ...prev, rules: { ...prev.rules, conditions: { ...prev.rules.conditions, groups } } }));
+                                                            }}>
+                                                            <option value="">Select...</option>
+                                                            <optgroup label="Product">
+                                                                <option value="on_sale">On Sale</option>
+                                                                <option value="category">Category</option>
+                                                                <option value="product_specific">Specific Product</option>
+                                                                <option value="product_type">Product Type</option>
+                                                                <option value="price">Price</option>
+                                                                <option value="stock_status">Stock Status</option>
+                                                                <option value="stock_quantity">Stock Quantity</option>
+                                                                <option value="is_featured">Is Featured</option>
+                                                            </optgroup>
+                                                            <optgroup label="User">
+                                                                <option value="user_logged_in">User Logged In</option>
+                                                                <option value="user_role">User Role</option>
+                                                                <option value="device_type">Device Type</option>
+                                                            </optgroup>
+                                                            <optgroup label="Cart">
+                                                                <option value="cart_total">Cart Total</option>
+                                                                <option value="cart_item_count">Cart Items</option>
+                                                            </optgroup>
+                                                        </select>
+                                                        <select className="wsb-select" value={rule.operator} style={{ flex: '0 0 100px' }}
+                                                            onChange={(e) => {
+                                                                const groups = [...config.rules.conditions.groups];
+                                                                groups[gi].rules[ri] = { ...rule, operator: e.target.value };
+                                                                setConfig((prev) => ({ ...prev, rules: { ...prev.rules, conditions: { ...prev.rules.conditions, groups } } }));
+                                                            }}>
+                                                            <option value="is">is</option>
+                                                            <option value="is_not">is not</option>
+                                                            <option value="gt">greater than</option>
+                                                            <option value="lt">less than</option>
+                                                            <option value="contains">contains</option>
+                                                        </select>
+                                                        <input className="wsb-input" value={typeof rule.value === 'object' ? JSON.stringify(rule.value) : rule.value ?? ''} style={{ flex: 1 }}
+                                                            onChange={(e) => {
+                                                                const groups = [...config.rules.conditions.groups];
+                                                                let val = e.target.value;
+                                                                if (val === 'true') val = true;
+                                                                else if (val === 'false') val = false;
+                                                                groups[gi].rules[ri] = { ...rule, value: val };
+                                                                setConfig((prev) => ({ ...prev, rules: { ...prev.rules, conditions: { ...prev.rules.conditions, groups } } }));
+                                                            }}
+                                                        />
+                                                        <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" title="Remove rule"
+                                                            onClick={() => {
+                                                                const groups = [...config.rules.conditions.groups];
+                                                                groups[gi].rules = groups[gi].rules.filter((_, i) => i !== ri);
+                                                                if (groups[gi].rules.length === 0) groups.splice(gi, 1);
+                                                                setConfig((prev) => ({ ...prev, rules: { ...prev.rules, conditions: { ...prev.rules.conditions, groups } } }));
+                                                            }}>
+                                                            &times;
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                                <button className="wsb-btn wsb-btn--text wsb-btn--sm"
+                                                    onClick={() => {
+                                                        const groups = [...config.rules.conditions.groups];
+                                                        groups[gi].rules.push({ type: '', operator: 'is', value: '' });
+                                                        setConfig((prev) => ({ ...prev, rules: { ...prev.rules, conditions: { ...prev.rules.conditions, groups } } }));
+                                                    }}>
+                                                    + Add condition to this group
+                                                </button>
+                                            </div>
+                                        ))
+                                    )}
+
+                                    <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
+                                        <button className="wsb-btn wsb-btn--sm"
+                                            onClick={() => {
+                                                const groups = [...(config.rules?.conditions?.groups || [])];
+                                                groups.push({ relation: 'AND', rules: [{ type: '', operator: 'is', value: '' }] });
+                                                setConfig((prev) => ({
+                                                    ...prev,
+                                                    rules: {
+                                                        ...prev.rules,
+                                                        status: 'active',
+                                                        logic: 'show_when',
+                                                        conditions: { relation: 'OR', groups },
+                                                    },
+                                                }));
+                                            }}>
+                                            + Add Rule Group
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div style={s.card}>
+                                    <div style={s.cardTitle}>Schedule</div>
+                                    <div style={s.field}>
+                                        <label style={s.label}>Start Date</label>
+                                        <input className="wsb-input" type="datetime-local"
+                                            value={config.rules?.schedule?.start || ''}
+                                            onChange={(e) => setConfig((prev) => ({ ...prev, rules: { ...prev.rules, schedule: { ...prev.rules?.schedule, start: e.target.value } } }))}
+                                        />
+                                    </div>
+                                    <div style={s.field}>
+                                        <label style={s.label}>End Date</label>
+                                        <input className="wsb-input" type="datetime-local"
+                                            value={config.rules?.schedule?.end || ''}
+                                            onChange={(e) => setConfig((prev) => ({ ...prev, rules: { ...prev.rules, schedule: { ...prev.rules?.schedule, end: e.target.value } } }))}
+                                        />
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
+            </ContentArea>
+        </>
+    );
 }

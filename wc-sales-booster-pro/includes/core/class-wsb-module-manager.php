@@ -165,7 +165,7 @@ class WSB_Module_Manager {
                 'name'     => __( 'Trust Badges', 'wsb-pro' ),
                 'category' => 'trust',
                 'icon'     => 'security',
-                'desc'     => __( 'Payment method logos and security seals.', 'wsb-pro' ),
+                'desc'     => __( 'Payment method logos, security seals, and trust icons.', 'wsb-pro' ),
                 'class'    => 'trust-badges',
                 'hook'     => 'woocommerce_after_add_to_cart_form',
                 'priority' => 25,
@@ -366,16 +366,7 @@ class WSB_Module_Manager {
                 'priority' => 12,
                 'phase'    => 1,
             ),
-            'payment_methods'   => array(
-                'name'     => __( 'Payment Methods', 'wsb-pro' ),
-                'category' => 'payments',
-                'icon'     => 'credit_card',
-                'desc'     => __( 'Visual strip of accepted payment method logos.', 'wsb-pro' ),
-                'class'    => 'payment-methods',
-                'hook'     => 'woocommerce_after_add_to_cart_form',
-                'priority' => 26,
-                'phase'    => 2,
-            ),
+            // Payment Methods merged into Trust Badges (C2).
             'multi_currency'    => array(
                 'name'     => __( 'Multi-Currency', 'wsb-pro' ),
                 'category' => 'payments',
