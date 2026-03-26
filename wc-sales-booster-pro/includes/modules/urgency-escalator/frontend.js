@@ -78,9 +78,14 @@
         }
 
         var color     = active.color || '#6b7280';
+        var bg        = active.bg || '#F3F4F6';
+        var border    = active.border || '#D1D5DB';
         var animation = active.animation || 'none';
 
-        el.style.setProperty( '--wsb-ue-color', color );
+        el.style.setProperty( '--wsb-ue-text', color );
+        el.style.setProperty( '--wsb-ue-icon', color );
+        el.style.setProperty( '--wsb-ue-bg', bg );
+        el.style.setProperty( '--wsb-ue-border', border );
 
         // Update animation class.
         el.classList.remove( 'wsb-urgency-escalator--pulse', 'wsb-urgency-escalator--shake' );

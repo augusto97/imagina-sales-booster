@@ -38,13 +38,27 @@ class WSB_Module_Urgency_Escalator {
             'show_icon'       => true,
             'expired_action'  => 'hide',
             'expired_message' => __( 'This offer has ended.', 'wsb-pro' ),
+            'width'           => 'auto',
+            'alignment'       => 'left',
+            'margin_top'      => 8,
+            'margin_bottom'   => 8,
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
-            'color_normal'  => '#6B7280',
-            'color_warning' => '#F59E0B',
-            'color_urgent'  => '#EF4444',
-            'border_radius' => '6',
+            // Level colors (text/icon for each level).
+            'color_normal'      => '#6B7280',
+            'color_warning'     => '#F59E0B',
+            'color_urgent'      => '#EF4444',
+            // Backgrounds per level.
+            'bg_normal'         => '#F3F4F6',
+            'bg_warning'        => '#FFFBEB',
+            'bg_urgent'         => '#FEF2F2',
+            // Borders per level.
+            'border_normal'     => '#D1D5DB',
+            'border_warning'    => '#FDE68A',
+            'border_urgent'     => '#FECACA',
+            'border_radius'     => '6',
+            'font_weight'       => '600',
         ) );
 
         // Resolve end timestamp.
@@ -57,12 +71,14 @@ class WSB_Module_Urgency_Escalator {
         $hours_remaining = $remaining_secs / 3600;
         $days_remaining  = $remaining_secs / 86400;
 
-        // Build thresholds from admin settings + design colors.
+        // Build thresholds with separate bg/text/border colors per level.
         $thresholds = array(
             array(
                 'hours_remaining' => 72,
                 'message'         => str_replace( '{days}', max( 1, (int) floor( $days_remaining ) ), $s['level_1_message'] ),
                 'color'           => $d['color_normal'],
+                'bg'              => $d['bg_normal'],
+                'border'          => $d['border_normal'],
                 'icon'            => 'info',
                 'animation'       => 'none',
             ),
@@ -70,6 +86,8 @@ class WSB_Module_Urgency_Escalator {
                 'hours_remaining' => 24,
                 'message'         => str_replace( '{days}', max( 1, (int) floor( $days_remaining ) ), $s['level_2_message'] ),
                 'color'           => $d['color_warning'],
+                'bg'              => $d['bg_warning'],
+                'border'          => $d['border_warning'],
                 'icon'            => 'warning',
                 'animation'       => 'none',
             ),
@@ -77,6 +95,8 @@ class WSB_Module_Urgency_Escalator {
                 'hours_remaining' => 6,
                 'message'         => $s['level_3_message'],
                 'color'           => $d['color_urgent'],
+                'bg'              => $d['bg_urgent'],
+                'border'          => $d['border_urgent'],
                 'icon'            => 'fire',
                 'animation'       => 'none',
             ),
@@ -84,6 +104,8 @@ class WSB_Module_Urgency_Escalator {
                 'hours_remaining' => 1,
                 'message'         => str_replace( '{hours}', max( 1, (int) ceil( $hours_remaining ) ), $s['level_4_message'] ),
                 'color'           => $d['color_urgent'],
+                'bg'              => $d['bg_urgent'],
+                'border'          => $d['border_urgent'],
                 'icon'            => 'fire',
                 'animation'       => 'pulse',
             ),
@@ -91,6 +113,8 @@ class WSB_Module_Urgency_Escalator {
                 'hours_remaining' => 0,
                 'message'         => $s['level_5_message'],
                 'color'           => $d['color_urgent'],
+                'bg'              => $d['bg_urgent'],
+                'border'          => $d['border_urgent'],
                 'icon'            => 'fire',
                 'animation'       => 'shake',
             ),
@@ -104,6 +128,8 @@ class WSB_Module_Urgency_Escalator {
             $active = array(
                 'message'   => $s['expired_message'],
                 'color'     => $d['color_normal'],
+                'bg'        => $d['bg_normal'],
+                'border'    => $d['border_normal'],
                 'icon'      => 'info',
                 'animation' => 'none',
             );
@@ -116,12 +142,30 @@ class WSB_Module_Urgency_Escalator {
 
         $icon_svg  = self::$icons[ $active['icon'] ?? 'info' ] ?? self::$icons['info'];
         $animation = $active['animation'] ?? 'none';
-        $color     = $active['color'] ?? $d['color_normal'];
 
         $size_class = 'wsb-urgency-escalator--size-' . sanitize_html_class( $s['size'] );
         $anim_class = 'none' !== $animation ? 'wsb-urgency-escalator--' . sanitize_html_class( $animation ) : '';
 
-        $css = sprintf( '--wsb-ue-color:%s;border-radius:%spx;', esc_attr( $color ), absint( $d['border_radius'] ) );
+        // Width.
+        $width_css = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
+
+        // Alignment.
+        $align_map = array( 'left' => '', 'center' => 'margin-left:auto;margin-right:auto;', 'right' => 'margin-left:auto;' );
+        $align_css = $align_map[ $s['alignment'] ] ?? '';
+
+        $css = sprintf(
+            '--wsb-ue-bg:%s;--wsb-ue-text:%s;--wsb-ue-border:%s;--wsb-ue-icon:%s;border-radius:%spx;font-weight:%s;margin-top:%dpx;margin-bottom:%dpx;%s%s',
+            esc_attr( $active['bg'] ?? $d['bg_normal'] ),
+            esc_attr( $active['color'] ?? $d['color_normal'] ),
+            esc_attr( $active['border'] ?? $d['border_normal'] ),
+            esc_attr( $active['color'] ?? $d['color_normal'] ),
+            absint( $d['border_radius'] ),
+            esc_attr( $d['font_weight'] ),
+            absint( $s['margin_top'] ),
+            absint( $s['margin_bottom'] ),
+            $width_css,
+            $align_css
+        );
 
         // JSON for JS to update thresholds dynamically.
         $thresholds_json = wp_json_encode( $thresholds );
