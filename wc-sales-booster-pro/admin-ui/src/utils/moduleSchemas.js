@@ -928,6 +928,41 @@ const recent_purchases = {
             type: 'toggle',
             default: true,
         },
+        // ── Time Format Texts ──
+        {
+            key: 'time_just_now',
+            label: 'Time Text: Just Now',
+            type: 'text',
+            default: 'just now',
+        },
+        {
+            key: 'time_seconds',
+            label: 'Time Text: Seconds',
+            type: 'text',
+            default: '{n} seconds ago',
+            hint: 'Use {n} for the number.',
+        },
+        {
+            key: 'time_minutes',
+            label: 'Time Text: Minutes',
+            type: 'text',
+            default: '{n} minutes ago',
+            hint: 'Use {n} for the number. Example: "hace {n} minutos"',
+        },
+        {
+            key: 'time_hours',
+            label: 'Time Text: Hours',
+            type: 'text',
+            default: '{n} hours ago',
+            hint: 'Use {n} for the number.',
+        },
+        {
+            key: 'time_days',
+            label: 'Time Text: Days',
+            type: 'text',
+            default: '{n} days ago',
+            hint: 'Use {n} for the number.',
+        },
     ],
     design: [
         { key: 'bg_color', label: 'Card Background', type: 'color', default: '#FFFFFF' },

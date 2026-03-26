@@ -22,6 +22,23 @@
         var showTime  = cfg.showTime !== false;
         var showClose = cfg.showClose !== false;
         var tpl       = cfg.messageTemplate || '{name} from {city} bought {product}';
+        var timeFmt   = cfg.timeFormats || {};
+        var fmtJustNow = timeFmt.just_now || 'just now';
+        var fmtSecs    = timeFmt.seconds || '{n} seconds ago';
+        var fmtMins    = timeFmt.minutes || '{n} minutes ago';
+        var fmtHours   = timeFmt.hours || '{n} hours ago';
+        var fmtDays    = timeFmt.days || '{n} days ago';
+
+        function formatTimeAgo(secsAgo) {
+            if (secsAgo < 10) return fmtJustNow;
+            if (secsAgo < 60) return fmtSecs.replace('{n}', secsAgo);
+            var mins = Math.floor(secsAgo / 60);
+            if (mins < 60) return fmtMins.replace('{n}', mins);
+            var hrs = Math.floor(secsAgo / 3600);
+            if (hrs < 24) return fmtHours.replace('{n}', hrs);
+            var days = Math.floor(secsAgo / 86400);
+            return fmtDays.replace('{n}', days);
+        }
 
         if (!purchases.length) return;
 
@@ -58,7 +75,7 @@
 
             textEl.innerHTML = msg;
             if (thumb && showImg) { thumb.src = p.image_url || ''; thumb.alt = p.product_name || ''; }
-            if (timeEl && showTime) timeEl.textContent = p.time_ago || '';
+            if (timeEl && showTime) timeEl.textContent = formatTimeAgo(p.seconds_ago || 0);
 
             el.style.display = '';
             el.classList.remove('wsb-recent-purchases--hiding');

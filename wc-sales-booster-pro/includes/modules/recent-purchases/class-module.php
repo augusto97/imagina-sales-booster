@@ -39,6 +39,11 @@ class WSB_Module_Recent_Purchases {
             'data_source'       => 'auto',
             'demo_names'        => 'Maria, Carlos, Ana, Pedro, Sofia, Juan, Laura, Diego, Valentina, Luis',
             'demo_cities'       => 'Madrid, Barcelona, Buenos Aires, Mexico City, Bogota, Lima, Santiago, Miami',
+            'time_seconds'      => __( '{n} seconds ago', 'wsb-pro' ),
+            'time_minutes'      => __( '{n} minutes ago', 'wsb-pro' ),
+            'time_hours'        => __( '{n} hours ago', 'wsb-pro' ),
+            'time_days'         => __( '{n} days ago', 'wsb-pro' ),
+            'time_just_now'     => __( 'just now', 'wsb-pro' ),
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -101,6 +106,13 @@ class WSB_Module_Recent_Purchases {
             'showTime'         => (bool) $s['show_time'],
             'showClose'        => (bool) $s['show_close'],
             'messageTemplate'  => $s['message_template'],
+            'timeFormats'      => array(
+                'just_now' => $s['time_just_now'],
+                'seconds'  => $s['time_seconds'],
+                'minutes'  => $s['time_minutes'],
+                'hours'    => $s['time_hours'],
+                'days'     => $s['time_days'],
+            ),
         ) );
 
         ?>
@@ -180,7 +192,7 @@ class WSB_Module_Recent_Purchases {
                     'name'         => $name,
                     'city'         => $city,
                     'product_name' => $p->get_name(),
-                    'time_ago'     => $this->time_ago( $order->get_date_created()->getTimestamp() ),
+                    'seconds_ago'  => time() - $order->get_date_created()->getTimestamp(),
                     'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
                 );
             }
@@ -276,7 +288,7 @@ class WSB_Module_Recent_Purchases {
                 'name'         => $name,
                 'city'         => $city,
                 'product_name' => $p->get_name(),
-                'time_ago'     => $this->time_ago( time() - $time ),
+                'seconds_ago'  => $time,
                 'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
             );
         }
