@@ -399,7 +399,7 @@ const stock_indicator = {
 };
 
 const offer_bar = {
-    positions: ['footer'], // Always fixed viewport bar
+    positions: [], // Position is handled by its own bar_position field (top/bottom viewport), not WooCommerce hooks
     general: [
         {
             key: 'bar_position',
@@ -516,8 +516,11 @@ const offer_bar = {
     design: [
         { key: 'bg_color', label: 'Bar Background Color', type: 'color', default: '#4F46E5' },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#FFFFFF' },
-        { key: 'btn_bg_color', label: 'Button Background', type: 'color', default: '#FFFFFF' },
-        { key: 'btn_text_color', label: 'Button Text Color', type: 'color', default: '#4F46E5' },
+        // Filled button colors
+        { key: 'btn_bg_color', label: 'Button Background (Filled style)', type: 'color', default: '#FFFFFF', showWhen: { key: 'cta_style', value: 'filled' } },
+        { key: 'btn_text_color', label: 'Button Text Color (Filled style)', type: 'color', default: '#4F46E5', showWhen: { key: 'cta_style', value: 'filled' } },
+        // Outlined button colors
+        { key: 'btn_outline_color', label: 'Button Border Color (Outlined style)', type: 'color', default: '#FFFFFF', hint: 'Border and text color for the outlined button.', showWhen: { key: 'cta_style', value: 'outlined' } },
         { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 0, min: 0, max: 20, hint: '0 for sharp edges (full-width bar).' },
     ],
 };
