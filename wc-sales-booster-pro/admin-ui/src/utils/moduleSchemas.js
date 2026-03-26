@@ -527,20 +527,48 @@ const offer_bar = {
 
 const flash_sale_scheduler = {
     positions: ['after_price', 'before_add_to_cart'],
-    customUI: 'flash_sales', // Tells ModulePage to render the Flash Sales manager
+    customUI: 'flash_sales',
     general: [
         {
             key: '_info',
             label: '',
             type: 'info',
-            text: 'Create flash sales that automatically apply sale prices and show a prominent deal banner on product pages (countdown, savings %, claimed progress bar).',
+            text: 'Create flash sales with deal banners on product pages. Configure the visual banner below, then create sales in the Flash Sales section.',
         },
+        // ── Banner Texts ──
         {
             key: 'badge_text',
             label: 'Badge Text',
             type: 'text',
             default: '⚡ Flash Sale',
         },
+        {
+            key: 'countdown_label',
+            label: 'Countdown Label',
+            type: 'text',
+            default: 'Ends in:',
+        },
+        {
+            key: 'savings_text',
+            label: 'Savings Text',
+            type: 'text',
+            default: 'You save {percent}% on this deal!',
+            hint: 'Use {percent} for the savings percentage.',
+        },
+        {
+            key: 'progress_text',
+            label: 'Progress Bar Text',
+            type: 'text',
+            default: '{claimed}% claimed',
+            hint: 'Use {claimed} for the claimed percentage.',
+        },
+        {
+            key: 'ended_text',
+            label: 'Ended Message',
+            type: 'text',
+            default: 'This deal has ended!',
+        },
+        // ── Toggle Elements ──
         {
             key: 'show_countdown',
             label: 'Show Countdown Timer',
@@ -555,10 +583,41 @@ const flash_sale_scheduler = {
         },
         {
             key: 'show_progress',
-            label: 'Show "X% Claimed" Progress Bar',
+            label: 'Show Progress Bar',
             type: 'toggle',
             default: true,
-            hint: 'Amazon/AliExpress-style progress bar showing demand.',
+        },
+        // ── Claimed/Progress Configuration ──
+        {
+            key: 'claimed_mode',
+            label: 'Progress Bar Source',
+            type: 'select',
+            options: [
+                { value: 'stock', label: 'Based on stock — (initial stock - current stock) / initial stock' },
+                { value: 'sales', label: 'Based on total sales — total_sales / target amount' },
+                { value: 'manual', label: 'Manual — you set total available and sold count' },
+            ],
+            default: 'stock',
+            hint: 'How the "X% claimed" percentage is calculated.',
+            showWhen: { key: 'show_progress', value: true },
+        },
+        {
+            key: 'claimed_total',
+            label: 'Total Available / Target',
+            type: 'number',
+            default: 100,
+            min: 1,
+            hint: 'For stock mode: the initial stock quantity when the sale started. For sales mode: the target number of sales. For manual: the total units available.',
+            showWhen: { key: 'show_progress', value: true },
+        },
+        {
+            key: 'claimed_sold',
+            label: 'Units Already Sold (manual mode)',
+            type: 'number',
+            default: 0,
+            min: 0,
+            hint: 'Only used in manual mode. How many units have been claimed.',
+            showWhen: { key: 'claimed_mode', value: 'manual' },
         },
     ],
     design: [

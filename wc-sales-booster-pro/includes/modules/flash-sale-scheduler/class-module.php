@@ -41,10 +41,17 @@ class WSB_Module_Flash_Sale_Scheduler {
      */
     public function render( $product, $config ) {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
-            'badge_text'    => __( '⚡ Flash Sale', 'wsb-pro' ),
-            'show_progress' => true,
-            'show_savings'  => true,
-            'show_countdown' => true,
+            'badge_text'       => __( '⚡ Flash Sale', 'wsb-pro' ),
+            'show_progress'    => true,
+            'show_savings'     => true,
+            'show_countdown'   => true,
+            'countdown_label'  => __( 'Ends in:', 'wsb-pro' ),
+            'savings_text'     => __( 'You save {percent}% on this deal!', 'wsb-pro' ),
+            'progress_text'    => __( '{claimed}% claimed', 'wsb-pro' ),
+            'ended_text'       => __( 'This deal has ended!', 'wsb-pro' ),
+            'claimed_mode'     => 'stock',
+            'claimed_total'    => 100,
+            'claimed_sold'     => 0,
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -62,20 +69,40 @@ class WSB_Module_Flash_Sale_Scheduler {
             return;
         }
 
-        $end_time    = $sale['end'];
-        $end_ts      = strtotime( $end_time );
-        $sale_id     = $sale['id'];
-        $product_ids = $sale['product_ids'];
-        $total_count = count( $product_ids );
-        $title       = $sale['title'];
+        $end_time = $sale['end'];
+        $end_ts   = strtotime( $end_time );
+        $title    = $sale['title'];
 
         // Calculate savings.
         $regular = (float) $product->get_regular_price();
         $current = (float) $product->get_price();
         $savings = $regular > 0 ? round( ( ( $regular - $current ) / $regular ) * 100 ) : 0;
 
-        // Simulate "claimed" percentage (based on total_sales since sale started).
-        $claimed = min( 92, max( 15, ( $product->get_total_sales() % 80 ) + 15 ) );
+        // Calculate claimed percentage.
+        $claimed_mode = $s['claimed_mode'];
+        if ( 'stock' === $claimed_mode ) {
+            // Based on real stock: claimed = (original_stock - current_stock) / original_stock.
+            $stock = $product->get_stock_quantity();
+            $total = absint( $s['claimed_total'] ) ?: 100;
+            if ( null !== $stock && $total > 0 ) {
+                $sold = max( 0, $total - $stock );
+                $claimed = min( 99, round( ( $sold / $total ) * 100 ) );
+            } else {
+                $claimed = 0;
+            }
+        } elseif ( 'manual' === $claimed_mode ) {
+            $total  = absint( $s['claimed_total'] ) ?: 100;
+            $sold   = absint( $s['claimed_sold'] ) ?: 0;
+            $claimed = $total > 0 ? min( 99, round( ( $sold / $total ) * 100 ) ) : 0;
+        } else {
+            // 'sales' mode: based on total_sales.
+            $total   = absint( $s['claimed_total'] ) ?: 100;
+            $claimed = $total > 0 ? min( 99, round( ( $product->get_total_sales() / $total ) * 100 ) ) : 0;
+        }
+
+        // Replace merge tags in text templates.
+        $savings_text  = str_replace( '{percent}', $savings, $s['savings_text'] );
+        $progress_text = str_replace( '{claimed}', $claimed, $s['progress_text'] );
 
         $css = sprintf(
             '--wsb-fs-bg:%s;--wsb-fs-border:%s;--wsb-fs-badge-bg:%s;--wsb-fs-badge-text:%s;--wsb-fs-text:%s;--wsb-fs-bar:%s;',
@@ -91,6 +118,7 @@ class WSB_Module_Flash_Sale_Scheduler {
         <div class="wsb-flash-sale"
              data-wsb-module="flash_sale_scheduler"
              data-end-time="<?php echo esc_attr( $end_time ); ?>"
+             data-ended-text="<?php echo esc_attr( $s['ended_text'] ); ?>"
              style="<?php echo $css; ?>">
 
             <div class="wsb-flash-sale__header">
@@ -102,7 +130,7 @@ class WSB_Module_Flash_Sale_Scheduler {
 
             <?php if ( $s['show_countdown'] && $end_ts ) : ?>
             <div class="wsb-flash-sale__countdown" data-wsb-fs-countdown>
-                <span class="wsb-flash-sale__countdown-label"><?php esc_html_e( 'Ends in:', 'wsb-pro' ); ?></span>
+                <span class="wsb-flash-sale__countdown-label"><?php echo esc_html( $s['countdown_label'] ); ?></span>
                 <span class="wsb-flash-sale__countdown-timer">
                     <span data-wsb-fs-hours>00</span>:<span data-wsb-fs-minutes>00</span>:<span data-wsb-fs-seconds>00</span>
                 </span>
@@ -111,13 +139,7 @@ class WSB_Module_Flash_Sale_Scheduler {
 
             <?php if ( $s['show_savings'] && $savings > 0 ) : ?>
             <div class="wsb-flash-sale__savings">
-                <?php
-                printf(
-                    /* translators: %d: savings percentage */
-                    esc_html__( 'You save %d%% on this deal!', 'wsb-pro' ),
-                    $savings
-                );
-                ?>
+                <?php echo esc_html( $savings_text ); ?>
             </div>
             <?php endif; ?>
 
@@ -127,13 +149,7 @@ class WSB_Module_Flash_Sale_Scheduler {
                     <div class="wsb-flash-sale__progress-fill" style="width:<?php echo esc_attr( $claimed ); ?>%"></div>
                 </div>
                 <span class="wsb-flash-sale__progress-text">
-                    <?php
-                    printf(
-                        /* translators: %d: percentage claimed */
-                        esc_html__( '%d%% claimed', 'wsb-pro' ),
-                        $claimed
-                    );
-                    ?>
+                    <?php echo esc_html( $progress_text ); ?>
                 </span>
             </div>
             <?php endif; ?>
