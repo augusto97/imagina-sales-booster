@@ -36,174 +36,158 @@ const s = {
 
 // ─── Flash Sales Manager (inline component) ─────
 
+const emptyForm = { title: '', product_ids: [], category_ids: [], tag_ids: [], discount_percent: '', sale_price: '', start: '', end: '', price_mode: 'discount', scope: 'products' };
+
 function FlashSalesManager({ addToast }) {
     const [sales, setSales] = useState([]);
     const [loadingSales, setLoadingSales] = useState(true);
     const [showForm, setShowForm] = useState(false);
-    const [form, setForm] = useState({ title: '', product_ids: [], category_ids: [], discount_percent: '', sale_price: '', start: '', end: '', price_mode: 'discount', scope: 'products' });
+    const [editingSaleId, setEditingSaleId] = useState(null);
+    const [form, setForm] = useState({ ...emptyForm });
     const [categories, setCategories] = useState([]);
-    const [creating, setCreating] = useState(false);
+    const [tags, setTags] = useState([]);
+    const [saving, setSaving] = useState(false);
 
     const fetchSales = useCallback(async () => {
         setLoadingSales(true);
-        try {
-            const data = await apiFetch('flash-sales');
-            setSales(data || []);
-        } catch { setSales([]); }
+        try { setSales(await apiFetch('flash-sales') || []); } catch { setSales([]); }
         finally { setLoadingSales(false); }
     }, []);
 
     useEffect(() => { fetchSales(); }, [fetchSales]);
+    useEffect(() => { apiFetch('categories').then(d => setCategories(d || [])).catch(() => {}); }, []);
+    useEffect(() => { apiFetch('tags').then(d => setTags(d || [])).catch(() => {}); }, []);
 
-    // Fetch categories for the category selector.
-    useEffect(() => {
-        apiFetch('categories').then(data => setCategories(data || [])).catch(() => {});
-    }, []);
+    const openNew = () => { setEditingSaleId(null); setForm({ ...emptyForm }); setShowForm(true); };
 
-    const handleCreate = async () => {
-        const hasProducts = form.scope === 'products' ? form.product_ids.length > 0 : form.category_ids.length > 0;
-        if (!hasProducts || !form.start || !form.end) {
-            addToast('Select products or categories, and set start/end dates.', 'error');
-            return;
-        }
-        setCreating(true);
+    const openEdit = (sale) => {
+        setEditingSaleId(sale.id);
+        setForm({
+            title: sale.title || '',
+            product_ids: sale.product_ids || [],
+            category_ids: [],
+            tag_ids: [],
+            discount_percent: typeof sale.sale_price === 'string' && sale.sale_price.startsWith('percent:') ? sale.sale_price.replace('percent:', '') : '',
+            sale_price: typeof sale.sale_price === 'string' && !sale.sale_price.startsWith('percent:') ? sale.sale_price : '',
+            start: sale.start || '',
+            end: sale.end || '',
+            price_mode: typeof sale.sale_price === 'string' && sale.sale_price.startsWith('percent:') ? 'discount' : 'fixed',
+            scope: 'products',
+        });
+        setShowForm(true);
+    };
+
+    const handleSave = async () => {
+        const hasItems = form.scope === 'products' ? form.product_ids.length > 0 : form.scope === 'categories' ? form.category_ids.length > 0 : form.tag_ids.length > 0;
+        if (!hasItems || !form.start || !form.end) { addToast('Select items and set dates.', 'error'); return; }
+        setSaving(true);
         try {
-            const body = {
-                title: form.title,
-                start: form.start,
-                end: form.end,
-                scope: form.scope,
-            };
-            if (form.scope === 'products') {
-                body.product_ids = form.product_ids;
-            } else {
-                body.category_ids = form.category_ids;
-            }
-            if (form.price_mode === 'discount') {
-                body.discount_percent = parseFloat(form.discount_percent) || 0;
-            } else {
-                body.sale_price = parseFloat(form.sale_price) || 0;
+            const body = { title: form.title, start: form.start, end: form.end, scope: form.scope };
+            if (form.scope === 'products') body.product_ids = form.product_ids;
+            else if (form.scope === 'categories') body.category_ids = form.category_ids;
+            else body.tag_ids = form.tag_ids;
+            if (form.price_mode === 'discount') body.discount_percent = parseFloat(form.discount_percent) || 0;
+            else body.sale_price = parseFloat(form.sale_price) || 0;
+
+            if (editingSaleId) {
+                // Cancel old, create new (simplest approach for edit).
+                await apiFetch(`flash-sales/${editingSaleId}/cancel`, { method: 'POST' }).catch(() => {});
+                await apiFetch(`flash-sales/${editingSaleId}`, { method: 'DELETE' }).catch(() => {});
             }
             await apiFetch('flash-sales', { method: 'POST', body });
-            addToast('Flash sale created!', 'success');
-            setShowForm(false);
-            setForm({ title: '', product_ids: [], category_ids: [], discount_percent: '', sale_price: '', start: '', end: '', price_mode: 'discount', scope: 'products' });
-            fetchSales();
-        } catch (err) {
-            addToast('Failed: ' + (err.message || 'Unknown error'), 'error');
-        } finally { setCreating(false); }
+            addToast(editingSaleId ? 'Flash sale updated!' : 'Flash sale created!', 'success');
+            setShowForm(false); setEditingSaleId(null); setForm({ ...emptyForm }); fetchSales();
+        } catch (err) { addToast('Failed: ' + (err.message || 'Error'), 'error'); }
+        finally { setSaving(false); }
     };
 
-    const handleCancel = async (saleId) => {
-        try {
-            await apiFetch(`flash-sales/${saleId}/cancel`, { method: 'POST' });
-            addToast('Flash sale cancelled. Original prices restored.', 'success');
-            fetchSales();
-        } catch (err) {
-            addToast('Failed: ' + (err.message || 'Unknown error'), 'error');
-        }
+    const handleCancel = async (id) => {
+        try { await apiFetch(`flash-sales/${id}/cancel`, { method: 'POST' }); addToast('Cancelled. Prices restored.', 'success'); fetchSales(); }
+        catch (err) { addToast('Failed: ' + (err.message || 'Error'), 'error'); }
     };
 
-    const handleDelete = async (saleId) => {
-        try {
-            await apiFetch(`flash-sales/${saleId}`, { method: 'DELETE' });
-            addToast('Flash sale deleted.', 'success');
-            fetchSales();
-        } catch (err) {
-            addToast('Failed: ' + (err.message || 'Unknown error'), 'error');
-        }
+    const handleDelete = async (id) => {
+        try { await apiFetch(`flash-sales/${id}`, { method: 'DELETE' }); addToast('Deleted.', 'success'); fetchSales(); }
+        catch (err) { addToast('Failed: ' + (err.message || 'Error'), 'error'); }
     };
 
-    const statusColors = { scheduled: '#3B82F6', active: '#10B981', expired: '#6B7280', cancelled: '#9CA3AF' };
+    const stColor = { scheduled: '#3B82F6', active: '#10B981', expired: '#6B7280', cancelled: '#9CA3AF' };
+
+    const CheckboxList = ({ items, selected, onChange, labelKey = 'name' }) => (
+        <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #E5E7EB', borderRadius: 6, padding: 8 }}>
+            {items.length === 0 ? <div style={{ color: '#9CA3AF', fontSize: 12, padding: 8 }}>Loading...</div> :
+                items.map(item => (
+                    <label key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontSize: 13, cursor: 'pointer' }}>
+                        <input type="checkbox" checked={selected.includes(item.id)}
+                            onChange={e => onChange(e.target.checked ? [...selected, item.id] : selected.filter(x => x !== item.id))} />
+                        {item[labelKey]} <span style={{ color: '#9CA3AF', fontSize: 11 }}>({item.count})</span>
+                    </label>
+                ))}
+        </div>
+    );
 
     return (
         <>
-            {/* Sales List */}
             <div style={s.card}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                     <div style={s.cardTitle}>Flash Sales</div>
-                    <button className="wsb-btn wsb-btn--primary wsb-btn--sm" onClick={() => setShowForm(!showForm)}>
+                    <button className="wsb-btn wsb-btn--primary wsb-btn--sm" onClick={() => showForm ? (setShowForm(false), setEditingSaleId(null)) : openNew()}>
                         {showForm ? 'Cancel' : '+ New Flash Sale'}
                     </button>
                 </div>
-
-                {loadingSales ? (
-                    <div style={s.placeholder}>Loading flash sales...</div>
-                ) : sales.length === 0 ? (
-                    <div style={s.placeholder}>No flash sales yet. Click "+ New Flash Sale" to create one.</div>
-                ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {sales.map(sale => (
-                            <div key={sale.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', background: '#F9FAFB', borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 13 }}>
-                                <span style={{ background: statusColors[sale.status] || '#6B7280', color: '#fff', padding: '2px 8px', borderRadius: 10, fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>
-                                    {sale.status}
-                                </span>
-                                <span style={{ flex: 1, fontWeight: 500 }}>{sale.title || `Sale #${sale.id}`}</span>
-                                <span style={{ color: '#6B7280', fontSize: 12 }}>
-                                    {sale.product_ids?.length || 0} products
-                                </span>
-                                <span style={{ color: '#6B7280', fontSize: 12 }}>
-                                    {sale.start ? new Date(sale.start).toLocaleDateString() : '—'} → {sale.end ? new Date(sale.end).toLocaleDateString() : '—'}
-                                </span>
-                                {(sale.status === 'active' || sale.status === 'scheduled') && (
-                                    <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#EF4444' }} onClick={() => handleCancel(sale.id)}>Cancel</button>
-                                )}
-                                {(sale.status === 'expired' || sale.status === 'cancelled') && (
-                                    <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#6B7280' }} onClick={() => handleDelete(sale.id)}>Delete</button>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                )}
+                {loadingSales ? <div style={s.placeholder}>Loading...</div> :
+                sales.length === 0 ? <div style={s.placeholder}>No flash sales yet.</div> :
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {sales.map(sale => (
+                        <div key={sale.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: '#F9FAFB', borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 13, flexWrap: 'wrap' }}>
+                            <span style={{ background: stColor[sale.status] || '#6B7280', color: '#fff', padding: '2px 8px', borderRadius: 10, fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>{sale.status}</span>
+                            <span style={{ flex: 1, fontWeight: 500, minWidth: 120 }}>{sale.title || `Sale #${sale.id}`}</span>
+                            <span style={{ color: '#6B7280', fontSize: 12 }}>{sale.product_ids?.length || 0} products</span>
+                            <span style={{ color: '#6B7280', fontSize: 12 }}>{sale.start ? new Date(sale.start).toLocaleDateString() : '—'} → {sale.end ? new Date(sale.end).toLocaleDateString() : '—'}</span>
+                            {(sale.status === 'scheduled') && (
+                                <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" onClick={() => openEdit(sale)}>Edit</button>
+                            )}
+                            {(sale.status === 'active' || sale.status === 'scheduled') && (
+                                <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#EF4444' }} onClick={() => handleCancel(sale.id)}>Cancel</button>
+                            )}
+                            {(sale.status === 'expired' || sale.status === 'cancelled') && (
+                                <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#6B7280' }} onClick={() => handleDelete(sale.id)}>Delete</button>
+                            )}
+                        </div>
+                    ))}
+                </div>}
             </div>
 
-            {/* Create Form */}
             {showForm && (
                 <div style={s.card}>
-                    <div style={s.cardTitle}>Create Flash Sale</div>
+                    <div style={s.cardTitle}>{editingSaleId ? 'Edit Flash Sale' : 'Create Flash Sale'}</div>
                     <div style={s.field}>
-                        <label style={s.label}>Sale Name (optional)</label>
+                        <label style={s.label}>Sale Name</label>
                         <input className="wsb-input" type="text" placeholder="e.g. Weekend Flash Sale" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
                     </div>
                     <div style={s.field}>
                         <label style={s.label}>Apply To</label>
                         <select className="wsb-select" value={form.scope} onChange={e => setForm(f => ({ ...f, scope: e.target.value }))}>
                             <option value="products">Specific Products</option>
-                            <option value="categories">All Products in Categories</option>
+                            <option value="categories">Products in Categories</option>
+                            <option value="tags">Products with Tags</option>
                         </select>
                     </div>
-                    {form.scope === 'products' ? (
+                    {form.scope === 'products' && (
                         <div style={s.field}>
-                            <ProductSearch
-                                label="Select Products"
-                                value={form.product_ids}
-                                onChange={ids => setForm(f => ({ ...f, product_ids: ids }))}
-                            />
+                            <ProductSearch label="Select Products" value={form.product_ids} onChange={ids => setForm(f => ({ ...f, product_ids: ids }))} />
                         </div>
-                    ) : (
+                    )}
+                    {form.scope === 'categories' && (
                         <div style={s.field}>
                             <label style={s.label}>Select Categories</label>
-                            <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #E5E7EB', borderRadius: 6, padding: 8 }}>
-                                {categories.length === 0 ? (
-                                    <div style={{ color: '#9CA3AF', fontSize: 12, padding: 8 }}>Loading categories...</div>
-                                ) : categories.filter(c => c.parent === 0).map(cat => (
-                                    <label key={cat.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontSize: 13, cursor: 'pointer' }}>
-                                        <input type="checkbox" checked={form.category_ids.includes(cat.id)}
-                                            onChange={e => {
-                                                const checked = e.target.checked;
-                                                setForm(f => ({
-                                                    ...f,
-                                                    category_ids: checked
-                                                        ? [...f.category_ids, cat.id]
-                                                        : f.category_ids.filter(id => id !== cat.id),
-                                                }));
-                                            }}
-                                        />
-                                        {cat.name} <span style={{ color: '#9CA3AF', fontSize: 11 }}>({cat.count})</span>
-                                    </label>
-                                ))}
-                            </div>
-                            <div style={s.hint}>All products in selected categories will go on sale.</div>
+                            <CheckboxList items={categories.filter(c => c.parent === 0)} selected={form.category_ids} onChange={ids => setForm(f => ({ ...f, category_ids: ids }))} />
+                        </div>
+                    )}
+                    {form.scope === 'tags' && (
+                        <div style={s.field}>
+                            <label style={s.label}>Select Tags</label>
+                            <CheckboxList items={tags} selected={form.tag_ids} onChange={ids => setForm(f => ({ ...f, tag_ids: ids }))} />
                         </div>
                     )}
                     <div style={s.field}>
@@ -223,7 +207,7 @@ function FlashSalesManager({ addToast }) {
                         <div style={s.field}>
                             <label style={s.label}>Sale Price</label>
                             <input className="wsb-input" type="number" min="0.01" step="0.01" placeholder="e.g. 19.99" value={form.sale_price} onChange={e => setForm(f => ({ ...f, sale_price: e.target.value }))} style={{ width: 150 }} />
-                            <div style={s.hint}>All selected products will be set to this price.</div>
+                            <div style={s.hint}>All products will be set to this exact price.</div>
                         </div>
                     )}
                     <div style={{ display: 'flex', gap: 16 }}>
@@ -237,8 +221,8 @@ function FlashSalesManager({ addToast }) {
                         </div>
                     </div>
                     <div style={{ marginTop: 12 }}>
-                        <button className="wsb-btn wsb-btn--primary" onClick={handleCreate} disabled={creating}>
-                            {creating ? 'Creating...' : 'Create Flash Sale'}
+                        <button className="wsb-btn wsb-btn--primary" onClick={handleSave} disabled={saving}>
+                            {saving ? 'Saving...' : editingSaleId ? 'Update Flash Sale' : 'Create Flash Sale'}
                         </button>
                     </div>
                 </div>
