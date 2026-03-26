@@ -79,6 +79,16 @@
     }
 }
 
+/* === Sizes === */
+
+.wsb-urgency-escalator--size-small { font-size: 12px; padding: 6px 10px; gap: 6px; }
+.wsb-urgency-escalator--size-small .wsb-urgency-escalator__icon svg { width: 14px; height: 14px; }
+
+/* size-medium is default — no overrides needed */
+
+.wsb-urgency-escalator--size-large { font-size: 16px; padding: 14px 18px; gap: 10px; }
+.wsb-urgency-escalator--size-large .wsb-urgency-escalator__icon svg { width: 22px; height: 22px; }
+
 /* === Responsive === */
 
 @media (max-width: 600px) {
