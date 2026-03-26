@@ -366,3 +366,28 @@
     opacity: 1;
     transform: translateY(0);
 }
+
+/* ==========================================================================
+   Size Modifiers
+   ========================================================================== */
+
+/* Small */
+.wsb-countdown--size-small .wsb-countdown__header { font-size: 11px; margin-bottom: 6px; }
+.wsb-countdown--size-small .wsb-countdown__label { font-size: 8px; }
+.wsb-countdown--size-small .wsb-countdown__separator { font-size: 14px; }
+.wsb-countdown--size-small.wsb-countdown--flip-clock .wsb-countdown__digits { font-size: 18px; min-width: 36px; height: 34px; }
+.wsb-countdown--size-small.wsb-countdown--progress-bar .wsb-countdown__digits { font-size: 16px; min-width: 28px; }
+.wsb-countdown--size-small.wsb-countdown--minimal .wsb-countdown__digits { font-size: 13px; }
+.wsb-countdown--size-small.wsb-countdown--circular .wsb-countdown__unit { width: 44px; height: 44px; border-width: 2px; }
+.wsb-countdown--size-small.wsb-countdown--circular .wsb-countdown__digits { font-size: 14px; }
+
+/* Large */
+.wsb-countdown--size-large .wsb-countdown__header { font-size: 15px; margin-bottom: 14px; }
+.wsb-countdown--size-large .wsb-countdown__label { font-size: 12px; }
+.wsb-countdown--size-large .wsb-countdown__separator { font-size: 28px; }
+.wsb-countdown--size-large.wsb-countdown--flip-clock .wsb-countdown__digits { font-size: 44px; min-width: 84px; height: 72px; border-radius: 8px; }
+.wsb-countdown--size-large.wsb-countdown--progress-bar .wsb-countdown__digits { font-size: 32px; min-width: 52px; }
+.wsb-countdown--size-large.wsb-countdown--minimal .wsb-countdown__digits { font-size: 22px; }
+.wsb-countdown--size-large.wsb-countdown--circular .wsb-countdown__unit { width: 96px; height: 96px; border-width: 4px; }
+.wsb-countdown--size-large.wsb-countdown--circular .wsb-countdown__digits { font-size: 32px; }
+.wsb-countdown--size-large.wsb-countdown--circular .wsb-countdown__label { font-size: 11px; }
