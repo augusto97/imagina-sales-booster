@@ -105,6 +105,10 @@ class WSB_Admin {
                 z-index: 99999;
                 overflow: hidden;
             }
+            .wsb-admin-layout__main {
+                overflow-y: auto;
+                height: 100vh;
+            }
         </style>';
     }
 }
