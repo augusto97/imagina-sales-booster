@@ -2,88 +2,17 @@
 /**
  * Urgency Escalator Module
  *
- * Message that automatically intensifies based on remaining time
- * until sale end or a custom deadline. Each threshold level has
- * its own message, color, icon, and optional animation.
+ * Message that intensifies based on remaining time to deadline.
+ * Reads settings from $config['settings'] and $config['design'].
  *
- * @package WSB_Pro
- * @since   1.0.0
+ * @package WSB
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-    exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Urgency_Escalator {
 
-    /**
-     * Module ID.
-     *
-     * @var string
-     */
-    const MODULE_ID = 'urgency_escalator';
-
-    /**
-     * Default configuration.
-     *
-     * @var array
-     */
-    private $defaults = array(
-        'source'     => 'sale_end', // sale_end | custom
-        'custom_end' => '',
-        'thresholds' => array(),
-    );
-
-    /**
-     * Get the default escalation thresholds.
-     *
-     * @return array
-     */
-    private function get_default_thresholds() {
-        return array(
-            array(
-                'hours_remaining' => 72,
-                'message'         => __( 'Sale ending soon', 'wsb-pro' ),
-                'color'           => '#6b7280',
-                'icon'            => 'info',
-                'animation'       => 'none',
-            ),
-            array(
-                'hours_remaining' => 24,
-                'message'         => __( 'Only a few days left!', 'wsb-pro' ),
-                'color'           => '#f59e0b',
-                'icon'            => 'warning',
-                'animation'       => 'none',
-            ),
-            array(
-                'hours_remaining' => 6,
-                'message'         => __( 'Last hours! Don\'t miss out!', 'wsb-pro' ),
-                'color'           => '#ef4444',
-                'icon'            => 'fire',
-                'animation'       => 'none',
-            ),
-            array(
-                'hours_remaining' => 1,
-                'message'         => __( 'Ending very soon!', 'wsb-pro' ),
-                'color'           => '#ef4444',
-                'icon'            => 'fire',
-                'animation'       => 'pulse',
-            ),
-            array(
-                'hours_remaining' => 0,
-                'message'         => __( 'Last minutes! Act NOW!', 'wsb-pro' ),
-                'color'           => '#ef4444',
-                'icon'            => 'fire',
-                'animation'       => 'shake',
-            ),
-        );
-    }
-
-    /**
-     * SVG icons for urgency levels.
-     *
-     * @var array
-     */
+    /** SVG icon paths. */
     private static $icons = array(
         'info'    => '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>',
         'warning' => '<path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>',
@@ -91,115 +20,128 @@ class WSB_Module_Urgency_Escalator {
     );
 
     /**
-     * Get the end timestamp from the product sale schedule or custom config.
+     * Render the urgency escalator.
      *
-     * @param WC_Product $product The current product.
-     * @param array      $config  Module configuration.
-     * @return int|false Unix timestamp or false if not available.
+     * @param WC_Product $product Product.
+     * @param array      $config  Full module config from DB.
      */
-    private function get_end_timestamp( $product, $config ) {
-        if ( 'custom' === $config['source'] && ! empty( $config['custom_end'] ) ) {
-            $ts = strtotime( $config['custom_end'] );
-            return $ts ? $ts : false;
-        }
+    public function render( $product, array $config ): void {
+        $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'source'          => 'sale_end',
+            'custom_end_date' => '',
+            'level_1_message' => __( 'Sale ending soon', 'wsb-pro' ),
+            'level_2_message' => __( 'Sale ends in {days} days!', 'wsb-pro' ),
+            'level_3_message' => __( 'Last day! Sale ends today!', 'wsb-pro' ),
+            'level_4_message' => __( 'Only {hours} hours left!', 'wsb-pro' ),
+            'level_5_message' => __( 'Last minutes! Act NOW!', 'wsb-pro' ),
+            'size'            => 'medium',
+            'show_icon'       => true,
+            'expired_action'  => 'hide',
+            'expired_message' => __( 'This offer has ended.', 'wsb-pro' ),
+        ) );
 
-        $sale_end = $product->get_date_on_sale_to();
-        if ( $sale_end ) {
-            return $sale_end->getTimestamp();
-        }
+        $d = wp_parse_args( $config['design'] ?? array(), array(
+            'color_normal'  => '#6B7280',
+            'color_warning' => '#F59E0B',
+            'color_urgent'  => '#EF4444',
+            'border_radius' => '6',
+        ) );
 
-        return false;
-    }
-
-    /**
-     * Find the matching threshold for a given number of remaining hours.
-     *
-     * @param float $hours_remaining Hours until deadline.
-     * @param array $thresholds      Threshold definitions.
-     * @return array|null The matching threshold or null.
-     */
-    private function get_active_threshold( $hours_remaining, $thresholds ) {
-        // Sort thresholds by hours_remaining descending.
-        usort( $thresholds, function ( $a, $b ) {
-            return $b['hours_remaining'] - $a['hours_remaining'];
-        } );
-
-        $match = null;
-        foreach ( $thresholds as $threshold ) {
-            if ( $hours_remaining <= $threshold['hours_remaining'] ) {
-                $match = $threshold;
-            }
-        }
-
-        // If no threshold matched (time remaining > largest threshold), use the first (largest).
-        if ( null === $match && $hours_remaining > 0 ) {
-            $match = $thresholds[0];
-        }
-
-        return $match;
-    }
-
-    /**
-     * Render the urgency escalator on the frontend.
-     *
-     * @param WC_Product $product The current product.
-     * @param array      $config  Module configuration merged with defaults.
-     */
-    public function render( $product, $config ) {
-        $config = wp_parse_args( $config, $this->defaults );
-
-        $end_ts = $this->get_end_timestamp( $product, $config );
+        // Resolve end timestamp.
+        $end_ts = $this->get_end_timestamp( $product, $s );
         if ( ! $end_ts ) {
             return;
         }
 
-        $now             = time();
-        $remaining_secs  = $end_ts - $now;
-
-        if ( $remaining_secs <= 0 ) {
-            return;
-        }
-
+        $remaining_secs  = $end_ts - time();
         $hours_remaining = $remaining_secs / 3600;
-        $thresholds      = ! empty( $config['thresholds'] ) ? $config['thresholds'] : $this->get_default_thresholds();
-        $active          = $this->get_active_threshold( $hours_remaining, $thresholds );
+        $days_remaining  = $remaining_secs / 86400;
 
-        if ( ! $active ) {
-            return;
-        }
-
-        $icon_name = isset( $active['icon'] ) ? $active['icon'] : 'info';
-        $icon_svg  = isset( self::$icons[ $icon_name ] ) ? self::$icons[ $icon_name ] : self::$icons['info'];
-        $animation = isset( $active['animation'] ) ? $active['animation'] : 'none';
-        $color     = isset( $active['color'] ) ? $active['color'] : '#6b7280';
-
-        $inline_style = sprintf(
-            '--wsb-ue-color:%s;',
-            esc_attr( $color )
+        // Build thresholds from admin settings + design colors.
+        $thresholds = array(
+            array(
+                'hours_remaining' => 72,
+                'message'         => str_replace( '{days}', max( 1, (int) floor( $days_remaining ) ), $s['level_1_message'] ),
+                'color'           => $d['color_normal'],
+                'icon'            => 'info',
+                'animation'       => 'none',
+            ),
+            array(
+                'hours_remaining' => 24,
+                'message'         => str_replace( '{days}', max( 1, (int) floor( $days_remaining ) ), $s['level_2_message'] ),
+                'color'           => $d['color_warning'],
+                'icon'            => 'warning',
+                'animation'       => 'none',
+            ),
+            array(
+                'hours_remaining' => 6,
+                'message'         => $s['level_3_message'],
+                'color'           => $d['color_urgent'],
+                'icon'            => 'fire',
+                'animation'       => 'none',
+            ),
+            array(
+                'hours_remaining' => 1,
+                'message'         => str_replace( '{hours}', max( 1, (int) ceil( $hours_remaining ) ), $s['level_4_message'] ),
+                'color'           => $d['color_urgent'],
+                'icon'            => 'fire',
+                'animation'       => 'pulse',
+            ),
+            array(
+                'hours_remaining' => 0,
+                'message'         => $s['level_5_message'],
+                'color'           => $d['color_urgent'],
+                'icon'            => 'fire',
+                'animation'       => 'shake',
+            ),
         );
 
-        $classes = 'wsb-urgency-escalator';
-        if ( 'none' !== $animation ) {
-            $classes .= ' wsb-urgency-escalator--' . esc_attr( $animation );
+        if ( $remaining_secs <= 0 ) {
+            if ( 'hide' === $s['expired_action'] ) {
+                return;
+            }
+            // Show expired message.
+            $active = array(
+                'message'   => $s['expired_message'],
+                'color'     => $d['color_normal'],
+                'icon'      => 'info',
+                'animation' => 'none',
+            );
+        } else {
+            $active = $this->get_active_threshold( $hours_remaining, $thresholds );
+            if ( ! $active ) {
+                return;
+            }
         }
 
-        // Encode thresholds for JS.
+        $icon_svg  = self::$icons[ $active['icon'] ?? 'info' ] ?? self::$icons['info'];
+        $animation = $active['animation'] ?? 'none';
+        $color     = $active['color'] ?? $d['color_normal'];
+
+        $size_class = 'wsb-urgency-escalator--size-' . sanitize_html_class( $s['size'] );
+        $anim_class = 'none' !== $animation ? 'wsb-urgency-escalator--' . sanitize_html_class( $animation ) : '';
+
+        $css = sprintf( '--wsb-ue-color:%s;border-radius:%spx;', esc_attr( $color ), absint( $d['border_radius'] ) );
+
+        // JSON for JS to update thresholds dynamically.
         $thresholds_json = wp_json_encode( $thresholds );
 
         ?>
-        <div class="<?php echo esc_attr( $classes ); ?>"
+        <div class="wsb-urgency-escalator <?php echo esc_attr( $size_class . ' ' . $anim_class ); ?>"
              data-wsb-module="urgency_escalator"
              data-wsb-ue-end="<?php echo esc_attr( $end_ts ); ?>"
              data-wsb-ue-thresholds="<?php echo esc_attr( $thresholds_json ); ?>"
-             style="<?php echo $inline_style; ?>"
+             style="<?php echo $css; ?>"
              role="status"
              aria-live="polite">
 
+            <?php if ( $s['show_icon'] ) : ?>
             <span class="wsb-urgency-escalator__icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <?php echo $icon_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <?php echo $icon_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?>
                 </svg>
             </span>
+            <?php endif; ?>
 
             <span class="wsb-urgency-escalator__message" data-wsb-ue-message>
                 <?php echo esc_html( $active['message'] ); ?>
@@ -209,21 +151,41 @@ class WSB_Module_Urgency_Escalator {
     }
 
     /**
-     * Get dynamic AJAX data for this module.
-     *
-     * @param WC_Product $product The current product.
-     * @return array
+     * Get end timestamp from product sale date or custom date.
      */
-    public function get_ajax_data( $product ) {
-        return array();
+    private function get_end_timestamp( $product, array $s ) {
+        if ( 'custom' === $s['source'] && ! empty( $s['custom_end_date'] ) ) {
+            $ts = strtotime( $s['custom_end_date'] );
+            return $ts ?: false;
+        }
+
+        $sale_end = $product->get_date_on_sale_to();
+        return $sale_end ? $sale_end->getTimestamp() : false;
     }
 
     /**
-     * Whether this module's CSS is critical (above the fold).
-     *
-     * @return bool
+     * Find matching threshold.
      */
-    public function is_critical() {
+    private function get_active_threshold( float $hours_remaining, array $thresholds ): ?array {
+        usort( $thresholds, static function ( $a, $b ) {
+            return $b['hours_remaining'] - $a['hours_remaining'];
+        } );
+
+        $match = null;
+        foreach ( $thresholds as $t ) {
+            if ( $hours_remaining <= $t['hours_remaining'] ) {
+                $match = $t;
+            }
+        }
+
+        return $match ?? ( $hours_remaining > 0 ? $thresholds[0] : null );
+    }
+
+    public function get_ajax_data( $product ): array {
+        return array();
+    }
+
+    public function is_critical(): bool {
         return false;
     }
 }

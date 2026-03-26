@@ -631,7 +631,7 @@ const flash_sale_scheduler = {
 };
 
 const urgency_escalator = {
-    positions: ['after_price', 'before_add_to_cart', 'after_rating'],
+    positions: ['after_price', 'before_add_to_cart', 'after_rating', 'after_add_to_cart'],
     general: [
         {
             key: 'source',
@@ -642,6 +642,7 @@ const urgency_escalator = {
                 { value: 'custom', label: 'Custom End Date' },
             ],
             default: 'sale_end',
+            hint: 'Uses the WooCommerce sale schedule or a custom date you set.',
         },
         {
             key: 'custom_end_date',
@@ -650,41 +651,90 @@ const urgency_escalator = {
             default: '',
             showWhen: { key: 'source', value: 'custom' },
         },
+        // ── Escalation Messages ──
+        {
+            key: '_levels_info',
+            label: '',
+            type: 'info',
+            text: 'Configure the message for each urgency level. The module automatically picks the matching level based on remaining time. Use {days} and {hours} as dynamic placeholders.',
+        },
         {
             key: 'level_1_message',
-            label: 'Level 1: Normal (>3 days)',
+            label: 'Level 1: Calm (more than 3 days left)',
             type: 'text',
             default: 'Sale ending soon',
+            hint: 'Shown when >72 hours remain. Subtle, informational.',
         },
         {
             key: 'level_2_message',
-            label: 'Level 2: Warning (1-3 days)',
+            label: 'Level 2: Attention (1–3 days left)',
             type: 'text',
             default: 'Sale ends in {days} days!',
+            hint: 'Use {days} for the number of remaining days.',
         },
         {
             key: 'level_3_message',
-            label: 'Level 3: Urgent (last day)',
+            label: 'Level 3: Urgent (last day, >6 hours)',
             type: 'text',
             default: 'Last day! Sale ends today!',
         },
         {
             key: 'level_4_message',
-            label: 'Level 4: Critical (<6 hours)',
+            label: 'Level 4: Critical (last 6 hours)',
             type: 'text',
             default: 'Only {hours} hours left!',
+            hint: 'Use {hours} for remaining hours. Adds pulse animation.',
         },
         {
             key: 'level_5_message',
-            label: 'Level 5: Final (<1 hour)',
+            label: 'Level 5: Final (last hour)',
             type: 'text',
             default: 'Last minutes! Act NOW!',
+            hint: 'Most intense level. Adds shake animation.',
+        },
+        // ── Expiry ──
+        {
+            key: 'expired_action',
+            label: 'When Deadline Passes',
+            type: 'select',
+            options: [
+                { value: 'hide', label: 'Hide the message' },
+                { value: 'message', label: 'Show expired message' },
+            ],
+            default: 'hide',
+        },
+        {
+            key: 'expired_message',
+            label: 'Expired Message',
+            type: 'text',
+            default: 'This offer has ended.',
+            showWhen: { key: 'expired_action', value: 'message' },
+        },
+        // ── Display ──
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+            hint: 'Icon changes automatically per level (ℹ → ⚠ → 🔥).',
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small — subtle inline notice' },
+                { value: 'medium', label: 'Medium — default' },
+                { value: 'large', label: 'Large — prominent banner' },
+            ],
+            default: 'medium',
         },
     ],
     design: [
-        { key: 'color_normal', label: 'Normal Color', type: 'color', default: '#6B7280' },
-        { key: 'color_warning', label: 'Warning Color', type: 'color', default: '#F59E0B' },
-        { key: 'color_urgent', label: 'Urgent Color', type: 'color', default: '#EF4444' },
+        { key: 'color_normal', label: 'Level 1-2 Color (calm/attention)', type: 'color', default: '#6B7280' },
+        { key: 'color_warning', label: 'Level 2 Color (attention)', type: 'color', default: '#F59E0B' },
+        { key: 'color_urgent', label: 'Level 3-5 Color (urgent/critical/final)', type: 'color', default: '#EF4444' },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 6, min: 0, max: 20 },
     ],
 };
 
