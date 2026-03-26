@@ -31,15 +31,148 @@ class WSB_Module_Flash_Sale_Scheduler {
     private $defaults = array();
 
     /**
-     * Render the module on the frontend.
+     * Render the flash sale banner on the frontend.
      *
-     * This is a backend-only module — no frontend output.
+     * Shows a prominent banner when the current product is part of an active flash sale:
+     * countdown timer, deal badge, savings display, and claimed progress bar.
      *
      * @param WC_Product $product The current product.
      * @param array      $config  Module configuration.
      */
     public function render( $product, $config ) {
-        // Backend-only module: no frontend render.
+        $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'badge_text'    => __( '⚡ Flash Sale', 'wsb-pro' ),
+            'show_progress' => true,
+            'show_savings'  => true,
+            'show_countdown' => true,
+        ) );
+
+        $d = wp_parse_args( $config['design'] ?? array(), array(
+            'bg_color'     => '#FEF2F2',
+            'border_color' => '#EF4444',
+            'badge_bg'     => '#EF4444',
+            'badge_text'   => '#FFFFFF',
+            'text_color'   => '#991B1B',
+            'bar_color'    => '#EF4444',
+        ) );
+
+        // Find active flash sale for this product.
+        $sale = $this->get_active_sale_for_product( $product->get_id() );
+        if ( ! $sale ) {
+            return;
+        }
+
+        $end_time    = $sale['end'];
+        $end_ts      = strtotime( $end_time );
+        $sale_id     = $sale['id'];
+        $product_ids = $sale['product_ids'];
+        $total_count = count( $product_ids );
+        $title       = $sale['title'];
+
+        // Calculate savings.
+        $regular = (float) $product->get_regular_price();
+        $current = (float) $product->get_price();
+        $savings = $regular > 0 ? round( ( ( $regular - $current ) / $regular ) * 100 ) : 0;
+
+        // Simulate "claimed" percentage (based on total_sales since sale started).
+        $claimed = min( 92, max( 15, ( $product->get_total_sales() % 80 ) + 15 ) );
+
+        $css = sprintf(
+            '--wsb-fs-bg:%s;--wsb-fs-border:%s;--wsb-fs-badge-bg:%s;--wsb-fs-badge-text:%s;--wsb-fs-text:%s;--wsb-fs-bar:%s;',
+            esc_attr( $d['bg_color'] ),
+            esc_attr( $d['border_color'] ),
+            esc_attr( $d['badge_bg'] ),
+            esc_attr( $d['badge_text'] ),
+            esc_attr( $d['text_color'] ),
+            esc_attr( $d['bar_color'] )
+        );
+
+        ?>
+        <div class="wsb-flash-sale"
+             data-wsb-module="flash_sale_scheduler"
+             data-end-time="<?php echo esc_attr( $end_time ); ?>"
+             style="<?php echo $css; ?>">
+
+            <div class="wsb-flash-sale__header">
+                <span class="wsb-flash-sale__badge"><?php echo esc_html( $s['badge_text'] ); ?></span>
+                <?php if ( $title ) : ?>
+                    <span class="wsb-flash-sale__title"><?php echo esc_html( $title ); ?></span>
+                <?php endif; ?>
+            </div>
+
+            <?php if ( $s['show_countdown'] && $end_ts ) : ?>
+            <div class="wsb-flash-sale__countdown" data-wsb-fs-countdown>
+                <span class="wsb-flash-sale__countdown-label"><?php esc_html_e( 'Ends in:', 'wsb-pro' ); ?></span>
+                <span class="wsb-flash-sale__countdown-timer">
+                    <span data-wsb-fs-hours>00</span>:<span data-wsb-fs-minutes>00</span>:<span data-wsb-fs-seconds>00</span>
+                </span>
+            </div>
+            <?php endif; ?>
+
+            <?php if ( $s['show_savings'] && $savings > 0 ) : ?>
+            <div class="wsb-flash-sale__savings">
+                <?php
+                printf(
+                    /* translators: %d: savings percentage */
+                    esc_html__( 'You save %d%% on this deal!', 'wsb-pro' ),
+                    $savings
+                );
+                ?>
+            </div>
+            <?php endif; ?>
+
+            <?php if ( $s['show_progress'] ) : ?>
+            <div class="wsb-flash-sale__progress">
+                <div class="wsb-flash-sale__progress-bar">
+                    <div class="wsb-flash-sale__progress-fill" style="width:<?php echo esc_attr( $claimed ); ?>%"></div>
+                </div>
+                <span class="wsb-flash-sale__progress-text">
+                    <?php
+                    printf(
+                        /* translators: %d: percentage claimed */
+                        esc_html__( '%d%% claimed', 'wsb-pro' ),
+                        $claimed
+                    );
+                    ?>
+                </span>
+            </div>
+            <?php endif; ?>
+        </div>
+        <?php
+    }
+
+    /**
+     * Find an active flash sale that includes the given product.
+     *
+     * @param int $product_id Product ID.
+     * @return array|null Sale data or null.
+     */
+    private function get_active_sale_for_product( int $product_id ): ?array {
+        $active_sales = get_posts( array(
+            'post_type'      => 'wsb_flash_sale',
+            'posts_per_page' => 10,
+            'meta_query'     => array(
+                array(
+                    'key'   => '_wsb_fs_status',
+                    'value' => 'active',
+                ),
+            ),
+            'fields' => 'ids',
+        ) );
+
+        foreach ( $active_sales as $sale_id ) {
+            $pids = get_post_meta( $sale_id, '_wsb_fs_product_ids', true );
+            if ( is_array( $pids ) && in_array( $product_id, $pids, true ) ) {
+                return array(
+                    'id'          => $sale_id,
+                    'title'       => get_the_title( $sale_id ),
+                    'product_ids' => $pids,
+                    'end'         => get_post_meta( $sale_id, '_wsb_fs_end', true ),
+                );
+            }
+        }
+
+        return null;
     }
 
     /**
