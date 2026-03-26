@@ -399,7 +399,7 @@ const stock_indicator = {
 };
 
 const offer_bar = {
-    positions: ['footer'], // Always fixed, top or bottom of viewport
+    positions: ['footer'], // Always fixed viewport bar
     general: [
         {
             key: 'bar_position',
@@ -418,17 +418,49 @@ const offer_bar = {
             default: 'Free shipping on orders over $50!',
         },
         {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon_type',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'tag', label: '🏷️ Tag' },
+                { value: 'truck', label: '🚚 Truck' },
+                { value: 'gift', label: '🎁 Gift' },
+                { value: 'star', label: '⭐ Star' },
+                { value: 'fire', label: '🔥 Fire' },
+                { value: 'percent', label: '💰 Money' },
+            ],
+            default: 'tag',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        {
             key: 'cta_text',
             label: 'Button Text',
             type: 'text',
             default: 'Shop Now',
+            hint: 'Leave empty to hide the button.',
         },
         {
             key: 'cta_url',
             label: 'Button Link URL',
             type: 'text',
             default: '',
-            hint: 'Leave empty to scroll to the add-to-cart button.',
+            hint: 'Full URL. Leave empty to link to the current product.',
+        },
+        {
+            key: 'cta_style',
+            label: 'Button Style',
+            type: 'select',
+            options: [
+                { value: 'outlined', label: 'Outlined (transparent bg, border)' },
+                { value: 'filled', label: 'Filled (solid background)' },
+            ],
+            default: 'outlined',
         },
         {
             key: 'dismissible',
@@ -447,22 +479,46 @@ const offer_bar = {
         },
         {
             key: 'animation',
-            label: 'Animation',
+            label: 'Entrance Animation',
             type: 'select',
             options: [
                 { value: 'slide', label: 'Slide In' },
-                { value: 'shake', label: 'Shake (attention)' },
-                { value: 'pulse', label: 'Pulse' },
+                { value: 'shake', label: 'Shake (draws attention)' },
+                { value: 'pulse', label: 'Pulse (subtle glow)' },
                 { value: 'none', label: 'None' },
             ],
             default: 'slide',
         },
+        {
+            key: 'font_size',
+            label: 'Text Size (px)',
+            type: 'select',
+            options: [
+                { value: '12', label: 'Small (12px)' },
+                { value: '14', label: 'Normal (14px)' },
+                { value: '16', label: 'Large (16px)' },
+                { value: '18', label: 'Extra Large (18px)' },
+            ],
+            default: '14',
+        },
+        {
+            key: 'bar_height',
+            label: 'Bar Height',
+            type: 'select',
+            options: [
+                { value: 'compact', label: 'Compact' },
+                { value: 'normal', label: 'Normal' },
+                { value: 'tall', label: 'Tall' },
+            ],
+            default: 'normal',
+        },
     ],
     design: [
-        { key: 'bg_color', label: 'Background Color', type: 'color', default: '#4F46E5' },
+        { key: 'bg_color', label: 'Bar Background Color', type: 'color', default: '#4F46E5' },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#FFFFFF' },
         { key: 'btn_bg_color', label: 'Button Background', type: 'color', default: '#FFFFFF' },
         { key: 'btn_text_color', label: 'Button Text Color', type: 'color', default: '#4F46E5' },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 0, min: 0, max: 20, hint: '0 for sharp edges (full-width bar).' },
     ],
 };
 
