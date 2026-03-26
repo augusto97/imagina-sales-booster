@@ -36,6 +36,9 @@ class WSB_Module_Recent_Purchases {
             'show_time'         => true,
             'show_close'        => true,
             'initial_delay'     => 3,
+            'data_source'       => 'auto',
+            'demo_names'        => 'Maria, Carlos, Ana, Pedro, Sofia, Juan, Laura, Diego, Valentina, Luis',
+            'demo_cities'       => 'Madrid, Barcelona, Buenos Aires, Mexico City, Bogota, Lima, Santiago, Miami',
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -49,7 +52,16 @@ class WSB_Module_Recent_Purchases {
             'max_width'     => '340',
         ) );
 
-        $purchases = $this->get_recent_purchases( $product, $s );
+        // Get purchases: real orders, demo data, or auto (real first, demo fallback).
+        if ( 'demo' === $s['data_source'] ) {
+            $purchases = $this->get_demo_purchases( $product, $s );
+        } else {
+            $purchases = $this->get_recent_purchases( $product, $s );
+            // Auto mode: fallback to demo if no real data.
+            if ( empty( $purchases ) && 'real_only' !== $s['data_source'] ) {
+                $purchases = $this->get_demo_purchases( $product, $s );
+            }
+        }
         if ( empty( $purchases ) ) {
             return;
         }
@@ -196,5 +208,82 @@ class WSB_Module_Recent_Purchases {
         if ( $hr < 24 ) return sprintf( _n( '%d hour ago', '%d hours ago', $hr, 'wsb-pro' ), $hr );
         $d = (int) floor( $diff / 86400 );
         return sprintf( _n( '%d day ago', '%d days ago', $d, 'wsb-pro' ), $d );
+    }
+
+    /**
+     * Generate demo/simulated purchase notifications.
+     *
+     * Uses admin-configured names and cities + real products from the store.
+     */
+    private function get_demo_purchases( $product, array $s ): array {
+        $names  = array_map( 'trim', explode( ',', $s['demo_names'] ) );
+        $cities = array_map( 'trim', explode( ',', $s['demo_cities'] ) );
+
+        if ( empty( $names ) || empty( $cities ) ) {
+            return array();
+        }
+
+        $anonymize = (bool) $s['anonymize'];
+
+        // Get some real products to show (same category or all).
+        $args = array(
+            'limit'   => 10,
+            'status'  => 'publish',
+            'return'  => 'objects',
+            'orderby' => 'rand',
+        );
+
+        if ( 'current_category' === $s['product_filter'] ) {
+            $cats = $product->get_category_ids();
+            if ( ! empty( $cats ) ) {
+                $cat_slugs = array();
+                foreach ( $cats as $cid ) {
+                    $term = get_term( $cid, 'product_cat' );
+                    if ( $term && ! is_wp_error( $term ) ) {
+                        $cat_slugs[] = $term->slug;
+                    }
+                }
+                if ( ! empty( $cat_slugs ) ) {
+                    $args['category'] = $cat_slugs;
+                }
+            }
+        } elseif ( 'current_product' === $s['product_filter'] ) {
+            // Only current product for demo.
+            $args['include'] = array( $product->get_id() );
+        }
+
+        $products = wc_get_products( $args );
+        if ( empty( $products ) ) {
+            $products = array( $product ); // Fallback to current product.
+        }
+
+        $purchases = array();
+        $time_ranges = array( 120, 300, 600, 900, 1800, 2700, 3600, 5400, 7200, 10800 );
+
+        for ( $i = 0; $i < min( 10, max( count( $names ), count( $products ) ) ); $i++ ) {
+            $name = $names[ $i % count( $names ) ];
+            $city = $cities[ $i % count( $cities ) ];
+            $p    = $products[ $i % count( $products ) ];
+
+            if ( $anonymize ) {
+                $name = mb_substr( $name, 0, 1 ) . '***';
+            }
+
+            $img_id = $p->get_image_id();
+            $time   = $time_ranges[ $i % count( $time_ranges ) ];
+
+            $purchases[] = array(
+                'name'         => $name,
+                'city'         => $city,
+                'product_name' => $p->get_name(),
+                'time_ago'     => $this->time_ago( time() - $time ),
+                'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
+            );
+        }
+
+        // Shuffle for variety.
+        shuffle( $purchases );
+
+        return $purchases;
     }
 }
