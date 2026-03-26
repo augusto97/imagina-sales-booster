@@ -128,6 +128,32 @@ class WSB_Rest_API {
         $this->register_cpt_routes( 'faq-sets', 'wsb_faq_set' );
         // A+ Templates.
         $this->register_cpt_routes( 'aplus-templates', 'wsb_aplus_template' );
+
+        // Flash Sales (custom endpoints, not generic CPT).
+        register_rest_route( self::NAMESPACE, '/flash-sales', array(
+            array(
+                'methods'             => 'GET',
+                'callback'            => array( $this, 'list_flash_sales' ),
+                'permission_callback' => array( $this, 'check_admin_permission' ),
+            ),
+            array(
+                'methods'             => 'POST',
+                'callback'            => array( $this, 'create_flash_sale' ),
+                'permission_callback' => array( $this, 'check_admin_permission' ),
+            ),
+        ) );
+
+        register_rest_route( self::NAMESPACE, '/flash-sales/(?P<id>\d+)/cancel', array(
+            'methods'             => 'POST',
+            'callback'            => array( $this, 'cancel_flash_sale' ),
+            'permission_callback' => array( $this, 'check_admin_permission' ),
+        ) );
+
+        register_rest_route( self::NAMESPACE, '/flash-sales/(?P<id>\d+)', array(
+            'methods'             => 'DELETE',
+            'callback'            => array( $this, 'delete_flash_sale' ),
+            'permission_callback' => array( $this, 'check_admin_permission' ),
+        ) );
     }
 
     /**
@@ -527,6 +553,168 @@ class WSB_Rest_API {
             'modified' => $post->post_modified,
             'meta'     => get_post_meta( $post->ID ),
         );
+    }
+
+    // ─── Flash Sales ─────────────────────────────────────
+
+    public function list_flash_sales(): WP_REST_Response {
+        $posts = get_posts( array(
+            'post_type'      => 'wsb_flash_sale',
+            'posts_per_page' => 100,
+            'post_status'    => 'any',
+            'orderby'        => 'date',
+            'order'          => 'DESC',
+        ) );
+
+        $sales = array();
+        foreach ( $posts as $post ) {
+            $sales[] = array(
+                'id'          => $post->ID,
+                'title'       => $post->post_title,
+                'status'      => get_post_meta( $post->ID, '_wsb_fs_status', true ) ?: 'scheduled',
+                'product_ids' => get_post_meta( $post->ID, '_wsb_fs_product_ids', true ) ?: array(),
+                'sale_price'  => get_post_meta( $post->ID, '_wsb_fs_sale_price', true ) ?: '',
+                'start'       => get_post_meta( $post->ID, '_wsb_fs_start', true ) ?: '',
+                'end'         => get_post_meta( $post->ID, '_wsb_fs_end', true ) ?: '',
+                'created'     => $post->post_date,
+            );
+        }
+
+        return new WP_REST_Response( $sales, 200 );
+    }
+
+    public function create_flash_sale( WP_REST_Request $request ): WP_REST_Response {
+        $data = $request->get_json_params();
+
+        $product_ids = isset( $data['product_ids'] ) ? array_map( 'absint', (array) $data['product_ids'] ) : array();
+        $sale_price  = isset( $data['sale_price'] ) ? floatval( $data['sale_price'] ) : 0;
+        $discount    = isset( $data['discount_percent'] ) ? floatval( $data['discount_percent'] ) : 0;
+        $start       = sanitize_text_field( $data['start'] ?? '' );
+        $end         = sanitize_text_field( $data['end'] ?? '' );
+        $title       = sanitize_text_field( $data['title'] ?? '' );
+
+        if ( empty( $product_ids ) ) {
+            return new WP_REST_Response( array( 'message' => 'No products selected.' ), 400 );
+        }
+        if ( empty( $start ) || empty( $end ) ) {
+            return new WP_REST_Response( array( 'message' => 'Start and end dates are required.' ), 400 );
+        }
+
+        // Load module class.
+        $module_file = WSB_PLUGIN_DIR . 'includes/modules/flash-sale-scheduler/class-module.php';
+        if ( file_exists( $module_file ) ) {
+            require_once $module_file;
+        }
+
+        $module = new WSB_Module_Flash_Sale_Scheduler();
+
+        // If discount_percent is set, compute sale prices per product.
+        if ( $discount > 0 && $sale_price <= 0 ) {
+            // We'll create the sale manually with per-product prices.
+            $original_prices = array();
+            foreach ( $product_ids as $pid ) {
+                $product = wc_get_product( $pid );
+                if ( ! $product ) continue;
+                $regular = (float) $product->get_regular_price();
+                $computed_sale = round( $regular * ( 1 - $discount / 100 ), 2 );
+                $original_prices[ $pid ] = array(
+                    'regular_price'     => $product->get_regular_price(),
+                    'sale_price'        => $product->get_sale_price(),
+                    'date_on_sale_from' => $product->get_date_on_sale_from() ? $product->get_date_on_sale_from()->getTimestamp() : '',
+                    'date_on_sale_to'   => $product->get_date_on_sale_to() ? $product->get_date_on_sale_to()->getTimestamp() : '',
+                    'computed_sale'     => $computed_sale,
+                );
+            }
+
+            $sale_title = $title ?: sprintf( 'Flash Sale: %s to %s', $start, $end );
+            $sale_id = wp_insert_post( array(
+                'post_type'   => 'wsb_flash_sale',
+                'post_status' => 'publish',
+                'post_title'  => $sale_title,
+            ) );
+
+            if ( is_wp_error( $sale_id ) ) {
+                return new WP_REST_Response( array( 'message' => $sale_id->get_error_message() ), 500 );
+            }
+
+            update_post_meta( $sale_id, '_wsb_fs_product_ids', $product_ids );
+            update_post_meta( $sale_id, '_wsb_fs_sale_price', 'percent:' . $discount );
+            update_post_meta( $sale_id, '_wsb_fs_start', $start );
+            update_post_meta( $sale_id, '_wsb_fs_end', $end );
+            update_post_meta( $sale_id, '_wsb_fs_original_prices', $original_prices );
+            update_post_meta( $sale_id, '_wsb_fs_status', 'scheduled' );
+
+            // Apply now if start is in the past.
+            if ( strtotime( $start ) <= time() ) {
+                $end_ts = strtotime( $end );
+                foreach ( $original_prices as $pid => $prices ) {
+                    $product = wc_get_product( $pid );
+                    if ( ! $product ) continue;
+                    $product->set_sale_price( $prices['computed_sale'] );
+                    $product->set_date_on_sale_from( time() );
+                    $product->set_date_on_sale_to( $end_ts );
+                    $product->save();
+                }
+                update_post_meta( $sale_id, '_wsb_fs_status', 'active' );
+            }
+
+            return new WP_REST_Response( array( 'success' => true, 'id' => $sale_id ), 201 );
+        }
+
+        // Fixed sale price for all products.
+        $result = $module->schedule_sale( $product_ids, $sale_price, $start, $end );
+
+        if ( is_wp_error( $result ) ) {
+            return new WP_REST_Response( array( 'message' => $result->get_error_message() ), 400 );
+        }
+
+        if ( $title ) {
+            wp_update_post( array( 'ID' => $result, 'post_title' => $title ) );
+        }
+
+        return new WP_REST_Response( array( 'success' => true, 'id' => $result ), 201 );
+    }
+
+    public function cancel_flash_sale( WP_REST_Request $request ): WP_REST_Response {
+        $sale_id = absint( $request->get_param( 'id' ) );
+
+        $module_file = WSB_PLUGIN_DIR . 'includes/modules/flash-sale-scheduler/class-module.php';
+        if ( file_exists( $module_file ) ) {
+            require_once $module_file;
+        }
+
+        $module = new WSB_Module_Flash_Sale_Scheduler();
+        $result = $module->cancel_sale( $sale_id );
+
+        if ( ! $result ) {
+            return new WP_REST_Response( array( 'message' => 'Flash sale not found.' ), 404 );
+        }
+
+        return new WP_REST_Response( array( 'success' => true ), 200 );
+    }
+
+    public function delete_flash_sale( WP_REST_Request $request ): WP_REST_Response {
+        $sale_id = absint( $request->get_param( 'id' ) );
+        $post    = get_post( $sale_id );
+
+        if ( ! $post || 'wsb_flash_sale' !== $post->post_type ) {
+            return new WP_REST_Response( array( 'message' => 'Not found.' ), 404 );
+        }
+
+        // Restore prices first if active.
+        $status = get_post_meta( $sale_id, '_wsb_fs_status', true );
+        if ( 'active' === $status ) {
+            $module_file = WSB_PLUGIN_DIR . 'includes/modules/flash-sale-scheduler/class-module.php';
+            if ( file_exists( $module_file ) ) {
+                require_once $module_file;
+            }
+            $module = new WSB_Module_Flash_Sale_Scheduler();
+            $module->cancel_sale( $sale_id );
+        }
+
+        wp_delete_post( $sale_id, true );
+
+        return new WP_REST_Response( array( 'success' => true ), 200 );
     }
 
     // ─── Sanitization helpers ────────────────────────────

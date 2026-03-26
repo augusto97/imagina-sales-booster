@@ -527,12 +527,13 @@ const offer_bar = {
 
 const flash_sale_scheduler = {
     positions: [], // Backend only — no frontend rendering
+    customUI: 'flash_sales', // Tells ModulePage to render the Flash Sales manager
     general: [
         {
             key: '_info',
-            label: 'About This Module',
+            label: '',
             type: 'info',
-            text: 'Flash Sale Scheduler is a backend-only module. It automatically changes product prices on a schedule. Manage flash sales from the dedicated Flash Sales page.',
+            text: 'Create flash sales that automatically apply sale prices to products on a schedule. Prices are restored automatically when the sale ends.',
         },
     ],
     design: [],
