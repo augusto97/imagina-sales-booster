@@ -800,6 +800,32 @@ const recent_purchases = {
     positions: [], // Floating popup — position handled by popup_position field
     general: [
         {
+            key: 'data_source',
+            label: 'Data Source',
+            type: 'select',
+            options: [
+                { value: 'auto', label: 'Auto — real orders first, demo data if no orders' },
+                { value: 'real_only', label: 'Real orders only — hide if no orders' },
+                { value: 'demo', label: 'Demo/simulated — always use generated data' },
+            ],
+            default: 'auto',
+            hint: 'Auto is recommended: shows real orders when available, falls back to simulated data for new stores.',
+        },
+        {
+            key: 'demo_names',
+            label: 'Demo Names (comma-separated)',
+            type: 'text',
+            default: 'Maria, Carlos, Ana, Pedro, Sofia, Juan, Laura, Diego, Valentina, Luis',
+            hint: 'First names used when showing simulated data. Comma-separated.',
+        },
+        {
+            key: 'demo_cities',
+            label: 'Demo Cities (comma-separated)',
+            type: 'text',
+            default: 'Madrid, Barcelona, Buenos Aires, Mexico City, Bogota, Lima, Santiago, Miami',
+            hint: 'City names used when showing simulated data. Comma-separated.',
+        },
+        {
             key: 'time_window',
             label: 'Show Orders From Last',
             type: 'select',
