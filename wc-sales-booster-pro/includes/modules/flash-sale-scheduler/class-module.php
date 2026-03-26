@@ -132,7 +132,12 @@ class WSB_Module_Flash_Sale_Scheduler {
             <div class="wsb-flash-sale__countdown" data-wsb-fs-countdown>
                 <span class="wsb-flash-sale__countdown-label"><?php echo esc_html( $s['countdown_label'] ); ?></span>
                 <span class="wsb-flash-sale__countdown-timer">
-                    <span data-wsb-fs-hours>00</span>:<span data-wsb-fs-minutes>00</span>:<span data-wsb-fs-seconds>00</span>
+                    <span class="wsb-flash-sale__countdown-unit" data-wsb-fs-days style="display:none"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-days-num>0</span><span class="wsb-flash-sale__countdown-lbl">d</span></span>
+                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-hours>00</span><span class="wsb-flash-sale__countdown-lbl">h</span></span>
+                    <span class="wsb-flash-sale__countdown-sep">:</span>
+                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-minutes>00</span><span class="wsb-flash-sale__countdown-lbl">m</span></span>
+                    <span class="wsb-flash-sale__countdown-sep">:</span>
+                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-seconds>00</span><span class="wsb-flash-sale__countdown-lbl">s</span></span>
                 </span>
             </div>
             <?php endif; ?>
