@@ -150,17 +150,25 @@ class WSB_Rest_API {
             ),
         ) );
 
+        register_rest_route( self::NAMESPACE, '/flash-sales/(?P<id>\d+)', array(
+            array(
+                'methods'             => 'PUT',
+                'callback'            => array( $this, 'update_flash_sale' ),
+                'permission_callback' => array( $this, 'check_admin_permission' ),
+            ),
+            array(
+                'methods'             => 'DELETE',
+                'callback'            => array( $this, 'delete_flash_sale' ),
+                'permission_callback' => array( $this, 'check_admin_permission' ),
+            ),
+        ) );
+
         register_rest_route( self::NAMESPACE, '/flash-sales/(?P<id>\d+)/cancel', array(
             'methods'             => 'POST',
             'callback'            => array( $this, 'cancel_flash_sale' ),
             'permission_callback' => array( $this, 'check_admin_permission' ),
         ) );
 
-        register_rest_route( self::NAMESPACE, '/flash-sales/(?P<id>\d+)', array(
-            'methods'             => 'DELETE',
-            'callback'            => array( $this, 'delete_flash_sale' ),
-            'permission_callback' => array( $this, 'check_admin_permission' ),
-        ) );
     }
 
     /**
@@ -755,6 +763,38 @@ class WSB_Rest_API {
         }
 
         return new WP_REST_Response( array( 'success' => true, 'id' => $result ), 201 );
+    }
+
+    public function update_flash_sale( WP_REST_Request $request ): WP_REST_Response {
+        $sale_id = absint( $request->get_param( 'id' ) );
+        $post    = get_post( $sale_id );
+
+        if ( ! $post || 'wsb_flash_sale' !== $post->post_type ) {
+            return new WP_REST_Response( array( 'message' => 'Flash sale not found.' ), 404 );
+        }
+
+        $data  = $request->get_json_params();
+        $title = sanitize_text_field( $data['title'] ?? '' );
+        $start = sanitize_text_field( $data['start'] ?? '' );
+        $end   = sanitize_text_field( $data['end'] ?? '' );
+
+        if ( $title ) {
+            wp_update_post( array( 'ID' => $sale_id, 'post_title' => $title ) );
+        }
+        if ( $start ) {
+            update_post_meta( $sale_id, '_wsb_fs_start', $start );
+        }
+        if ( $end ) {
+            update_post_meta( $sale_id, '_wsb_fs_end', $end );
+        }
+        if ( isset( $data['sale_price'] ) ) {
+            update_post_meta( $sale_id, '_wsb_fs_sale_price', sanitize_text_field( $data['sale_price'] ) );
+        }
+        if ( isset( $data['discount_percent'] ) ) {
+            update_post_meta( $sale_id, '_wsb_fs_sale_price', 'percent:' . floatval( $data['discount_percent'] ) );
+        }
+
+        return new WP_REST_Response( array( 'success' => true ), 200 );
     }
 
     public function cancel_flash_sale( WP_REST_Request $request ): WP_REST_Response {

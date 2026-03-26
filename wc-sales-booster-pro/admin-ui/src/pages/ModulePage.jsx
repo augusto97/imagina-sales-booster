@@ -90,11 +90,10 @@ function FlashSalesManager({ addToast }) {
             else body.sale_price = parseFloat(form.sale_price) || 0;
 
             if (editingSaleId) {
-                // Cancel old, create new (simplest approach for edit).
-                await apiFetch(`flash-sales/${editingSaleId}/cancel`, { method: 'POST' }).catch(() => {});
-                await apiFetch(`flash-sales/${editingSaleId}`, { method: 'DELETE' }).catch(() => {});
+                await apiFetch(`flash-sales/${editingSaleId}`, { method: 'PUT', body });
+            } else {
+                await apiFetch('flash-sales', { method: 'POST', body });
             }
-            await apiFetch('flash-sales', { method: 'POST', body });
             addToast(editingSaleId ? 'Flash sale updated!' : 'Flash sale created!', 'success');
             setShowForm(false); setEditingSaleId(null); setForm({ ...emptyForm }); fetchSales();
         } catch (err) { addToast('Failed: ' + (err.message || 'Error'), 'error'); }
@@ -144,7 +143,7 @@ function FlashSalesManager({ addToast }) {
                             <span style={{ flex: 1, fontWeight: 500, minWidth: 120 }}>{sale.title || `Sale #${sale.id}`}</span>
                             <span style={{ color: '#6B7280', fontSize: 12 }}>{sale.product_ids?.length || 0} products</span>
                             <span style={{ color: '#6B7280', fontSize: 12 }}>{sale.start ? new Date(sale.start).toLocaleDateString() : '—'} → {sale.end ? new Date(sale.end).toLocaleDateString() : '—'}</span>
-                            {(sale.status === 'scheduled') && (
+                            {(sale.status === 'scheduled' || sale.status === 'active') && (
                                 <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" onClick={() => openEdit(sale)}>Edit</button>
                             )}
                             {(sale.status === 'active' || sale.status === 'scheduled') && (

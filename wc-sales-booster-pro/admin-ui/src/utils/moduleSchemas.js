@@ -526,17 +526,49 @@ const offer_bar = {
 };
 
 const flash_sale_scheduler = {
-    positions: [], // Backend only — no frontend rendering
+    positions: ['after_price', 'before_add_to_cart'],
     customUI: 'flash_sales', // Tells ModulePage to render the Flash Sales manager
     general: [
         {
             key: '_info',
             label: '',
             type: 'info',
-            text: 'Create flash sales that automatically apply sale prices to products on a schedule. Prices are restored automatically when the sale ends.',
+            text: 'Create flash sales that automatically apply sale prices and show a prominent deal banner on product pages (countdown, savings %, claimed progress bar).',
+        },
+        {
+            key: 'badge_text',
+            label: 'Badge Text',
+            type: 'text',
+            default: '⚡ Flash Sale',
+        },
+        {
+            key: 'show_countdown',
+            label: 'Show Countdown Timer',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'show_savings',
+            label: 'Show Savings Percentage',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'show_progress',
+            label: 'Show "X% Claimed" Progress Bar',
+            type: 'toggle',
+            default: true,
+            hint: 'Amazon/AliExpress-style progress bar showing demand.',
         },
     ],
-    design: [],
+    design: [
+        { key: 'bg_color', label: 'Banner Background', type: 'color', default: '#FEF2F2' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#EF4444' },
+        { key: 'badge_bg', label: 'Badge Background', type: 'color', default: '#EF4444' },
+        { key: 'badge_text', label: 'Badge Text Color', type: 'color', default: '#FFFFFF' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#991B1B' },
+        { key: 'bar_color', label: 'Progress Bar Color', type: 'color', default: '#EF4444' },
+    ],
 };
 
 const urgency_escalator = {
