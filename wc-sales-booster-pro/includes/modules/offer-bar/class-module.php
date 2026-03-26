@@ -35,11 +35,12 @@ class WSB_Module_Offer_Bar {
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
-            'bg_color'       => '#4F46E5',
-            'text_color'     => '#FFFFFF',
-            'btn_bg_color'   => '#FFFFFF',
-            'btn_text_color' => '#4F46E5',
-            'border_radius'  => '0',
+            'bg_color'          => '#4F46E5',
+            'text_color'        => '#FFFFFF',
+            'btn_bg_color'      => '#FFFFFF',
+            'btn_text_color'    => '#4F46E5',
+            'btn_outline_color' => '#FFFFFF',
+            'border_radius'     => '0',
         ) );
 
         // Validate position.
@@ -64,9 +65,10 @@ class WSB_Module_Offer_Bar {
 
         // CTA style.
         $cta_outlined = 'outlined' === $s['cta_style'];
+        $outline_color = esc_attr( $d['btn_outline_color'] );
         $cta_bg = $cta_outlined ? 'transparent' : esc_attr( $d['btn_bg_color'] );
-        $cta_border = $cta_outlined ? '1px solid rgba(255,255,255,0.4)' : '1px solid ' . esc_attr( $d['btn_bg_color'] );
-        $cta_color = $cta_outlined ? esc_attr( $d['text_color'] ) : esc_attr( $d['btn_text_color'] );
+        $cta_border = $cta_outlined ? '1px solid ' . $outline_color : '1px solid ' . esc_attr( $d['btn_bg_color'] );
+        $cta_color = $cta_outlined ? $outline_color : esc_attr( $d['btn_text_color'] );
 
         // Build inline CSS.
         $css = sprintf(

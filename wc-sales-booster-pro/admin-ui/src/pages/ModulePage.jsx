@@ -113,9 +113,10 @@ export default function ModulePage() {
     // ─── Field Renderer ──────────────────────────────
 
     const renderField = (field, getValue, setValue) => {
-        // Conditional visibility.
+        // Conditional visibility — check both settings and design for the dependency key.
         if (field.showWhen) {
-            const depValue = getValue(field.showWhen.key, undefined);
+            const depKey = field.showWhen.key;
+            const depValue = getValue(depKey, undefined) ?? getSetting(depKey, undefined) ?? getDesign(depKey, undefined);
             if (depValue !== field.showWhen.value) return null;
         }
 
