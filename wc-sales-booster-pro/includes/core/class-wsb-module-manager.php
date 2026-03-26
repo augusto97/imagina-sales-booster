@@ -76,7 +76,7 @@ class WSB_Module_Manager {
                 'desc'     => __( 'Schedule flash sales with deal banners on product pages.', 'wsb-pro' ),
                 'class'    => 'flash-sale-scheduler',
                 'hook'     => 'woocommerce_single_product_summary',
-                'priority' => 0,
+                'priority' => 15,
                 'phase'    => 3,
             ),
             'urgency_escalator' => array(

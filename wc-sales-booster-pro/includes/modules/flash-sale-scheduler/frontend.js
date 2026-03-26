@@ -27,7 +27,8 @@
                 secsEl.textContent = '00';
                 var countdown = el.querySelector('[data-wsb-fs-countdown]');
                 if (countdown) {
-                    countdown.innerHTML = '<span style="font-weight:700;color:inherit;">This deal has ended!</span>';
+                    var endedText = el.getAttribute('data-ended-text') || 'This deal has ended!';
+                    countdown.innerHTML = '<span style="font-weight:700;color:inherit;">' + endedText + '</span>';
                 }
                 return;
             }
