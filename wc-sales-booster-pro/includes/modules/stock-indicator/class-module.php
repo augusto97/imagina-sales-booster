@@ -1,130 +1,161 @@
 <?php
 /**
- * Stock Indicator Module
+ * Smart Stock Indicator Module
  *
- * Shows a visual progress bar when stock is below a configurable threshold.
- * Dynamically updates for variable products on variation change.
+ * Visual progress bar showing remaining stock when below threshold.
+ * Reads settings from admin config stored under 'settings' and 'design' keys.
  *
- * @package WSB_Pro
- * @since   1.0.0
+ * @package WSB
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-    exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Stock_Indicator {
 
     /**
-     * Module ID.
+     * Render the stock indicator.
      *
-     * @var string
+     * @param WC_Product $product Product.
+     * @param array      $config  Full module config from DB.
      */
-    const MODULE_ID = 'stock_indicator';
+    public function render( $product, array $config ): void {
+        $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'threshold'          => 15,
+            'message_template'   => __( 'Hurry! Only {stock} left in stock.', 'wsb-pro' ),
+            'show_sold_percent'  => false,
+            'sold_message'       => __( '{percent}% sold — only {stock} left', 'wsb-pro' ),
+            'color_green_above'  => 10,
+            'color_yellow_above' => 5,
+            'icon'               => 'fire',
+            'show_icon'          => true,
+            'size'               => 'medium',
+            'alignment'          => 'left',
+            'width'              => 'auto',
+            'margin_top'         => 12,
+            'margin_bottom'      => 12,
+        ) );
 
-    /**
-     * Default configuration.
-     *
-     * @var array
-     */
-    private $defaults = array(
-        'threshold'            => 15,
-        'message_template'     => '{stock} left in stock',
-        'show_sold_percentage' => false,
-        'sold_message'         => '{percent}% sold — only {stock} left',
-        'color_levels'         => array(
-            'high'             => array( 'min' => 11, 'color' => '#10B981' ),
-            'medium'           => array( 'min' => 5,  'color' => '#F59E0B' ),
-            'low'              => array( 'min' => 0,  'color' => '#EF4444' ),
-        ),
-        'bar_height'           => '8px',
-        'animate'              => true,
-        'colors'               => array(
-            'background'       => '#e5e7eb',
-            'text'             => '#374151',
-        ),
-    );
+        $d = wp_parse_args( $config['design'] ?? array(), array(
+            'bar_height'    => '8',
+            'color_green'   => '#10B981',
+            'color_yellow'  => '#F59E0B',
+            'color_red'     => '#EF4444',
+            'text_color'    => '#374151',
+            'bg_color'      => '#E5E7EB',
+            'border_radius' => '4',
+        ) );
 
-    /**
-     * Render the stock indicator on the frontend.
-     *
-     * @param WC_Product $product The current product.
-     * @param array      $config  Module configuration merged with defaults.
-     */
-    public function render( $product, $config ) {
-        $config = wp_parse_args( $config, $this->defaults );
-
-        $color_levels = wp_parse_args(
-            isset( $config['color_levels'] ) ? $config['color_levels'] : array(),
-            $this->defaults['color_levels']
-        );
-
-        $colors = wp_parse_args(
-            isset( $config['colors'] ) ? $config['colors'] : array(),
-            $this->defaults['colors']
-        );
-
-        $threshold   = absint( $config['threshold'] );
+        $threshold   = absint( $s['threshold'] );
         $is_variable = $product->is_type( 'variable' );
+        $stock       = $product->get_stock_quantity();
+        $manages     = $product->managing_stock();
 
-        // For simple products, get stock data now.
-        $stock_quantity = $product->get_stock_quantity();
-        $manage_stock   = $product->managing_stock();
-
-        // Do not render if stock management is off and not variable.
-        if ( ! $is_variable && ! $manage_stock ) {
+        // Don't render if stock management is off (and not variable).
+        if ( ! $is_variable && ! $manages ) {
             return;
         }
 
         // For simple products, check threshold.
-        if ( ! $is_variable && ( null === $stock_quantity || $stock_quantity > $threshold ) ) {
+        if ( ! $is_variable && ( null === $stock || $stock > $threshold ) ) {
             return;
         }
 
-        $bar_color  = $this->get_bar_color( $stock_quantity, $color_levels );
-        $bar_width  = $this->get_bar_width( $stock_quantity, $threshold );
-        $message    = $this->build_message( $stock_quantity, $threshold, $config );
+        // Determine bar color based on stock level.
+        $green_above  = absint( $s['color_green_above'] );
+        $yellow_above = absint( $s['color_yellow_above'] );
 
-        $inline_style = sprintf(
-            '--wsb-si-bg:%s;--wsb-si-text:%s;--wsb-si-fill:%s;--wsb-si-height:%s;',
-            esc_attr( $colors['background'] ),
-            esc_attr( $colors['text'] ),
+        if ( null === $stock || $stock >= $green_above ) {
+            $bar_color = $d['color_green'];
+        } elseif ( $stock >= $yellow_above ) {
+            $bar_color = $d['color_yellow'];
+        } else {
+            $bar_color = $d['color_red'];
+        }
+
+        // Bar width percentage.
+        $bar_width = $threshold > 0 ? max( 2, min( 100, round( ( $stock / $threshold ) * 100, 1 ) ) ) : 0;
+
+        // Message.
+        if ( $s['show_sold_percent'] && $threshold > 0 ) {
+            $sold_pct = max( 0, min( 100, round( ( ( $threshold - ( $stock ?? 0 ) ) / $threshold ) * 100 ) ) );
+            $message  = str_replace(
+                array( '{percent}', '{stock}' ),
+                array( $sold_pct, $stock ?? 0 ),
+                $s['sold_message']
+            );
+        } else {
+            $message = str_replace( '{stock}', $stock ?? 0, $s['message_template'] );
+        }
+
+        // Icon map.
+        $icons = array(
+            'fire'    => '🔥',
+            'warning' => '⚠️',
+            'bolt'    => '⚡',
+            'clock'   => '⏰',
+            'none'    => '',
+        );
+        $icon = ( $s['show_icon'] ?? true ) ? ( $icons[ $s['icon'] ] ?? $icons['fire'] ) : '';
+
+        // Size class.
+        $size_class = 'wsb-stock-indicator--size-' . sanitize_html_class( $s['size'] );
+
+        // Width.
+        $width_css = 'auto' === $s['width'] ? '' : 'max-width:' . esc_attr( $s['width'] ) . ';';
+
+        // Inline CSS vars.
+        $css = sprintf(
+            '--wsb-si-bg:%s;--wsb-si-text:%s;--wsb-si-fill:%s;--wsb-si-height:%spx;--wsb-si-radius:%spx;margin-top:%dpx;margin-bottom:%dpx;%s',
+            esc_attr( $d['bg_color'] ),
+            esc_attr( $d['text_color'] ),
             esc_attr( $bar_color ),
-            esc_attr( $config['bar_height'] )
+            absint( $d['bar_height'] ),
+            absint( $d['border_radius'] ),
+            absint( $s['margin_top'] ),
+            absint( $s['margin_bottom'] ),
+            $width_css
         );
 
-        // Encode color levels as JSON for JS use.
-        $levels_json = wp_json_encode( $color_levels );
+        // Color levels JSON for JS (variable products).
+        $levels_json = wp_json_encode( array(
+            'green_above'  => $green_above,
+            'yellow_above' => $yellow_above,
+            'color_green'  => $d['color_green'],
+            'color_yellow' => $d['color_yellow'],
+            'color_red'    => $d['color_red'],
+        ) );
 
         ?>
-        <div class="wsb-stock-indicator<?php echo $config['animate'] ? ' wsb-stock-indicator--animate' : ''; ?>"
+        <div class="wsb-stock-indicator wsb-stock-indicator--animate <?php echo $size_class; ?>"
              data-wsb-module="stock_indicator"
              data-wsb-stock-indicator
              data-threshold="<?php echo esc_attr( $threshold ); ?>"
-             data-stock="<?php echo esc_attr( $stock_quantity ); ?>"
+             data-stock="<?php echo esc_attr( $stock ); ?>"
              data-is-variable="<?php echo $is_variable ? '1' : '0'; ?>"
              data-product-id="<?php echo esc_attr( $product->get_id() ); ?>"
              data-color-levels="<?php echo esc_attr( $levels_json ); ?>"
-             data-show-sold="<?php echo $config['show_sold_percentage'] ? '1' : '0'; ?>"
-             data-message-template="<?php echo esc_attr( $config['message_template'] ); ?>"
-             data-sold-message="<?php echo esc_attr( $config['sold_message'] ); ?>"
-             style="<?php echo $is_variable ? 'display:none;' : ''; ?><?php echo $inline_style; ?>"
+             data-show-sold="<?php echo $s['show_sold_percent'] ? '1' : '0'; ?>"
+             data-message-template="<?php echo esc_attr( $s['message_template'] ); ?>"
+             data-sold-message="<?php echo esc_attr( $s['sold_message'] ?? '' ); ?>"
+             style="<?php echo $is_variable ? 'display:none;' : ''; ?><?php echo $css; ?>"
              role="status"
-             aria-label="<?php esc_attr_e( 'Stock availability indicator', 'wsb-pro' ); ?>">
+             aria-label="<?php esc_attr_e( 'Stock availability', 'wsb-pro' ); ?>">
 
             <div class="wsb-stock-indicator__bar">
                 <div class="wsb-stock-indicator__fill"
                      data-wsb-si-fill
                      style="width:<?php echo esc_attr( $bar_width ); ?>%;background-color:<?php echo esc_attr( $bar_color ); ?>;"
                      role="progressbar"
-                     aria-valuenow="<?php echo esc_attr( $stock_quantity ); ?>"
+                     aria-valuenow="<?php echo esc_attr( $stock ); ?>"
                      aria-valuemin="0"
                      aria-valuemax="<?php echo esc_attr( $threshold ); ?>">
                 </div>
             </div>
 
             <p class="wsb-stock-indicator__message" data-wsb-si-message>
-                <span class="wsb-stock-indicator__icon" aria-hidden="true">&#128293;</span>
+                <?php if ( ! empty( $icon ) ) : ?>
+                    <span class="wsb-stock-indicator__icon" aria-hidden="true"><?php echo $icon; ?></span>
+                <?php endif; ?>
                 <?php echo esc_html( $message ); ?>
             </p>
         </div>
@@ -132,12 +163,12 @@ class WSB_Module_Stock_Indicator {
     }
 
     /**
-     * Get dynamic AJAX data for this module.
+     * Get AJAX data.
      *
-     * @param WC_Product $product The current product.
+     * @param WC_Product $product Product.
      * @return array
      */
-    public function get_ajax_data( $product ) {
+    public function get_ajax_data( $product ): array {
         return array(
             'stock_quantity' => $product->get_stock_quantity(),
             'manage_stock'   => $product->managing_stock(),
@@ -146,77 +177,9 @@ class WSB_Module_Stock_Indicator {
     }
 
     /**
-     * Whether this module's CSS is critical (above the fold).
-     *
-     * @return bool
+     * Is above the fold.
      */
-    public function is_critical() {
+    public function is_critical(): bool {
         return true;
-    }
-
-    /**
-     * Determine the bar color based on stock quantity and levels.
-     *
-     * @param int|null $stock  Current stock quantity.
-     * @param array    $levels Color level thresholds.
-     * @return string Hex color code.
-     */
-    private function get_bar_color( $stock, $levels ) {
-        if ( null === $stock ) {
-            return $levels['high']['color'];
-        }
-
-        if ( $stock >= $levels['high']['min'] ) {
-            return $levels['high']['color'];
-        }
-
-        if ( $stock >= $levels['medium']['min'] ) {
-            return $levels['medium']['color'];
-        }
-
-        return $levels['low']['color'];
-    }
-
-    /**
-     * Calculate the bar width as a percentage.
-     *
-     * @param int|null $stock     Current stock.
-     * @param int      $threshold Maximum threshold.
-     * @return float Percentage 0-100.
-     */
-    private function get_bar_width( $stock, $threshold ) {
-        if ( null === $stock || $threshold <= 0 ) {
-            return 0;
-        }
-
-        $width = ( $stock / $threshold ) * 100;
-
-        return max( 0, min( 100, round( $width, 1 ) ) );
-    }
-
-    /**
-     * Build the display message from template.
-     *
-     * @param int|null $stock     Current stock quantity.
-     * @param int      $threshold Threshold.
-     * @param array    $config    Module config.
-     * @return string
-     */
-    private function build_message( $stock, $threshold, $config ) {
-        $stock_val = null === $stock ? 0 : $stock;
-
-        if ( $config['show_sold_percentage'] && $threshold > 0 ) {
-            $sold_percent = round( ( ( $threshold - $stock_val ) / $threshold ) * 100 );
-            $sold_percent = max( 0, min( 100, $sold_percent ) );
-            $template = $config['sold_message'];
-
-            return str_replace(
-                array( '{percent}', '{stock}' ),
-                array( $sold_percent, $stock_val ),
-                $template
-            );
-        }
-
-        return str_replace( '{stock}', $stock_val, $config['message_template'] );
     }
 }

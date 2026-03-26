@@ -281,7 +281,7 @@ const countdown_timer = {
 };
 
 const stock_indicator = {
-    positions: ['before_add_to_cart', 'after_price', 'after_add_to_cart'],
+    positions: ['before_add_to_cart', 'after_price', 'after_add_to_cart', 'after_rating'],
     general: [
         {
             key: 'threshold',
@@ -307,6 +307,14 @@ const stock_indicator = {
             hint: 'Display as percentage sold (e.g., "87% sold — 4 left").',
         },
         {
+            key: 'sold_message',
+            label: 'Sold Message Template',
+            type: 'text',
+            default: '{percent}% sold — only {stock} left',
+            hint: 'Use {percent} and {stock} as placeholders.',
+            showWhen: { key: 'show_sold_percent', value: true },
+        },
+        {
             key: 'color_green_above',
             label: 'Green Level (stock above)',
             type: 'number',
@@ -318,15 +326,75 @@ const stock_indicator = {
             label: 'Yellow Level (stock above)',
             type: 'number',
             default: 5,
-            hint: 'Stock above this number (but below green) shows yellow bar.',
+            hint: 'Stock above this (but below green) shows yellow bar. Below this = red.',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'fire', label: '🔥 Fire' },
+                { value: 'warning', label: '⚠️ Warning' },
+                { value: 'bolt', label: '⚡ Lightning' },
+                { value: 'clock', label: '⏰ Clock' },
+            ],
+            default: 'fire',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small — compact text and thin bar' },
+                { value: 'medium', label: 'Medium — balanced default' },
+                { value: 'large', label: 'Large — prominent bar and text' },
+            ],
+            default: 'medium',
+        },
+        {
+            key: 'width',
+            label: 'Width',
+            type: 'select',
+            options: [
+                { value: 'auto', label: 'Auto' },
+                { value: '100%', label: 'Full Width' },
+                { value: '300px', label: '300px' },
+                { value: '400px', label: '400px' },
+            ],
+            default: 'auto',
+        },
+        {
+            key: 'margin_top',
+            label: 'Top Margin (px)',
+            type: 'number',
+            default: 12,
+            min: 0,
+            max: 60,
+        },
+        {
+            key: 'margin_bottom',
+            label: 'Bottom Margin (px)',
+            type: 'number',
+            default: 12,
+            min: 0,
+            max: 60,
         },
     ],
     design: [
-        { key: 'bar_height', label: 'Bar Height', type: 'select', options: [{ value: '4', label: 'Thin (4px)' }, { value: '8', label: 'Normal (8px)' }, { value: '12', label: 'Thick (12px)' }], default: '8' },
-        { key: 'color_green', label: 'Green Color', type: 'color', default: '#10B981' },
-        { key: 'color_yellow', label: 'Yellow Color', type: 'color', default: '#F59E0B' },
-        { key: 'color_red', label: 'Red / Low Stock Color', type: 'color', default: '#EF4444' },
-        { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
+        { key: 'bar_height', label: 'Bar Height (px)', type: 'select', options: [{ value: '4', label: 'Thin (4px)' }, { value: '6', label: 'Slim (6px)' }, { value: '8', label: 'Normal (8px)' }, { value: '12', label: 'Thick (12px)' }, { value: '16', label: 'Extra Thick (16px)' }], default: '8' },
+        { key: 'border_radius', label: 'Bar Roundness (px)', type: 'number', default: 4, min: 0, max: 20 },
+        { key: 'bg_color', label: 'Bar Track Color', type: 'color', default: '#E5E7EB' },
+        { key: 'color_green', label: 'Green Color (high stock)', type: 'color', default: '#10B981' },
+        { key: 'color_yellow', label: 'Yellow Color (medium stock)', type: 'color', default: '#F59E0B' },
+        { key: 'color_red', label: 'Red Color (low stock)', type: 'color', default: '#EF4444' },
+        { key: 'text_color', label: 'Message Text Color', type: 'color', default: '#374151' },
     ],
 };
 
