@@ -797,49 +797,19 @@ const urgency_escalator = {
 // ─── Social Proof ────────────────────────────────────
 
 const recent_purchases = {
-    positions: ['footer'], // Always floating popup
+    positions: [], // Floating popup — position handled by popup_position field
     general: [
         {
             key: 'time_window',
             label: 'Show Orders From Last',
             type: 'select',
             options: [
+                { value: '3600', label: '1 hour' },
                 { value: '86400', label: '24 hours' },
                 { value: '604800', label: '7 days' },
                 { value: '2592000', label: '30 days' },
             ],
             default: '86400',
-        },
-        {
-            key: 'max_per_session',
-            label: 'Max Notifications Per Visit',
-            type: 'number',
-            default: 5,
-            min: 1,
-            max: 20,
-        },
-        {
-            key: 'rotation_interval',
-            label: 'Interval Between Popups (seconds)',
-            type: 'number',
-            default: 8,
-            min: 3,
-            max: 60,
-        },
-        {
-            key: 'display_duration',
-            label: 'Show Each Popup For (seconds)',
-            type: 'number',
-            default: 5,
-            min: 2,
-            max: 15,
-        },
-        {
-            key: 'anonymize',
-            label: 'Anonymize Customer Names',
-            type: 'toggle',
-            default: true,
-            hint: 'Shows "A*** from Madrid" instead of full names.',
         },
         {
             key: 'product_filter',
@@ -853,6 +823,55 @@ const recent_purchases = {
             default: 'current_category',
         },
         {
+            key: 'message_template',
+            label: 'Message Template',
+            type: 'text',
+            default: '{name} from {city} bought {product}',
+            hint: 'Use {name}, {city}, {product} as placeholders. They render as bold text.',
+        },
+        {
+            key: 'anonymize',
+            label: 'Anonymize Customer Names',
+            type: 'toggle',
+            default: true,
+            hint: 'Shows "A***" instead of full first name.',
+        },
+        // ── Timing ──
+        {
+            key: 'initial_delay',
+            label: 'Initial Delay (seconds)',
+            type: 'number',
+            default: 3,
+            min: 0,
+            max: 30,
+            hint: 'Wait this many seconds after page load before showing first popup.',
+        },
+        {
+            key: 'display_duration',
+            label: 'Show Each Popup For (seconds)',
+            type: 'number',
+            default: 5,
+            min: 2,
+            max: 15,
+        },
+        {
+            key: 'rotation_interval',
+            label: 'Pause Between Popups (seconds)',
+            type: 'number',
+            default: 8,
+            min: 3,
+            max: 60,
+        },
+        {
+            key: 'max_per_session',
+            label: 'Max Notifications Per Visit',
+            type: 'number',
+            default: 5,
+            min: 1,
+            max: 20,
+        },
+        // ── Display Options ──
+        {
             key: 'popup_position',
             label: 'Popup Position',
             type: 'select',
@@ -864,11 +883,40 @@ const recent_purchases = {
             ],
             default: 'bottom-left',
         },
+        {
+            key: 'show_image',
+            label: 'Show Product Image',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'show_time',
+            label: 'Show Time Ago',
+            type: 'toggle',
+            default: true,
+            hint: 'Shows "2 minutes ago" with a green dot.',
+        },
+        {
+            key: 'show_close',
+            label: 'Show Close Button',
+            type: 'toggle',
+            default: true,
+        },
     ],
     design: [
-        { key: 'bg_color', label: 'Background Color', type: 'color', default: '#FFFFFF' },
+        { key: 'bg_color', label: 'Card Background', type: 'color', default: '#FFFFFF' },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
-        { key: 'accent_color', label: 'Accent Color', type: 'color', default: '#10B981' },
+        { key: 'accent_color', label: 'Verified Dot Color', type: 'color', default: '#10B981' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E5E7EB' },
+        { key: 'shadow', label: 'Shadow', type: 'select', options: [
+            { value: 'none', label: 'None' },
+            { value: 'small', label: 'Small' },
+            { value: 'medium', label: 'Medium (default)' },
+            { value: 'large', label: 'Large' },
+        ], default: 'medium' },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 10, min: 0, max: 24 },
+        { key: 'font_size', label: 'Font Size (px)', type: 'number', default: 13, min: 11, max: 18 },
+        { key: 'max_width', label: 'Card Max Width (px)', type: 'number', default: 340, min: 260, max: 500 },
     ],
 };
 
