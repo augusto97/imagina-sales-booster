@@ -10,6 +10,8 @@ import AnalyticsPage from './pages/AnalyticsPage';
 import HealthPage from './pages/HealthPage';
 import SizeGuidesPage from './pages/SizeGuidesPage';
 import FAQManagerPage from './pages/FAQManagerPage';
+import RulesPage from './pages/RulesPage';
+import APlusPage from './pages/APlusPage';
 import { ToastProvider } from './hooks/useToast';
 
 export default function App() {
@@ -24,11 +26,13 @@ export default function App() {
                             <Routes>
                                 <Route path="/" element={<Dashboard />} />
                                 <Route path="/module/:id" element={<ModulePage />} />
+                                <Route path="/rules" element={<RulesPage />} />
                                 <Route path="/settings" element={<SettingsPage />} />
                                 <Route path="/analytics" element={<AnalyticsPage />} />
                                 <Route path="/health" element={<HealthPage />} />
                                 <Route path="/size-guides" element={<SizeGuidesPage />} />
                                 <Route path="/faq" element={<FAQManagerPage />} />
+                                <Route path="/aplus" element={<APlusPage />} />
                             </Routes>
                         </ContentArea>
                     </div>

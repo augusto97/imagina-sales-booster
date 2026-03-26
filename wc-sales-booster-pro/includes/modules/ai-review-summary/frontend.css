@@ -1,0 +1,223 @@
+/**
+ * AI Review Summary — Frontend Styles
+ *
+ * Summary box with pros/cons lists extracted from product reviews.
+ * BEM naming: .wsb-ai-review-summary__element--modifier
+ * Mobile-first responsive
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties
+   ========================================================================== */
+
+.wsb-ai-review-summary {
+    --wsb-ars-bg: #ffffff;
+    --wsb-ars-border: #e5e7eb;
+    --wsb-ars-text: #374151;
+    --wsb-ars-pros: #10B981;
+    --wsb-ars-cons: #F59E0B;
+    --wsb-ars-radius: 8px;
+    --wsb-ars-font: inherit;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+.wsb-ai-review-summary {
+    font-family: var(--wsb-ars-font);
+    color: var(--wsb-ars-text);
+    margin: 24px 0;
+    box-sizing: border-box;
+}
+
+.wsb-ai-review-summary *,
+.wsb-ai-review-summary *::before,
+.wsb-ai-review-summary *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Design: Card (default)
+   ========================================================================== */
+
+.wsb-ai-review-summary--card {
+    background: var(--wsb-ars-bg);
+    border: 1px solid var(--wsb-ars-border);
+    border-radius: var(--wsb-ars-radius);
+    padding: 16px;
+}
+
+/* ==========================================================================
+   Title
+   ========================================================================== */
+
+.wsb-ai-review-summary__title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 12px;
+    padding: 0;
+    color: var(--wsb-ars-text);
+    line-height: 1.3;
+}
+
+/* ==========================================================================
+   Summary Text
+   ========================================================================== */
+
+.wsb-ai-review-summary__text {
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0 0 16px;
+    padding: 0;
+    color: var(--wsb-ars-text);
+}
+
+/* ==========================================================================
+   Pros / Cons Lists
+   ========================================================================== */
+
+.wsb-ai-review-summary__lists {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.wsb-ai-review-summary__column {
+    flex: 1;
+    min-width: 0;
+}
+
+.wsb-ai-review-summary__list-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 8px;
+    padding: 0;
+    line-height: 1.3;
+}
+
+.wsb-ai-review-summary__list-title--pros {
+    color: var(--wsb-ars-pros);
+}
+
+.wsb-ai-review-summary__list-title--cons {
+    color: var(--wsb-ars-cons);
+}
+
+.wsb-ai-review-summary__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.wsb-ai-review-summary__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 4px 0;
+}
+
+.wsb-ai-review-summary__icon {
+    flex-shrink: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    width: 18px;
+    text-align: center;
+}
+
+.wsb-ai-review-summary__item--pro .wsb-ai-review-summary__icon {
+    color: var(--wsb-ars-pros);
+}
+
+.wsb-ai-review-summary__item--con .wsb-ai-review-summary__icon {
+    color: var(--wsb-ars-cons);
+}
+
+/* ==========================================================================
+   Meta
+   ========================================================================== */
+
+.wsb-ai-review-summary__meta {
+    font-size: 12px;
+    color: #9ca3af;
+    margin: 16px 0 0;
+    padding: 0;
+    line-height: 1.4;
+}
+
+/* ==========================================================================
+   Design: Minimal
+   ========================================================================== */
+
+.wsb-ai-review-summary--minimal {
+    background: transparent;
+    border: none;
+    padding: 0;
+    border-top: 1px solid var(--wsb-ars-border);
+    border-bottom: 1px solid var(--wsb-ars-border);
+    padding: 16px 0;
+}
+
+/* ==========================================================================
+   Design: Highlight
+   ========================================================================== */
+
+.wsb-ai-review-summary--highlight {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: var(--wsb-ars-radius);
+    padding: 16px;
+}
+
+/* ==========================================================================
+   Fade in
+   ========================================================================== */
+
+.wsb-ai-review-summary {
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.wsb-ai-review-summary--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (min-width: 480px) {
+    .wsb-ai-review-summary--card,
+    .wsb-ai-review-summary--highlight {
+        padding: 20px;
+    }
+
+    .wsb-ai-review-summary__title {
+        font-size: 18px;
+    }
+
+    .wsb-ai-review-summary__item {
+        font-size: 14px;
+    }
+}
+
+@media (min-width: 768px) {
+    .wsb-ai-review-summary__lists {
+        flex-direction: row;
+        gap: 24px;
+    }
+
+    .wsb-ai-review-summary--card,
+    .wsb-ai-review-summary--highlight {
+        padding: 24px;
+    }
+}

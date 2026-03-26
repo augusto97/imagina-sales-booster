@@ -1,0 +1,101 @@
+/**
+ * Sales Counter — Frontend Styles
+ *
+ * BEM naming: .wsb-sales-counter__element--modifier
+ * Mobile-first responsive
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties
+   ========================================================================== */
+
+.wsb-sales-counter {
+    --wsb-slc-bg: #f0fdf4;
+    --wsb-slc-text: #166534;
+    --wsb-slc-icon: #22c55e;
+    --wsb-slc-count: #166534;
+    --wsb-slc-radius: 6px;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+.wsb-sales-counter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    margin: 8px 0;
+    background: var(--wsb-slc-bg);
+    border-radius: var(--wsb-slc-radius);
+    border: 1px solid var(--wsb-slc-icon);
+    border-left: 3px solid var(--wsb-slc-icon);
+    color: var(--wsb-slc-text);
+    font-size: 13px;
+    line-height: 1.4;
+    box-sizing: border-box;
+    max-width: 100%;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.wsb-sales-counter *,
+.wsb-sales-counter *::before,
+.wsb-sales-counter *::after {
+    box-sizing: border-box;
+}
+
+.wsb-sales-counter--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ==========================================================================
+   Icon
+   ========================================================================== */
+
+.wsb-sales-counter__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--wsb-slc-icon);
+    line-height: 1;
+}
+
+.wsb-sales-counter__icon svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+}
+
+/* ==========================================================================
+   Text
+   ========================================================================== */
+
+.wsb-sales-counter__text {
+    font-weight: 600;
+    color: var(--wsb-slc-text);
+    line-height: 1.4;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (min-width: 480px) {
+    .wsb-sales-counter {
+        padding: 10px 16px;
+        font-size: 14px;
+    }
+
+    .wsb-sales-counter__icon svg {
+        width: 18px;
+        height: 18px;
+    }
+}

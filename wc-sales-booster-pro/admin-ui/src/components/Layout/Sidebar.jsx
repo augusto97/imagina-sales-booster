@@ -306,6 +306,16 @@ export default function Sidebar() {
           <span>Analytics</span>
         </NavLink>
         <NavLink
+          to="/rules"
+          style={({ isActive }) => ({
+            ...styles.navLink,
+            ...(isActive ? styles.navLinkActive : {}),
+          })}
+        >
+          <span style={{ width: 18, textAlign: 'center', fontSize: 14 }}>&#9881;</span>
+          <span>Rules</span>
+        </NavLink>
+        <NavLink
           to="/size-guides"
           style={({ isActive }) => ({
             ...styles.navLink,
@@ -324,6 +334,16 @@ export default function Sidebar() {
         >
           <span style={{ width: 18, textAlign: 'center', fontSize: 14 }}>&#10067;</span>
           <span>FAQ Manager</span>
+        </NavLink>
+        <NavLink
+          to="/aplus"
+          style={({ isActive }) => ({
+            ...styles.navLink,
+            ...(isActive ? styles.navLinkActive : {}),
+          })}
+        >
+          <span style={{ width: 18, textAlign: 'center', fontSize: 14 }}>&#10024;</span>
+          <span>A+ Content</span>
         </NavLink>
         <NavLink
           to="/settings"

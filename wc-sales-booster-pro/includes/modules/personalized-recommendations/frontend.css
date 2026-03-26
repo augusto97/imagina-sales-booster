@@ -1,0 +1,235 @@
+/**
+ * Personalized Recommendations — Frontend Styles
+ *
+ * BEM naming: .wsb-recommendations__element--modifier
+ * Mobile-first responsive
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties
+   ========================================================================== */
+
+.wsb-recommendations {
+    --wsb-pr-title: #111827;
+    --wsb-pr-bg: #ffffff;
+    --wsb-pr-card-bg: #ffffff;
+    --wsb-pr-card-border: #e5e7eb;
+    --wsb-pr-price: #111827;
+    --wsb-pr-btn-bg: #4F46E5;
+    --wsb-pr-btn-text: #ffffff;
+    --wsb-pr-columns: 4;
+    --wsb-pr-gap: 16px;
+    --wsb-pr-radius: 8px;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+.wsb-recommendations {
+    margin: 24px 0;
+    padding: 20px 0;
+    background: var(--wsb-pr-bg);
+    box-sizing: border-box;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.wsb-recommendations *,
+.wsb-recommendations *::before,
+.wsb-recommendations *::after {
+    box-sizing: border-box;
+}
+
+.wsb-recommendations--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ==========================================================================
+   Title
+   ========================================================================== */
+
+.wsb-recommendations__title {
+    margin: 0 0 16px;
+    padding: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--wsb-pr-title);
+    line-height: 1.3;
+}
+
+/* ==========================================================================
+   Grid
+   ========================================================================== */
+
+.wsb-recommendations__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--wsb-pr-gap);
+}
+
+/* ==========================================================================
+   Card
+   ========================================================================== */
+
+.wsb-recommendations__card {
+    display: flex;
+    flex-direction: column;
+    background: var(--wsb-pr-card-bg);
+    border: 1px solid var(--wsb-pr-card-border);
+    border-radius: var(--wsb-pr-radius);
+    overflow: hidden;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.wsb-recommendations__card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   Link
+   ========================================================================== */
+
+.wsb-recommendations__link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    flex: 1;
+}
+
+/* ==========================================================================
+   Image
+   ========================================================================== */
+
+.wsb-recommendations__image-wrap {
+    position: relative;
+    overflow: hidden;
+    background: #f9fafb;
+    aspect-ratio: 1 / 1;
+}
+
+.wsb-recommendations__image-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.wsb-recommendations__card:hover .wsb-recommendations__image-wrap img {
+    transform: scale(1.05);
+}
+
+/* ==========================================================================
+   Info
+   ========================================================================== */
+
+.wsb-recommendations__info {
+    padding: 10px 12px;
+}
+
+.wsb-recommendations__name {
+    margin: 0 0 4px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: inherit;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.wsb-recommendations__price {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--wsb-pr-price);
+    line-height: 1.4;
+}
+
+.wsb-recommendations__price del {
+    font-weight: 400;
+    opacity: 0.5;
+    font-size: 12px;
+}
+
+.wsb-recommendations__price ins {
+    text-decoration: none;
+}
+
+/* ==========================================================================
+   Add to Cart Button
+   ========================================================================== */
+
+.wsb-recommendations__button {
+    display: block;
+    width: calc(100% - 24px);
+    margin: 0 12px 12px;
+    padding: 8px 12px;
+    background: var(--wsb-pr-btn-bg);
+    color: var(--wsb-pr-btn-text);
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+    line-height: 1.4;
+}
+
+.wsb-recommendations__button:hover {
+    opacity: 0.9;
+}
+
+.wsb-recommendations__button:active {
+    opacity: 0.8;
+}
+
+.wsb-recommendations__button--loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (min-width: 480px) {
+    .wsb-recommendations__grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .wsb-recommendations__name {
+        font-size: 14px;
+    }
+
+    .wsb-recommendations__button {
+        font-size: 13px;
+    }
+}
+
+@media (min-width: 768px) {
+    .wsb-recommendations__grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .wsb-recommendations__title {
+        font-size: 20px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .wsb-recommendations__grid {
+        grid-template-columns: repeat(var(--wsb-pr-columns), 1fr);
+    }
+}

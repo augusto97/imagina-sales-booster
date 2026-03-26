@@ -1,0 +1,257 @@
+/**
+ * Product Hotspots — Frontend Styles
+ *
+ * Pulsing dots on product images with tooltip popups.
+ * BEM naming: .wsb-product-hotspots__element--modifier
+ * Mobile-first responsive
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties
+   ========================================================================== */
+
+.wsb-product-hotspots {
+    --wsb-hs-dot-bg: #4F46E5;
+    --wsb-hs-dot-border: #ffffff;
+    --wsb-hs-pulse: rgba(79, 70, 229, 0.4);
+    --wsb-hs-tip-bg: #1F2937;
+    --wsb-hs-tip-text: #ffffff;
+    --wsb-hs-tip-border: #374151;
+    --wsb-hs-dot-size: 24px;
+    --wsb-hs-tip-width: 220px;
+}
+
+/* ==========================================================================
+   Container (overlays on the product image)
+   ========================================================================== */
+
+.wsb-product-hotspots {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+    box-sizing: border-box;
+}
+
+.wsb-product-hotspots *,
+.wsb-product-hotspots *::before,
+.wsb-product-hotspots *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Dot
+   ========================================================================== */
+
+.wsb-product-hotspots__dot {
+    position: absolute;
+    width: var(--wsb-hs-dot-size);
+    height: var(--wsb-hs-dot-size);
+    margin-left: calc( var(--wsb-hs-dot-size) / -2 );
+    margin-top: calc( var(--wsb-hs-dot-size) / -2 );
+    background: var(--wsb-hs-dot-bg);
+    border: 2px solid var(--wsb-hs-dot-border);
+    border-radius: 50%;
+    cursor: pointer;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--wsb-hs-dot-border);
+    z-index: 2;
+    outline: none;
+    transition: transform 0.15s ease;
+}
+
+.wsb-product-hotspots__dot:hover,
+.wsb-product-hotspots__dot:focus-visible {
+    transform: scale(1.15);
+    z-index: 3;
+}
+
+.wsb-product-hotspots__dot:focus-visible {
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.4);
+}
+
+.wsb-product-hotspots__dot-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+/* ==========================================================================
+   Pulse Animation
+   ========================================================================== */
+
+.wsb-product-hotspots__dot--pulse::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc( var(--wsb-hs-dot-size) + 12px );
+    height: calc( var(--wsb-hs-dot-size) + 12px );
+    margin-left: calc( ( var(--wsb-hs-dot-size) + 12px ) / -2 );
+    margin-top: calc( ( var(--wsb-hs-dot-size) + 12px ) / -2 );
+    background: var(--wsb-hs-pulse);
+    border-radius: 50%;
+    animation: wsb-hs-pulse 2s ease-out infinite;
+    z-index: -1;
+}
+
+@keyframes wsb-hs-pulse {
+    0% {
+        transform: scale(0.8);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1.6);
+        opacity: 0;
+    }
+}
+
+/* ==========================================================================
+   Tooltip
+   ========================================================================== */
+
+.wsb-product-hotspots__tooltip {
+    position: absolute;
+    bottom: calc( 100% + 10px );
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    width: var(--wsb-hs-tip-width);
+    background: var(--wsb-hs-tip-bg);
+    color: var(--wsb-hs-tip-text);
+    border: 1px solid var(--wsb-hs-tip-border);
+    border-radius: 8px;
+    padding: 12px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    z-index: 20;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Arrow */
+.wsb-product-hotspots__tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top-color: var(--wsb-hs-tip-bg);
+}
+
+/* Visible state */
+.wsb-product-hotspots__tooltip--visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* Position correction for dots near edges */
+.wsb-product-hotspots__tooltip--right {
+    left: auto;
+    right: 0;
+    transform: translateX(0) translateY(4px);
+}
+
+.wsb-product-hotspots__tooltip--right.wsb-product-hotspots__tooltip--visible {
+    transform: translateX(0) translateY(0);
+}
+
+.wsb-product-hotspots__tooltip--right::after {
+    left: auto;
+    right: 8px;
+}
+
+.wsb-product-hotspots__tooltip--left {
+    left: 0;
+    transform: translateX(0) translateY(4px);
+}
+
+.wsb-product-hotspots__tooltip--left.wsb-product-hotspots__tooltip--visible {
+    transform: translateX(0) translateY(0);
+}
+
+.wsb-product-hotspots__tooltip--left::after {
+    left: 8px;
+}
+
+/* Tooltip below dot (when near top edge) */
+.wsb-product-hotspots__tooltip--below {
+    bottom: auto;
+    top: calc( 100% + 10px );
+}
+
+.wsb-product-hotspots__tooltip--below::after {
+    top: auto;
+    bottom: 100%;
+    border-top-color: transparent;
+    border-bottom-color: var(--wsb-hs-tip-bg);
+}
+
+/* ==========================================================================
+   Tooltip Content
+   ========================================================================== */
+
+.wsb-product-hotspots__tooltip-title {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0 0 4px;
+}
+
+.wsb-product-hotspots__tooltip-desc {
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0.85;
+    margin: 0;
+}
+
+.wsb-product-hotspots__tooltip-link {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #818CF8;
+    text-decoration: none;
+    margin: 8px 0 0;
+    transition: color 0.15s ease;
+}
+
+.wsb-product-hotspots__tooltip-link:hover {
+    color: #A5B4FC;
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 479px) {
+    .wsb-product-hotspots {
+        --wsb-hs-dot-size: 20px;
+        --wsb-hs-tip-width: 180px;
+    }
+
+    .wsb-product-hotspots__tooltip {
+        padding: 10px;
+    }
+
+    .wsb-product-hotspots__tooltip-title {
+        font-size: 12px;
+    }
+
+    .wsb-product-hotspots__tooltip-desc {
+        font-size: 11px;
+    }
+}

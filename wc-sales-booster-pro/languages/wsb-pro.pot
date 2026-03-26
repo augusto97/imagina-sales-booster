@@ -1,0 +1,243 @@
+# Copyright (C) 2026 Imagina
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: WooCommerce Sales Booster Pro 1.0.0\n"
+"Report-Msgid-Bugs-To: https://example.com/support\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-03-25T00:00:00+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI\n"
+"X-Domain: wsb-pro\n"
+
+#: wc-sales-booster-pro.php
+msgid "WooCommerce Sales Booster Pro requires PHP %1$s or higher. You are running %2$s."
+msgstr ""
+
+#: wc-sales-booster-pro.php
+msgid "WooCommerce Sales Booster Pro requires WooCommerce to be installed and active."
+msgstr ""
+
+#: includes/admin/class-wsb-admin.php
+msgid "Sales Booster"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Countdown Timer"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Smart Stock Indicator"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Sticky Offer Bar"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Flash Sale Scheduler"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Dynamic Urgency"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Recent Purchases"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Visitors Counter"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Sales Counter"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Best Seller Badge"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Satisfaction Rate"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Frequently Bought Together"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Guarantee Box"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Trust Badges"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Policy Express"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Product FAQ"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Verified Badge"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Savings Calculator"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Free Shipping Bar"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Quantity Discounts"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Price Comparison"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Sticky Add to Cart"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Added to Cart Popup"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Back in Stock"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "USP Bar"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Cart Reservation"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Geolocation"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Role-Based Content"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Personalized Recommendations"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Delivery Estimator"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Shipping Options"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Shipping Origin"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Installments Display"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Payment Methods"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Multi-Currency"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "A+ Content"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Comparison Table"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Product Video"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "AI Review Summary"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Size Guide"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Review Filters"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Clip Coupon"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Points Display"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Return Policy"
+msgstr ""
+
+#: includes/core/class-wsb-module-manager.php
+msgid "Chat Button"
+msgstr ""
+
+#: includes/core/class-wsb-rule-engine.php
+msgid "Specific Product"
+msgstr ""
+
+#: includes/core/class-wsb-rule-engine.php
+msgid "Category"
+msgstr ""
+
+#: includes/core/class-wsb-rule-engine.php
+msgid "On Sale"
+msgstr ""
+
+#: includes/core/class-wsb-rule-engine.php
+msgid "Stock Status"
+msgstr ""
+
+#: includes/core/class-wsb-rule-engine.php
+msgid "Price"
+msgstr ""
+
+#: includes/core/class-wsb-rule-engine.php
+msgid "User Logged In"
+msgstr ""
+
+#: includes/core/class-wsb-rule-engine.php
+msgid "User Role"
+msgstr ""
+
+#: includes/core/class-wsb-rule-engine.php
+msgid "Device Type"
+msgstr ""
+
+#: includes/core/class-wsb-rule-engine.php
+msgid "Cart Total"
+msgstr ""
+
+#: includes/core/class-wsb-rule-engine.php
+msgid "Page Type"
+msgstr ""

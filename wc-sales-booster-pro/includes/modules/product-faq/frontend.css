@@ -1,0 +1,268 @@
+/**
+ * Product FAQ — Frontend Styles
+ *
+ * Accordion with +/- icons, smooth height animation, border separators,
+ * and "show more" button. BEM: .wsb-product-faq__element--modifier
+ * Mobile-first responsive.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties
+   ========================================================================== */
+
+.wsb-product-faq {
+    --_bg: var(--wsb-faq-bg, #ffffff);
+    --_text: var(--wsb-faq-text, #1e293b);
+    --_question: var(--wsb-faq-question, #111827);
+    --_border: var(--wsb-faq-border, #E5E7EB);
+    --_icon: var(--wsb-faq-icon, #6B7280);
+    --_hover: var(--wsb-faq-hover, #F9FAFB);
+    --_accent: var(--wsb-faq-accent, #4F46E5);
+}
+
+/* ==========================================================================
+   Base Container
+   ========================================================================== */
+
+.wsb-product-faq {
+    background: var(--_bg);
+    margin: 16px 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.5;
+    box-sizing: border-box;
+}
+
+.wsb-product-faq *,
+.wsb-product-faq *::before,
+.wsb-product-faq *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Title
+   ========================================================================== */
+
+.wsb-product-faq__title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--_question);
+    margin: 0 0 16px;
+    padding: 0;
+}
+
+/* ==========================================================================
+   List
+   ========================================================================== */
+
+.wsb-product-faq__list {
+    margin: 0;
+    padding: 0;
+}
+
+/* ==========================================================================
+   Item
+   ========================================================================== */
+
+.wsb-product-faq__item {
+    border-bottom: 1px solid var(--_border);
+}
+
+.wsb-product-faq__item:first-child {
+    border-top: 1px solid var(--_border);
+}
+
+/* Hidden items (beyond max_visible) */
+.wsb-product-faq__item--hidden {
+    display: none;
+}
+
+.wsb-product-faq__item--hidden.wsb-product-faq__item--revealed {
+    display: block;
+}
+
+/* ==========================================================================
+   Question Button
+   ========================================================================== */
+
+.wsb-product-faq__question {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 14px 16px;
+    margin: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    gap: 12px;
+    transition: background 0.15s ease;
+}
+
+.wsb-product-faq__question:hover {
+    background: var(--_hover);
+}
+
+.wsb-product-faq__question:focus-visible {
+    outline: 2px solid var(--_accent);
+    outline-offset: -2px;
+}
+
+.wsb-product-faq__question-text {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--_question);
+    line-height: 1.4;
+}
+
+/* ==========================================================================
+   +/- Icon
+   ========================================================================== */
+
+.wsb-product-faq__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    color: var(--_icon);
+    transition: transform 0.3s ease, color 0.2s ease;
+}
+
+.wsb-product-faq__icon svg {
+    display: block;
+}
+
+/* When open: rotate the + to become an x, and hide the vertical line via CSS */
+.wsb-product-faq__question[aria-expanded="true"] .wsb-product-faq__icon {
+    color: var(--_accent);
+    transform: rotate(45deg);
+}
+
+/* ==========================================================================
+   Answer
+   ========================================================================== */
+
+.wsb-product-faq__answer {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease;
+}
+
+.wsb-product-faq__answer--open {
+    max-height: 500px;
+}
+
+.wsb-product-faq__answer-inner {
+    padding: 0 16px 16px 16px;
+    font-size: 14px;
+    color: var(--_text);
+    line-height: 1.7;
+}
+
+.wsb-product-faq__answer-inner p {
+    margin: 0 0 8px;
+}
+
+.wsb-product-faq__answer-inner p:last-child {
+    margin-bottom: 0;
+}
+
+/* ==========================================================================
+   Style Variant: bordered
+   ========================================================================== */
+
+.wsb-product-faq--bordered .wsb-product-faq__item {
+    border: 1px solid var(--_border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+}
+
+.wsb-product-faq--bordered .wsb-product-faq__item:first-child {
+    border-top: 1px solid var(--_border);
+}
+
+/* ==========================================================================
+   Style Variant: card
+   ========================================================================== */
+
+.wsb-product-faq--card .wsb-product-faq__item {
+    border: 1px solid var(--_border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: var(--_bg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.wsb-product-faq--card .wsb-product-faq__item:first-child {
+    border-top: 1px solid var(--_border);
+}
+
+/* ==========================================================================
+   Show More Button
+   ========================================================================== */
+
+.wsb-product-faq__show-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 8px 16px;
+    border: 1px solid var(--_border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--_accent);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.wsb-product-faq__show-more:hover {
+    background: var(--_hover);
+    border-color: var(--_accent);
+}
+
+.wsb-product-faq__show-more:focus-visible {
+    outline: 2px solid var(--_accent);
+    outline-offset: 2px;
+}
+
+.wsb-product-faq__show-more-count {
+    font-weight: 400;
+    color: var(--_icon);
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 600px) {
+    .wsb-product-faq__title {
+        font-size: 16px;
+        margin-bottom: 12px;
+    }
+
+    .wsb-product-faq__question {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .wsb-product-faq__question-text {
+        font-size: 13px;
+    }
+
+    .wsb-product-faq__answer-inner {
+        padding: 0 12px 12px;
+        font-size: 13px;
+    }
+
+    .wsb-product-faq__show-more {
+        font-size: 12px;
+        padding: 6px 12px;
+    }
+}

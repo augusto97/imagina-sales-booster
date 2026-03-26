@@ -1,0 +1,89 @@
+/**
+ * Urgency Escalator – Frontend Styles
+ *
+ * BEM: .wsb-urgency-escalator, .wsb-urgency-escalator__element--modifier
+ * Mobile-first responsive design.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* === Base Container === */
+
+.wsb-urgency-escalator {
+    --_color: var(--wsb-ue-color, #6b7280);
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    margin: 8px 0;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--_color) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--_color) 25%, transparent);
+    color: var(--_color);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+/* === Icon === */
+
+.wsb-urgency-escalator__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.wsb-urgency-escalator__icon svg {
+    display: block;
+}
+
+/* === Message === */
+
+.wsb-urgency-escalator__message {
+    flex: 1;
+}
+
+/* === Animations === */
+
+.wsb-urgency-escalator--pulse {
+    animation: wsb-ue-pulse 2s ease-in-out infinite;
+}
+
+.wsb-urgency-escalator--shake {
+    animation: wsb-ue-shake 0.6s ease-in-out infinite;
+}
+
+@keyframes wsb-ue-pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.7;
+    }
+}
+
+@keyframes wsb-ue-shake {
+    0%, 100% {
+        transform: translateX(0);
+    }
+    10%, 30%, 50%, 70%, 90% {
+        transform: translateX(-2px);
+    }
+    20%, 40%, 60%, 80% {
+        transform: translateX(2px);
+    }
+}
+
+/* === Responsive === */
+
+@media (max-width: 600px) {
+    .wsb-urgency-escalator {
+        font-size: 13px;
+        padding: 8px 12px;
+    }
+}

@@ -1,0 +1,107 @@
+/**
+ * Product Video – Frontend Styles
+ *
+ * BEM: .wsb-product-video, .wsb-product-video__element--modifier
+ * Mobile-first responsive design.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* === Base Container === */
+
+.wsb-product-video {
+    margin: 16px 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* === Responsive Wrapper === */
+
+.wsb-product-video__wrapper {
+    position: relative;
+    width: 100%;
+    padding-bottom: 56.25%; /* 16:9 default, overridden inline */
+    height: 0;
+    overflow: hidden;
+    background: #000000;
+    border-radius: 8px;
+}
+
+/* === Iframe / Video === */
+
+.wsb-product-video__iframe,
+.wsb-product-video__video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 8px;
+}
+
+/* === Poster / Thumbnail (lazy load) === */
+
+.wsb-product-video__poster {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wsb-product-video__thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+/* === Play Button === */
+
+.wsb-product-video__play {
+    position: relative;
+    z-index: 2;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.wsb-product-video__play:hover {
+    transform: scale(1.1);
+    opacity: 0.9;
+}
+
+.wsb-product-video__play:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 4px;
+    border-radius: 50%;
+}
+
+/* === Responsive === */
+
+@media (max-width: 600px) {
+    .wsb-product-video__wrapper {
+        border-radius: 6px;
+    }
+
+    .wsb-product-video__iframe,
+    .wsb-product-video__video,
+    .wsb-product-video__thumb {
+        border-radius: 6px;
+    }
+
+    .wsb-product-video__play svg {
+        width: 48px;
+        height: 48px;
+    }
+}

@@ -1,0 +1,201 @@
+/**
+ * Shipping Options — Frontend Styles
+ *
+ * Compact list of shipping methods with name, price, and estimate.
+ * Free shipping highlighted in green. Radio-style layout.
+ * BEM: .wsb-shipping-options__element--modifier
+ * Mobile-first responsive.
+ *
+ * @package WSB_Pro
+ * @since   1.0.0
+ */
+
+/* ==========================================================================
+   CSS Custom Properties
+   ========================================================================== */
+
+.wsb-shipping-options {
+    --_bg: var(--wsb-so-bg, #ffffff);
+    --_text: var(--wsb-so-text, #374151);
+    --_border: var(--wsb-so-border, #E5E7EB);
+    --_free: var(--wsb-so-free, #10B981);
+    --_free-bg: var(--wsb-so-free-bg, #f0fdf4);
+    --_price: var(--wsb-so-price, #111827);
+    --_estimate: var(--wsb-so-estimate, #6B7280);
+}
+
+/* ==========================================================================
+   Base Container
+   ========================================================================== */
+
+.wsb-shipping-options {
+    background: var(--_bg);
+    border: 1px solid var(--_border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 10px 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.5;
+    box-sizing: border-box;
+}
+
+.wsb-shipping-options *,
+.wsb-shipping-options *::before,
+.wsb-shipping-options *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Title
+   ========================================================================== */
+
+.wsb-shipping-options__title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--_text);
+    margin: 0 0 10px;
+    padding: 0;
+}
+
+/* ==========================================================================
+   List
+   ========================================================================== */
+
+.wsb-shipping-options__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* ==========================================================================
+   Item
+   ========================================================================== */
+
+.wsb-shipping-options__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    transition: background 0.15s ease;
+}
+
+.wsb-shipping-options__item + .wsb-shipping-options__item {
+    border-top: 1px solid var(--_border);
+}
+
+/* Free shipping highlight */
+.wsb-shipping-options__item--free {
+    background: var(--_free-bg);
+    border-top-color: transparent;
+}
+
+.wsb-shipping-options__item--free + .wsb-shipping-options__item {
+    border-top-color: transparent;
+}
+
+/* ==========================================================================
+   Icon
+   ========================================================================== */
+
+.wsb-shipping-options__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--_text);
+    opacity: 0.6;
+}
+
+.wsb-shipping-options__item--free .wsb-shipping-options__icon {
+    color: var(--_free);
+    opacity: 1;
+}
+
+/* ==========================================================================
+   Info (name + estimate)
+   ========================================================================== */
+
+.wsb-shipping-options__info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.wsb-shipping-options__name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--_text);
+    line-height: 1.3;
+}
+
+.wsb-shipping-options__item--free .wsb-shipping-options__name {
+    color: var(--_free);
+}
+
+.wsb-shipping-options__estimate {
+    font-size: 11px;
+    color: var(--_estimate);
+    line-height: 1.3;
+    margin-top: 1px;
+}
+
+/* ==========================================================================
+   Price
+   ========================================================================== */
+
+.wsb-shipping-options__price {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--_price);
+    text-align: right;
+}
+
+.wsb-shipping-options__item--free .wsb-shipping-options__price {
+    color: var(--_free);
+}
+
+/* ==========================================================================
+   Fallback
+   ========================================================================== */
+
+.wsb-shipping-options--fallback {
+    border: none;
+    padding: 8px 0;
+    background: transparent;
+}
+
+.wsb-shipping-options__fallback {
+    font-size: 13px;
+    color: var(--_estimate);
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 600px) {
+    .wsb-shipping-options {
+        padding: 10px 12px;
+        border-radius: 6px;
+    }
+
+    .wsb-shipping-options__item {
+        padding: 8px 10px;
+        gap: 8px;
+    }
+
+    .wsb-shipping-options__name {
+        font-size: 12px;
+    }
+
+    .wsb-shipping-options__estimate {
+        font-size: 10px;
+    }
+
+    .wsb-shipping-options__price {
+        font-size: 12px;
+    }
+}
