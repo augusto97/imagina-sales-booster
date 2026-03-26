@@ -8,7 +8,7 @@ export default defineConfig({
     outDir: 'build',
     emptyOutDir: true,
     rollupOptions: {
-      input: resolve(__dirname, 'src/index.js'),
+      input: resolve(__dirname, 'src/index.jsx'),
       output: {
         entryFileNames: 'admin.js',
         assetFileNames: (assetInfo) => {
