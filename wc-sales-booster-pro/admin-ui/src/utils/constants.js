@@ -127,7 +127,7 @@ export const MODULES = [
 
   // Payments & Financing
   { id: 'installments_display', name: 'Installments Display', category: 'payments', description: 'Show installment payment options below price.' },
-  { id: 'payment_methods', name: 'Payment Methods', category: 'payments', description: 'Visual strip of accepted payment logos.' },
+  // Payment Methods merged into Trust Badges (C2).
   { id: 'multi_currency', name: 'Multi-Currency', category: 'payments', description: 'Show price in visitor currency.' },
 
   // A+ Rich Content

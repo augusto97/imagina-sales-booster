@@ -1,0 +1,720 @@
+/**
+ * Module-specific settings schemas.
+ *
+ * Each module has its own fields for General, Design, and position options.
+ * The ModulePage renders these dynamically based on module ID.
+ *
+ * Field types: text, number, select, toggle, color, textarea, items, range
+ */
+
+// Valid WooCommerce hooks where modules can be placed.
+const POSITION_OPTIONS = {
+    product_summary_top: {
+        label: 'Before Product Title',
+        hook: 'woocommerce_single_product_summary',
+        priority: 4,
+    },
+    after_title: {
+        label: 'After Product Title',
+        hook: 'woocommerce_single_product_summary',
+        priority: 6,
+    },
+    after_rating: {
+        label: 'After Rating',
+        hook: 'woocommerce_single_product_summary',
+        priority: 8,
+    },
+    after_price: {
+        label: 'After Price',
+        hook: 'woocommerce_single_product_summary',
+        priority: 12,
+    },
+    before_add_to_cart: {
+        label: 'Before Add to Cart',
+        hook: 'woocommerce_before_add_to_cart_button',
+        priority: 15,
+    },
+    after_add_to_cart: {
+        label: 'After Add to Cart',
+        hook: 'woocommerce_after_add_to_cart_form',
+        priority: 10,
+    },
+    after_product_summary: {
+        label: 'After Product Summary',
+        hook: 'woocommerce_after_single_product_summary',
+        priority: 15,
+    },
+    in_product_tabs: {
+        label: 'In Product Tabs',
+        hook: 'woocommerce_product_tabs',
+        priority: 10,
+    },
+    footer: {
+        label: 'Page Footer (floating)',
+        hook: 'wp_footer',
+        priority: 10,
+    },
+    product_image: {
+        label: 'On Product Image',
+        hook: 'woocommerce_product_thumbnails',
+        priority: 10,
+    },
+};
+
+// ─── Urgency & Scarcity ─────────────────────────────
+
+const countdown_timer = {
+    positions: ['after_price', 'before_add_to_cart', 'after_rating'],
+    general: [
+        {
+            key: 'timer_type',
+            label: 'Timer Type',
+            type: 'select',
+            options: [
+                { value: 'fixed', label: 'Fixed Date — syncs with WooCommerce sale schedule' },
+                { value: 'evergreen', label: 'Evergreen — unique countdown per visitor (cookie-based)' },
+            ],
+            default: 'fixed',
+            hint: 'Fixed uses the product sale end date. Evergreen starts a fresh countdown for each visitor.',
+        },
+        {
+            key: 'evergreen_hours',
+            label: 'Evergreen Duration (hours)',
+            type: 'number',
+            default: 24,
+            min: 1,
+            max: 720,
+            hint: 'How many hours the evergreen countdown lasts per visitor.',
+            showWhen: { key: 'timer_type', value: 'evergreen' },
+        },
+        {
+            key: 'custom_end_date',
+            label: 'Custom End Date',
+            type: 'datetime',
+            default: '',
+            hint: 'Override the WooCommerce sale end date with a custom date.',
+            showWhen: { key: 'timer_type', value: 'fixed' },
+        },
+        {
+            key: 'expired_action',
+            label: 'When Timer Expires',
+            type: 'select',
+            options: [
+                { value: 'hide', label: 'Hide the timer' },
+                { value: 'message', label: 'Show a message' },
+            ],
+            default: 'hide',
+        },
+        {
+            key: 'expired_message',
+            label: 'Expired Message',
+            type: 'text',
+            default: 'This offer has ended.',
+            showWhen: { key: 'expired_action', value: 'message' },
+        },
+        {
+            key: 'show_days',
+            label: 'Show Days',
+            type: 'toggle',
+            default: true,
+            hint: 'Display the days digit in the countdown.',
+        },
+        {
+            key: 'label_text',
+            label: 'Label Text Above Timer',
+            type: 'text',
+            default: 'Offer ends in:',
+        },
+    ],
+    design: [
+        {
+            key: 'design_style',
+            label: 'Timer Style',
+            type: 'select',
+            options: [
+                { value: 'flip-clock', label: 'Flip Clock (boxes with digits)' },
+                { value: 'progress-bar', label: 'Progress Bar' },
+                { value: 'minimal', label: 'Minimal Inline Text' },
+                { value: 'circular', label: 'Circular Dials' },
+            ],
+            default: 'flip-clock',
+        },
+        { key: 'bg_color', label: 'Background Color', type: 'color', default: '#111827' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#FFFFFF' },
+        { key: 'accent_color', label: 'Accent / Urgent Color', type: 'color', default: '#EF4444' },
+    ],
+};
+
+const stock_indicator = {
+    positions: ['before_add_to_cart', 'after_price', 'after_add_to_cart'],
+    general: [
+        {
+            key: 'threshold',
+            label: 'Show When Stock Below',
+            type: 'number',
+            default: 15,
+            min: 1,
+            max: 500,
+            hint: 'The indicator only appears when stock quantity is below this number.',
+        },
+        {
+            key: 'message_template',
+            label: 'Message Template',
+            type: 'text',
+            default: 'Hurry! Only {stock} left in stock.',
+            hint: 'Use {stock} as placeholder for the remaining quantity.',
+        },
+        {
+            key: 'show_sold_percent',
+            label: 'Show "X% Sold" Instead',
+            type: 'toggle',
+            default: false,
+            hint: 'Display as percentage sold (e.g., "87% sold — 4 left").',
+        },
+        {
+            key: 'color_green_above',
+            label: 'Green Level (stock above)',
+            type: 'number',
+            default: 10,
+            hint: 'Stock above this number shows green bar.',
+        },
+        {
+            key: 'color_yellow_above',
+            label: 'Yellow Level (stock above)',
+            type: 'number',
+            default: 5,
+            hint: 'Stock above this number (but below green) shows yellow bar.',
+        },
+    ],
+    design: [
+        { key: 'bar_height', label: 'Bar Height', type: 'select', options: [{ value: '4', label: 'Thin (4px)' }, { value: '8', label: 'Normal (8px)' }, { value: '12', label: 'Thick (12px)' }], default: '8' },
+        { key: 'color_green', label: 'Green Color', type: 'color', default: '#10B981' },
+        { key: 'color_yellow', label: 'Yellow Color', type: 'color', default: '#F59E0B' },
+        { key: 'color_red', label: 'Red / Low Stock Color', type: 'color', default: '#EF4444' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
+    ],
+};
+
+const offer_bar = {
+    positions: ['footer'], // Always fixed, top or bottom of viewport
+    general: [
+        {
+            key: 'bar_position',
+            label: 'Bar Position',
+            type: 'select',
+            options: [
+                { value: 'top', label: 'Top of Page' },
+                { value: 'bottom', label: 'Bottom of Page' },
+            ],
+            default: 'top',
+        },
+        {
+            key: 'text',
+            label: 'Offer Text',
+            type: 'text',
+            default: 'Free shipping on orders over $50!',
+        },
+        {
+            key: 'cta_text',
+            label: 'Button Text',
+            type: 'text',
+            default: 'Shop Now',
+        },
+        {
+            key: 'cta_url',
+            label: 'Button Link URL',
+            type: 'text',
+            default: '',
+            hint: 'Leave empty to scroll to the add-to-cart button.',
+        },
+        {
+            key: 'dismissible',
+            label: 'Allow Dismiss (X Button)',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'dismiss_hours',
+            label: 'Don\'t Show Again For (hours)',
+            type: 'number',
+            default: 24,
+            min: 1,
+            max: 720,
+            showWhen: { key: 'dismissible', value: true },
+        },
+        {
+            key: 'animation',
+            label: 'Animation',
+            type: 'select',
+            options: [
+                { value: 'slide', label: 'Slide In' },
+                { value: 'shake', label: 'Shake (attention)' },
+                { value: 'pulse', label: 'Pulse' },
+                { value: 'none', label: 'None' },
+            ],
+            default: 'slide',
+        },
+    ],
+    design: [
+        { key: 'bg_color', label: 'Background Color', type: 'color', default: '#4F46E5' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#FFFFFF' },
+        { key: 'btn_bg_color', label: 'Button Background', type: 'color', default: '#FFFFFF' },
+        { key: 'btn_text_color', label: 'Button Text Color', type: 'color', default: '#4F46E5' },
+    ],
+};
+
+const flash_sale_scheduler = {
+    positions: [], // Backend only — no frontend rendering
+    general: [
+        {
+            key: '_info',
+            label: 'About This Module',
+            type: 'info',
+            text: 'Flash Sale Scheduler is a backend-only module. It automatically changes product prices on a schedule. Manage flash sales from the dedicated Flash Sales page.',
+        },
+    ],
+    design: [],
+};
+
+const urgency_escalator = {
+    positions: ['after_price', 'before_add_to_cart', 'after_rating'],
+    general: [
+        {
+            key: 'source',
+            label: 'Deadline Source',
+            type: 'select',
+            options: [
+                { value: 'sale_end', label: 'Product Sale End Date' },
+                { value: 'custom', label: 'Custom End Date' },
+            ],
+            default: 'sale_end',
+        },
+        {
+            key: 'custom_end_date',
+            label: 'Custom End Date',
+            type: 'datetime',
+            default: '',
+            showWhen: { key: 'source', value: 'custom' },
+        },
+        {
+            key: 'level_1_message',
+            label: 'Level 1: Normal (>3 days)',
+            type: 'text',
+            default: 'Sale ending soon',
+        },
+        {
+            key: 'level_2_message',
+            label: 'Level 2: Warning (1-3 days)',
+            type: 'text',
+            default: 'Sale ends in {days} days!',
+        },
+        {
+            key: 'level_3_message',
+            label: 'Level 3: Urgent (last day)',
+            type: 'text',
+            default: 'Last day! Sale ends today!',
+        },
+        {
+            key: 'level_4_message',
+            label: 'Level 4: Critical (<6 hours)',
+            type: 'text',
+            default: 'Only {hours} hours left!',
+        },
+        {
+            key: 'level_5_message',
+            label: 'Level 5: Final (<1 hour)',
+            type: 'text',
+            default: 'Last minutes! Act NOW!',
+        },
+    ],
+    design: [
+        { key: 'color_normal', label: 'Normal Color', type: 'color', default: '#6B7280' },
+        { key: 'color_warning', label: 'Warning Color', type: 'color', default: '#F59E0B' },
+        { key: 'color_urgent', label: 'Urgent Color', type: 'color', default: '#EF4444' },
+    ],
+};
+
+// ─── Social Proof ────────────────────────────────────
+
+const recent_purchases = {
+    positions: ['footer'], // Always floating popup
+    general: [
+        {
+            key: 'time_window',
+            label: 'Show Orders From Last',
+            type: 'select',
+            options: [
+                { value: '86400', label: '24 hours' },
+                { value: '604800', label: '7 days' },
+                { value: '2592000', label: '30 days' },
+            ],
+            default: '86400',
+        },
+        {
+            key: 'max_per_session',
+            label: 'Max Notifications Per Visit',
+            type: 'number',
+            default: 5,
+            min: 1,
+            max: 20,
+        },
+        {
+            key: 'rotation_interval',
+            label: 'Interval Between Popups (seconds)',
+            type: 'number',
+            default: 8,
+            min: 3,
+            max: 60,
+        },
+        {
+            key: 'display_duration',
+            label: 'Show Each Popup For (seconds)',
+            type: 'number',
+            default: 5,
+            min: 2,
+            max: 15,
+        },
+        {
+            key: 'anonymize',
+            label: 'Anonymize Customer Names',
+            type: 'toggle',
+            default: true,
+            hint: 'Shows "A*** from Madrid" instead of full names.',
+        },
+        {
+            key: 'product_filter',
+            label: 'Show Purchases Of',
+            type: 'select',
+            options: [
+                { value: 'current_product', label: 'This exact product only' },
+                { value: 'current_category', label: 'Products in same category' },
+                { value: 'all', label: 'Any product in the store' },
+            ],
+            default: 'current_category',
+        },
+        {
+            key: 'popup_position',
+            label: 'Popup Position',
+            type: 'select',
+            options: [
+                { value: 'bottom-left', label: 'Bottom Left' },
+                { value: 'bottom-right', label: 'Bottom Right' },
+                { value: 'top-left', label: 'Top Left' },
+                { value: 'top-right', label: 'Top Right' },
+            ],
+            default: 'bottom-left',
+        },
+    ],
+    design: [
+        { key: 'bg_color', label: 'Background Color', type: 'color', default: '#FFFFFF' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
+        { key: 'accent_color', label: 'Accent Color', type: 'color', default: '#10B981' },
+    ],
+};
+
+const visitors_counter = {
+    positions: ['after_title', 'after_rating', 'before_add_to_cart'],
+    general: [
+        {
+            key: 'message',
+            label: 'Message Template',
+            type: 'text',
+            default: '{count} people are viewing this right now',
+            hint: 'Use {count} as placeholder for the viewer number.',
+        },
+        {
+            key: 'min_count',
+            label: 'Minimum Count to Show',
+            type: 'number',
+            default: 5,
+            min: 1,
+            hint: 'Module is hidden if fewer than this many visitors.',
+        },
+        {
+            key: 'display_format',
+            label: 'Number Format',
+            type: 'select',
+            options: [
+                { value: 'exact', label: 'Exact number (47)' },
+                { value: 'range', label: 'Range (45-50)' },
+                { value: 'rounded', label: 'Rounded (45+)' },
+            ],
+            default: 'exact',
+        },
+        {
+            key: 'update_interval',
+            label: 'Update Interval (seconds)',
+            type: 'number',
+            default: 60,
+            min: 15,
+            max: 300,
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'fire', label: 'Fire 🔥' },
+                { value: 'eye', label: 'Eye 👁' },
+                { value: 'people', label: 'People 👥' },
+                { value: 'none', label: 'No icon' },
+            ],
+            default: 'fire',
+        },
+    ],
+    design: [
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#DC2626' },
+        { key: 'bg_color', label: 'Background Color', type: 'color', default: 'transparent' },
+        { key: 'font_size', label: 'Font Size', type: 'select', options: [{ value: 'sm', label: 'Small' }, { value: 'base', label: 'Normal' }, { value: 'lg', label: 'Large' }], default: 'sm' },
+    ],
+};
+
+const sales_counter = {
+    positions: ['after_title', 'after_rating', 'after_price'],
+    general: [
+        {
+            key: 'message',
+            label: 'Message Template',
+            type: 'text',
+            default: '{count} customers bought this product',
+            hint: 'Use {count} as placeholder.',
+        },
+        {
+            key: 'format',
+            label: 'Number Format',
+            type: 'select',
+            options: [
+                { value: 'exact', label: 'Exact (1,247)' },
+                { value: 'rounded', label: 'Rounded (1.2K)' },
+            ],
+            default: 'exact',
+        },
+        {
+            key: 'base_offset',
+            label: 'Base Offset',
+            type: 'number',
+            default: 0,
+            min: 0,
+            hint: 'Add this number to the real sales count (useful for new stores).',
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'check', label: 'Checkmark ✅' },
+                { value: 'bag', label: 'Shopping Bag 🛍️' },
+                { value: 'people', label: 'People 👥' },
+                { value: 'none', label: 'No icon' },
+            ],
+            default: 'check',
+        },
+    ],
+    design: [
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
+        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#10B981' },
+    ],
+};
+
+const best_seller_badge = {
+    positions: ['product_image'],
+    general: [
+        {
+            key: 'top_n',
+            label: 'Top N Products',
+            type: 'number',
+            default: 10,
+            min: 1,
+            max: 100,
+            hint: 'How many top-selling products get the badge.',
+        },
+        {
+            key: 'period',
+            label: 'Calculation Period',
+            type: 'select',
+            options: [
+                { value: 'week', label: 'Last 7 days' },
+                { value: 'month', label: 'Last 30 days' },
+                { value: 'quarter', label: 'Last 90 days' },
+                { value: 'year', label: 'Last 365 days' },
+            ],
+            default: 'month',
+        },
+        {
+            key: 'badge_text',
+            label: 'Badge Text',
+            type: 'text',
+            default: 'Best Seller',
+        },
+        {
+            key: 'show_on_catalog',
+            label: 'Show on Shop / Catalog Pages',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'show_on_single',
+            label: 'Show on Single Product Page',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'manual_ids',
+            label: 'Manual Override: Product IDs',
+            type: 'text',
+            default: '',
+            hint: 'Comma-separated product IDs to always show as Best Seller.',
+        },
+    ],
+    design: [
+        {
+            key: 'design',
+            label: 'Badge Design',
+            type: 'select',
+            options: [
+                { value: 'ribbon', label: 'Corner Ribbon' },
+                { value: 'circle', label: 'Circle' },
+                { value: 'pill', label: 'Pill' },
+                { value: 'banner', label: 'Top Banner' },
+            ],
+            default: 'ribbon',
+        },
+        {
+            key: 'position',
+            label: 'Position on Image',
+            type: 'select',
+            options: [
+                { value: 'top-left', label: 'Top Left' },
+                { value: 'top-right', label: 'Top Right' },
+                { value: 'bottom-left', label: 'Bottom Left' },
+                { value: 'bottom-right', label: 'Bottom Right' },
+            ],
+            default: 'top-left',
+        },
+        { key: 'bg_color', label: 'Badge Background', type: 'color', default: '#EF4444' },
+        { key: 'text_color', label: 'Badge Text Color', type: 'color', default: '#FFFFFF' },
+    ],
+};
+
+const satisfaction_rate = {
+    positions: ['after_rating', 'after_title', 'after_price'],
+    general: [
+        {
+            key: 'formula',
+            label: 'Calculation Formula',
+            type: 'select',
+            options: [
+                { value: 'percentage_4plus', label: '% of reviews with 4+ stars' },
+                { value: 'average_converted', label: 'Average rating converted to %' },
+            ],
+            default: 'percentage_4plus',
+        },
+        {
+            key: 'message',
+            label: 'Message Template',
+            type: 'text',
+            default: '{rate}% buyer satisfaction',
+            hint: 'Use {rate} for the calculated percentage.',
+        },
+        {
+            key: 'min_reviews',
+            label: 'Minimum Reviews Required',
+            type: 'number',
+            default: 3,
+            min: 1,
+            hint: 'Hide if the product has fewer reviews than this.',
+        },
+        {
+            key: 'show_review_count',
+            label: 'Show Review Count',
+            type: 'toggle',
+            default: true,
+            hint: 'Append "(based on X reviews)" to the message.',
+        },
+    ],
+    design: [
+        { key: 'bar_color', label: 'Progress Bar Color', type: 'color', default: '#10B981' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#065F46' },
+        { key: 'show_bar', label: 'Show Visual Bar', type: 'toggle', default: true },
+    ],
+};
+
+const bought_together = {
+    positions: ['after_add_to_cart', 'after_product_summary'],
+    general: [
+        {
+            key: 'max_products',
+            label: 'Number of Suggested Products',
+            type: 'number',
+            default: 3,
+            min: 2,
+            max: 5,
+        },
+        {
+            key: 'analysis_period',
+            label: 'Analyze Orders From',
+            type: 'select',
+            options: [
+                { value: '30', label: 'Last 30 days' },
+                { value: '90', label: 'Last 90 days' },
+                { value: '365', label: 'Last year' },
+            ],
+            default: '90',
+        },
+        {
+            key: 'discount_percent',
+            label: 'Bundle Discount (%)',
+            type: 'number',
+            default: 0,
+            min: 0,
+            max: 50,
+            hint: 'Discount applied when customer buys all suggested products together. 0 = no discount.',
+        },
+        {
+            key: 'section_title',
+            label: 'Section Title',
+            type: 'text',
+            default: 'Frequently Bought Together',
+        },
+        {
+            key: 'manual_product_ids',
+            label: 'Manual Product IDs (fallback)',
+            type: 'text',
+            default: '',
+            hint: 'Comma-separated product IDs to suggest when no order data is available.',
+        },
+    ],
+    design: [
+        {
+            key: 'layout',
+            label: 'Layout',
+            type: 'select',
+            options: [
+                { value: 'horizontal', label: 'Horizontal (side by side)' },
+                { value: 'vertical', label: 'Vertical (stacked)' },
+            ],
+            default: 'horizontal',
+        },
+        { key: 'accent_color', label: 'Accent / CTA Color', type: 'color', default: '#4F46E5' },
+    ],
+};
+
+// ─── Export all schemas ──────────────────────────────
+
+export const MODULE_SCHEMAS = {
+    countdown_timer,
+    stock_indicator,
+    offer_bar,
+    flash_sale_scheduler,
+    urgency_escalator,
+    recent_purchases,
+    visitors_counter,
+    sales_counter,
+    best_seller_badge,
+    satisfaction_rate,
+    bought_together,
+};
+
+export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
+
+export default MODULE_SCHEMAS;
