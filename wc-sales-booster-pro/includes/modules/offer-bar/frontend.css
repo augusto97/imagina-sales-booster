@@ -17,7 +17,7 @@
     position: fixed;
     left: 0;
     right: 0;
-    z-index: 9999;
+    z-index: 100000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -34,6 +34,17 @@
 
 .wsb-offer-bar--top {
     top: 0;
+}
+
+/* Push below WordPress admin bar when logged in */
+.admin-bar .wsb-offer-bar--top {
+    top: 32px;
+}
+
+@media (max-width: 782px) {
+    .admin-bar .wsb-offer-bar--top {
+        top: 46px;
+    }
 }
 
 .wsb-offer-bar--bottom {
@@ -69,8 +80,14 @@
 
 /* === Text === */
 
+.wsb-offer-bar__icon {
+    font-size: 1.1em;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
 .wsb-offer-bar__text {
-    font-size: 14px;
+    font-size: inherit;
     font-weight: 500;
     text-align: center;
 }
