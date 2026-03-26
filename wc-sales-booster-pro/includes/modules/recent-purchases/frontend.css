@@ -1,26 +1,30 @@
-/* ==========================================================================
-   Module: Recent Purchases — Popup Notification
-   BEM: .wsb-recent-purchases__element--modifier
-   ========================================================================== */
+/* Recent Purchases — Popup Notification */
 
 .wsb-recent-purchases {
     --wsb-rp-bg: #ffffff;
     --wsb-rp-text: #1f2937;
-    --wsb-rp-text-secondary: #6b7280;
+    --wsb-rp-accent: #10b981;
     --wsb-rp-border: #e5e7eb;
-    --wsb-rp-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    --wsb-rp-shadow: 0 4px 16px rgba(0,0,0,0.12);
     --wsb-rp-radius: 10px;
-    --wsb-rp-width: 340px;
-    --wsb-rp-offset: 20px;
+    --wsb-rp-font: 13px;
+    --wsb-rp-max-w: 340px;
 
     position: fixed;
-    bottom: var(--wsb-rp-offset);
-    left: var(--wsb-rp-offset);
     z-index: 9999;
-    width: var(--wsb-rp-width);
+    width: var(--wsb-rp-max-w);
     max-width: calc(100vw - 40px);
     pointer-events: none;
 }
+
+/* Position variants */
+.wsb-recent-purchases--bottom-left  { bottom: 20px; left: 20px; }
+.wsb-recent-purchases--bottom-right { bottom: 20px; right: 20px; }
+.wsb-recent-purchases--top-left     { top: 20px; left: 20px; }
+.wsb-recent-purchases--top-right    { top: 20px; right: 20px; }
+
+.admin-bar .wsb-recent-purchases--top-left,
+.admin-bar .wsb-recent-purchases--top-right { top: 52px; }
 
 /* Notification card */
 .wsb-recent-purchases__notification {
@@ -33,25 +37,21 @@
     border-radius: var(--wsb-rp-radius);
     box-shadow: var(--wsb-rp-shadow);
     pointer-events: auto;
-    transform: translateX(-120%);
+    position: relative;
+    transform: translateY(20px);
     opacity: 0;
-    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-                opacity 0.4s ease;
-    will-change: transform, opacity;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
 }
 
-/* Slide-in state */
 .wsb-recent-purchases--visible .wsb-recent-purchases__notification {
-    transform: translateX(0);
+    transform: translateY(0);
     opacity: 1;
 }
 
-/* Slide-out state */
 .wsb-recent-purchases--hiding .wsb-recent-purchases__notification {
-    transform: translateX(-120%);
+    transform: translateY(20px);
     opacity: 0;
-    transition: transform 0.3s ease-in,
-                opacity 0.3s ease-in;
+    transition: transform 0.3s ease-in, opacity 0.3s ease-in;
 }
 
 /* Close button */
@@ -63,22 +63,16 @@
     border: none;
     font-size: 18px;
     line-height: 1;
-    color: var(--wsb-rp-text-secondary);
+    color: #9CA3AF;
     cursor: pointer;
     padding: 2px 6px;
     border-radius: 4px;
     opacity: 0;
-    transition: opacity 0.2s ease, background 0.2s ease;
+    transition: opacity 0.2s ease;
 }
 
-.wsb-recent-purchases__notification:hover .wsb-recent-purchases__close {
-    opacity: 1;
-}
-
-.wsb-recent-purchases__close:hover {
-    background: rgba(0, 0, 0, 0.05);
-    color: var(--wsb-rp-text);
-}
+.wsb-recent-purchases__notification:hover .wsb-recent-purchases__close { opacity: 1; }
+.wsb-recent-purchases__close:hover { background: rgba(0,0,0,0.05); color: var(--wsb-rp-text); }
 
 /* Product thumbnail */
 .wsb-recent-purchases__image {
@@ -97,7 +91,7 @@
     object-fit: cover;
 }
 
-/* Text content */
+/* Text */
 .wsb-recent-purchases__content {
     flex: 1;
     min-width: 0;
@@ -106,7 +100,7 @@
 
 .wsb-recent-purchases__text {
     margin: 0 0 2px;
-    font-size: 13px;
+    font-size: var(--wsb-rp-font);
     line-height: 1.4;
     color: var(--wsb-rp-text);
     overflow: hidden;
@@ -115,56 +109,34 @@
     -webkit-box-orient: vertical;
 }
 
-.wsb-recent-purchases__text strong {
-    font-weight: 600;
-}
+.wsb-recent-purchases__text strong { font-weight: 600; }
 
 .wsb-recent-purchases__time {
     display: block;
     font-size: 11px;
-    color: var(--wsb-rp-text-secondary);
+    color: #6B7280;
     margin-top: 2px;
 }
 
-/* Verified dot */
 .wsb-recent-purchases__time::before {
     content: "";
     display: inline-block;
     width: 6px;
     height: 6px;
-    background: #10b981;
+    background: var(--wsb-rp-accent);
     border-radius: 50%;
     margin-right: 4px;
     vertical-align: middle;
 }
 
-/* ==========================================================================
-   Mobile: smaller card, full-width
-   ========================================================================== */
-
+/* Mobile */
 @media (max-width: 480px) {
-    .wsb-recent-purchases {
-        --wsb-rp-offset: 12px;
-        --wsb-rp-width: calc(100vw - 24px);
-        left: 12px;
-        bottom: 12px;
-    }
-
-    .wsb-recent-purchases__notification {
-        padding: 10px 12px;
-        gap: 10px;
-    }
-
-    .wsb-recent-purchases__image {
-        width: 44px;
-        height: 44px;
-    }
-
-    .wsb-recent-purchases__text {
-        font-size: 12px;
-    }
-
-    .wsb-recent-purchases__close {
-        opacity: 1;
-    }
+    .wsb-recent-purchases { width: calc(100vw - 24px); }
+    .wsb-recent-purchases--bottom-left,
+    .wsb-recent-purchases--bottom-right { bottom: 12px; left: 12px; right: auto; }
+    .wsb-recent-purchases--top-left,
+    .wsb-recent-purchases--top-right { top: 12px; left: 12px; right: auto; }
+    .wsb-recent-purchases__notification { padding: 10px 12px; gap: 10px; }
+    .wsb-recent-purchases__image { width: 44px; height: 44px; }
+    .wsb-recent-purchases__close { opacity: 1; }
 }

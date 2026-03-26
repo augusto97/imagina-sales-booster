@@ -1,185 +1,102 @@
 /**
- * Module: Recent Purchases — rotates popup notifications.
- *
- * @package WSB
+ * Recent Purchases — popup notifications.
  */
-( function () {
+(function () {
     'use strict';
 
-    const STORAGE_KEY = 'wsb_rp_shown_count';
+    var KEY = 'wsb_rp_shown';
 
-    /**
-     * Initialize the Recent Purchases module.
-     */
     function init() {
-        const container = document.querySelector( '[data-wsb-module="recent_purchases"]' );
-        if ( ! container ) {
-            return;
+        var el = document.querySelector('[data-wsb-module="recent_purchases"]');
+        if (!el) return;
+
+        var cfg;
+        try { cfg = JSON.parse(el.getAttribute('data-wsb-config') || '{}'); } catch (e) { return; }
+
+        var purchases = cfg.purchases || [];
+        var interval  = cfg.rotationInterval || 8000;
+        var maxShow   = cfg.maxPerSession || 5;
+        var duration  = cfg.displayDuration || 5000;
+        var delay     = cfg.initialDelay || 3000;
+        var showImg   = cfg.showImage !== false;
+        var showTime  = cfg.showTime !== false;
+        var showClose = cfg.showClose !== false;
+        var tpl       = cfg.messageTemplate || '{name} from {city} bought {product}';
+
+        if (!purchases.length) return;
+
+        var shown = parseInt(sessionStorage.getItem(KEY) || '0', 10);
+        if (shown >= maxShow) return;
+
+        var card   = el.querySelector('.wsb-recent-purchases__notification');
+        var thumb  = el.querySelector('.wsb-recent-purchases__thumb');
+        var imgBox = el.querySelector('.wsb-recent-purchases__image');
+        var textEl = el.querySelector('.wsb-recent-purchases__text');
+        var timeEl = el.querySelector('.wsb-recent-purchases__time');
+        var close  = el.querySelector('.wsb-recent-purchases__close');
+        if (!card || !textEl) return;
+
+        // Hide image/time/close based on config.
+        if (!showImg && imgBox) imgBox.style.display = 'none';
+        if (!showTime && timeEl) timeEl.style.display = 'none';
+        if (!showClose && close) close.style.display = 'none';
+
+        var idx = 0, hideT, nextT, dead = false;
+
+        function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+        function show(p) {
+            if (dead) return;
+            shown = parseInt(sessionStorage.getItem(KEY) || '0', 10);
+            if (shown >= maxShow) { stop(); return; }
+
+            // Build message from template.
+            var msg = tpl
+                .replace('{name}', '<strong>' + esc(p.name || '') + '</strong>')
+                .replace('{city}', esc(p.city || ''))
+                .replace('{product}', '<strong>' + esc(p.product_name || '') + '</strong>');
+
+            textEl.innerHTML = msg;
+            if (thumb && showImg) { thumb.src = p.image_url || ''; thumb.alt = p.product_name || ''; }
+            if (timeEl && showTime) timeEl.textContent = p.time_ago || '';
+
+            el.style.display = '';
+            el.classList.remove('wsb-recent-purchases--hiding');
+            void card.offsetHeight;
+            el.classList.add('wsb-recent-purchases--visible');
+
+            shown++;
+            sessionStorage.setItem(KEY, String(shown));
+
+            clearTimeout(hideT);
+            hideT = setTimeout(hide, duration);
         }
 
-        let config;
-        try {
-            config = JSON.parse( container.getAttribute( 'data-wsb-config' ) || '{}' );
-        } catch ( e ) {
-            return;
+        function hide() {
+            el.classList.remove('wsb-recent-purchases--visible');
+            el.classList.add('wsb-recent-purchases--hiding');
         }
 
-        const purchases        = config.purchases || [];
-        const rotationInterval = config.rotationInterval || 5000;
-        const maxPerSession    = config.maxPerSession || 5;
-        const displayDuration  = config.displayDuration || 5000;
-
-        if ( ! purchases.length ) {
-            return;
+        function next() {
+            idx = (idx + 1) % purchases.length;
+            if (shown >= maxShow) { stop(); return; }
+            nextT = setTimeout(function () { show(purchases[idx]); }, interval);
         }
 
-        // Check session count.
-        let shownCount = parseInt( sessionStorage.getItem( STORAGE_KEY ) || '0', 10 );
-        if ( shownCount >= maxPerSession ) {
-            return;
-        }
+        function stop() { clearTimeout(hideT); clearTimeout(nextT); dead = true; }
 
-        const notification = container.querySelector( '.wsb-recent-purchases__notification' );
-        const thumb        = container.querySelector( '.wsb-recent-purchases__thumb' );
-        const textEl       = container.querySelector( '.wsb-recent-purchases__text' );
-        const timeEl       = container.querySelector( '.wsb-recent-purchases__time' );
-        const closeBtn     = container.querySelector( '.wsb-recent-purchases__close' );
-
-        if ( ! notification || ! thumb || ! textEl || ! timeEl ) {
-            return;
-        }
-
-        let currentIndex = 0;
-        let hideTimer    = null;
-        let rotateTimer  = null;
-        let dismissed    = false;
-
-        /**
-         * Show the container (make it visible in the DOM).
-         */
-        function showContainer() {
-            container.style.display = '';
-        }
-
-        /**
-         * Populate the notification with purchase data and slide it in.
-         *
-         * @param {Object} purchase Purchase data.
-         */
-        function showNotification( purchase ) {
-            if ( dismissed ) {
-                return;
+        card.addEventListener('transitionend', function (e) {
+            if (e.propertyName === 'transform' && el.classList.contains('wsb-recent-purchases--hiding')) {
+                el.classList.remove('wsb-recent-purchases--hiding');
+                next();
             }
+        });
 
-            // Check session limit again.
-            shownCount = parseInt( sessionStorage.getItem( STORAGE_KEY ) || '0', 10 );
-            if ( shownCount >= maxPerSession ) {
-                cleanup();
-                return;
-            }
+        if (close) close.addEventListener('click', function () { dead = true; hide(); stop(); });
 
-            // Populate content.
-            thumb.src = purchase.image_url || '';
-            thumb.alt = purchase.product_name || '';
-
-            textEl.innerHTML =
-                '<strong>' + escapeHtml( purchase.name ) + '</strong> ' +
-                escapeHtml( purchase.city ? purchase.city : '' ) +
-                ' ' + escapeHtml( purchase.product_name );
-
-            timeEl.textContent = purchase.time_ago || '';
-
-            // Show the container and trigger slide-in.
-            showContainer();
-            container.classList.remove( 'wsb-recent-purchases--hiding' );
-
-            // Force reflow so the transition fires.
-            void notification.offsetHeight;
-            container.classList.add( 'wsb-recent-purchases--visible' );
-
-            // Increment shown count.
-            shownCount++;
-            sessionStorage.setItem( STORAGE_KEY, String( shownCount ) );
-
-            // Auto-hide after displayDuration.
-            clearTimeout( hideTimer );
-            hideTimer = setTimeout( hideNotification, displayDuration );
-        }
-
-        /**
-         * Slide the notification out.
-         */
-        function hideNotification() {
-            container.classList.remove( 'wsb-recent-purchases--visible' );
-            container.classList.add( 'wsb-recent-purchases--hiding' );
-        }
-
-        /**
-         * Rotate to the next purchase after the current one is hidden.
-         */
-        function scheduleNext() {
-            currentIndex++;
-            if ( currentIndex >= purchases.length ) {
-                currentIndex = 0;
-            }
-
-            if ( shownCount >= maxPerSession ) {
-                cleanup();
-                return;
-            }
-
-            rotateTimer = setTimeout( function () {
-                showNotification( purchases[ currentIndex ] );
-            }, rotationInterval );
-        }
-
-        /**
-         * Clean up timers.
-         */
-        function cleanup() {
-            clearTimeout( hideTimer );
-            clearTimeout( rotateTimer );
-        }
-
-        /**
-         * Escape HTML entities in a string.
-         *
-         * @param {string} str Raw string.
-         * @return {string} Escaped string.
-         */
-        function escapeHtml( str ) {
-            const div = document.createElement( 'div' );
-            div.appendChild( document.createTextNode( str ) );
-            return div.innerHTML;
-        }
-
-        // Listen for the hide transition to end, then schedule next.
-        notification.addEventListener( 'transitionend', function ( e ) {
-            if ( e.propertyName === 'transform' && container.classList.contains( 'wsb-recent-purchases--hiding' ) ) {
-                container.classList.remove( 'wsb-recent-purchases--hiding' );
-                scheduleNext();
-            }
-        } );
-
-        // Close button.
-        if ( closeBtn ) {
-            closeBtn.addEventListener( 'click', function () {
-                dismissed = true;
-                hideNotification();
-                cleanup();
-            } );
-        }
-
-        // Start showing after an initial delay.
-        setTimeout( function () {
-            showNotification( purchases[ currentIndex ] );
-        }, 3000 );
+        setTimeout(function () { show(purchases[0]); }, delay);
     }
 
-    // Initialize when DOM is ready.
-    if ( document.readyState === 'loading' ) {
-        document.addEventListener( 'DOMContentLoaded', init );
-    } else {
-        init();
-    }
-} )();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
