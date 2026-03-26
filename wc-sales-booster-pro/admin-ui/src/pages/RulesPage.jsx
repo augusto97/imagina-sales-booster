@@ -138,7 +138,7 @@ export default function RulesPage() {
           style={styles.link}
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/modules/${row.id}?tab=rules`);
+            navigate(`/module/${row.id}?tab=rules`);
           }}
         >
           Edit Rules
@@ -166,7 +166,7 @@ export default function RulesPage() {
           <DataTable
             columns={columns}
             data={tableData}
-            onRowClick={(row) => navigate(`/modules/${row.id}?tab=rules`)}
+            onRowClick={(row) => navigate(`/module/${row.id}?tab=rules`)}
           />
         )}
       </ContentArea>

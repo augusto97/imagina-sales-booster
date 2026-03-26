@@ -499,7 +499,7 @@ class WSB_Rule_Engine {
      */
     private function register_default_evaluators(): void {
         // Product-specific.
-        $this->evaluators['product_specific'] = static function ( $product, $op, $value ) {
+        $this->evaluators['product_specific'] = static function ( $product, $op, $value, $ctx = array() ) {
             $ids = (array) $value;
             $match = in_array( $product->get_id(), $ids, true )
                      || ( $product->get_parent_id() && in_array( $product->get_parent_id(), $ids, true ) );
@@ -507,7 +507,7 @@ class WSB_Rule_Engine {
         };
 
         // Category.
-        $this->evaluators['category'] = static function ( $product, $op, $value ) {
+        $this->evaluators['category'] = static function ( $product, $op, $value, $ctx = array() ) {
             $pid  = $product->get_parent_id() ?: $product->get_id();
             $cats = wc_get_product_cat_ids( $pid );
             $ids  = (array) $value;
@@ -518,7 +518,7 @@ class WSB_Rule_Engine {
         };
 
         // Tag.
-        $this->evaluators['tag'] = static function ( $product, $op, $value ) {
+        $this->evaluators['tag'] = static function ( $product, $op, $value, $ctx = array() ) {
             $pid  = $product->get_parent_id() ?: $product->get_id();
             $tags = wp_get_post_terms( $pid, 'product_tag', array( 'fields' => 'ids' ) );
             $ids  = (array) $value;
@@ -527,60 +527,60 @@ class WSB_Rule_Engine {
         };
 
         // Product type.
-        $this->evaluators['product_type'] = static function ( $product, $op, $value ) {
+        $this->evaluators['product_type'] = static function ( $product, $op, $value, $ctx = array() ) {
             $match = $product->get_type() === $value;
             return 'is_not' === $op ? ! $match : $match;
         };
 
         // Stock status.
-        $this->evaluators['stock_status'] = static function ( $product, $op, $value ) {
+        $this->evaluators['stock_status'] = static function ( $product, $op, $value, $ctx = array() ) {
             return $product->get_stock_status() === $value;
         };
 
         // Stock quantity.
-        $this->evaluators['stock_quantity'] = static function ( $product, $op, $value ) {
+        $this->evaluators['stock_quantity'] = static function ( $product, $op, $value, $ctx = array() ) {
             $qty = $product->get_stock_quantity();
             if ( null === $qty ) return false;
             return self::compare_number( $qty, $op, $value );
         };
 
         // Price.
-        $this->evaluators['price'] = static function ( $product, $op, $value ) {
+        $this->evaluators['price'] = static function ( $product, $op, $value, $ctx = array() ) {
             $price = (float) $product->get_price();
             return self::compare_number( $price, $op, $value );
         };
 
         // On sale.
-        $this->evaluators['on_sale'] = static function ( $product, $op, $value ) {
+        $this->evaluators['on_sale'] = static function ( $product, $op, $value, $ctx = array() ) {
             $is_on_sale = $product->is_on_sale();
             return $value ? $is_on_sale : ! $is_on_sale;
         };
 
         // Total sales.
-        $this->evaluators['total_sales'] = static function ( $product, $op, $value ) {
+        $this->evaluators['total_sales'] = static function ( $product, $op, $value, $ctx = array() ) {
             $sales = (int) $product->get_total_sales();
             return self::compare_number( $sales, $op, $value );
         };
 
         // Review average.
-        $this->evaluators['review_average'] = static function ( $product, $op, $value ) {
+        $this->evaluators['review_average'] = static function ( $product, $op, $value, $ctx = array() ) {
             $avg = (float) $product->get_average_rating();
             return self::compare_number( $avg, $op, $value );
         };
 
         // Review count.
-        $this->evaluators['review_count'] = static function ( $product, $op, $value ) {
+        $this->evaluators['review_count'] = static function ( $product, $op, $value, $ctx = array() ) {
             $count = (int) $product->get_review_count();
             return self::compare_number( $count, $op, $value );
         };
 
         // Is featured.
-        $this->evaluators['is_featured'] = static function ( $product, $op, $value ) {
+        $this->evaluators['is_featured'] = static function ( $product, $op, $value, $ctx = array() ) {
             return $product->is_featured() === (bool) $value;
         };
 
         // SKU.
-        $this->evaluators['sku'] = static function ( $product, $op, $value ) {
+        $this->evaluators['sku'] = static function ( $product, $op, $value, $ctx = array() ) {
             $sku = $product->get_sku();
             if ( 'is' === $op ) return $sku === $value;
             if ( 'contains' === $op ) return false !== strpos( $sku, $value );
@@ -589,23 +589,23 @@ class WSB_Rule_Engine {
         };
 
         // Weight.
-        $this->evaluators['weight'] = static function ( $product, $op, $value ) {
+        $this->evaluators['weight'] = static function ( $product, $op, $value, $ctx = array() ) {
             $weight = (float) $product->get_weight();
             return self::compare_number( $weight, $op, $value );
         };
 
         // Is virtual.
-        $this->evaluators['is_virtual'] = static function ( $product, $op, $value ) {
+        $this->evaluators['is_virtual'] = static function ( $product, $op, $value, $ctx = array() ) {
             return $product->is_virtual() === (bool) $value;
         };
 
         // Is downloadable.
-        $this->evaluators['is_downloadable'] = static function ( $product, $op, $value ) {
+        $this->evaluators['is_downloadable'] = static function ( $product, $op, $value, $ctx = array() ) {
             return $product->is_downloadable() === (bool) $value;
         };
 
         // Custom field.
-        $this->evaluators['custom_field'] = static function ( $product, $op, $value ) {
+        $this->evaluators['custom_field'] = static function ( $product, $op, $value, $ctx = array() ) {
             $key = is_array( $value ) ? ( $value['key'] ?? '' ) : $value;
             $meta = get_post_meta( $product->get_id(), $key, true );
             if ( 'exists' === $op ) return '' !== $meta && false !== $meta;
@@ -654,7 +654,7 @@ class WSB_Rule_Engine {
         };
 
         // Date range.
-        $this->evaluators['date_range'] = static function ( $product, $op, $value ) {
+        $this->evaluators['date_range'] = static function ( $product, $op, $value, $ctx = array() ) {
             $now = current_time( 'Y-m-d' );
             $start = $value['start'] ?? '';
             $end   = $value['end'] ?? '';
@@ -662,7 +662,7 @@ class WSB_Rule_Engine {
         };
 
         // Day of week.
-        $this->evaluators['day_of_week'] = static function ( $product, $op, $value ) {
+        $this->evaluators['day_of_week'] = static function ( $product, $op, $value, $ctx = array() ) {
             $day_map = array( 'mon' => 1, 'tue' => 2, 'wed' => 3, 'thu' => 4, 'fri' => 5, 'sat' => 6, 'sun' => 7 );
             $current = (int) current_time( 'N' );
             $days = array_map( static function ( $d ) use ( $day_map ) {
@@ -673,7 +673,7 @@ class WSB_Rule_Engine {
         };
 
         // Time of day.
-        $this->evaluators['time_of_day'] = static function ( $product, $op, $value ) {
+        $this->evaluators['time_of_day'] = static function ( $product, $op, $value, $ctx = array() ) {
             $now  = current_time( 'H:i' );
             $from = $value['start'] ?? $value['from'] ?? '00:00';
             $to   = $value['end'] ?? $value['to'] ?? '23:59';
