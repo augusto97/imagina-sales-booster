@@ -1375,7 +1375,8 @@ const best_seller_badge = {
             options: [
                 { value: 'amazon', label: 'Amazon — orange gradient with shadow' },
                 { value: 'mercadolibre', label: 'MercadoLibre — yellow pill' },
-                { value: 'ribbon', label: 'Ribbon — corner flag' },
+                { value: 'ribbon', label: 'Ribbon — V-cut tail on the right →' },
+                { value: 'arrow', label: 'Arrow — pointed tail on the left ←' },
                 { value: 'minimal', label: 'Minimal — outlined, transparent bg' },
                 { value: 'banner', label: 'Banner — full width strip' },
             ],
