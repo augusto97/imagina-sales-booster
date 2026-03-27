@@ -16,7 +16,11 @@ class WSB_Module_Best_Seller_Badge {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'top_n'             => 10,
             'period'            => 'month',
-            'badge_text'        => __( '#{rank} Best Seller in {category}', 'wsb-pro' ),
+            'badge_text'        => __( 'Best Seller', 'wsb-pro' ),
+            'show_rank'         => true,
+            'show_category'     => true,
+            'rank_category_text' => __( '#{rank} in {category}', 'wsb-pro' ),
+            'rank_only_text'    => __( '#{rank} Best Seller', 'wsb-pro' ),
             'fallback_category' => __( 'All Products', 'wsb-pro' ),
             'show_on_catalog'   => true,
             'show_on_single'    => true,
@@ -45,12 +49,23 @@ class WSB_Module_Best_Seller_Badge {
         $rank          = $rank_data['rank'];
         $category_name = $rank_data['category'];
 
-        // Replace merge tags in the editable badge text.
-        $badge_label = str_replace(
-            array( '{rank}', '{category}' ),
-            array( $rank, $category_name ?: $s['fallback_category'] ),
-            $s['badge_text']
-        );
+        // Build badge label based on toggles — each variant has its own editable text.
+        $cat_name = $category_name ?: $s['fallback_category'];
+
+        if ( $s['show_rank'] && $s['show_category'] && ! empty( $cat_name ) ) {
+            // Full: "#1 in Television"
+            $badge_label = str_replace(
+                array( '{rank}', '{category}' ),
+                array( $rank, $cat_name ),
+                $s['rank_category_text']
+            );
+        } elseif ( $s['show_rank'] ) {
+            // Rank only: "#1 Best Seller"
+            $badge_label = str_replace( '{rank}', $rank, $s['rank_only_text'] );
+        } else {
+            // Generic: "Best Seller"
+            $badge_label = $s['badge_text'];
+        }
 
         $style_class = 'wsb-bsb--' . sanitize_html_class( $d['style'] );
         $size_class  = 'wsb-bsb--size-' . sanitize_html_class( $s['size'] );
