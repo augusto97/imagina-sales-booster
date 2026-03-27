@@ -109,11 +109,38 @@
 /* Responsive */
 @media (max-width: 600px) {
     .wsb-bt--amazon .wsb-bt__row,
-    .wsb-bt--mercadolibre .wsb-bt__row { flex-direction: column; align-items: center; }
+    .wsb-bt--default .wsb-bt__row,
+    .wsb-bt--mercadolibre .wsb-bt__row { flex-direction: column; align-items: stretch; gap: 0; }
+
+    .wsb-bt__plus { display: none; }
+
     .wsb-bt--amazon .wsb-bt__card,
-    .wsb-bt--mercadolibre .wsb-bt__card { max-width: 100%; width: 100%; flex-direction: row; text-align: left; }
+    .wsb-bt--default .wsb-bt__card,
+    .wsb-bt--mercadolibre .wsb-bt__card {
+        max-width: 100%;
+        width: 100%;
+        flex-direction: row;
+        text-align: left;
+        gap: 10px;
+        border-radius: 0;
+        border-bottom: 1px solid #EEE;
+        padding: 10px 8px;
+    }
+    .wsb-bt--amazon .wsb-bt__card:last-child,
+    .wsb-bt--default .wsb-bt__card:last-child,
+    .wsb-bt--mercadolibre .wsb-bt__card:last-child { border-bottom: none; }
+
     .wsb-bt--amazon .wsb-bt__img,
-    .wsb-bt--mercadolibre .wsb-bt__img { width: 60px; height: 60px; }
+    .wsb-bt--default .wsb-bt__img,
+    .wsb-bt--mercadolibre .wsb-bt__img { width: 55px; height: 55px; flex-shrink: 0; }
+
+    .wsb-bt--amazon .wsb-bt__check,
+    .wsb-bt--default .wsb-bt__check { position: static; }
+
+    .wsb-bt--amazon .wsb-bt__name,
+    .wsb-bt--default .wsb-bt__name,
+    .wsb-bt--mercadolibre .wsb-bt__name { font-size: 12px; flex: 1; }
+
     .wsb-bt__footer { flex-direction: column; align-items: stretch; }
     .wsb-bt__btn { width: 100%; text-align: center; }
 }
