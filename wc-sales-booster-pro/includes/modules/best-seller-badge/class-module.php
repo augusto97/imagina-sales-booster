@@ -17,6 +17,7 @@ class WSB_Module_Best_Seller_Badge {
             'top_n'             => 10,
             'period'            => 'month',
             'badge_text'        => __( '#{rank} Best Seller in {category}', 'wsb-pro' ),
+            'fallback_category' => __( 'All Products', 'wsb-pro' ),
             'show_on_catalog'   => true,
             'show_on_single'    => true,
             'show_icon'         => true,
@@ -47,7 +48,7 @@ class WSB_Module_Best_Seller_Badge {
         // Replace merge tags in the editable badge text.
         $badge_label = str_replace(
             array( '{rank}', '{category}' ),
-            array( $rank, $category_name ?: __( 'All Products', 'wsb-pro' ) ),
+            array( $rank, $category_name ?: $s['fallback_category'] ),
             $s['badge_text']
         );
 
