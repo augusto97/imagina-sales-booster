@@ -73,7 +73,8 @@
                 btn.disabled = false;
                 if (errors === 0) {
                     btn.textContent = btn.getAttribute('data-wsb-bt-added') || '✓ Added!';
-                    setTimeout(function () { btn.textContent = origText; }, 2500);
+                    btn.disabled = true;
+                    btn.style.opacity = '0.7';
                     // Refresh WC cart fragments.
                     if (window.jQuery) {
                         jQuery(document.body).trigger('wc_fragment_refresh');
