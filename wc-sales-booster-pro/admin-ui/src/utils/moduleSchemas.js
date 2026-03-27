@@ -1237,7 +1237,7 @@ const sales_counter = {
 };
 
 const best_seller_badge = {
-    positions: ['product_image'],
+    positions: ['after_title', 'after_price', 'after_rating', 'before_add_to_cart', 'product_image'],
     general: [
         {
             key: 'top_n',
@@ -1245,8 +1245,8 @@ const best_seller_badge = {
             type: 'number',
             default: 10,
             min: 1,
-            max: 100,
-            hint: 'How many top-selling products get the badge.',
+            max: 50,
+            hint: 'How many top-selling products per category get the badge.',
         },
         {
             key: 'period',
@@ -1260,12 +1260,35 @@ const best_seller_badge = {
             ],
             default: 'month',
         },
+        // ── Badge Content ──
         {
             key: 'badge_text',
-            label: 'Badge Text',
+            label: 'Badge Text (generic)',
             type: 'text',
             default: 'Best Seller',
-            hint: 'Customize the badge label. Example: "Top Ventas", "#1 Más Vendido"',
+            hint: 'Used when category/rank are not shown. Example: "Más vendido", "Top Seller"',
+        },
+        {
+            key: 'show_rank',
+            label: 'Show Rank Number (#1, #2...)',
+            type: 'toggle',
+            default: true,
+            hint: 'Like Amazon: "#1 Best Seller in Television"',
+        },
+        {
+            key: 'show_category',
+            label: 'Show Category Name',
+            type: 'toggle',
+            default: true,
+            hint: 'Enables "#1 in [Category]" style like Amazon/MercadoLibre.',
+        },
+        {
+            key: 'rank_text',
+            label: 'Rank + Category Text Template',
+            type: 'text',
+            default: '#{rank} in {category}',
+            hint: 'Use {rank} for position number and {category} for category name. Examples: "#{rank} en {category}", "Top {rank} in {category}"',
+            showWhen: { key: 'show_category', value: true },
         },
         {
             key: 'show_icon',
@@ -1273,55 +1296,63 @@ const best_seller_badge = {
             type: 'toggle',
             default: true,
         },
+        // ── Display Scope ──
         {
-            key: 'show_on_catalog',
-            label: 'Show on Shop / Catalog Pages',
+            key: 'show_on_single',
+            label: 'Show on Product Page',
             type: 'toggle',
             default: true,
         },
         {
-            key: 'show_on_single',
-            label: 'Show on Single Product Page',
+            key: 'show_on_catalog',
+            label: 'Show on Shop / Category Pages',
             type: 'toggle',
             default: true,
+            hint: 'Badge appears on product cards in shop/category/search listings.',
         },
         {
             key: 'manual_ids',
             label: 'Manual Override: Product IDs',
             type: 'text',
             default: '',
-            hint: 'Comma-separated product IDs that always show as Best Seller, even if not in the top N.',
+            hint: 'Comma-separated IDs that always show as #1 Best Seller.',
+        },
+        {
+            key: 'size',
+            label: 'Badge Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small (compact)' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large (prominent)' },
+            ],
+            default: 'medium',
         },
     ],
     design: [
         {
-            key: 'design',
-            label: 'Badge Shape',
+            key: 'style',
+            label: 'Badge Style',
             type: 'select',
             options: [
-                { value: 'ribbon', label: 'Corner Ribbon' },
-                { value: 'circle', label: 'Circle' },
-                { value: 'pill', label: 'Pill / Tag' },
-                { value: 'banner', label: 'Top Banner (full width)' },
+                { value: 'amazon', label: 'Amazon — orange gradient with shadow' },
+                { value: 'mercadolibre', label: 'MercadoLibre — yellow pill' },
+                { value: 'ribbon', label: 'Ribbon — corner flag' },
+                { value: 'minimal', label: 'Minimal — outlined, transparent bg' },
+                { value: 'banner', label: 'Banner — full width strip' },
             ],
-            default: 'ribbon',
+            default: 'amazon',
         },
-        {
-            key: 'position',
-            label: 'Position on Image',
-            type: 'select',
-            options: [
-                { value: 'top-left', label: 'Top Left' },
-                { value: 'top-right', label: 'Top Right' },
-                { value: 'bottom-left', label: 'Bottom Left' },
-                { value: 'bottom-right', label: 'Bottom Right' },
-            ],
-            default: 'top-left',
-        },
-        { key: 'bg_color', label: 'Badge Background', type: 'color', default: '#EF4444' },
-        { key: 'text_color', label: 'Badge Text Color', type: 'color', default: '#FFFFFF' },
+        { key: 'bg_color', label: 'Main Color', type: 'color', default: '#E67E22', hint: 'Background for Amazon/Ribbon. Accent for Minimal. Ignored for MercadoLibre.' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#FFFFFF' },
+        { key: 'rank_bg', label: 'Rank Number Background', type: 'color', default: '#CC6A10' },
         { key: 'font_size', label: 'Font Size (px)', type: 'number', default: 12, min: 9, max: 18 },
-        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 4, min: 0, max: 30, hint: 'Higher = more rounded. Set to 50 for circle shape.' },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 4, min: 0, max: 30 },
+        { key: 'padding', label: 'Padding', type: 'select', options: [
+            { value: '3px 6px', label: 'Compact' },
+            { value: '5px 10px', label: 'Normal' },
+            { value: '6px 14px', label: 'Spacious' },
+        ], default: '5px 10px' },
     ],
 };
 

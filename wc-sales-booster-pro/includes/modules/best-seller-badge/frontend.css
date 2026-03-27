@@ -1,247 +1,122 @@
-/* ==========================================================================
-   Module: Best Seller Badge
-   BEM: .wsb-best-seller__element--modifier
-   Designs: ribbon, circle, pill, banner
-   ========================================================================== */
+/* Best Seller Badge */
 
-.wsb-best-seller {
-    --wsb-bsb-bg: #ef4444;
-    --wsb-bsb-text: #ffffff;
+.wsb-bsb {
+    --wsb-bsb-bg: #E67E22;
+    --wsb-bsb-text: #FFFFFF;
+    --wsb-bsb-rank-bg: #CC6A10;
 
-    position: absolute;
-    z-index: 10;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-weight: 600;
-    line-height: 1;
-    pointer-events: none;
-    box-sizing: border-box;
-}
-
-/* --------------------------------------------------------------------------
-   Positions
-   -------------------------------------------------------------------------- */
-
-.wsb-best-seller--top-left {
-    top: 8px;
-    left: 8px;
-}
-
-.wsb-best-seller--top-right {
-    top: 8px;
-    right: 8px;
-}
-
-.wsb-best-seller--bottom-left {
-    bottom: 8px;
-    left: 8px;
-}
-
-.wsb-best-seller--bottom-right {
-    bottom: 8px;
-    right: 8px;
-}
-
-/* --------------------------------------------------------------------------
-   Design: Ribbon (corner fold effect)
-   -------------------------------------------------------------------------- */
-
-.wsb-best-seller--ribbon {
-    padding: 6px 12px 6px 8px;
+    gap: 5px;
     background: var(--wsb-bsb-bg);
     color: var(--wsb-bsb-text);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-radius: 2px;
-}
-
-/* Ribbon fold — left-positioned ribbons fold on the left, right on the right */
-.wsb-best-seller--ribbon.wsb-best-seller--top-left,
-.wsb-best-seller--ribbon.wsb-best-seller--bottom-left {
-    left: 0;
-    border-radius: 0 4px 4px 0;
-}
-
-.wsb-best-seller--ribbon.wsb-best-seller--top-right,
-.wsb-best-seller--ribbon.wsb-best-seller--bottom-right {
-    right: 0;
-    border-radius: 4px 0 0 4px;
-}
-
-/* Ribbon tail triangle */
-.wsb-best-seller--ribbon::after {
-    content: "";
-    position: absolute;
-    bottom: -5px;
-    width: 0;
-    height: 0;
-    border-style: solid;
-}
-
-.wsb-best-seller--ribbon.wsb-best-seller--top-left::after,
-.wsb-best-seller--ribbon.wsb-best-seller--bottom-left::after {
-    left: 0;
-    border-width: 5px 5px 0 0;
-    border-color: color-mix(in srgb, var(--wsb-bsb-bg) 70%, black) transparent transparent transparent;
-}
-
-.wsb-best-seller--ribbon.wsb-best-seller--top-right::after,
-.wsb-best-seller--ribbon.wsb-best-seller--bottom-right::after {
-    right: 0;
-    border-width: 0 5px 5px 0;
-    border-color: transparent color-mix(in srgb, var(--wsb-bsb-bg) 70%, black) transparent transparent;
-}
-
-/* Hide tail on bottom-positioned ribbons */
-.wsb-best-seller--ribbon.wsb-best-seller--bottom-left::after,
-.wsb-best-seller--ribbon.wsb-best-seller--bottom-right::after {
-    display: none;
-}
-
-/* --------------------------------------------------------------------------
-   Design: Circle
-   -------------------------------------------------------------------------- */
-
-.wsb-best-seller--circle {
-    flex-direction: column;
-    justify-content: center;
-    width: 56px;
-    height: 56px;
-    padding: 4px;
-    background: var(--wsb-bsb-bg);
-    color: var(--wsb-bsb-text);
-    border-radius: 50%;
-    font-size: 9px;
-    text-transform: uppercase;
-    text-align: center;
-    letter-spacing: 0.3px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.wsb-best-seller--circle .wsb-best-seller__icon {
-    display: flex;
-    justify-content: center;
-}
-
-.wsb-best-seller--circle .wsb-best-seller__text {
-    display: block;
+    font-family: inherit;
+    font-weight: 700;
     line-height: 1.2;
+    box-sizing: border-box;
+    white-space: nowrap;
+    margin: 6px 0;
 }
 
-/* --------------------------------------------------------------------------
-   Design: Pill
-   -------------------------------------------------------------------------- */
+.wsb-bsb *, .wsb-bsb *::before, .wsb-bsb *::after { box-sizing: border-box; }
 
-.wsb-best-seller--pill {
-    padding: 5px 10px;
-    background: var(--wsb-bsb-bg);
-    color: var(--wsb-bsb-text);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    border-radius: 999px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-}
-
-/* --------------------------------------------------------------------------
-   Design: Banner (full-width strip)
-   -------------------------------------------------------------------------- */
-
-.wsb-best-seller--banner {
-    left: 0;
-    right: 0;
-    justify-content: center;
-    padding: 6px 12px;
-    background: var(--wsb-bsb-bg);
-    color: var(--wsb-bsb-text);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    border-radius: 0;
-}
-
-.wsb-best-seller--banner.wsb-best-seller--top-left,
-.wsb-best-seller--banner.wsb-best-seller--top-right {
-    top: 0;
-    left: 0;
-    right: 0;
-}
-
-.wsb-best-seller--banner.wsb-best-seller--bottom-left,
-.wsb-best-seller--banner.wsb-best-seller--bottom-right {
-    bottom: 0;
-    left: 0;
-    right: 0;
-}
-
-/* --------------------------------------------------------------------------
-   Icon & Text elements
-   -------------------------------------------------------------------------- */
-
-.wsb-best-seller__icon {
+.wsb-bsb__icon {
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
+    opacity: 0.9;
 }
 
-.wsb-best-seller__icon svg {
-    display: block;
+.wsb-bsb__rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--wsb-bsb-rank-bg);
+    color: var(--wsb-bsb-text);
+    font-weight: 800;
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 0.95em;
+    min-width: 22px;
+    text-align: center;
 }
 
-.wsb-best-seller__text {
-    white-space: nowrap;
+.wsb-bsb__text { font-weight: 600; }
+
+/* ── Amazon style (orange gradient) ── */
+.wsb-bsb--amazon {
+    background: linear-gradient(135deg, #E67E22 0%, #D35400 100%);
+    border-radius: 3px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    padding: 4px 10px;
 }
+.wsb-bsb--amazon .wsb-bsb__rank { background: rgba(0,0,0,0.2); }
 
-/* --------------------------------------------------------------------------
-   Catalog / archive grid: ensure parent has position for absolute badge
-   -------------------------------------------------------------------------- */
-
-.woocommerce ul.products li.product .wsb-best-seller,
-.wc-block-grid__product .wsb-best-seller {
-    position: absolute;
-    z-index: 10;
+/* ── MercadoLibre style (yellow pill) ── */
+.wsb-bsb--mercadolibre {
+    background: #FFF159;
+    color: #333;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-weight: 600;
 }
+.wsb-bsb--mercadolibre .wsb-bsb__rank { background: #333; color: #FFF159; border-radius: 10px; font-size: 0.85em; }
+.wsb-bsb--mercadolibre .wsb-bsb__text { color: #333; }
+.wsb-bsb--mercadolibre .wsb-bsb__icon svg { fill: #333; }
 
-/* --------------------------------------------------------------------------
-   Single product: badge on gallery image
-   -------------------------------------------------------------------------- */
+/* ── Minimal (outlined) ── */
+.wsb-bsb--minimal {
+    background: transparent;
+    color: var(--wsb-bsb-bg);
+    border: 1.5px solid var(--wsb-bsb-bg);
+    padding: 3px 8px;
+    font-weight: 600;
+}
+.wsb-bsb--minimal .wsb-bsb__rank { background: var(--wsb-bsb-bg); color: var(--wsb-bsb-text); }
+.wsb-bsb--minimal .wsb-bsb__text { color: var(--wsb-bsb-bg); }
+.wsb-bsb--minimal .wsb-bsb__icon svg { fill: var(--wsb-bsb-bg); }
 
-.woocommerce-product-gallery {
+/* ── Ribbon (corner flag) ── */
+.wsb-bsb--ribbon {
     position: relative;
+    padding: 4px 12px 4px 10px;
+    border-radius: 0 3px 3px 0;
 }
-
-.woocommerce-product-gallery .wsb-best-seller {
+.wsb-bsb--ribbon::before {
+    content: '';
     position: absolute;
-    z-index: 10;
+    left: -6px;
+    top: 0;
+    border: 3px solid var(--wsb-bsb-rank-bg);
+    border-left-color: transparent;
+    border-bottom-color: transparent;
+    height: 100%;
+    width: 0;
 }
 
-/* --------------------------------------------------------------------------
-   Mobile adjustments
-   -------------------------------------------------------------------------- */
-
-@media (max-width: 480px) {
-    .wsb-best-seller--ribbon,
-    .wsb-best-seller--pill {
-        font-size: 10px;
-        padding: 4px 8px;
-    }
-
-    .wsb-best-seller--circle {
-        width: 46px;
-        height: 46px;
-        font-size: 8px;
-    }
-
-    .wsb-best-seller--circle .wsb-best-seller__icon svg {
-        width: 12px;
-        height: 12px;
-    }
-
-    .wsb-best-seller--banner {
-        font-size: 10px;
-        padding: 4px 8px;
-    }
+/* ── Banner (full width) ── */
+.wsb-bsb--banner {
+    width: 100%;
+    justify-content: center;
+    padding: 6px 12px;
+    border-radius: 0;
 }
+
+/* ── Sizes ── */
+.wsb-bsb--size-small { font-size: 10px; gap: 3px; }
+.wsb-bsb--size-small .wsb-bsb__icon svg { width: 11px; height: 11px; }
+.wsb-bsb--size-small .wsb-bsb__rank { padding: 0 3px; min-width: 16px; }
+
+.wsb-bsb--size-large { font-size: 14px; gap: 6px; }
+.wsb-bsb--size-large .wsb-bsb__icon svg { width: 17px; height: 17px; }
+.wsb-bsb--size-large .wsb-bsb__rank { padding: 2px 7px; min-width: 26px; }
+
+/* ── Catalog / archive overlay on product image ── */
+.woocommerce ul.products .wsb-bsb {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 2;
+}
+
+@media (max-width: 480px) { .wsb-bsb { font-size: 11px; } }
