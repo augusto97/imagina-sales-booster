@@ -1266,7 +1266,14 @@ const best_seller_badge = {
             label: 'Badge Text',
             type: 'text',
             default: '#{rank} Best Seller in {category}',
-            hint: 'Fully editable. Use {rank} for position number and {category} for category name. Examples: "#{rank} Más vendido en {category}", "Top Seller", "#{rank} in {category}", "Más vendido"',
+            hint: 'Fully editable. Use {rank} for position and {category} for category name. Examples: "#{rank} Más vendido en {category}", "Top Seller", "Más vendido"',
+        },
+        {
+            key: 'fallback_category',
+            label: 'Fallback Category Name',
+            type: 'text',
+            default: 'All Products',
+            hint: 'Text shown in place of {category} when the product has no category. Example: "Todos los productos", "Tienda"',
         },
         {
             key: 'show_icon',
