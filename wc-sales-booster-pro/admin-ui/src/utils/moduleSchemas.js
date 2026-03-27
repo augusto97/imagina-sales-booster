@@ -1778,26 +1778,32 @@ const guarantee_box = {
         },
         // ── Item 1 ──
         { key: 'item1_icon', label: 'Item 1: Icon', type: 'select', options: ICON_OPTIONS, default: 'local_shipping' },
+        { key: 'item1_custom_icon', label: 'Item 1: Custom Icon (URL or SVG)', type: 'text', default: '', hint: 'Paste image URL (.png, .svg, .jpg) or inline SVG. Overrides the icon above when filled.' },
         { key: 'item1_title', label: 'Item 1: Title', type: 'text', default: 'Free Shipping', hint: 'Example: "Envío gratis"' },
         { key: 'item1_desc', label: 'Item 1: Description', type: 'text', default: 'Free shipping on all orders' },
         // ── Item 2 ──
         { key: 'item2_icon', label: 'Item 2: Icon', type: 'select', options: ICON_OPTIONS, default: 'replay' },
+        { key: 'item2_custom_icon', label: 'Item 2: Custom Icon (URL or SVG)', type: 'text', default: '' },
         { key: 'item2_title', label: 'Item 2: Title', type: 'text', default: 'Easy Returns' },
         { key: 'item2_desc', label: 'Item 2: Description', type: 'text', default: '30-day money-back guarantee' },
         // ── Item 3 ──
         { key: 'item3_icon', label: 'Item 3: Icon', type: 'select', options: ICON_OPTIONS, default: 'lock' },
+        { key: 'item3_custom_icon', label: 'Item 3: Custom Icon (URL or SVG)', type: 'text', default: '' },
         { key: 'item3_title', label: 'Item 3: Title', type: 'text', default: 'Secure Payment' },
         { key: 'item3_desc', label: 'Item 3: Description', type: 'text', default: 'SSL encrypted checkout' },
         // ── Item 4 ──
         { key: 'item4_icon', label: 'Item 4: Icon', type: 'select', options: ICON_OPTIONS, default: 'headset_mic' },
+        { key: 'item4_custom_icon', label: 'Item 4: Custom Icon (URL or SVG)', type: 'text', default: '' },
         { key: 'item4_title', label: 'Item 4: Title', type: 'text', default: '24/7 Support' },
         { key: 'item4_desc', label: 'Item 4: Description', type: 'text', default: 'We\'re here to help' },
-        // ── Item 5 (hidden by default) ──
+        // ── Item 5 ──
         { key: 'item5_icon', label: 'Item 5: Icon', type: 'select', options: ICON_OPTIONS, default: 'shield' },
+        { key: 'item5_custom_icon', label: 'Item 5: Custom Icon (URL or SVG)', type: 'text', default: '' },
         { key: 'item5_title', label: 'Item 5: Title', type: 'text', default: '' },
         { key: 'item5_desc', label: 'Item 5: Description', type: 'text', default: '' },
         // ── Item 6 ──
         { key: 'item6_icon', label: 'Item 6: Icon', type: 'select', options: ICON_OPTIONS, default: 'gift' },
+        { key: 'item6_custom_icon', label: 'Item 6: Custom Icon (URL or SVG)', type: 'text', default: '' },
         { key: 'item6_title', label: 'Item 6: Title', type: 'text', default: '' },
         { key: 'item6_desc', label: 'Item 6: Description', type: 'text', default: '' },
         // ── Display ──
