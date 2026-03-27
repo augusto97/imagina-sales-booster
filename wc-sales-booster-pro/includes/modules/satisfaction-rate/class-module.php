@@ -26,6 +26,9 @@ class WSB_Module_Satisfaction_Rate {
             'width'             => 'auto',
             'margin_top'        => 8,
             'margin_bottom'     => 8,
+            'preview_mode'      => false,
+            'preview_rate'      => 95,
+            'preview_count'     => 48,
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -46,13 +49,20 @@ class WSB_Module_Satisfaction_Rate {
         $product_id   = $product->get_id();
         $review_count = $product->get_review_count();
 
-        if ( $review_count < absint( $s['min_reviews'] ) ) {
-            return;
+        // Try real data first.
+        $rate = null;
+        if ( $review_count >= absint( $s['min_reviews'] ) ) {
+            $rate = $this->calculate_rate( $product_id, $s['formula'] );
         }
 
-        $rate = $this->calculate_rate( $product_id, $s['formula'] );
+        // Preview mode: use configured values when no real data.
         if ( null === $rate ) {
-            return;
+            if ( $s['preview_mode'] ) {
+                $rate         = absint( $s['preview_rate'] );
+                $review_count = absint( $s['preview_count'] );
+            } else {
+                return;
+            }
         }
 
         $message    = str_replace( '{rate}', $rate, $s['message'] );

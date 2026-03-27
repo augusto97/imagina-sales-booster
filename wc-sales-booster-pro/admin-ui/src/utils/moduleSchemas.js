@@ -1499,6 +1499,32 @@ const satisfaction_rate = {
             min: 0,
             max: 40,
         },
+        // ── Preview Mode ──
+        {
+            key: 'preview_mode',
+            label: 'Preview / Demo Mode',
+            type: 'toggle',
+            default: false,
+            hint: 'Shows a simulated satisfaction rate when the product has no reviews yet. Useful for previewing the design or new stores.',
+        },
+        {
+            key: 'preview_rate',
+            label: 'Preview: Satisfaction %',
+            type: 'number',
+            default: 95,
+            min: 1,
+            max: 100,
+            showWhen: { key: 'preview_mode', value: true },
+        },
+        {
+            key: 'preview_count',
+            label: 'Preview: Review Count',
+            type: 'number',
+            default: 48,
+            min: 1,
+            hint: 'Simulated number of reviews.',
+            showWhen: { key: 'preview_mode', value: true },
+        },
     ],
     design: [
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#065F46' },
