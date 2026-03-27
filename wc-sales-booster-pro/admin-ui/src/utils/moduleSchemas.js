@@ -1879,6 +1879,91 @@ const guarantee_box = {
 
 // ─── Export all schemas ──────────────────────────────
 
+const policy_express = {
+    positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price', 'after_product_summary'],
+    general: [
+        {
+            key: 'items_count',
+            label: 'Number of Items',
+            type: 'select',
+            options: [
+                { value: '2', label: '2' },
+                { value: '3', label: '3' },
+                { value: '4', label: '4' },
+                { value: '5', label: '5' },
+                { value: '6', label: '6' },
+            ],
+            default: '4',
+        },
+        // Items — icon + text + tooltip for each
+        { key: 'item1_icon', label: 'Item 1: Icon', type: 'select', options: ICON_OPTIONS, default: 'truck' },
+        { key: 'item1_text', label: 'Item 1: Text', type: 'text', default: 'Free Shipping' },
+        { key: 'item1_tooltip', label: 'Item 1: Tooltip', type: 'text', default: 'Free shipping on all orders', hint: 'Shown on hover. Leave empty for no tooltip.' },
+        { key: 'item2_icon', label: 'Item 2: Icon', type: 'select', options: ICON_OPTIONS, default: 'replay' },
+        { key: 'item2_text', label: 'Item 2: Text', type: 'text', default: '30-Day Returns' },
+        { key: 'item2_tooltip', label: 'Item 2: Tooltip', type: 'text', default: 'Hassle-free returns within 30 days' },
+        { key: 'item3_icon', label: 'Item 3: Icon', type: 'select', options: ICON_OPTIONS, default: 'shield' },
+        { key: 'item3_text', label: 'Item 3: Text', type: 'text', default: '1-Year Warranty' },
+        { key: 'item3_tooltip', label: 'Item 3: Tooltip', type: 'text', default: 'Full manufacturer warranty' },
+        { key: 'item4_icon', label: 'Item 4: Icon', type: 'select', options: ICON_OPTIONS, default: 'headset_mic' },
+        { key: 'item4_text', label: 'Item 4: Text', type: 'text', default: '24/7 Support' },
+        { key: 'item4_tooltip', label: 'Item 4: Tooltip', type: 'text', default: 'Contact us anytime' },
+        { key: 'item5_icon', label: 'Item 5: Icon', type: 'select', options: ICON_OPTIONS, default: 'verified' },
+        { key: 'item5_text', label: 'Item 5: Text', type: 'text', default: '' },
+        { key: 'item5_tooltip', label: 'Item 5: Tooltip', type: 'text', default: '' },
+        { key: 'item6_icon', label: 'Item 6: Icon', type: 'select', options: ICON_OPTIONS, default: 'star' },
+        { key: 'item6_text', label: 'Item 6: Text', type: 'text', default: '' },
+        { key: 'item6_tooltip', label: 'Item 6: Tooltip', type: 'text', default: '' },
+        // Display
+        { key: 'show_tooltips', label: 'Show Tooltips on Hover', type: 'toggle', default: true },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'width', label: 'Width', type: 'select', options: [{ value: 'auto', label: 'Auto' }, { value: 'full', label: 'Full Width' }], default: 'auto' },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 10, min: 0, max: 40 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 10, min: 0, max: 40 },
+    ],
+    design: [
+        { key: 'layout', label: 'Layout', type: 'select', options: [
+            { value: 'horizontal', label: 'Horizontal — inline row' },
+            { value: 'vertical', label: 'Vertical — stacked list' },
+        ], default: 'horizontal' },
+        { key: 'separator', label: 'Separator', type: 'select', options: [
+            { value: 'pipe', label: 'Pipe |' },
+            { value: 'dot', label: 'Dot ·' },
+            { value: 'slash', label: 'Slash /' },
+            { value: 'dash', label: 'Dash —' },
+            { value: 'none', label: 'None (space only)' },
+        ], default: 'pipe' },
+        { key: 'style', label: 'Style', type: 'select', options: [
+            { value: 'clean', label: 'Clean — no background' },
+            { value: 'card', label: 'Card — background with border' },
+            { value: 'bordered', label: 'Bordered — each item has border' },
+            { value: 'pills', label: 'Pills — rounded items' },
+        ], default: 'clean' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
+        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#6366F1' },
+        { key: 'bg_color', label: 'Background', type: 'color', default: 'transparent' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E5E7EB' },
+        { key: 'font_size', label: 'Font Size (px)', type: 'number', default: 13, min: 10, max: 18 },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 6, min: 0, max: 20 },
+        { key: 'padding', label: 'Padding', type: 'select', options: [
+            { value: '0', label: 'None' },
+            { value: '8px 0', label: 'Vertical only' },
+            { value: '8px 12px', label: 'Normal' },
+            { value: '12px 16px', label: 'Spacious' },
+        ], default: '8px 0' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -1892,6 +1977,7 @@ export const MODULE_SCHEMAS = {
     satisfaction_rate,
     bought_together,
     guarantee_box,
+    policy_express,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
