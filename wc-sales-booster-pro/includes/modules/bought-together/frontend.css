@@ -1,266 +1,107 @@
-/* Bought Together */
+/* Bought Together — platform-specific layouts */
 
-.wsb-bought-together {
-    --wsb-bt-bg: #FFFFFF;
-    --wsb-bt-border: #E5E7EB;
-    --wsb-bt-accent: #4F46E5;
-    --wsb-bt-text: #111827;
-    --wsb-bt-price: #111827;
-    --wsb-bt-btn-bg: #4F46E5;
-    --wsb-bt-btn-text: #FFFFFF;
+.wsb-bt { font-family: inherit; box-sizing: border-box; }
+.wsb-bt *, .wsb-bt *::before, .wsb-bt *::after { box-sizing: border-box; }
 
-    background: var(--wsb-bt-bg);
-    border: 1px solid var(--wsb-bt-border);
-    color: var(--wsb-bt-text);
-    font-family: inherit;
-    box-sizing: border-box;
-}
+.wsb-bt__title { font-size: 16px; font-weight: 700; margin: 0 0 14px; }
 
-.wsb-bought-together *, .wsb-bought-together *::before, .wsb-bought-together *::after { box-sizing: border-box; }
+/* Shared elements */
+.wsb-bt__check { flex-shrink: 0; cursor: pointer; }
+.wsb-bt__check input { width: 18px; height: 18px; cursor: pointer; }
+.wsb-bt__plus { font-size: 22px; font-weight: 700; color: #9CA3AF; display: flex; align-items: center; }
+.wsb-bt__name { font-size: 13px; font-weight: 500; margin: 0; line-height: 1.3; }
+.wsb-bt__price { font-size: 13px; font-weight: 700; }
+.wsb-bt__tag { display: inline-block; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; color: #fff; margin-left: 4px; vertical-align: middle; }
+.wsb-bt__img img, .wsb-bt__img-sm img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-.wsb-bought-together__title {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--wsb-bt-text);
-    margin: 0 0 14px;
-}
+/* Footer */
+.wsb-bt__footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #E5E7EB; flex-wrap: wrap; }
+.wsb-bt__total { display: flex; align-items: center; gap: 8px; }
+.wsb-bt__total-label { font-size: 14px; color: #6B7280; }
+.wsb-bt__total-amount { font-size: 20px; font-weight: 700; }
+.wsb-bt__save { background: #FEF2F2; color: #DC2626; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+.wsb-bt__btn { border: none; padding: 10px 24px; font-size: 14px; font-weight: 600; border-radius: 6px; cursor: pointer; font-family: inherit; transition: opacity 0.2s; }
+.wsb-bt__btn:hover { opacity: 0.9; }
+.wsb-bt__btn:disabled { opacity: 0.6; cursor: wait; }
 
-/* Products row */
-.wsb-bought-together__products {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    flex-wrap: wrap;
-}
+/* ═══ AMAZON ═══
+   Horizontal row with big images, checkboxes, "+" separators.
+   White bg, thin border, orange accents, yellow rounded button. */
+.wsb-bt--amazon { background: #FFF; border: 1px solid #DDD; border-radius: 8px; padding: 20px; }
+.wsb-bt--amazon .wsb-bt__title { color: #0F1111; font-size: 18px; }
+.wsb-bt--amazon .wsb-bt__row { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.wsb-bt--amazon .wsb-bt__card { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; min-width: 100px; max-width: 180px; text-align: center; position: relative; }
+.wsb-bt--amazon .wsb-bt__card--current { border: 2px solid #E47911; border-radius: 8px; padding: 8px; background: #FFF8F0; }
+.wsb-bt--amazon .wsb-bt__check { position: absolute; top: 4px; left: 4px; z-index: 1; }
+.wsb-bt--amazon .wsb-bt__check input { accent-color: #E47911; }
+.wsb-bt--amazon .wsb-bt__img { width: 120px; height: 120px; border-radius: 4px; overflow: hidden; background: #F7F7F7; }
+.wsb-bt--amazon .wsb-bt__tag { background: #E47911; }
+.wsb-bt--amazon .wsb-bt__btn { background: #FFD814; color: #0F1111; border-radius: 20px; padding: 10px 28px; }
+.wsb-bt--amazon .wsb-bt__btn:hover { background: #F7CA00; }
+.wsb-bt--amazon .wsb-bt__save { background: #FFF0E0; color: #B7791F; }
 
-.wsb-bought-together--vertical .wsb-bought-together__products {
-    flex-direction: column;
-}
+/* ═══ TEMU ═══
+   Compact grid cards, rounded, shadow, red-orange accents.
+   No checkboxes, image-dominant cards. */
+.wsb-bt--temu { background: #FFF; border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); padding: 16px; }
+.wsb-bt--temu .wsb-bt__title { color: #222; font-weight: 800; font-size: 15px; }
+.wsb-bt--temu .wsb-bt__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.wsb-bt--temu .wsb-bt__card { background: #FAFAFA; border-radius: 10px; overflow: hidden; text-align: center; padding-bottom: 8px; border: 1px solid #EEE; position: relative; }
+.wsb-bt--temu .wsb-bt__card--current { border-color: #FB5533; }
+.wsb-bt--temu .wsb-bt__img { width: 100%; aspect-ratio: 1; background: #F3F3F3; }
+.wsb-bt--temu .wsb-bt__price { color: #FB5533; font-size: 14px; display: block; margin-top: 6px; }
+.wsb-bt--temu .wsb-bt__tag { background: #FB5533; position: absolute; top: 6px; left: 6px; font-size: 9px; border-radius: 4px; }
+.wsb-bt--temu .wsb-bt__name { display: none; }
+.wsb-bt--temu .wsb-bt__btn { background: #FB5533; color: #FFF; border-radius: 24px; width: 100%; padding: 12px; }
+.wsb-bt--temu .wsb-bt__save { background: #FFF0ED; color: #FB5533; }
+.wsb-bt--temu .wsb-bt__footer { border-top: none; }
 
-.wsb-bought-together__plus {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    font-weight: 700;
-    color: #9CA3AF;
-    width: 24px;
-    align-self: center;
-}
+/* ═══ ALIEXPRESS ═══
+   Vertical list, small images, checkboxes, red prices.
+   Clean, minimal, tight spacing. */
+.wsb-bt--aliexpress { background: #FFF; border: 1px solid #E8E8E8; border-radius: 4px; padding: 16px; }
+.wsb-bt--aliexpress .wsb-bt__title { color: #191919; font-size: 16px; }
+.wsb-bt--aliexpress .wsb-bt__list { display: flex; flex-direction: column; gap: 8px; }
+.wsb-bt--aliexpress .wsb-bt__item { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid #F0F0F0; border-radius: 4px; }
+.wsb-bt--aliexpress .wsb-bt__item--current { border-color: #E52F20; background: #FFF8F7; }
+.wsb-bt--aliexpress .wsb-bt__check input { accent-color: #E52F20; }
+.wsb-bt--aliexpress .wsb-bt__img-sm { width: 50px; height: 50px; flex-shrink: 0; border-radius: 4px; overflow: hidden; background: #F5F5F5; }
+.wsb-bt--aliexpress .wsb-bt__details { flex: 1; min-width: 0; }
+.wsb-bt--aliexpress .wsb-bt__price { color: #E52F20; font-size: 14px; flex-shrink: 0; }
+.wsb-bt--aliexpress .wsb-bt__tag { background: #E52F20; }
+.wsb-bt--aliexpress .wsb-bt__btn { background: #E52F20; color: #FFF; border-radius: 4px; }
 
-/* Single product card */
-.wsb-bought-together__product {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px;
-    border: 1px solid var(--wsb-bt-border);
-    border-radius: 6px;
-    background: #FAFAFA;
-    flex: 1;
-    min-width: 0;
-    transition: opacity 0.2s;
-}
-
-.wsb-bought-together__product--current {
-    border-color: var(--wsb-bt-accent);
-    background: #F0F0FF;
-}
-
-.wsb-bought-together__product--unchecked {
-    opacity: 0.4;
-}
-
-.wsb-bought-together__check-label {
-    flex-shrink: 0;
-    cursor: pointer;
-}
-
-.wsb-bought-together__checkbox {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--wsb-bt-accent);
-    cursor: pointer;
-}
-
-.wsb-bought-together__thumb {
-    flex-shrink: 0;
-    width: 60px;
-    height: 60px;
-    border-radius: 4px;
-    overflow: hidden;
-    background: #F3F4F6;
-}
-
-.wsb-bought-together__thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.wsb-bought-together__info {
-    flex: 1;
-    min-width: 0;
-}
-
-.wsb-bought-together__name {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--wsb-bt-text);
-    margin: 0 0 2px;
-    line-height: 1.3;
-}
-
-.wsb-bought-together__current-tag {
-    display: inline-block;
-    background: var(--wsb-bt-accent);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 600;
-    padding: 1px 6px;
-    border-radius: 3px;
-    margin-left: 4px;
-    vertical-align: middle;
-}
-
-.wsb-bought-together__price {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--wsb-bt-price);
-}
-
-/* Summary */
-.wsb-bought-together__summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid var(--wsb-bt-border);
-    flex-wrap: wrap;
-}
-
-.wsb-bought-together__total {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.wsb-bought-together__total-label {
-    font-size: 14px;
-    font-weight: 500;
-    color: #6B7280;
-}
-
-.wsb-bought-together__total-amount {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--wsb-bt-text);
-}
-
-.wsb-bought-together__discount-badge {
-    background: #FEF2F2;
-    color: #DC2626;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 10px;
-}
-
-.wsb-bought-together__add-btn {
-    background: var(--wsb-bt-btn-bg);
-    color: var(--wsb-bt-btn-text);
-    border: none;
-    padding: 10px 20px;
-    font-size: 14px;
-    font-weight: 600;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: opacity 0.2s;
-    font-family: inherit;
-}
-
-.wsb-bought-together__add-btn:hover { opacity: 0.9; }
-.wsb-bought-together__add-btn:disabled { opacity: 0.6; cursor: wait; }
-
-/* ═══ Style: Amazon ═══ */
-.wsb-bought-together--style-amazon {
-    background: #FFFFFF;
-    border: 1px solid #DDD;
-    border-radius: 8px;
-    padding: 16px;
-}
-.wsb-bought-together--style-amazon .wsb-bought-together__title { color: #0F1111; font-size: 17px; }
-.wsb-bought-together--style-amazon .wsb-bought-together__product { background: #FFF; border-color: #DDD; }
-.wsb-bought-together--style-amazon .wsb-bought-together__product--current { border-color: #E47911; background: #FFF8F0; }
-.wsb-bought-together--style-amazon .wsb-bought-together__current-tag { background: #E47911; }
-.wsb-bought-together--style-amazon .wsb-bought-together__add-btn { background: #FFD814; color: #0F1111; border-radius: 20px; }
-.wsb-bought-together--style-amazon .wsb-bought-together__add-btn:hover { background: #F7CA00; }
-.wsb-bought-together--style-amazon .wsb-bought-together__checkbox { accent-color: #E47911; }
-
-/* ═══ Style: Temu ═══ */
-.wsb-bought-together--style-temu {
-    background: #FFFFFF;
-    border: none;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    padding: 16px;
-}
-.wsb-bought-together--style-temu .wsb-bought-together__title { color: #222; font-size: 15px; font-weight: 800; }
-.wsb-bought-together--style-temu .wsb-bought-together__product { background: #FAFAFA; border-color: #EEE; border-radius: 10px; }
-.wsb-bought-together--style-temu .wsb-bought-together__product--current { border-color: #FB5533; background: #FFF5F2; }
-.wsb-bought-together--style-temu .wsb-bought-together__current-tag { background: #FB5533; }
-.wsb-bought-together--style-temu .wsb-bought-together__add-btn { background: #FB5533; border-radius: 24px; }
-.wsb-bought-together--style-temu .wsb-bought-together__checkbox { accent-color: #FB5533; }
-.wsb-bought-together--style-temu .wsb-bought-together__discount-badge { background: #FFF0ED; color: #FB5533; }
-
-/* ═══ Style: AliExpress ═══ */
-.wsb-bought-together--style-aliexpress {
-    background: #FFFFFF;
-    border: 1px solid #E8E8E8;
-    border-radius: 4px;
-    padding: 16px;
-}
-.wsb-bought-together--style-aliexpress .wsb-bought-together__title { color: #191919; font-size: 16px; }
-.wsb-bought-together--style-aliexpress .wsb-bought-together__product { background: #FFF; border-color: #E8E8E8; border-radius: 4px; }
-.wsb-bought-together--style-aliexpress .wsb-bought-together__product--current { border-color: #E52F20; background: #FFF5F4; }
-.wsb-bought-together--style-aliexpress .wsb-bought-together__current-tag { background: #E52F20; }
-.wsb-bought-together--style-aliexpress .wsb-bought-together__add-btn { background: #E52F20; border-radius: 4px; }
-.wsb-bought-together--style-aliexpress .wsb-bought-together__checkbox { accent-color: #E52F20; }
-.wsb-bought-together--style-aliexpress .wsb-bought-together__price { color: #E52F20; }
-
-/* ═══ Style: MercadoLibre ═══ */
-.wsb-bought-together--style-mercadolibre {
-    background: #FFFFFF;
-    border: 1px solid #EEEEEE;
-    border-radius: 6px;
-    padding: 16px;
-}
-.wsb-bought-together--style-mercadolibre .wsb-bought-together__title { color: #333; font-size: 16px; }
-.wsb-bought-together--style-mercadolibre .wsb-bought-together__product { background: #FFF; border-color: #EEE; }
-.wsb-bought-together--style-mercadolibre .wsb-bought-together__product--current { border-color: #3483FA; background: #F0F6FF; }
-.wsb-bought-together--style-mercadolibre .wsb-bought-together__current-tag { background: #3483FA; }
-.wsb-bought-together--style-mercadolibre .wsb-bought-together__add-btn { background: #3483FA; border-radius: 6px; }
-.wsb-bought-together--style-mercadolibre .wsb-bought-together__checkbox { accent-color: #3483FA; }
+/* ═══ MERCADOLIBRE ═══
+   Clean horizontal cards, blue accents, no checkboxes.
+   Professional, minimal, white with subtle borders. */
+.wsb-bt--mercadolibre { background: #FFF; border: 1px solid #EEE; border-radius: 6px; padding: 20px; }
+.wsb-bt--mercadolibre .wsb-bt__title { color: #333; font-size: 16px; }
+.wsb-bt--mercadolibre .wsb-bt__row { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.wsb-bt--mercadolibre .wsb-bt__card { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; min-width: 90px; max-width: 160px; text-align: center; padding: 10px; border: 1px solid #EEE; border-radius: 6px; }
+.wsb-bt--mercadolibre .wsb-bt__card--current { border-color: #3483FA; background: #F0F6FF; }
+.wsb-bt--mercadolibre .wsb-bt__img { width: 100px; height: 100px; border-radius: 4px; overflow: hidden; background: #F5F5F5; }
+.wsb-bt--mercadolibre .wsb-bt__tag { background: #3483FA; }
+.wsb-bt--mercadolibre .wsb-bt__price { color: #333; }
+.wsb-bt--mercadolibre .wsb-bt__btn { background: #3483FA; color: #FFF; border-radius: 6px; }
+.wsb-bt--mercadolibre .wsb-bt__plus { color: #CCC; }
 
 /* ── Sizes ── */
-.wsb-bought-together--size-small .wsb-bought-together__title { font-size: 14px; margin-bottom: 10px; }
-.wsb-bought-together--size-small .wsb-bought-together__thumb { width: 45px; height: 45px; }
-.wsb-bought-together--size-small .wsb-bought-together__name { font-size: 12px; }
-.wsb-bought-together--size-small .wsb-bought-together__total-amount { font-size: 15px; }
-.wsb-bought-together--size-small .wsb-bought-together__add-btn { font-size: 12px; padding: 7px 14px; }
+.wsb-bt--size-small .wsb-bt__title { font-size: 14px; }
+.wsb-bt--size-small .wsb-bt__total-amount { font-size: 16px; }
+.wsb-bt--size-small .wsb-bt__btn { font-size: 12px; padding: 8px 16px; }
 
-.wsb-bought-together--size-large .wsb-bought-together__title { font-size: 18px; }
-.wsb-bought-together--size-large .wsb-bought-together__thumb { width: 80px; height: 80px; }
-.wsb-bought-together--size-large .wsb-bought-together__total-amount { font-size: 22px; }
-.wsb-bought-together--size-large .wsb-bought-together__add-btn { font-size: 16px; padding: 12px 28px; }
+.wsb-bt--size-large .wsb-bt__title { font-size: 20px; }
+.wsb-bt--size-large .wsb-bt__total-amount { font-size: 24px; }
+.wsb-bt--size-large .wsb-bt__btn { font-size: 16px; padding: 14px 32px; }
 
 /* Responsive */
 @media (max-width: 600px) {
-    .wsb-bought-together--horizontal .wsb-bought-together__products { flex-direction: column; }
-    .wsb-bought-together__plus { align-self: center; width: auto; }
-    .wsb-bought-together__summary { flex-direction: column; align-items: flex-start; }
-    .wsb-bought-together__add-btn { width: 100%; text-align: center; }
+    .wsb-bt--amazon .wsb-bt__row,
+    .wsb-bt--mercadolibre .wsb-bt__row { flex-direction: column; align-items: center; }
+    .wsb-bt--amazon .wsb-bt__card,
+    .wsb-bt--mercadolibre .wsb-bt__card { max-width: 100%; width: 100%; flex-direction: row; text-align: left; }
+    .wsb-bt--amazon .wsb-bt__img,
+    .wsb-bt--mercadolibre .wsb-bt__img { width: 60px; height: 60px; }
+    .wsb-bt__footer { flex-direction: column; align-items: stretch; }
+    .wsb-bt__btn { width: 100%; text-align: center; }
 }
