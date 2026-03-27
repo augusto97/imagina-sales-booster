@@ -83,10 +83,10 @@
     clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
 }
 
-/* ── Arrow (V-tail left + arrow point right, like ◁▬▷) ── */
+/* ── Arrow (V-notch left + arrow point right: >━━━━▷) ── */
 .wsb-bsb--arrow {
-    padding: 5px 24px 5px 24px;
-    clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+    padding: 6px 28px 6px 22px;
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
 }
 
 /* ── Banner (full width) ── */
