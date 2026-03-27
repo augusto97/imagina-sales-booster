@@ -313,7 +313,11 @@ export default function ModulePage() {
         // Conditional visibility — check both settings and design for the dependency key.
         if (field.showWhen) {
             const depKey = field.showWhen.key;
-            const depValue = getValue(depKey, undefined) ?? getSetting(depKey, undefined) ?? getDesign(depKey, undefined);
+            // Find the default value for the dependency field from the schema.
+            const allFields = [...(schema?.general || []), ...(schema?.design || [])];
+            const depField = allFields.find(f => f.key === depKey);
+            const depDefault = depField?.default;
+            const depValue = getValue(depKey, depDefault) ?? getSetting(depKey, depDefault) ?? getDesign(depKey, depDefault);
             if (depValue !== field.showWhen.value) return null;
         }
 
