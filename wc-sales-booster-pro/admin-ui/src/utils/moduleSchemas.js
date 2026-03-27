@@ -1743,6 +1743,134 @@ const bought_together = {
     ],
 };
 
+// ─── Trust & Objection Reduction ──────────────────────
+
+const ICON_OPTIONS = [
+    { value: 'local_shipping', label: '🚚 Shipping' },
+    { value: 'replay', label: '🔄 Returns' },
+    { value: 'lock', label: '🔒 Security' },
+    { value: 'headset_mic', label: '🎧 Support' },
+    { value: 'verified', label: '✅ Verified' },
+    { value: 'star', label: '⭐ Star' },
+    { value: 'thumb_up', label: '👍 Thumbs Up' },
+    { value: 'shield', label: '🛡️ Shield' },
+    { value: 'gift', label: '🎁 Gift' },
+    { value: 'clock', label: '⏰ Clock' },
+    { value: 'heart', label: '❤️ Heart' },
+    { value: 'award', label: '🏆 Award' },
+];
+
+const guarantee_box = {
+    positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price', 'after_product_summary'],
+    general: [
+        {
+            key: 'items_count',
+            label: 'Number of Items',
+            type: 'select',
+            options: [
+                { value: '2', label: '2 items' },
+                { value: '3', label: '3 items' },
+                { value: '4', label: '4 items' },
+                { value: '5', label: '5 items' },
+                { value: '6', label: '6 items' },
+            ],
+            default: '4',
+        },
+        // ── Item 1 ──
+        { key: 'item1_icon', label: 'Item 1: Icon', type: 'select', options: ICON_OPTIONS, default: 'local_shipping' },
+        { key: 'item1_title', label: 'Item 1: Title', type: 'text', default: 'Free Shipping', hint: 'Example: "Envío gratis"' },
+        { key: 'item1_desc', label: 'Item 1: Description', type: 'text', default: 'Free shipping on all orders' },
+        // ── Item 2 ──
+        { key: 'item2_icon', label: 'Item 2: Icon', type: 'select', options: ICON_OPTIONS, default: 'replay' },
+        { key: 'item2_title', label: 'Item 2: Title', type: 'text', default: 'Easy Returns' },
+        { key: 'item2_desc', label: 'Item 2: Description', type: 'text', default: '30-day money-back guarantee' },
+        // ── Item 3 ──
+        { key: 'item3_icon', label: 'Item 3: Icon', type: 'select', options: ICON_OPTIONS, default: 'lock' },
+        { key: 'item3_title', label: 'Item 3: Title', type: 'text', default: 'Secure Payment' },
+        { key: 'item3_desc', label: 'Item 3: Description', type: 'text', default: 'SSL encrypted checkout' },
+        // ── Item 4 ──
+        { key: 'item4_icon', label: 'Item 4: Icon', type: 'select', options: ICON_OPTIONS, default: 'headset_mic' },
+        { key: 'item4_title', label: 'Item 4: Title', type: 'text', default: '24/7 Support' },
+        { key: 'item4_desc', label: 'Item 4: Description', type: 'text', default: 'We\'re here to help' },
+        // ── Item 5 (hidden by default) ──
+        { key: 'item5_icon', label: 'Item 5: Icon', type: 'select', options: ICON_OPTIONS, default: 'shield' },
+        { key: 'item5_title', label: 'Item 5: Title', type: 'text', default: '' },
+        { key: 'item5_desc', label: 'Item 5: Description', type: 'text', default: '' },
+        // ── Item 6 ──
+        { key: 'item6_icon', label: 'Item 6: Icon', type: 'select', options: ICON_OPTIONS, default: 'gift' },
+        { key: 'item6_title', label: 'Item 6: Title', type: 'text', default: '' },
+        { key: 'item6_desc', label: 'Item 6: Description', type: 'text', default: '' },
+        // ── Display ──
+        {
+            key: 'show_desc',
+            label: 'Show Descriptions',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        {
+            key: 'width',
+            label: 'Width',
+            type: 'select',
+            options: [
+                { value: 'auto', label: 'Auto' },
+                { value: 'full', label: 'Full Width' },
+            ],
+            default: 'auto',
+        },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 12, min: 0, max: 40 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 12, min: 0, max: 40 },
+    ],
+    design: [
+        {
+            key: 'layout',
+            label: 'Layout',
+            type: 'select',
+            options: [
+                { value: 'horizontal', label: 'Horizontal — row' },
+                { value: 'vertical', label: 'Vertical — stacked list' },
+                { value: 'grid-2x2', label: 'Grid 2x2' },
+                { value: 'grid-3x1', label: 'Grid 3 columns' },
+            ],
+            default: 'horizontal',
+        },
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — colored background' },
+                { value: 'clean', label: 'Clean — no background' },
+                { value: 'bordered', label: 'Bordered — each item has border' },
+                { value: 'pills', label: 'Pills — compact rounded items' },
+            ],
+            default: 'card',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#F8FAF9' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E2E8F0' },
+        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#10B981' },
+        { key: 'title_color', label: 'Title Color', type: 'color', default: '#1E293B' },
+        { key: 'desc_color', label: 'Description Color', type: 'color', default: '#64748B' },
+        { key: 'icon_size', label: 'Icon Size (px)', type: 'number', default: 24, min: 16, max: 48 },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 8, min: 0, max: 20 },
+        { key: 'padding', label: 'Padding', type: 'select', options: [
+            { value: '8px', label: 'Compact' },
+            { value: '14px', label: 'Normal' },
+            { value: '20px', label: 'Spacious' },
+        ], default: '14px' },
+    ],
+};
+
 // ─── Export all schemas ──────────────────────────────
 
 export const MODULE_SCHEMAS = {
@@ -1757,6 +1885,7 @@ export const MODULE_SCHEMAS = {
     best_seller_badge,
     satisfaction_rate,
     bought_together,
+    guarantee_box,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

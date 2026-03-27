@@ -1,245 +1,144 @@
-/**
- * Guarantee Box – Frontend Styles
- *
- * BEM: .wsb-guarantee, .wsb-guarantee__element--modifier
- * Mobile-first responsive design.
- *
- * @package WSB_Pro
- * @since   1.0.0
- */
-
-/* === Base Container === */
+/* Guarantee Box */
 
 .wsb-guarantee {
-    --_bg: var(--wsb-gb-bg, #f8faf9);
-    --_border: var(--wsb-gb-border, #e2e8f0);
-    --_icon: var(--wsb-gb-icon, #10b981);
-    --_title: var(--wsb-gb-title, #1e293b);
-    --_desc: var(--wsb-gb-desc, #64748b);
-    --_icon-size: var(--wsb-gb-icon-size, 32px);
+    --wsb-gb-bg: #F8FAF9;
+    --wsb-gb-border: #E2E8F0;
+    --wsb-gb-icon: #10B981;
+    --wsb-gb-title: #1E293B;
+    --wsb-gb-desc: #64748B;
 
     display: flex;
     flex-wrap: wrap;
-    gap: 0;
-    background: var(--_bg);
-    border: 1px solid var(--_border);
-    border-radius: 8px;
-    overflow: hidden;
-    margin: 16px 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    line-height: 1.4;
+    font-family: inherit;
+    box-sizing: border-box;
 }
 
-/* === Layout: Horizontal (default) === */
-
-.wsb-guarantee--horizontal {
-    flex-direction: row;
-}
-
-.wsb-guarantee--horizontal .wsb-guarantee__item {
-    flex: 1 1 0%;
-    min-width: 0;
-    border-right: 1px solid var(--_border);
-}
-
-.wsb-guarantee--horizontal .wsb-guarantee__item:last-child {
-    border-right: none;
-}
-
-/* === Layout: Vertical === */
-
-.wsb-guarantee--vertical {
-    flex-direction: column;
-}
-
-.wsb-guarantee--vertical .wsb-guarantee__item {
-    border-bottom: 1px solid var(--_border);
-}
-
-.wsb-guarantee--vertical .wsb-guarantee__item:last-child {
-    border-bottom: none;
-}
-
-/* === Layout: 2x2 Grid === */
-
-.wsb-guarantee--grid-2x2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-}
-
-.wsb-guarantee--grid-2x2 .wsb-guarantee__item {
-    border-right: 1px solid var(--_border);
-    border-bottom: 1px solid var(--_border);
-}
-
-.wsb-guarantee--grid-2x2 .wsb-guarantee__item:nth-child(2n) {
-    border-right: none;
-}
-
-.wsb-guarantee--grid-2x2 .wsb-guarantee__item:nth-last-child(-n+2) {
-    border-bottom: none;
-}
-
-/* === Layout: 3x1 Grid === */
-
-.wsb-guarantee--grid-3x1 {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-}
-
-.wsb-guarantee--grid-3x1 .wsb-guarantee__item {
-    border-right: 1px solid var(--_border);
-    border-bottom: 1px solid var(--_border);
-}
-
-.wsb-guarantee--grid-3x1 .wsb-guarantee__item:nth-child(3n) {
-    border-right: none;
-}
-
-.wsb-guarantee--grid-3x1 .wsb-guarantee__item:last-child {
-    border-right: none;
-}
-
-.wsb-guarantee--grid-3x1 .wsb-guarantee__item:nth-last-child(-n+3) {
-    border-bottom: none;
-}
-
-/* === Item === */
+.wsb-guarantee *, .wsb-guarantee *::before, .wsb-guarantee *::after { box-sizing: border-box; }
 
 .wsb-guarantee__item {
-    padding: 16px;
-    text-align: center;
-}
-
-/* === Header (clickable when expandable) === */
-
-.wsb-guarantee__header {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    cursor: default;
+    align-items: flex-start;
+    gap: 8px;
 }
-
-.wsb-guarantee__item--expandable .wsb-guarantee__header {
-    cursor: pointer;
-}
-
-.wsb-guarantee__item--expandable .wsb-guarantee__header:focus-visible {
-    outline: 2px solid var(--_icon);
-    outline-offset: 2px;
-    border-radius: 4px;
-}
-
-/* === Icon === */
 
 .wsb-guarantee__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
-    width: var(--_icon-size);
-    height: var(--_icon-size);
+    line-height: 1;
+    color: var(--wsb-gb-icon);
 }
 
-.wsb-guarantee__icon-svg {
-    display: block;
+.wsb-guarantee__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
 }
-
-/* === Title === */
 
 .wsb-guarantee__title {
     font-size: 13px;
     font-weight: 600;
-    color: var(--_title);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
+    color: var(--wsb-gb-title);
+    line-height: 1.3;
 }
 
-/* === Chevron === */
-
-.wsb-guarantee__chevron {
-    display: inline-flex;
-    color: var(--_desc);
-    transition: transform 0.2s ease;
+.wsb-guarantee__desc {
+    font-size: 11px;
+    color: var(--wsb-gb-desc);
+    line-height: 1.3;
 }
 
-.wsb-guarantee__item--expanded .wsb-guarantee__chevron {
-    transform: rotate(180deg);
+/* ── Layouts ── */
+
+/* Horizontal: items in a row */
+.wsb-guarantee--horizontal {
+    gap: 16px;
+    align-items: flex-start;
+}
+.wsb-guarantee--horizontal .wsb-guarantee__item {
+    flex: 1;
+    min-width: 0;
 }
 
-/* === Body (expandable) === */
-
-.wsb-guarantee__body {
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.3s ease, opacity 0.3s ease;
-    opacity: 0;
+/* Vertical: items stacked */
+.wsb-guarantee--vertical {
+    flex-direction: column;
+    gap: 10px;
 }
 
-.wsb-guarantee__item--expanded .wsb-guarantee__body {
-    max-height: 200px;
-    opacity: 1;
+/* Grid 2x2 */
+.wsb-guarantee--grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
 }
 
-/* === Description === */
-
-.wsb-guarantee__description {
-    font-size: 12px;
-    color: var(--_desc);
-    margin: 8px 0 0;
-    line-height: 1.5;
+/* Grid 3x1 */
+.wsb-guarantee--grid-3x1 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
 }
 
-/* === Link === */
+/* ── Styles ── */
 
-.wsb-guarantee__link {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--_icon);
-    text-decoration: none;
-    margin-top: 6px;
+/* Card: colored background with border */
+.wsb-guarantee--style-card {
+    background: var(--wsb-gb-bg);
+    border: 1px solid var(--wsb-gb-border);
 }
 
-.wsb-guarantee__link:hover {
-    text-decoration: underline;
+/* Clean: no background, no border */
+.wsb-guarantee--style-clean {
+    background: transparent;
+    border: none;
+    padding: 0 !important;
 }
 
-/* === Responsive: Mobile === */
+/* Bordered items: each item has its own border */
+.wsb-guarantee--style-bordered {
+    background: transparent;
+    border: none;
+    padding: 0 !important;
+}
+.wsb-guarantee--style-bordered .wsb-guarantee__item {
+    background: var(--wsb-gb-bg);
+    border: 1px solid var(--wsb-gb-border);
+    border-radius: 6px;
+    padding: 10px;
+}
 
+/* Pill items: compact rounded items */
+.wsb-guarantee--style-pills {
+    background: transparent;
+    border: none;
+    padding: 0 !important;
+    gap: 8px;
+}
+.wsb-guarantee--style-pills .wsb-guarantee__item {
+    background: var(--wsb-gb-bg);
+    border: 1px solid var(--wsb-gb-border);
+    border-radius: 20px;
+    padding: 6px 12px;
+    align-items: center;
+}
+.wsb-guarantee--style-pills .wsb-guarantee__desc { display: none; }
+
+/* ── Sizes ── */
+.wsb-guarantee--size-small .wsb-guarantee__title { font-size: 11px; }
+.wsb-guarantee--size-small .wsb-guarantee__desc { font-size: 10px; }
+.wsb-guarantee--size-small .wsb-guarantee__icon { font-size: 18px !important; }
+
+.wsb-guarantee--size-large .wsb-guarantee__title { font-size: 15px; }
+.wsb-guarantee--size-large .wsb-guarantee__desc { font-size: 12px; }
+.wsb-guarantee--size-large .wsb-guarantee__icon { font-size: 32px !important; }
+
+/* Responsive */
 @media (max-width: 600px) {
-    /* Horizontal wraps to 2x2 on mobile */
-    .wsb-guarantee--horizontal {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-    }
+    .wsb-guarantee--horizontal { flex-direction: column; }
+    .wsb-guarantee--grid-3x1 { grid-template-columns: 1fr 1fr; }
+}
 
-    .wsb-guarantee--horizontal .wsb-guarantee__item {
-        border-right: 1px solid var(--_border);
-        border-bottom: 1px solid var(--_border);
-    }
-
-    .wsb-guarantee--horizontal .wsb-guarantee__item:nth-child(2n) {
-        border-right: none;
-    }
-
-    .wsb-guarantee--horizontal .wsb-guarantee__item:nth-last-child(-n+2) {
-        border-bottom: none;
-    }
-
-    /* 3x1 becomes vertical on very small screens */
-    .wsb-guarantee--grid-3x1 {
-        grid-template-columns: 1fr;
-    }
-
-    .wsb-guarantee--grid-3x1 .wsb-guarantee__item {
-        border-right: none;
-    }
-
-    .wsb-guarantee__title {
-        font-size: 12px;
-    }
+@media (max-width: 400px) {
+    .wsb-guarantee--grid-2x2,
+    .wsb-guarantee--grid-3x1 { grid-template-columns: 1fr; }
 }
