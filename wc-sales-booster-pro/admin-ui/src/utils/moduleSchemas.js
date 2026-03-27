@@ -1260,35 +1260,13 @@ const best_seller_badge = {
             ],
             default: 'month',
         },
-        // ── Badge Content ──
+        // ── Badge Text ──
         {
             key: 'badge_text',
-            label: 'Badge Text (generic)',
+            label: 'Badge Text',
             type: 'text',
-            default: 'Best Seller',
-            hint: 'Used when category/rank are not shown. Example: "Más vendido", "Top Seller"',
-        },
-        {
-            key: 'show_rank',
-            label: 'Show Rank Number (#1, #2...)',
-            type: 'toggle',
-            default: true,
-            hint: 'Like Amazon: "#1 Best Seller in Television"',
-        },
-        {
-            key: 'show_category',
-            label: 'Show Category Name',
-            type: 'toggle',
-            default: true,
-            hint: 'Enables "#1 in [Category]" style like Amazon/MercadoLibre.',
-        },
-        {
-            key: 'rank_text',
-            label: 'Rank + Category Text Template',
-            type: 'text',
-            default: '#{rank} in {category}',
-            hint: 'Use {rank} for position number and {category} for category name. Examples: "#{rank} en {category}", "Top {rank} in {category}"',
-            showWhen: { key: 'show_category', value: true },
+            default: '#{rank} Best Seller in {category}',
+            hint: 'Fully editable. Use {rank} for position number and {category} for category name. Examples: "#{rank} Más vendido en {category}", "Top Seller", "#{rank} in {category}", "Más vendido"',
         },
         {
             key: 'show_icon',
