@@ -27,6 +27,10 @@
     color: var(--wsb-gb-icon);
 }
 
+.wsb-guarantee__icon--svg { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
+.wsb-guarantee__icon--svg svg { width: 100%; height: 100%; display: block; }
+.wsb-guarantee__icon img { display: block; }
+
 .wsb-guarantee__text {
     display: flex;
     flex-direction: column;

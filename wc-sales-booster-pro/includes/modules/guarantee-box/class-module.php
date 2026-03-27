@@ -109,10 +109,12 @@ class WSB_Module_Guarantee_Box {
             ?>
             <div class="wsb-guarantee__item">
                 <?php if ( ! empty( $custom ) ) : ?>
-                    <?php if ( preg_match( '/\.(svg|png|jpg|jpeg|gif|webp)(\?|$)/i', $custom ) || strpos( $custom, 'http' ) === 0 ) : ?>
-                        <span class="wsb-guarantee__icon"><img src="<?php echo esc_url( $custom ); ?>" alt="" width="<?php echo $isize; ?>" height="<?php echo $isize; ?>" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px;object-fit:contain;" loading="lazy" /></span>
+                    <?php if ( strpos( trim( $custom ), '<svg' ) !== false ) : ?>
+                        <span class="wsb-guarantee__icon wsb-guarantee__icon--svg" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px"><?php echo $custom; // phpcs:ignore — admin-only SVG input ?></span>
+                    <?php elseif ( strpos( $custom, 'http' ) === 0 ) : ?>
+                        <span class="wsb-guarantee__icon"><img src="<?php echo esc_url( $custom ); ?>" alt="" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px;object-fit:contain;" loading="lazy" /></span>
                     <?php else : ?>
-                        <span class="wsb-guarantee__icon" style="font-size:<?php echo $isize; ?>px"><?php echo wp_kses_post( $custom ); ?></span>
+                        <span class="wsb-guarantee__icon" style="font-size:<?php echo $isize; ?>px"><?php echo esc_html( $custom ); ?></span>
                     <?php endif; ?>
                 <?php else : ?>
                     <span class="wsb-guarantee__icon" style="font-size:<?php echo $isize; ?>px"><?php echo $emoji; ?></span>
