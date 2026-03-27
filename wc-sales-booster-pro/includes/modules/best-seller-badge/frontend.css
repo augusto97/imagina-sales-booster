@@ -76,24 +76,12 @@
 .wsb-bsb--minimal .wsb-bsb__text { color: var(--wsb-bsb-bg); }
 .wsb-bsb--minimal .wsb-bsb__icon svg { fill: var(--wsb-bsb-bg); }
 
-/* ── Ribbon (flag/bookmark style) ── */
+/* ── Ribbon (left accent bar) ── */
 .wsb-bsb--ribbon {
-    position: relative;
-    padding: 5px 14px 5px 12px;
+    padding: 5px 14px 5px 10px;
     border-radius: 0 4px 4px 0;
-    margin-left: 0;
-    box-shadow: 2px 2px 4px rgba(0,0,0,0.12);
-}
-.wsb-bsb--ribbon::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -8px;
-    width: 0;
-    height: 0;
-    border-style: solid;
-    border-width: 8px 8px 0 0;
-    border-color: var(--wsb-bsb-rank-bg) transparent transparent transparent;
+    border-left: 3px solid var(--wsb-bsb-rank-bg);
+    box-shadow: 2px 1px 3px rgba(0,0,0,0.1);
 }
 
 /* ── Banner (full width) ── */
