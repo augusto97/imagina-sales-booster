@@ -76,12 +76,12 @@
 .wsb-bsb--minimal .wsb-bsb__text { color: var(--wsb-bsb-bg); }
 .wsb-bsb--minimal .wsb-bsb__icon svg { fill: var(--wsb-bsb-bg); }
 
-/* ── Ribbon (left accent bar) ── */
+/* ── Ribbon (with V-cut tail on the right) ── */
 .wsb-bsb--ribbon {
     padding: 5px 14px 5px 10px;
-    border-radius: 0 4px 4px 0;
-    border-left: 3px solid var(--wsb-bsb-rank-bg);
-    box-shadow: 2px 1px 3px rgba(0,0,0,0.1);
+    border-radius: 3px 0 0 3px;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+    padding-right: 22px;
 }
 
 /* ── Banner (full width) ── */
