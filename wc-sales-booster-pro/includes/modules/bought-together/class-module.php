@@ -19,7 +19,10 @@ class WSB_Module_Bought_Together {
             'total_text'         => __( 'Total:', 'wsb-pro' ),
             'save_text'          => __( 'Save {percent}%', 'wsb-pro' ),
             'button_text'        => __( 'Add all to cart', 'wsb-pro' ),
+            'adding_text'        => __( 'Adding...', 'wsb-pro' ),
+            'added_text'         => __( '✓ Added!', 'wsb-pro' ),
             'manual_product_ids' => '',
+            'show_related'       => false,
             'size'               => 'medium',
             'width'              => 'auto',
             'margin_top'         => 16,
@@ -62,7 +65,7 @@ class WSB_Module_Bought_Together {
 
             <h3 class="wsb-bt__title"><?php echo esc_html( $s['section_title'] ); ?></h3>
 
-            <?php if ( 'amazon' === $style ) : // AMAZON: horizontal images + checkboxes + "+" separators ?>
+            <?php if ( 'amazon' === $style || 'default' === $style ) : // AMAZON/DEFAULT: horizontal images + checkboxes + "+" separators ?>
             <div class="wsb-bt__row">
                 <?php foreach ( $all_products as $i => $p ) :
                     $is_current = $p->get_id() === $product->get_id();
@@ -146,7 +149,9 @@ class WSB_Module_Bought_Together {
                     <?php endif; ?>
                 </div>
                 <button type="button" class="wsb-bt__btn" data-wsb-bt-add
-                    data-wsb-bt-nonce="<?php echo esc_attr( wp_create_nonce( 'wsb_bt_add' ) ); ?>">
+                    data-wsb-bt-nonce="<?php echo esc_attr( wp_create_nonce( 'wsb_bt_add' ) ); ?>"
+                    data-wsb-bt-adding="<?php echo esc_attr( $s['adding_text'] ); ?>"
+                    data-wsb-bt-added="<?php echo esc_attr( $s['added_text'] ); ?>">
                     <?php echo esc_html( $s['button_text'] ); ?>
                 </button>
             </div>
@@ -191,14 +196,18 @@ class WSB_Module_Bought_Together {
         }
         if ( ! empty( $out ) ) return $out;
 
-        // Related.
-        $related = wc_get_related_products( $pid, $max );
-        $out = array();
-        foreach ( $related as $id ) {
-            $p = wc_get_product( $id );
-            if ( $p && $p->is_visible() ) $out[] = $p;
+        // Related products — only if explicitly enabled (disabled by default).
+        if ( ! empty( $s['show_related'] ) ) {
+            $related = wc_get_related_products( $pid, $max );
+            $out = array();
+            foreach ( $related as $id ) {
+                $p = wc_get_product( $id );
+                if ( $p && $p->is_visible() ) $out[] = $p;
+            }
+            return $out;
         }
-        return $out;
+
+        return array();
     }
 
     private function get_copurchased( int $pid, int $max, int $days ): array {

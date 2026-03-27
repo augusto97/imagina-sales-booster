@@ -62,7 +62,7 @@
 
         btn.disabled = true;
         var origText = btn.textContent;
-        btn.textContent = 'Adding...';
+        btn.textContent = btn.getAttribute('data-wsb-bt-adding') || 'Adding...';
 
         // Add products one by one using WooCommerce's native add-to-cart.
         var added = 0;
@@ -72,7 +72,7 @@
             if (added + errors >= ids.length) {
                 btn.disabled = false;
                 if (errors === 0) {
-                    btn.textContent = '✓ Added!';
+                    btn.textContent = btn.getAttribute('data-wsb-bt-added') || '✓ Added!';
                     setTimeout(function () { btn.textContent = origText; }, 2500);
                     // Refresh WC cart fragments.
                     if (window.jQuery) {

@@ -1637,31 +1637,33 @@ const bought_together = {
             hint: 'Example: "Agregar todos al carrito"',
         },
         {
+            key: 'adding_text',
+            label: '"Adding..." Button Text',
+            type: 'text',
+            default: 'Adding...',
+            hint: 'Shown while products are being added to cart. Example: "Agregando..."',
+        },
+        {
+            key: 'added_text',
+            label: '"Added!" Button Text',
+            type: 'text',
+            default: '✓ Added!',
+            hint: 'Shown after products are added successfully. Example: "✓ Agregado!"',
+        },
+        {
             key: 'manual_product_ids',
             label: 'Manual Product IDs (fallback)',
             type: 'text',
             default: '',
-            hint: 'Comma-separated. Used when no order data or cross-sells exist.',
+            hint: 'Comma-separated IDs. Used first if set, otherwise shows co-purchased or cross-sell products.',
         },
-        // ── Display ──
+        // ── Recommendation Source ──
         {
-            key: 'show_checkbox',
-            label: 'Show Checkboxes',
+            key: 'show_related',
+            label: 'Fallback to Related Products',
             type: 'toggle',
-            default: true,
-            hint: 'Let customers select/deselect individual products.',
-        },
-        {
-            key: 'show_image',
-            label: 'Show Product Images',
-            type: 'toggle',
-            default: true,
-        },
-        {
-            key: 'show_price',
-            label: 'Show Individual Prices',
-            type: 'toggle',
-            default: true,
+            default: false,
+            hint: 'If OFF: shows nothing when no co-purchased or cross-sell products exist. If ON: falls back to WooCommerce related products.',
         },
         {
             key: 'size',
