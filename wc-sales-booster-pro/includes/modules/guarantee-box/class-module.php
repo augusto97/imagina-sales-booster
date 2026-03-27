@@ -109,10 +109,12 @@ class WSB_Module_Guarantee_Box {
             ?>
             <div class="wsb-guarantee__item">
                 <?php if ( ! empty( $custom ) ) : ?>
-                    <?php if ( preg_match( '/\.(svg|png|jpg|jpeg|gif|webp)(\?|$)/i', $custom ) || strpos( $custom, 'http' ) === 0 ) : ?>
-                        <span class="wsb-guarantee__icon"><img src="<?php echo esc_url( $custom ); ?>" alt="" width="<?php echo $isize; ?>" height="<?php echo $isize; ?>" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px;object-fit:contain;" loading="lazy" /></span>
+                    <?php if ( strpos( trim( $custom ), '<svg' ) !== false ) : ?>
+                        <span class="wsb-guarantee__icon wsb-guarantee__icon--svg" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px"><?php echo wp_kses( $custom, self::allowed_svg_tags() ); ?></span>
+                    <?php elseif ( strpos( $custom, 'http' ) === 0 ) : ?>
+                        <span class="wsb-guarantee__icon"><img src="<?php echo esc_url( $custom ); ?>" alt="" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px;object-fit:contain;" loading="lazy" /></span>
                     <?php else : ?>
-                        <span class="wsb-guarantee__icon" style="font-size:<?php echo $isize; ?>px"><?php echo wp_kses_post( $custom ); ?></span>
+                        <span class="wsb-guarantee__icon" style="font-size:<?php echo $isize; ?>px"><?php echo esc_html( $custom ); ?></span>
                     <?php endif; ?>
                 <?php else : ?>
                     <span class="wsb-guarantee__icon" style="font-size:<?php echo $isize; ?>px"><?php echo $emoji; ?></span>
@@ -131,4 +133,39 @@ class WSB_Module_Guarantee_Box {
 
     public function get_ajax_data( $product ): array { return array(); }
     public function is_critical(): bool { return false; }
+
+    /**
+     * Allowed SVG tags and attributes for wp_kses sanitization.
+     * Permits only safe SVG elements — no script, event handlers, or external refs.
+     */
+    private static function allowed_svg_tags(): array {
+        $attrs = array(
+            'class' => true, 'id' => true, 'style' => true,
+            'width' => true, 'height' => true, 'viewBox' => true, 'viewbox' => true,
+            'fill' => true, 'stroke' => true, 'stroke-width' => true,
+            'stroke-linecap' => true, 'stroke-linejoin' => true,
+            'opacity' => true, 'transform' => true,
+            'cx' => true, 'cy' => true, 'r' => true, 'rx' => true, 'ry' => true,
+            'x' => true, 'y' => true, 'x1' => true, 'y1' => true, 'x2' => true, 'y2' => true,
+            'd' => true, 'points' => true, 'xmlns' => true, 'version' => true,
+            'preserveAspectRatio' => true, 'preserveaspectratio' => true,
+            'clip-rule' => true, 'fill-rule' => true, 'fill-opacity' => true,
+            'stroke-opacity' => true, 'stroke-dasharray' => true, 'stroke-dashoffset' => true,
+        );
+        return array(
+            'svg'      => $attrs,
+            'path'     => $attrs,
+            'circle'   => $attrs,
+            'ellipse'  => $attrs,
+            'rect'     => $attrs,
+            'line'     => $attrs,
+            'polyline' => $attrs,
+            'polygon'  => $attrs,
+            'g'        => $attrs,
+            'defs'     => $attrs,
+            'title'    => $attrs,
+            'desc'     => $attrs,
+            'use'      => array( 'href' => true, 'xlink:href' => true ) + $attrs,
+        );
+    }
 }
