@@ -16,10 +16,7 @@ class WSB_Module_Best_Seller_Badge {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'top_n'             => 10,
             'period'            => 'month',
-            'badge_text'        => __( 'Best Seller', 'wsb-pro' ),
-            'show_rank'         => true,
-            'show_category'     => true,
-            'rank_text'         => __( '#{rank} in {category}', 'wsb-pro' ),
+            'badge_text'        => __( '#{rank} Best Seller in {category}', 'wsb-pro' ),
             'show_on_catalog'   => true,
             'show_on_single'    => true,
             'show_icon'         => true,
@@ -47,18 +44,12 @@ class WSB_Module_Best_Seller_Badge {
         $rank          = $rank_data['rank'];
         $category_name = $rank_data['category'];
 
-        // Build label — the template already contains {rank}, so do NOT prepend # again.
-        if ( $s['show_rank'] && $s['show_category'] && $category_name ) {
-            $badge_label = str_replace(
-                array( '{rank}', '{category}' ),
-                array( $rank, $category_name ),
-                $s['rank_text']
-            );
-        } elseif ( $s['show_rank'] ) {
-            $badge_label = '#' . $rank . ' ' . $s['badge_text'];
-        } else {
-            $badge_label = $s['badge_text'];
-        }
+        // Replace merge tags in the editable badge text.
+        $badge_label = str_replace(
+            array( '{rank}', '{category}' ),
+            array( $rank, $category_name ?: __( 'All Products', 'wsb-pro' ) ),
+            $s['badge_text']
+        );
 
         $style_class = 'wsb-bsb--' . sanitize_html_class( $d['style'] );
         $size_class  = 'wsb-bsb--size-' . sanitize_html_class( $s['size'] );
