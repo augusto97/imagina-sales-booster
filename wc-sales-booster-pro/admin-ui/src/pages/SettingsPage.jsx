@@ -168,6 +168,17 @@ export default function SettingsPage() {
             </div>
 
             <div style={styles.section}>
+              <div style={styles.sectionTitle}>Media</div>
+              <div style={styles.row}>
+                <div>
+                  <div style={styles.rowLabel}>Enable SVG Uploads</div>
+                  <div style={styles.rowHint}>Allow uploading SVG files to the WordPress Media Library. Files are sanitized on upload to remove scripts and unsafe content.</div>
+                </div>
+                <Toggle checked={settings.enable_svg_upload} onChange={(v) => update('enable_svg_upload', v)} />
+              </div>
+            </div>
+
+            <div style={styles.section}>
               <div style={styles.sectionTitle}>Import / Export</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button

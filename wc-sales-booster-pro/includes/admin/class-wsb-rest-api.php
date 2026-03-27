@@ -924,6 +924,7 @@ class WSB_Rest_API {
             'lazy_load'                => ! empty( $data['lazy_load'] ),
             'object_cache'             => ! empty( $data['object_cache'] ),
             'debug_mode'               => ! empty( $data['debug_mode'] ),
+            'enable_svg_upload'        => ! empty( $data['enable_svg_upload'] ),
         );
     }
 }

@@ -39,6 +39,9 @@ class WSB_Loader {
         $this->ajax_handler   = new WSB_Ajax_Handler( $this->module_manager );
         $this->cron_manager   = new WSB_Cron_Manager( $this->cache_manager );
 
+        // SVG upload support (if enabled in settings).
+        $this->maybe_enable_svg_uploads();
+
         // Register custom post types.
         add_action( 'init', array( $this, 'register_post_types' ) );
 
@@ -145,5 +148,78 @@ class WSB_Loader {
             $elementor = new WSB_Elementor( $this->module_manager );
             $elementor->init();
         }
+    }
+
+    /**
+     * Enable SVG uploads if the setting is active.
+     */
+    private function maybe_enable_svg_uploads(): void {
+        $settings = json_decode( get_option( 'wsb_global_settings', '{}' ), true );
+        if ( empty( $settings['enable_svg_upload'] ) ) {
+            return;
+        }
+
+        // Allow SVG mime type in uploads.
+        add_filter( 'upload_mimes', static function ( array $mimes ): array {
+            $mimes['svg']  = 'image/svg+xml';
+            $mimes['svgz'] = 'image/svg+xml';
+            return $mimes;
+        } );
+
+        // Fix SVG file type detection (WordPress sometimes fails to detect it).
+        add_filter( 'wp_check_filetype_and_ext', static function ( $data, $file, $filename ) {
+            $ext = pathinfo( $filename, PATHINFO_EXTENSION );
+            if ( 'svg' === strtolower( $ext ) ) {
+                $data['ext']  = 'svg';
+                $data['type'] = 'image/svg+xml';
+            }
+            return $data;
+        }, 10, 3 );
+
+        // Sanitize SVG on upload — strip dangerous content.
+        add_filter( 'wp_handle_upload_prefilter', static function ( $file ) {
+            if ( 'image/svg+xml' !== ( $file['type'] ?? '' ) ) {
+                return $file;
+            }
+
+            $content = file_get_contents( $file['tmp_name'] ); // phpcs:ignore
+
+            // Block dangerous patterns.
+            $dangerous = array(
+                '/<script/i',
+                '/on\w+\s*=/i',          // onclick, onload, onerror, etc.
+                '/<foreignObject/i',
+                '/<iframe/i',
+                '/<embed/i',
+                '/<object/i',
+                '/javascript\s*:/i',
+                '/data\s*:/i',
+                '/xlink:href\s*=\s*["\'](?!#)/i', // external xlink refs
+            );
+
+            foreach ( $dangerous as $pattern ) {
+                if ( preg_match( $pattern, $content ) ) {
+                    $file['error'] = __( 'This SVG file contains potentially unsafe content and was blocked.', 'wsb-pro' );
+                    return $file;
+                }
+            }
+
+            return $file;
+        } );
+
+        // Enable SVG preview in Media Library.
+        add_filter( 'wp_prepare_attachment_for_js', static function ( $response ) {
+            if ( 'image/svg+xml' === ( $response['mime'] ?? '' ) ) {
+                $url = $response['url'] ?? '';
+                if ( $url ) {
+                    $response['image'] = array(
+                        'src'    => $url,
+                        'width'  => 100,
+                        'height' => 100,
+                    );
+                }
+            }
+            return $response;
+        } );
     }
 }
