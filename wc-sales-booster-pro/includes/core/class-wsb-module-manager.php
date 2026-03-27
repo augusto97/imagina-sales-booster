@@ -519,6 +519,16 @@ class WSB_Module_Manager {
             add_action( $hook, function () use ( $module_id ) {
                 $this->render_module( $module_id );
             }, $priority );
+
+            // Best Seller Badge: also register on catalog/archive pages.
+            if ( 'best_seller_badge' === $module_id ) {
+                $show_catalog = $config['settings']['show_on_catalog'] ?? true;
+                if ( $show_catalog ) {
+                    add_action( 'woocommerce_before_shop_loop_item_title', function () use ( $module_id ) {
+                        $this->render_module( $module_id );
+                    }, 10 );
+                }
+            }
         }
     }
 
