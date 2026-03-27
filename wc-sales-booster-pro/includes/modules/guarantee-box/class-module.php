@@ -69,9 +69,10 @@ class WSB_Module_Guarantee_Box {
             $title = $s[ "item{$i}_title" ] ?? '';
             if ( empty( $title ) ) continue;
             $items[] = array(
-                'icon'  => $s[ "item{$i}_icon" ] ?? 'verified',
-                'title' => $title,
-                'desc'  => $s[ "item{$i}_desc" ] ?? '',
+                'icon'        => $s[ "item{$i}_icon" ] ?? 'verified',
+                'custom_icon' => $s[ "item{$i}_custom_icon" ] ?? '',
+                'title'       => $title,
+                'desc'        => $s[ "item{$i}_desc" ] ?? '',
             );
         }
 
@@ -102,10 +103,20 @@ class WSB_Module_Guarantee_Box {
              style="<?php echo $css; ?>">
 
             <?php foreach ( $items as $item ) :
-                $emoji = self::$icons[ $item['icon'] ] ?? '✅';
+                $custom = $item['custom_icon'] ?? '';
+                $emoji  = self::$icons[ $item['icon'] ] ?? '✅';
+                $isize  = absint( $d['icon_size'] );
             ?>
             <div class="wsb-guarantee__item">
-                <span class="wsb-guarantee__icon" style="font-size:<?php echo absint( $d['icon_size'] ); ?>px"><?php echo $emoji; ?></span>
+                <?php if ( ! empty( $custom ) ) : ?>
+                    <?php if ( preg_match( '/\.(svg|png|jpg|jpeg|gif|webp)(\?|$)/i', $custom ) || strpos( $custom, 'http' ) === 0 ) : ?>
+                        <span class="wsb-guarantee__icon"><img src="<?php echo esc_url( $custom ); ?>" alt="" width="<?php echo $isize; ?>" height="<?php echo $isize; ?>" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px;object-fit:contain;" loading="lazy" /></span>
+                    <?php else : ?>
+                        <span class="wsb-guarantee__icon" style="font-size:<?php echo $isize; ?>px"><?php echo wp_kses_post( $custom ); ?></span>
+                    <?php endif; ?>
+                <?php else : ?>
+                    <span class="wsb-guarantee__icon" style="font-size:<?php echo $isize; ?>px"><?php echo $emoji; ?></span>
+                <?php endif; ?>
                 <div class="wsb-guarantee__text">
                     <span class="wsb-guarantee__title"><?php echo esc_html( $item['title'] ); ?></span>
                     <?php if ( $s['show_desc'] && ! empty( $item['desc'] ) ) : ?>
