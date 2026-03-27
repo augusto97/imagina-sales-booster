@@ -1265,6 +1265,13 @@ const best_seller_badge = {
             label: 'Badge Text',
             type: 'text',
             default: 'Best Seller',
+            hint: 'Customize the badge label. Example: "Top Ventas", "#1 Más Vendido"',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Star Icon',
+            type: 'toggle',
+            default: true,
         },
         {
             key: 'show_on_catalog',
@@ -1283,19 +1290,19 @@ const best_seller_badge = {
             label: 'Manual Override: Product IDs',
             type: 'text',
             default: '',
-            hint: 'Comma-separated product IDs to always show as Best Seller.',
+            hint: 'Comma-separated product IDs that always show as Best Seller, even if not in the top N.',
         },
     ],
     design: [
         {
             key: 'design',
-            label: 'Badge Design',
+            label: 'Badge Shape',
             type: 'select',
             options: [
                 { value: 'ribbon', label: 'Corner Ribbon' },
                 { value: 'circle', label: 'Circle' },
-                { value: 'pill', label: 'Pill' },
-                { value: 'banner', label: 'Top Banner' },
+                { value: 'pill', label: 'Pill / Tag' },
+                { value: 'banner', label: 'Top Banner (full width)' },
             ],
             default: 'ribbon',
         },
@@ -1313,6 +1320,8 @@ const best_seller_badge = {
         },
         { key: 'bg_color', label: 'Badge Background', type: 'color', default: '#EF4444' },
         { key: 'text_color', label: 'Badge Text Color', type: 'color', default: '#FFFFFF' },
+        { key: 'font_size', label: 'Font Size (px)', type: 'number', default: 12, min: 9, max: 18 },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 4, min: 0, max: 30, hint: 'Higher = more rounded. Set to 50 for circle shape.' },
     ],
 };
 
