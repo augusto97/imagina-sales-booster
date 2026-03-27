@@ -1808,10 +1808,16 @@ const guarantee_box = {
         { key: 'item6_desc', label: 'Item 6: Description', type: 'text', default: '' },
         // ── Display ──
         {
-            key: 'show_desc',
-            label: 'Show Descriptions',
-            type: 'toggle',
-            default: true,
+            key: 'desc_mode',
+            label: 'Description Display',
+            type: 'select',
+            options: [
+                { value: 'tooltip', label: 'Tooltip — show on hover' },
+                { value: 'below', label: 'Below — show below title always' },
+                { value: 'hidden', label: 'Hidden — don\'t show descriptions' },
+            ],
+            default: 'tooltip',
+            hint: 'How the description text for each item is displayed.',
         },
         {
             key: 'size',
@@ -1843,12 +1849,26 @@ const guarantee_box = {
             label: 'Layout',
             type: 'select',
             options: [
-                { value: 'horizontal', label: 'Horizontal — row' },
+                { value: 'horizontal', label: 'Horizontal — row with optional separators' },
+                { value: 'inline', label: 'Inline — compact strip (like Policy Express)' },
                 { value: 'vertical', label: 'Vertical — stacked list' },
                 { value: 'grid-2x2', label: 'Grid 2x2' },
                 { value: 'grid-3x1', label: 'Grid 3 columns' },
             ],
             default: 'horizontal',
+        },
+        {
+            key: 'separator',
+            label: 'Separator (horizontal/inline only)',
+            type: 'select',
+            options: [
+                { value: 'none', label: 'None (space only)' },
+                { value: 'pipe', label: 'Pipe |' },
+                { value: 'dot', label: 'Dot ·' },
+                { value: 'slash', label: 'Slash /' },
+                { value: 'dash', label: 'Dash —' },
+            ],
+            default: 'none',
         },
         {
             key: 'style',
@@ -1878,10 +1898,10 @@ const guarantee_box = {
 };
 
 // ─── Export all schemas ──────────────────────────────
+// Policy Express merged into Guarantee Box.
 
-const policy_express = {
-    positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price', 'after_product_summary'],
-    general: [
+const _policy_express_removed_unused = {
+    _unused: true, general: [
         {
             key: 'items_count',
             label: 'Number of Items',
@@ -1977,7 +1997,6 @@ export const MODULE_SCHEMAS = {
     satisfaction_rate,
     bought_together,
     guarantee_box,
-    policy_express,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

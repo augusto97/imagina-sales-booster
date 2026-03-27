@@ -155,7 +155,7 @@ class WSB_Module_Manager {
                 'name'     => __( 'Guarantee Box', 'wsb-pro' ),
                 'category' => 'trust',
                 'icon'     => 'verified_user',
-                'desc'     => __( 'Visual block with icons communicating store guarantees.', 'wsb-pro' ),
+                'desc'     => __( 'Guarantees, policies & trust icons with multiple layouts.', 'wsb-pro' ),
                 'class'    => 'guarantee-box',
                 'hook'     => 'woocommerce_after_add_to_cart_form',
                 'priority' => 20,
@@ -171,16 +171,7 @@ class WSB_Module_Manager {
                 'priority' => 25,
                 'phase'    => 1,
             ),
-            'policy_express'    => array(
-                'name'     => __( 'Policy Express', 'wsb-pro' ),
-                'category' => 'trust',
-                'icon'     => 'policy',
-                'desc'     => __( 'Compact icon strip summarizing key policies.', 'wsb-pro' ),
-                'class'    => 'policy-express',
-                'hook'     => 'woocommerce_after_add_to_cart_form',
-                'priority' => 30,
-                'phase'    => 2,
-            ),
+            // Policy Express merged into Guarantee Box.
             'product_faq'       => array(
                 'name'     => __( 'Product FAQ', 'wsb-pro' ),
                 'category' => 'trust',

@@ -83,6 +83,32 @@
     gap: 12px;
 }
 
+/* ── Separators ── */
+.wsb-guarantee__sep { display: inline-block; }
+.wsb-guarantee--sep-pipe .wsb-guarantee__sep::before { content: '|'; color: #D1D5DB; margin: 0 10px; }
+.wsb-guarantee--sep-dot .wsb-guarantee__sep::before { content: '·'; color: #D1D5DB; margin: 0 8px; font-size: 1.3em; }
+.wsb-guarantee--sep-slash .wsb-guarantee__sep::before { content: '/'; color: #D1D5DB; margin: 0 8px; }
+.wsb-guarantee--sep-dash .wsb-guarantee__sep::before { content: '—'; color: #D1D5DB; margin: 0 8px; }
+.wsb-guarantee--sep-none .wsb-guarantee__sep { margin: 0 6px; }
+
+/* Hide separators in vertical/grid layouts */
+.wsb-guarantee--vertical .wsb-guarantee__sep,
+.wsb-guarantee--grid-2x2 .wsb-guarantee__sep,
+.wsb-guarantee--grid-3x1 .wsb-guarantee__sep { display: none; }
+
+/* Tooltip cursor for items with title attribute */
+.wsb-guarantee__item[title] { cursor: help; }
+
+/* ── Inline layout (compact, like Policy Express) ── */
+.wsb-guarantee--inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0;
+}
+.wsb-guarantee--inline .wsb-guarantee__item { flex: none; }
+.wsb-guarantee--inline .wsb-guarantee__desc { display: none; }
+
 /* ── Styles ── */
 
 /* Card: colored background with border */
