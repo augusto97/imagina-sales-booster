@@ -126,8 +126,8 @@ class WSB_Module_Manager {
                 'icon'     => 'star',
                 'desc'     => __( 'Auto-badge on top-selling products.', 'wsb-pro' ),
                 'class'    => 'best-seller-badge',
-                'hook'     => 'woocommerce_product_thumbnails',
-                'priority' => 10,
+                'hook'     => 'woocommerce_single_product_summary',
+                'priority' => 6,
                 'phase'    => 1,
             ),
             'satisfaction_rate' => array(

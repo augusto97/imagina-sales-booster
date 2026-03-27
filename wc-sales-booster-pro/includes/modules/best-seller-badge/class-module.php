@@ -3,7 +3,7 @@
  * Best Seller Badge Module
  *
  * Shows "#1 Best Seller in [Category]" badge like Amazon/MercadoLibre.
- * Supports category-specific ranking, multiple positions, and catalog display.
+ * Reads from $config['settings'] and $config['design'].
  *
  * @package WSB
  */
@@ -24,7 +24,9 @@ class WSB_Module_Best_Seller_Badge {
             'show_on_single'    => true,
             'show_icon'         => true,
             'manual_ids'        => '',
+            'min_sales'         => 1,
             'size'              => 'medium',
+            'width'             => 'auto',
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -37,10 +39,7 @@ class WSB_Module_Best_Seller_Badge {
             'padding'       => '5px 10px',
         ) );
 
-        $product_id = $product->get_id();
-
-        // Check if this product is a best seller.
-        $rank_data = $this->get_rank( $product_id, $s );
+        $rank_data = $this->get_rank( $product->get_id(), $s );
         if ( ! $rank_data ) {
             return;
         }
@@ -48,7 +47,7 @@ class WSB_Module_Best_Seller_Badge {
         $rank          = $rank_data['rank'];
         $category_name = $rank_data['category'];
 
-        // Build badge text.
+        // Build label — the template already contains {rank}, so do NOT prepend # again.
         if ( $s['show_rank'] && $s['show_category'] && $category_name ) {
             $badge_label = str_replace(
                 array( '{rank}', '{category}' ),
@@ -64,31 +63,29 @@ class WSB_Module_Best_Seller_Badge {
         $style_class = 'wsb-bsb--' . sanitize_html_class( $d['style'] );
         $size_class  = 'wsb-bsb--size-' . sanitize_html_class( $s['size'] );
 
+        // Width.
+        $width_css = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
+
         $css = sprintf(
-            '--wsb-bsb-bg:%s;--wsb-bsb-text:%s;--wsb-bsb-rank-bg:%s;font-size:%spx;border-radius:%spx;padding:%s;',
+            '--wsb-bsb-bg:%s;--wsb-bsb-text:%s;--wsb-bsb-rank-bg:%s;font-size:%spx;border-radius:%spx;padding:%s;%s',
             esc_attr( $d['bg_color'] ),
             esc_attr( $d['text_color'] ),
             esc_attr( $d['rank_bg'] ),
             absint( $d['font_size'] ),
             absint( $d['border_radius'] ),
-            esc_attr( $d['padding'] )
+            esc_attr( $d['padding'] ),
+            $width_css
         );
 
         ?>
         <div class="wsb-bsb <?php echo esc_attr( $style_class . ' ' . $size_class ); ?>"
              data-wsb-module="best_seller_badge"
              style="<?php echo $css; ?>">
-
             <?php if ( $s['show_icon'] ) : ?>
             <span class="wsb-bsb__icon" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
             </span>
             <?php endif; ?>
-
-            <?php if ( $s['show_rank'] && $rank <= 5 ) : ?>
-            <span class="wsb-bsb__rank">#<?php echo esc_html( $rank ); ?></span>
-            <?php endif; ?>
-
             <span class="wsb-bsb__text"><?php echo esc_html( $badge_label ); ?></span>
         </div>
         <?php
@@ -103,23 +100,30 @@ class WSB_Module_Best_Seller_Badge {
     }
 
     /**
-     * Get rank for a product: returns ['rank' => N, 'category' => 'Name'] or null.
+     * Get rank for a product. Returns ['rank' => N, 'category' => 'Name'] or null.
+     * Products with 0 sales are excluded unless manually overridden.
      */
     private function get_rank( int $product_id, array $s ): ?array {
-        // Manual override.
+        // Manual override — always rank #1.
         $manual = $s['manual_ids'] ?? '';
         if ( ! empty( $manual ) ) {
             $ids = array_map( 'absint', array_filter( explode( ',', $manual ) ) );
             if ( in_array( $product_id, $ids, true ) ) {
-                $cat = $this->get_primary_category( $product_id );
-                return array( 'rank' => 1, 'category' => $cat );
+                return array( 'rank' => 1, 'category' => $this->get_primary_category( $product_id ) );
             }
         }
 
-        $period = sanitize_key( $s['period'] ?? 'month' );
-        $top_n  = absint( $s['top_n'] ?? 10 );
+        $period    = sanitize_key( $s['period'] ?? 'month' );
+        $top_n     = absint( $s['top_n'] ?? 10 );
+        $min_sales = absint( $s['min_sales'] ?? 1 );
 
-        // Try category-level ranking first.
+        // Check if product has enough sales.
+        $product_obj = wc_get_product( $product_id );
+        if ( ! $product_obj || (int) $product_obj->get_total_sales() < $min_sales ) {
+            return null;
+        }
+
+        // Category-level ranking.
         if ( $s['show_category'] ?? true ) {
             $cats = wc_get_product_cat_ids( $product_id );
             foreach ( $cats as $cat_id ) {
@@ -127,7 +131,7 @@ class WSB_Module_Best_Seller_Badge {
                 $cached = get_transient( $key );
 
                 if ( ! is_array( $cached ) ) {
-                    $cached = $this->calculate_category_ranking( $cat_id, $period, $top_n );
+                    $cached = $this->calculate_category_ranking( $cat_id, $period, $top_n, $min_sales );
                     set_transient( $key, $cached, 6 * HOUR_IN_SECONDS );
                 }
 
@@ -144,7 +148,7 @@ class WSB_Module_Best_Seller_Badge {
         $global_key = 'wsb_best_sellers_' . $period;
         $global     = get_transient( $global_key );
         if ( ! is_array( $global ) ) {
-            $global = $this->calculate_global( $period, $top_n );
+            $global = $this->calculate_global( $period, $top_n, $min_sales );
             set_transient( $global_key, $global, 6 * HOUR_IN_SECONDS );
         }
 
@@ -163,7 +167,10 @@ class WSB_Module_Best_Seller_Badge {
         return ( $term && ! is_wp_error( $term ) ) ? $term->name : '';
     }
 
-    private function calculate_category_ranking( int $cat_id, string $period, int $top_n ): array {
+    /**
+     * Ranking per category — only includes products with >= min_sales.
+     */
+    private function calculate_category_ranking( int $cat_id, string $period, int $top_n, int $min_sales ): array {
         $term = get_term( $cat_id, 'product_cat' );
         if ( ! $term || is_wp_error( $term ) ) return array();
 
@@ -171,25 +178,24 @@ class WSB_Module_Best_Seller_Badge {
             'limit'    => 100,
             'status'   => 'publish',
             'category' => array( $term->slug ),
-            'return'   => 'ids',
+            'return'   => 'objects',
         ) );
 
-        if ( empty( $products ) ) return array();
-
-        // Sort by total_sales.
         $sales = array();
-        foreach ( $products as $pid ) {
-            $p = wc_get_product( $pid );
-            if ( $p ) {
-                $sales[ $pid ] = (int) $p->get_total_sales();
+        foreach ( $products as $p ) {
+            $count = (int) $p->get_total_sales();
+            if ( $count >= $min_sales ) {
+                $sales[ $p->get_id() ] = $count;
             }
         }
+
+        if ( empty( $sales ) ) return array();
 
         arsort( $sales );
         return array_slice( array_keys( $sales ), 0, $top_n );
     }
 
-    private function calculate_global( string $period, int $top_n ): array {
+    private function calculate_global( string $period, int $top_n, int $min_sales ): array {
         $days  = array( 'week' => 7, 'month' => 30, 'quarter' => 90, 'year' => 365 );
         $after = gmdate( 'Y-m-d H:i:s', time() - ( $days[ $period ] ?? 30 ) * DAY_IN_SECONDS );
 
@@ -207,6 +213,13 @@ class WSB_Module_Best_Seller_Badge {
                 $counts[ $pid ] = ( $counts[ $pid ] ?? 0 ) + $item->get_quantity();
             }
         }
+
+        // Filter out products below min_sales.
+        $counts = array_filter( $counts, static function ( $c ) use ( $min_sales ) {
+            return $c >= $min_sales;
+        } );
+
+        if ( empty( $counts ) ) return array();
 
         arsort( $counts );
         return array_slice( array_keys( $counts ), 0, $top_n );

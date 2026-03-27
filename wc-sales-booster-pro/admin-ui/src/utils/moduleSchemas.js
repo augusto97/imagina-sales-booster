@@ -1318,6 +1318,15 @@ const best_seller_badge = {
             hint: 'Comma-separated IDs that always show as #1 Best Seller.',
         },
         {
+            key: 'min_sales',
+            label: 'Minimum Sales to Qualify',
+            type: 'number',
+            default: 1,
+            min: 1,
+            max: 100,
+            hint: 'Products with fewer sales than this are excluded from ranking. Prevents showing badges on products with 0 sales.',
+        },
+        {
             key: 'size',
             label: 'Badge Size',
             type: 'select',
@@ -1327,6 +1336,18 @@ const best_seller_badge = {
                 { value: 'large', label: 'Large (prominent)' },
             ],
             default: 'medium',
+        },
+        {
+            key: 'width',
+            label: 'Width',
+            type: 'select',
+            options: [
+                { value: 'auto', label: 'Auto (fit content)' },
+                { value: 'full', label: 'Full Width' },
+                { value: '200px', label: '200px' },
+                { value: '300px', label: '300px' },
+            ],
+            default: 'auto',
         },
     ],
     design: [
