@@ -33,6 +33,7 @@ class WSB_Module_Bought_Together {
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
+            'style'         => 'default',
             'layout'        => 'horizontal',
             'bg_color'      => '#FFFFFF',
             'border_color'  => '#E5E7EB',
@@ -63,6 +64,7 @@ class WSB_Module_Bought_Together {
         $save_text       = str_replace( '{percent}', $discount, $s['save_text'] );
 
         $layout_class = 'wsb-bought-together--' . sanitize_html_class( $d['layout'] );
+        $style_class  = 'default' !== $d['style'] ? 'wsb-bought-together--style-' . sanitize_html_class( $d['style'] ) : '';
         $size_class   = 'wsb-bought-together--size-' . sanitize_html_class( $s['size'] );
         $width_css    = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
 
@@ -83,7 +85,7 @@ class WSB_Module_Bought_Together {
         );
 
         ?>
-        <div class="wsb-bought-together <?php echo esc_attr( $layout_class . ' ' . $size_class ); ?>"
+        <div class="wsb-bought-together <?php echo esc_attr( trim( $layout_class . ' ' . $style_class . ' ' . $size_class ) ); ?>"
              data-wsb-module="bought_together"
              data-wsb-bt-discount="<?php echo esc_attr( $discount ); ?>"
              style="<?php echo $css; ?>">

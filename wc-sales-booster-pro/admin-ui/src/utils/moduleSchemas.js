@@ -1703,6 +1703,19 @@ const bought_together = {
     ],
     design: [
         {
+            key: 'style',
+            label: 'Display Style',
+            type: 'select',
+            options: [
+                { value: 'default', label: 'Default — custom colors from below' },
+                { value: 'amazon', label: 'Amazon — white bg, orange accents, yellow button' },
+                { value: 'temu', label: 'Temu — shadow card, red-orange accents, rounded button' },
+                { value: 'aliexpress', label: 'AliExpress — clean borders, red accents and prices' },
+                { value: 'mercadolibre', label: 'MercadoLibre — blue accents, clean borders' },
+            ],
+            default: 'default',
+        },
+        {
             key: 'layout',
             label: 'Layout',
             type: 'select',

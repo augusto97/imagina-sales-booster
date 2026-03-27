@@ -1,186 +1,144 @@
-/**
- * Bought Together – Frontend Styles
- *
- * BEM: .wsb-bought-together, .wsb-bought-together__element--modifier
- * Mobile-first responsive design.
- *
- * @package WSB_Pro
- * @since   1.0.0
- */
-
-/* === Base Container === */
+/* Bought Together */
 
 .wsb-bought-together {
-    --_bg: var(--wsb-bt-bg, #ffffff);
-    --_border: var(--wsb-bt-border, #e2e8f0);
-    --_accent: var(--wsb-bt-accent, #10b981);
-    --_text: var(--wsb-bt-text, #1e293b);
-    --_price: var(--wsb-bt-price, #ef4444);
+    --wsb-bt-bg: #FFFFFF;
+    --wsb-bt-border: #E5E7EB;
+    --wsb-bt-accent: #4F46E5;
+    --wsb-bt-text: #111827;
+    --wsb-bt-price: #111827;
+    --wsb-bt-btn-bg: #4F46E5;
+    --wsb-bt-btn-text: #FFFFFF;
 
-    background: var(--_bg);
-    border: 1px solid var(--_border);
-    border-radius: 8px;
-    padding: 24px;
-    margin: 24px 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    line-height: 1.4;
+    background: var(--wsb-bt-bg);
+    border: 1px solid var(--wsb-bt-border);
+    color: var(--wsb-bt-text);
+    font-family: inherit;
+    box-sizing: border-box;
 }
 
-/* === Title === */
+.wsb-bought-together *, .wsb-bought-together *::before, .wsb-bought-together *::after { box-sizing: border-box; }
 
 .wsb-bought-together__title {
     font-size: 16px;
     font-weight: 700;
-    color: var(--_text);
-    margin: 0 0 20px;
-    padding: 0;
+    color: var(--wsb-bt-text);
+    margin: 0 0 14px;
 }
 
-/* === Products Container === */
-
+/* Products row */
 .wsb-bought-together__products {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    align-items: flex-start;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
 .wsb-bought-together--vertical .wsb-bought-together__products {
     flex-direction: column;
-    align-items: stretch;
 }
-
-/* === Plus Sign === */
 
 .wsb-bought-together__plus {
-    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
     font-weight: 700;
-    color: var(--_border);
-    flex-shrink: 0;
-    line-height: 1;
+    color: #9CA3AF;
+    width: 24px;
+    align-self: center;
 }
 
-.wsb-bought-together--vertical .wsb-bought-together__plus {
-    text-align: center;
-}
-
-/* === Product Card === */
-
+/* Single product card */
 .wsb-bought-together__product {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 8px;
-    flex: 1 1 0%;
-    min-width: 100px;
-    padding: 12px;
-    border: 2px solid transparent;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid var(--wsb-bt-border);
     border-radius: 6px;
-    position: relative;
-    transition: border-color 0.2s ease;
+    background: #FAFAFA;
+    flex: 1;
+    min-width: 0;
+    transition: opacity 0.2s;
 }
 
 .wsb-bought-together__product--current {
-    border-color: var(--_accent);
+    border-color: var(--wsb-bt-accent);
+    background: #F0F0FF;
 }
 
-.wsb-bought-together--vertical .wsb-bought-together__product {
-    flex-direction: row;
-    align-items: center;
+.wsb-bought-together__product--unchecked {
+    opacity: 0.4;
 }
-
-/* === Checkbox === */
 
 .wsb-bought-together__check-label {
-    display: flex;
-    align-items: center;
+    flex-shrink: 0;
     cursor: pointer;
 }
 
 .wsb-bought-together__checkbox {
     width: 18px;
     height: 18px;
-    accent-color: var(--_accent);
+    accent-color: var(--wsb-bt-accent);
     cursor: pointer;
-    margin: 0;
 }
-
-.wsb-bought-together__checkbox:disabled {
-    cursor: default;
-    opacity: 0.7;
-}
-
-.wsb-bought-together__check-mark {
-    display: none;
-}
-
-/* === Thumbnail === */
 
 .wsb-bought-together__thumb {
-    width: 80px;
-    height: 80px;
     flex-shrink: 0;
-    overflow: hidden;
+    width: 60px;
+    height: 60px;
     border-radius: 4px;
+    overflow: hidden;
+    background: #F3F4F6;
 }
 
-.wsb-bought-together__image {
+.wsb-bought-together__thumb img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
 }
 
-/* === Name === */
+.wsb-bought-together__info {
+    flex: 1;
+    min-width: 0;
+}
 
 .wsb-bought-together__name {
     font-size: 13px;
     font-weight: 500;
-    color: var(--_text);
-    text-align: center;
-    margin: 0;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-.wsb-bought-together--vertical .wsb-bought-together__name {
-    text-align: left;
-    flex: 1;
+    color: var(--wsb-bt-text);
+    margin: 0 0 2px;
+    line-height: 1.3;
 }
 
 .wsb-bought-together__current-tag {
     display: inline-block;
+    background: var(--wsb-bt-accent);
+    color: #fff;
     font-size: 10px;
     font-weight: 600;
-    color: var(--_accent);
-    background: rgba(16, 185, 129, 0.1);
-    border-radius: 3px;
     padding: 1px 6px;
+    border-radius: 3px;
     margin-left: 4px;
     vertical-align: middle;
-    text-transform: uppercase;
 }
-
-/* === Price === */
 
 .wsb-bought-together__price {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
-    color: var(--_price);
+    color: var(--wsb-bt-price);
 }
 
-/* === Summary === */
-
+/* Summary */
 .wsb-bought-together__summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--_border);
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--wsb-bt-border);
     flex-wrap: wrap;
 }
 
@@ -192,87 +150,117 @@
 
 .wsb-bought-together__total-label {
     font-size: 14px;
-    font-weight: 600;
-    color: var(--_text);
+    font-weight: 500;
+    color: #6B7280;
 }
 
 .wsb-bought-together__total-amount {
     font-size: 18px;
     font-weight: 700;
-    color: var(--_price);
+    color: var(--wsb-bt-text);
 }
 
 .wsb-bought-together__discount-badge {
+    background: #FEF2F2;
+    color: #DC2626;
     font-size: 11px;
-    font-weight: 600;
-    color: #ffffff;
-    background: var(--_accent);
-    border-radius: 3px;
+    font-weight: 700;
     padding: 2px 8px;
+    border-radius: 10px;
 }
-
-/* === Add Button === */
 
 .wsb-bought-together__add-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 10px 24px;
+    background: var(--wsb-bt-btn-bg);
+    color: var(--wsb-bt-btn-text);
+    border: none;
+    padding: 10px 20px;
     font-size: 14px;
     font-weight: 600;
-    color: #ffffff;
-    background: var(--_accent);
-    border: none;
     border-radius: 6px;
     cursor: pointer;
-    transition: opacity 0.2s ease;
-    white-space: nowrap;
+    transition: opacity 0.2s;
+    font-family: inherit;
 }
 
-.wsb-bought-together__add-btn:hover {
-    opacity: 0.9;
+.wsb-bought-together__add-btn:hover { opacity: 0.9; }
+.wsb-bought-together__add-btn:disabled { opacity: 0.6; cursor: wait; }
+
+/* ═══ Style: Amazon ═══ */
+.wsb-bought-together--style-amazon {
+    background: #FFFFFF;
+    border: 1px solid #DDD;
+    border-radius: 8px;
+    padding: 16px;
 }
+.wsb-bought-together--style-amazon .wsb-bought-together__title { color: #0F1111; font-size: 17px; }
+.wsb-bought-together--style-amazon .wsb-bought-together__product { background: #FFF; border-color: #DDD; }
+.wsb-bought-together--style-amazon .wsb-bought-together__product--current { border-color: #E47911; background: #FFF8F0; }
+.wsb-bought-together--style-amazon .wsb-bought-together__current-tag { background: #E47911; }
+.wsb-bought-together--style-amazon .wsb-bought-together__add-btn { background: #FFD814; color: #0F1111; border-radius: 20px; }
+.wsb-bought-together--style-amazon .wsb-bought-together__add-btn:hover { background: #F7CA00; }
+.wsb-bought-together--style-amazon .wsb-bought-together__checkbox { accent-color: #E47911; }
 
-.wsb-bought-together__add-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+/* ═══ Style: Temu ═══ */
+.wsb-bought-together--style-temu {
+    background: #FFFFFF;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    padding: 16px;
 }
+.wsb-bought-together--style-temu .wsb-bought-together__title { color: #222; font-size: 15px; font-weight: 800; }
+.wsb-bought-together--style-temu .wsb-bought-together__product { background: #FAFAFA; border-color: #EEE; border-radius: 10px; }
+.wsb-bought-together--style-temu .wsb-bought-together__product--current { border-color: #FB5533; background: #FFF5F2; }
+.wsb-bought-together--style-temu .wsb-bought-together__current-tag { background: #FB5533; }
+.wsb-bought-together--style-temu .wsb-bought-together__add-btn { background: #FB5533; border-radius: 24px; }
+.wsb-bought-together--style-temu .wsb-bought-together__checkbox { accent-color: #FB5533; }
+.wsb-bought-together--style-temu .wsb-bought-together__discount-badge { background: #FFF0ED; color: #FB5533; }
 
-/* === Unchecked product dim === */
-
-.wsb-bought-together__product--unchecked {
-    opacity: 0.45;
+/* ═══ Style: AliExpress ═══ */
+.wsb-bought-together--style-aliexpress {
+    background: #FFFFFF;
+    border: 1px solid #E8E8E8;
+    border-radius: 4px;
+    padding: 16px;
 }
+.wsb-bought-together--style-aliexpress .wsb-bought-together__title { color: #191919; font-size: 16px; }
+.wsb-bought-together--style-aliexpress .wsb-bought-together__product { background: #FFF; border-color: #E8E8E8; border-radius: 4px; }
+.wsb-bought-together--style-aliexpress .wsb-bought-together__product--current { border-color: #E52F20; background: #FFF5F4; }
+.wsb-bought-together--style-aliexpress .wsb-bought-together__current-tag { background: #E52F20; }
+.wsb-bought-together--style-aliexpress .wsb-bought-together__add-btn { background: #E52F20; border-radius: 4px; }
+.wsb-bought-together--style-aliexpress .wsb-bought-together__checkbox { accent-color: #E52F20; }
+.wsb-bought-together--style-aliexpress .wsb-bought-together__price { color: #E52F20; }
 
-/* === Responsive === */
+/* ═══ Style: MercadoLibre ═══ */
+.wsb-bought-together--style-mercadolibre {
+    background: #FFFFFF;
+    border: 1px solid #EEEEEE;
+    border-radius: 6px;
+    padding: 16px;
+}
+.wsb-bought-together--style-mercadolibre .wsb-bought-together__title { color: #333; font-size: 16px; }
+.wsb-bought-together--style-mercadolibre .wsb-bought-together__product { background: #FFF; border-color: #EEE; }
+.wsb-bought-together--style-mercadolibre .wsb-bought-together__product--current { border-color: #3483FA; background: #F0F6FF; }
+.wsb-bought-together--style-mercadolibre .wsb-bought-together__current-tag { background: #3483FA; }
+.wsb-bought-together--style-mercadolibre .wsb-bought-together__add-btn { background: #3483FA; border-radius: 6px; }
+.wsb-bought-together--style-mercadolibre .wsb-bought-together__checkbox { accent-color: #3483FA; }
 
+/* ── Sizes ── */
+.wsb-bought-together--size-small .wsb-bought-together__title { font-size: 14px; margin-bottom: 10px; }
+.wsb-bought-together--size-small .wsb-bought-together__thumb { width: 45px; height: 45px; }
+.wsb-bought-together--size-small .wsb-bought-together__name { font-size: 12px; }
+.wsb-bought-together--size-small .wsb-bought-together__total-amount { font-size: 15px; }
+.wsb-bought-together--size-small .wsb-bought-together__add-btn { font-size: 12px; padding: 7px 14px; }
+
+.wsb-bought-together--size-large .wsb-bought-together__title { font-size: 18px; }
+.wsb-bought-together--size-large .wsb-bought-together__thumb { width: 80px; height: 80px; }
+.wsb-bought-together--size-large .wsb-bought-together__total-amount { font-size: 22px; }
+.wsb-bought-together--size-large .wsb-bought-together__add-btn { font-size: 16px; padding: 12px 28px; }
+
+/* Responsive */
 @media (max-width: 600px) {
-    .wsb-bought-together__products {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .wsb-bought-together__product {
-        flex-direction: row;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .wsb-bought-together__name {
-        text-align: left;
-        flex: 1;
-    }
-
-    .wsb-bought-together__plus {
-        text-align: center;
-    }
-
-    .wsb-bought-together__summary {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .wsb-bought-together__add-btn {
-        width: 100%;
-    }
+    .wsb-bought-together--horizontal .wsb-bought-together__products { flex-direction: column; }
+    .wsb-bought-together__plus { align-self: center; width: auto; }
+    .wsb-bought-together__summary { flex-direction: column; align-items: flex-start; }
+    .wsb-bought-together__add-btn { width: 100%; text-align: center; }
 }
