@@ -24,6 +24,18 @@
 .wsb-bt__btn:hover { opacity: 0.9; }
 .wsb-bt__btn:disabled { opacity: 0.6; cursor: wait; }
 
+/* ═══ DEFAULT ═══
+   Uses custom colors from admin. Same layout as Amazon but with CSS vars. */
+.wsb-bt--default { background: var(--wsb-bt-bg, #FFF); border: 1px solid var(--wsb-bt-border, #E5E7EB); border-radius: 8px; padding: 16px; }
+.wsb-bt--default .wsb-bt__row { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.wsb-bt--default .wsb-bt__card { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; min-width: 100px; max-width: 180px; text-align: center; position: relative; padding: 8px; border: 1px solid var(--wsb-bt-border, #E5E7EB); border-radius: 6px; }
+.wsb-bt--default .wsb-bt__card--current { border-color: var(--wsb-bt-accent, #4F46E5); background: rgba(79,70,229,0.04); }
+.wsb-bt--default .wsb-bt__check { position: absolute; top: 4px; left: 4px; z-index: 1; }
+.wsb-bt--default .wsb-bt__check input { accent-color: var(--wsb-bt-accent, #4F46E5); }
+.wsb-bt--default .wsb-bt__img { width: 120px; height: 120px; border-radius: 4px; overflow: hidden; background: #F7F7F7; }
+.wsb-bt--default .wsb-bt__tag { background: var(--wsb-bt-accent, #4F46E5); }
+.wsb-bt--default .wsb-bt__btn { background: var(--wsb-bt-btn-bg, #4F46E5); color: var(--wsb-bt-btn-text, #FFF); border-radius: 6px; }
+
 /* ═══ AMAZON ═══
    Horizontal row with big images, checkboxes, "+" separators.
    White bg, thin border, orange accents, yellow rounded button. */
