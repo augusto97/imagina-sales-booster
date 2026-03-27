@@ -32,6 +32,7 @@ class WSB_Module_Satisfaction_Rate {
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
+            'style'         => 'card',
             'bar_color'     => '#10B981',
             'text_color'    => '#065F46',
             'bg_color'      => '#ECFDF5',
@@ -77,8 +78,9 @@ class WSB_Module_Satisfaction_Rate {
         );
         $icon = ( $s['show_icon'] ?? true ) ? ( $icons[ $s['icon'] ] ?? '👍' ) : '';
 
-        $size_class = 'wsb-satisfaction-rate--size-' . sanitize_html_class( $s['size'] );
-        $width_css  = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
+        $size_class  = 'wsb-satisfaction-rate--size-' . sanitize_html_class( $s['size'] );
+        $style_class = 'wsb-satisfaction-rate--style-' . sanitize_html_class( $d['style'] ?? 'card' );
+        $width_css   = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
         $border_css = 'none' !== $d['border'] ? '1px ' . esc_attr( $d['border'] ) . ' ' . esc_attr( $d['border_color'] ) : 'none';
 
         $css = sprintf(
@@ -100,7 +102,7 @@ class WSB_Module_Satisfaction_Rate {
         );
 
         ?>
-        <div class="wsb-satisfaction-rate <?php echo esc_attr( $size_class ); ?>"
+        <div class="wsb-satisfaction-rate <?php echo esc_attr( $size_class . ' ' . $style_class ); ?>"
              data-wsb-module="satisfaction_rate"
              style="<?php echo $css; ?>"
              role="status">

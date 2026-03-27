@@ -8,7 +8,6 @@
     --wsb-sr-count: #6B7280;
     --wsb-sr-height: 6px;
 
-    background: var(--wsb-sr-bg);
     color: var(--wsb-sr-text);
     font-family: inherit;
     box-sizing: border-box;
@@ -59,6 +58,65 @@
     font-size: 11px;
     color: var(--wsb-sr-count);
     font-weight: 400;
+}
+
+/* ── Style: Card (colored background, default) ── */
+.wsb-satisfaction-rate--style-card {
+    background: var(--wsb-sr-bg);
+}
+
+/* ── Style: Clean (Amazon-like, no background, just text) ── */
+.wsb-satisfaction-rate--style-clean {
+    background: transparent;
+    padding: 0 !important;
+    border: none !important;
+}
+
+/* ── Style: Inline (single line, compact) ── */
+.wsb-satisfaction-rate--style-inline {
+    background: transparent;
+    padding: 0 !important;
+    border: none !important;
+}
+.wsb-satisfaction-rate--style-inline .wsb-satisfaction-rate__header {
+    margin-bottom: 0;
+}
+.wsb-satisfaction-rate--style-inline .wsb-satisfaction-rate__bar {
+    display: inline-block;
+    width: 80px;
+    height: 4px;
+    vertical-align: middle;
+    margin-left: 8px;
+}
+.wsb-satisfaction-rate--style-inline .wsb-satisfaction-rate__count {
+    display: inline;
+    margin-top: 0;
+    margin-left: 8px;
+}
+
+/* ── Style: Bordered (white bg with subtle border, MercadoLibre-like) ── */
+.wsb-satisfaction-rate--style-bordered {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB !important;
+}
+
+/* ── Style: Pill (compact pill badge, Temu-like) ── */
+.wsb-satisfaction-rate--style-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--wsb-sr-bg);
+    border-radius: 20px !important;
+    padding: 4px 12px !important;
+}
+.wsb-satisfaction-rate--style-pill .wsb-satisfaction-rate__header {
+    margin-bottom: 0;
+}
+.wsb-satisfaction-rate--style-pill .wsb-satisfaction-rate__bar { display: none; }
+.wsb-satisfaction-rate--style-pill .wsb-satisfaction-rate__count {
+    display: inline;
+    margin-top: 0;
+    margin-left: 4px;
 }
 
 /* Sizes */

@@ -1527,6 +1527,19 @@ const satisfaction_rate = {
         },
     ],
     design: [
+        {
+            key: 'style',
+            label: 'Display Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — colored background with bar (current)' },
+                { value: 'clean', label: 'Clean — no background, just text and bar (Amazon-like)' },
+                { value: 'inline', label: 'Inline — single line with mini bar (compact)' },
+                { value: 'bordered', label: 'Bordered — white bg with subtle border (MercadoLibre-like)' },
+                { value: 'pill', label: 'Pill — compact badge, no bar (Temu-like)' },
+            ],
+            default: 'card',
+        },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#065F46' },
         { key: 'bg_color', label: 'Background Color', type: 'color', default: '#ECFDF5' },
         { key: 'bar_color', label: 'Progress Bar Fill', type: 'color', default: '#10B981' },
