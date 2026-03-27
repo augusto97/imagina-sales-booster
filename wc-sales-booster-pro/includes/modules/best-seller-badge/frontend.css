@@ -76,19 +76,6 @@
 .wsb-bsb--minimal .wsb-bsb__text { color: var(--wsb-bsb-bg); }
 .wsb-bsb--minimal .wsb-bsb__icon svg { fill: var(--wsb-bsb-bg); }
 
-/* ── Ribbon (V-cut tail on the right) ── */
-.wsb-bsb--ribbon {
-    padding: 5px 28px 5px 12px;
-    border-radius: 3px 0 0 3px;
-    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
-}
-
-/* ── Arrow (V-notch left + arrow point right: >━━━━▷) ── */
-.wsb-bsb--arrow {
-    padding: 6px 28px 6px 22px;
-    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
-}
-
 /* ── Banner (full width) ── */
 .wsb-bsb--banner {
     width: 100%;
