@@ -2455,6 +2455,91 @@ const free_shipping_bar = {
     ],
 };
 
+const quantity_discounts = {
+    positions: ['before_add_to_cart', 'after_price', 'after_add_to_cart'],
+    general: [
+        {
+            key: 'heading',
+            label: 'Heading',
+            type: 'text',
+            default: 'Quantity Discounts',
+            hint: 'Example: "Descuentos por cantidad"',
+        },
+        {
+            key: 'message',
+            label: 'Subtitle Message',
+            type: 'text',
+            default: 'Buy more, save more!',
+            hint: 'Example: "¡Compra más, ahorra más!"',
+        },
+        // ── Tiers ──
+        {
+            key: '_tiers_info',
+            label: '',
+            type: 'info',
+            text: 'Configure up to 5 discount tiers. Set the minimum quantity and the discount percentage. Tiers with quantity 0 are ignored.',
+        },
+        { key: 'tier1_qty', label: 'Tier 1: Min Quantity', type: 'number', default: 3, min: 1, max: 1000 },
+        { key: 'tier1_percent', label: 'Tier 1: Discount %', type: 'number', default: 5, min: 1, max: 90 },
+        { key: 'tier2_qty', label: 'Tier 2: Min Quantity', type: 'number', default: 5, min: 0, max: 1000 },
+        { key: 'tier2_percent', label: 'Tier 2: Discount %', type: 'number', default: 10, min: 0, max: 90 },
+        { key: 'tier3_qty', label: 'Tier 3: Min Quantity', type: 'number', default: 10, min: 0, max: 1000 },
+        { key: 'tier3_percent', label: 'Tier 3: Discount %', type: 'number', default: 15, min: 0, max: 90 },
+        { key: 'tier4_qty', label: 'Tier 4: Min Quantity', type: 'number', default: 0, min: 0, max: 1000, hint: '0 = disabled' },
+        { key: 'tier4_percent', label: 'Tier 4: Discount %', type: 'number', default: 0, min: 0, max: 90 },
+        { key: 'tier5_qty', label: 'Tier 5: Min Quantity', type: 'number', default: 0, min: 0, max: 1000, hint: '0 = disabled' },
+        { key: 'tier5_percent', label: 'Tier 5: Discount %', type: 'number', default: 0, min: 0, max: 90 },
+        // ── Column Labels ──
+        { key: 'col_qty', label: 'Column: Quantity', type: 'text', default: 'Quantity' },
+        { key: 'col_price', label: 'Column: Unit Price', type: 'text', default: 'Unit Price' },
+        { key: 'col_discount', label: 'Column: Discount', type: 'text', default: 'Discount' },
+        { key: 'col_savings', label: 'Column: You Save', type: 'text', default: 'You Save' },
+        {
+            key: 'show_savings',
+            label: 'Show "You Save" Column',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'width', label: 'Width', type: 'select', options: [{ value: 'auto', label: 'Auto' }, { value: 'full', label: 'Full Width' }], default: 'auto' },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 12, min: 0, max: 40 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 12, min: 0, max: 40 },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Table Style',
+            type: 'select',
+            options: [
+                { value: 'striped', label: 'Striped — alternating row colors' },
+                { value: 'bordered', label: 'Bordered — all cells with borders' },
+                { value: 'minimal', label: 'Minimal — no background, only bottom borders' },
+                { value: 'card', label: 'Card — hover highlight on rows' },
+            ],
+            default: 'striped',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#FFFFFF' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E5E7EB' },
+        { key: 'header_bg', label: 'Header Background', type: 'color', default: '#F9FAFB' },
+        { key: 'header_text', label: 'Header Text Color', type: 'color', default: '#374151' },
+        { key: 'text_color', label: 'Body Text Color', type: 'color', default: '#1E293B' },
+        { key: 'discount_color', label: 'Discount % Color', type: 'color', default: '#059669' },
+        { key: 'highlight_bg', label: 'Active Row Background', type: 'color', default: '#EEF2FF' },
+        { key: 'highlight_border', label: 'Active Row Border', type: 'color', default: '#6366F1' },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 8, min: 0, max: 16 },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -2471,6 +2556,7 @@ export const MODULE_SCHEMAS = {
     trust_badges,
     savings_calculator,
     free_shipping_bar,
+    quantity_discounts,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

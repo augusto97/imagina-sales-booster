@@ -1,162 +1,108 @@
-/**
- * Quantity Discounts – Frontend Styles
- *
- * BEM: .wsb-quantity-discounts, .wsb-quantity-discounts__element--modifier
- * Mobile-first responsive design.
- *
- * @package WSB_Pro
- * @since   1.0.0
- */
+/* Quantity Discounts */
 
-/* === Base Container === */
+.wsb-qd {
+    --wsb-qd-bg: #FFF;
+    --wsb-qd-border: #E5E7EB;
+    --wsb-qd-hdr-bg: #F9FAFB;
+    --wsb-qd-hdr-text: #374151;
+    --wsb-qd-text: #1E293B;
+    --wsb-qd-hl-bg: #EEF2FF;
+    --wsb-qd-hl-border: #6366F1;
+    --wsb-qd-discount: #059669;
 
-.wsb-quantity-discounts {
-    --_bg: var(--wsb-qd-bg, #ffffff);
-    --_border: var(--wsb-qd-border, #e2e8f0);
-    --_header-bg: var(--wsb-qd-header-bg, #f8fafc);
-    --_header-text: var(--wsb-qd-header-text, #374151);
-    --_text: var(--wsb-qd-text, #1e293b);
-    --_hl-bg: var(--wsb-qd-hl-bg, #eef2ff);
-    --_hl-border: var(--wsb-qd-hl-border, #6366f1);
-
-    background: var(--_bg);
-    border: 1px solid var(--_border);
-    border-radius: 8px;
-    padding: 16px;
-    margin: 16px 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    line-height: 1.4;
+    font-family: inherit;
+    box-sizing: border-box;
+    overflow: hidden;
 }
 
-/* === Heading === */
+.wsb-qd *, .wsb-qd *::before, .wsb-qd *::after { box-sizing: border-box; }
 
-.wsb-quantity-discounts__heading {
+.wsb-qd__heading {
     font-size: 15px;
     font-weight: 700;
-    color: var(--_text);
+    color: var(--wsb-qd-text);
     margin: 0 0 4px;
+    padding: 12px 12px 0;
 }
 
-/* === Message === */
-
-.wsb-quantity-discounts__message {
-    font-size: 13px;
-    color: var(--_header-text);
-    margin: 0 0 12px;
-    opacity: 0.8;
+.wsb-qd__message {
+    font-size: 12px;
+    color: #6B7280;
+    margin: 0 0 10px;
+    padding: 0 12px;
 }
 
-/* === Table === */
-
-.wsb-quantity-discounts__table {
+/* Table */
+.wsb-qd__table {
     width: 100%;
     border-collapse: collapse;
     font-size: 13px;
+    color: var(--wsb-qd-text);
 }
 
-.wsb-quantity-discounts__th {
-    background: var(--_header-bg);
-    color: var(--_header-text);
+.wsb-qd__table th {
+    background: var(--wsb-qd-hdr-bg);
+    color: var(--wsb-qd-hdr-text);
     font-weight: 600;
-    text-align: left;
-    padding: 8px 12px;
-    border-bottom: 2px solid var(--_border);
-    white-space: nowrap;
-}
-
-.wsb-quantity-discounts__td {
-    padding: 8px 12px;
-    color: var(--_text);
-    border-bottom: 1px solid var(--_border);
-    vertical-align: middle;
-}
-
-.wsb-quantity-discounts__row:last-child .wsb-quantity-discounts__td {
-    border-bottom: none;
-}
-
-/* === Striped Style === */
-
-.wsb-quantity-discounts--striped .wsb-quantity-discounts__row:nth-child(even) .wsb-quantity-discounts__td {
-    background: var(--_header-bg);
-}
-
-/* === Bordered Style === */
-
-.wsb-quantity-discounts--bordered .wsb-quantity-discounts__td {
-    border: 1px solid var(--_border);
-}
-
-.wsb-quantity-discounts--bordered .wsb-quantity-discounts__th {
-    border: 1px solid var(--_border);
-}
-
-/* === Minimal Style === */
-
-.wsb-quantity-discounts--minimal {
-    border: none;
-    padding: 0;
-}
-
-.wsb-quantity-discounts--minimal .wsb-quantity-discounts__th {
-    background: none;
-    border-bottom: 1px solid var(--_border);
-}
-
-/* === Highlighted Row (active tier) === */
-
-.wsb-quantity-discounts__row--active {
-    background: var(--_hl-bg) !important;
-    outline: 2px solid var(--_hl-border);
-    outline-offset: -2px;
-    border-radius: 4px;
-}
-
-.wsb-quantity-discounts__row--active .wsb-quantity-discounts__td {
-    font-weight: 600;
-}
-
-/* === Tier Label Badge === */
-
-.wsb-quantity-discounts__label {
-    display: inline-block;
     font-size: 11px;
-    font-weight: 600;
-    color: #059669;
-    background: #d1fae5;
-    padding: 1px 6px;
-    border-radius: 10px;
-    margin-left: 6px;
-    vertical-align: middle;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--wsb-qd-border);
 }
 
-/* === Price Column === */
-
-.wsb-quantity-discounts__td--price {
-    font-weight: 600;
+.wsb-qd__td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--wsb-qd-border);
 }
 
-/* === Savings Column === */
+.wsb-qd__row:last-child .wsb-qd__td { border-bottom: none; }
 
-.wsb-quantity-discounts__td--savings {
-    color: #059669;
-    font-weight: 600;
+.wsb-qd__td--qty { font-weight: 600; }
+.wsb-qd__td--price { font-weight: 500; }
+
+.wsb-qd__pct {
+    color: var(--wsb-qd-discount);
+    font-weight: 700;
 }
 
-/* === Responsive === */
+/* Highlighted row (current quantity) */
+.wsb-qd__row--active {
+    background: var(--wsb-qd-hl-bg);
+    outline: 2px solid var(--wsb-qd-hl-border);
+    outline-offset: -2px;
+}
 
-@media (max-width: 600px) {
-    .wsb-quantity-discounts {
-        padding: 12px;
-    }
+/* ── Style: Striped ── */
+.wsb-qd--striped { background: var(--wsb-qd-bg); border: 1px solid var(--wsb-qd-border); }
+.wsb-qd--striped .wsb-qd__row:nth-child(even) { background: var(--wsb-qd-hdr-bg); }
 
-    .wsb-quantity-discounts__th,
-    .wsb-quantity-discounts__td {
-        padding: 6px 8px;
-        font-size: 12px;
-    }
+/* ── Style: Bordered ── */
+.wsb-qd--bordered { background: var(--wsb-qd-bg); border: 1px solid var(--wsb-qd-border); }
+.wsb-qd--bordered .wsb-qd__td { border: 1px solid var(--wsb-qd-border); }
 
-    .wsb-quantity-discounts__label {
-        display: none;
-    }
+/* ── Style: Minimal ── */
+.wsb-qd--minimal { background: transparent; border: none; }
+.wsb-qd--minimal .wsb-qd__table th { background: transparent; border-bottom: 2px solid var(--wsb-qd-border); }
+
+/* ── Style: Card ── */
+.wsb-qd--card { background: var(--wsb-qd-bg); border: 1px solid var(--wsb-qd-border); }
+.wsb-qd--card .wsb-qd__row { transition: background 0.15s; }
+.wsb-qd--card .wsb-qd__row:hover { background: var(--wsb-qd-hdr-bg); }
+
+/* ── Sizes ── */
+.wsb-qd--size-small { font-size: 12px; }
+.wsb-qd--size-small .wsb-qd__heading { font-size: 13px; }
+.wsb-qd--size-small .wsb-qd__td { padding: 6px 8px; }
+.wsb-qd--size-small .wsb-qd__table th { padding: 6px 8px; font-size: 10px; }
+
+.wsb-qd--size-large .wsb-qd__heading { font-size: 18px; }
+.wsb-qd--size-large .wsb-qd__td { padding: 12px 14px; font-size: 14px; }
+
+/* Responsive */
+@media (max-width: 480px) {
+    .wsb-qd__table { font-size: 12px; }
+    .wsb-qd__td { padding: 8px 6px; }
+    .wsb-qd__table th { padding: 6px; font-size: 10px; }
 }

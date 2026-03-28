@@ -2,198 +2,133 @@
 /**
  * Quantity Discounts Module
  *
- * Displays a table of price tiers by quantity with unit price,
- * discount percentage, and total savings. Highlights the tier
- * matching the current quantity selection.
+ * Table showing price tiers by quantity.
+ * Reads from $config['settings'] and $config['design'].
  *
- * @package WSB_Pro
- * @since   1.0.0
+ * @package WSB
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-    exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Quantity_Discounts {
 
-    /**
-     * Module ID.
-     *
-     * @var string
-     */
-    const MODULE_ID = 'quantity_discounts';
+    public function render( $product, array $config ): void {
+        $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'heading'        => __( 'Quantity Discounts', 'wsb-pro' ),
+            'message'        => __( 'Buy more, save more!', 'wsb-pro' ),
+            'col_qty'        => __( 'Quantity', 'wsb-pro' ),
+            'col_price'      => __( 'Unit Price', 'wsb-pro' ),
+            'col_discount'   => __( 'Discount', 'wsb-pro' ),
+            'col_savings'    => __( 'You Save', 'wsb-pro' ),
+            'tier1_qty'      => 3,
+            'tier1_percent'  => 5,
+            'tier2_qty'      => 5,
+            'tier2_percent'  => 10,
+            'tier3_qty'      => 10,
+            'tier3_percent'  => 15,
+            'tier4_qty'      => 0,
+            'tier4_percent'  => 0,
+            'tier5_qty'      => 0,
+            'tier5_percent'  => 0,
+            'show_savings'   => true,
+            'size'           => 'medium',
+            'width'          => 'auto',
+            'margin_top'     => 12,
+            'margin_bottom'  => 12,
+        ) );
 
-    /**
-     * Default configuration.
-     *
-     * @var array
-     */
-    private $defaults = array(
-        'tiers'             => array(),
-        'table_style'       => 'striped', // striped | bordered | minimal
-        'highlight_current' => true,
-        'message'           => '',
-        'heading'           => '',
-        'colors'            => array(
-            'background'       => '#ffffff',
-            'border'           => '#e2e8f0',
-            'header_bg'        => '#f8fafc',
-            'header_text'      => '#374151',
-            'text'             => '#1e293b',
-            'highlight_bg'     => '#eef2ff',
-            'highlight_border' => '#6366f1',
-        ),
-    );
+        $d = wp_parse_args( $config['design'] ?? array(), array(
+            'style'           => 'striped',
+            'bg_color'        => '#FFFFFF',
+            'border_color'    => '#E5E7EB',
+            'header_bg'       => '#F9FAFB',
+            'header_text'     => '#374151',
+            'text_color'      => '#1E293B',
+            'highlight_bg'    => '#EEF2FF',
+            'highlight_border' => '#6366F1',
+            'discount_color'  => '#059669',
+            'border_radius'   => '8',
+            'padding'         => '0',
+        ) );
 
-    /**
-     * Get default tiers for demonstration.
-     *
-     * @param float $regular_price The product regular price.
-     * @return array
-     */
-    private function get_default_tiers( $regular_price ) {
-        if ( $regular_price <= 0 ) {
-            return array();
+        $regular = floatval( $product->get_regular_price() );
+        if ( $regular <= 0 ) return;
+
+        // Build tiers from settings.
+        $tiers = array();
+        for ( $i = 1; $i <= 5; $i++ ) {
+            $qty = absint( $s["tier{$i}_qty"] ?? 0 );
+            $pct = floatval( $s["tier{$i}_percent"] ?? 0 );
+            if ( $qty > 0 && $pct > 0 ) {
+                $tiers[] = array( 'min_qty' => $qty, 'percent' => $pct );
+            }
         }
 
-        return array(
-            array(
-                'min_qty' => 1,
-                'price'   => $regular_price,
-                'label'   => '',
-            ),
-            array(
-                'min_qty' => 3,
-                'price'   => round( $regular_price * 0.95, 2 ),
-                'label'   => __( 'Save 5%', 'wsb-pro' ),
-            ),
-            array(
-                'min_qty' => 5,
-                'price'   => round( $regular_price * 0.90, 2 ),
-                'label'   => __( 'Save 10%', 'wsb-pro' ),
-            ),
-            array(
-                'min_qty' => 10,
-                'price'   => round( $regular_price * 0.85, 2 ),
-                'label'   => __( 'Save 15%', 'wsb-pro' ),
-            ),
-        );
-    }
+        if ( empty( $tiers ) ) return;
 
-    /**
-     * Render the quantity discount table on the frontend.
-     *
-     * @param WC_Product $product The current product.
-     * @param array      $config  Module configuration merged with defaults.
-     */
-    public function render( $product, $config ) {
-        $config = wp_parse_args( $config, $this->defaults );
+        // Sort by qty ascending.
+        usort( $tiers, function( $a, $b ) { return $a['min_qty'] - $b['min_qty']; } );
 
-        $regular_price = floatval( $product->get_regular_price() );
+        $style_class = 'wsb-qd--' . sanitize_html_class( $d['style'] );
+        $size_class  = 'wsb-qd--size-' . sanitize_html_class( $s['size'] );
+        $width_css   = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
 
-        $tiers = ! empty( $config['tiers'] ) ? $config['tiers'] : $this->get_default_tiers( $regular_price );
-
-        if ( empty( $tiers ) || $regular_price <= 0 ) {
-            return;
-        }
-
-        $colors = wp_parse_args(
-            isset( $config['colors'] ) ? $config['colors'] : array(),
-            $this->defaults['colors']
-        );
-
-        $heading = ! empty( $config['heading'] )
-            ? $config['heading']
-            : __( 'Quantity Discounts', 'wsb-pro' );
-
-        $message = ! empty( $config['message'] )
-            ? $config['message']
-            : __( 'Buy more, save more!', 'wsb-pro' );
-
-        $table_style       = esc_attr( $config['table_style'] );
-        $highlight_current = (bool) $config['highlight_current'];
-
-        $inline_style = sprintf(
-            '--wsb-qd-bg:%s;--wsb-qd-border:%s;--wsb-qd-header-bg:%s;--wsb-qd-header-text:%s;--wsb-qd-text:%s;--wsb-qd-hl-bg:%s;--wsb-qd-hl-border:%s;',
-            esc_attr( $colors['background'] ),
-            esc_attr( $colors['border'] ),
-            esc_attr( $colors['header_bg'] ),
-            esc_attr( $colors['header_text'] ),
-            esc_attr( $colors['text'] ),
-            esc_attr( $colors['highlight_bg'] ),
-            esc_attr( $colors['highlight_border'] )
+        $css = sprintf(
+            '--wsb-qd-bg:%s;--wsb-qd-border:%s;--wsb-qd-hdr-bg:%s;--wsb-qd-hdr-text:%s;--wsb-qd-text:%s;--wsb-qd-hl-bg:%s;--wsb-qd-hl-border:%s;--wsb-qd-discount:%s;border-radius:%spx;margin-top:%dpx;margin-bottom:%dpx;%s',
+            esc_attr( $d['bg_color'] ), esc_attr( $d['border_color'] ),
+            esc_attr( $d['header_bg'] ), esc_attr( $d['header_text'] ),
+            esc_attr( $d['text_color'] ), esc_attr( $d['highlight_bg'] ),
+            esc_attr( $d['highlight_border'] ), esc_attr( $d['discount_color'] ),
+            absint( $d['border_radius'] ), absint( $s['margin_top'] ),
+            absint( $s['margin_bottom'] ), $width_css
         );
 
         $tiers_json = wp_json_encode( array(
-            'tiers'            => $tiers,
-            'regular_price'    => $regular_price,
-            'highlight'        => $highlight_current,
-            'currency_symbol'  => get_woocommerce_currency_symbol(),
+            'tiers' => $tiers, 'regular_price' => $regular,
+            'currency_symbol' => get_woocommerce_currency_symbol(),
         ) );
 
         ?>
-        <div class="wsb-quantity-discounts wsb-quantity-discounts--<?php echo $table_style; ?>"
+        <div class="wsb-qd <?php echo esc_attr( trim( "$style_class $size_class" ) ); ?>"
              data-wsb-module="quantity_discounts"
              data-wsb-qd-config="<?php echo esc_attr( $tiers_json ); ?>"
-             style="<?php echo $inline_style; ?>">
+             style="<?php echo $css; ?>">
 
-            <h4 class="wsb-quantity-discounts__heading">
-                <?php echo esc_html( $heading ); ?>
-            </h4>
-
-            <?php if ( $message ) : ?>
-            <p class="wsb-quantity-discounts__message">
-                <?php echo esc_html( $message ); ?>
-            </p>
+            <?php if ( ! empty( $s['heading'] ) ) : ?>
+            <h4 class="wsb-qd__heading"><?php echo esc_html( $s['heading'] ); ?></h4>
             <?php endif; ?>
 
-            <table class="wsb-quantity-discounts__table">
+            <?php if ( ! empty( $s['message'] ) ) : ?>
+            <p class="wsb-qd__message"><?php echo esc_html( $s['message'] ); ?></p>
+            <?php endif; ?>
+
+            <table class="wsb-qd__table">
                 <thead>
                     <tr>
-                        <th class="wsb-quantity-discounts__th"><?php esc_html_e( 'Quantity', 'wsb-pro' ); ?></th>
-                        <th class="wsb-quantity-discounts__th"><?php esc_html_e( 'Unit Price', 'wsb-pro' ); ?></th>
-                        <th class="wsb-quantity-discounts__th"><?php esc_html_e( 'Discount', 'wsb-pro' ); ?></th>
-                        <th class="wsb-quantity-discounts__th"><?php esc_html_e( 'You Save', 'wsb-pro' ); ?></th>
+                        <th><?php echo esc_html( $s['col_qty'] ); ?></th>
+                        <th><?php echo esc_html( $s['col_price'] ); ?></th>
+                        <th><?php echo esc_html( $s['col_discount'] ); ?></th>
+                        <?php if ( $s['show_savings'] ) : ?>
+                        <th><?php echo esc_html( $s['col_savings'] ); ?></th>
+                        <?php endif; ?>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ( $tiers as $index => $tier ) :
-                        $tier_price   = floatval( $tier['price'] );
-                        $min_qty      = absint( $tier['min_qty'] );
-                        $discount_pct = $regular_price > 0 ? round( ( 1 - $tier_price / $regular_price ) * 100, 1 ) : 0;
-                        $savings      = ( $regular_price - $tier_price ) * $min_qty;
+                    <?php foreach ( $tiers as $idx => $tier ) :
+                        $pct   = $tier['percent'];
+                        $price = round( $regular * ( 1 - $pct / 100 ), 2 );
+                        $qty   = $tier['min_qty'];
+                        $save  = ( $regular - $price ) * $qty;
+                        $next  = isset( $tiers[ $idx + 1 ] ) ? $tiers[ $idx + 1 ]['min_qty'] - 1 : null;
+                        $range = $next ? sprintf( '%d – %d', $qty, $next ) : $qty . '+';
                     ?>
-                    <tr class="wsb-quantity-discounts__row" data-wsb-qd-min="<?php echo esc_attr( $min_qty ); ?>">
-                        <td class="wsb-quantity-discounts__td wsb-quantity-discounts__td--qty">
-                            <?php
-                            $next_tier = isset( $tiers[ $index + 1 ] ) ? $tiers[ $index + 1 ] : null;
-                            if ( $next_tier ) {
-                                printf( '%d – %d', $min_qty, absint( $next_tier['min_qty'] ) - 1 );
-                            } else {
-                                printf( '%d+', $min_qty );
-                            }
-                            ?>
-                            <?php if ( ! empty( $tier['label'] ) ) : ?>
-                                <span class="wsb-quantity-discounts__label"><?php echo esc_html( $tier['label'] ); ?></span>
-                            <?php endif; ?>
-                        </td>
-                        <td class="wsb-quantity-discounts__td wsb-quantity-discounts__td--price">
-                            <?php echo wp_kses_post( wc_price( $tier_price ) ); ?>
-                        </td>
-                        <td class="wsb-quantity-discounts__td wsb-quantity-discounts__td--discount">
-                            <?php if ( $discount_pct > 0 ) : ?>
-                                <?php printf( '%s%%', esc_html( $discount_pct ) ); ?>
-                            <?php else : ?>
-                                &mdash;
-                            <?php endif; ?>
-                        </td>
-                        <td class="wsb-quantity-discounts__td wsb-quantity-discounts__td--savings">
-                            <?php if ( $savings > 0 ) : ?>
-                                <?php echo wp_kses_post( wc_price( $savings ) ); ?>
-                            <?php else : ?>
-                                &mdash;
-                            <?php endif; ?>
-                        </td>
+                    <tr class="wsb-qd__row" data-wsb-qd-min="<?php echo $qty; ?>">
+                        <td class="wsb-qd__td wsb-qd__td--qty"><?php echo esc_html( $range ); ?></td>
+                        <td class="wsb-qd__td wsb-qd__td--price"><?php echo wp_kses_post( wc_price( $price ) ); ?></td>
+                        <td class="wsb-qd__td wsb-qd__td--discount"><span class="wsb-qd__pct">-<?php echo esc_html( $pct ); ?>%</span></td>
+                        <?php if ( $s['show_savings'] ) : ?>
+                        <td class="wsb-qd__td wsb-qd__td--savings"><?php echo wp_kses_post( wc_price( $save ) ); ?></td>
+                        <?php endif; ?>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -202,22 +137,6 @@ class WSB_Module_Quantity_Discounts {
         <?php
     }
 
-    /**
-     * Get dynamic AJAX data for this module.
-     *
-     * @param WC_Product $product The current product.
-     * @return array
-     */
-    public function get_ajax_data( $product ) {
-        return array();
-    }
-
-    /**
-     * Whether this module's CSS is critical (above the fold).
-     *
-     * @return bool
-     */
-    public function is_critical() {
-        return false;
-    }
+    public function get_ajax_data( $product ): array { return array(); }
+    public function is_critical(): bool { return false; }
 }
