@@ -2,317 +2,192 @@
 /**
  * Product FAQ Module
  *
- * Accordion FAQ section with 3-level merge: Product-specific + Category + Global.
- * Deduplicates by question text and outputs FAQPage JSON-LD schema for SEO.
+ * Accordion FAQ with 3-level merge + inline FAQs from admin.
+ * Reads from $config['settings'] and $config['design'].
  *
- * @package WSB_Pro
- * @since   1.0.0
+ * @package WSB
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-    exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Product_Faq {
 
-    /**
-     * Module ID.
-     *
-     * @var string
-     */
-    const MODULE_ID = 'product_faq';
+    public function render( $product, array $config ): void {
+        $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'section_title'    => __( 'Frequently Asked Questions', 'wsb-pro' ),
+            'max_visible'      => 5,
+            'show_more_text'   => __( 'View all questions', 'wsb-pro' ),
+            'show_less_text'   => __( 'Show fewer questions', 'wsb-pro' ),
+            'more_count_text'  => __( '({count} more)', 'wsb-pro' ),
+            'multi_open'       => false,
+            'generate_schema'  => true,
+            // Inline FAQs (up to 6, for stores without CPTs).
+            'faq1_q' => '', 'faq1_a' => '',
+            'faq2_q' => '', 'faq2_a' => '',
+            'faq3_q' => '', 'faq3_a' => '',
+            'faq4_q' => '', 'faq4_a' => '',
+            'faq5_q' => '', 'faq5_a' => '',
+            'faq6_q' => '', 'faq6_a' => '',
+            'size'             => 'medium',
+            'width'            => 'auto',
+            'margin_top'       => 16,
+            'margin_bottom'    => 16,
+        ) );
 
-    /**
-     * Default configuration.
-     *
-     * @var array
-     */
-    private $defaults = array(
-        'max_visible'     => 5,
-        'show_more_text'  => 'View all questions',
-        'show_less_text'  => 'Show fewer questions',
-        'accordion_style' => 'simple',    // simple | bordered | card
-        'multi_open'      => false,
-        'generate_schema' => true,
-        'display_mode'    => 'section',   // section | tab
-        'colors'          => array(
-            'background'    => '#ffffff',
-            'text'          => '#1e293b',
-            'question'      => '#111827',
-            'border'        => '#E5E7EB',
-            'icon'          => '#6B7280',
-            'hover'         => '#F9FAFB',
-            'accent'        => '#4F46E5',
-        ),
-    );
+        $d = wp_parse_args( $config['design'] ?? array(), array(
+            'style'           => 'simple',
+            'bg_color'        => '#FFFFFF',
+            'question_color'  => '#111827',
+            'answer_color'    => '#4B5563',
+            'border_color'    => '#E5E7EB',
+            'hover_color'     => '#F9FAFB',
+            'icon_color'      => '#6B7280',
+            'border_radius'   => '8',
+            'padding'         => '16px',
+            'font_size'       => '14',
+        ) );
 
-    /**
-     * Render the FAQ accordion on the frontend.
-     *
-     * @param WC_Product $product The current product.
-     * @param array      $config  Module configuration merged with defaults.
-     */
-    public function render( $product, $config ) {
-        $config = wp_parse_args( $config, $this->defaults );
+        // Collect FAQs: inline first, then CPT-based.
+        $faqs = $this->collect_inline_faqs( $s );
+        $faqs = array_merge( $faqs, $this->collect_cpt_faqs( $product ) );
 
-        $colors = wp_parse_args(
-            isset( $config['colors'] ) ? $config['colors'] : array(),
-            $this->defaults['colors']
-        );
+        if ( empty( $faqs ) ) return;
 
-        $faqs = $this->collect_faqs( $product );
+        $max_visible = absint( $s['max_visible'] );
+        $total       = count( $faqs );
+        $has_more    = $max_visible > 0 && $total > $max_visible;
+        $more_text   = str_replace( '{count}', $total - $max_visible, $s['more_count_text'] );
 
-        if ( empty( $faqs ) ) {
-            return;
-        }
+        $style_class = 'wsb-faq--' . sanitize_html_class( $d['style'] );
+        $size_class  = 'wsb-faq--size-' . sanitize_html_class( $s['size'] );
+        $width_css   = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
 
-        $max_visible    = absint( $config['max_visible'] );
-        $accordion_style = in_array( $config['accordion_style'], array( 'simple', 'bordered', 'card' ), true )
-            ? $config['accordion_style']
-            : 'simple';
-        $multi_open     = (bool) $config['multi_open'];
-        $total          = count( $faqs );
-        $has_more       = $max_visible > 0 && $total > $max_visible;
-
-        $inline_style = sprintf(
-            '--wsb-faq-bg:%s;--wsb-faq-text:%s;--wsb-faq-question:%s;--wsb-faq-border:%s;--wsb-faq-icon:%s;--wsb-faq-hover:%s;--wsb-faq-accent:%s;',
-            esc_attr( $colors['background'] ),
-            esc_attr( $colors['text'] ),
-            esc_attr( $colors['question'] ),
-            esc_attr( $colors['border'] ),
-            esc_attr( $colors['icon'] ),
-            esc_attr( $colors['hover'] ),
-            esc_attr( $colors['accent'] )
+        $css = sprintf(
+            '--wsb-faq-bg:%s;--wsb-faq-q:%s;--wsb-faq-a:%s;--wsb-faq-border:%s;--wsb-faq-hover:%s;--wsb-faq-icon:%s;border-radius:%spx;padding:%s;font-size:%spx;margin-top:%dpx;margin-bottom:%dpx;%s',
+            esc_attr( $d['bg_color'] ), esc_attr( $d['question_color'] ),
+            esc_attr( $d['answer_color'] ), esc_attr( $d['border_color'] ),
+            esc_attr( $d['hover_color'] ), esc_attr( $d['icon_color'] ),
+            absint( $d['border_radius'] ), esc_attr( $d['padding'] ),
+            absint( $d['font_size'] ), absint( $s['margin_top'] ),
+            absint( $s['margin_bottom'] ), $width_css
         );
 
         ?>
-        <div class="wsb-product-faq wsb-product-faq--<?php echo esc_attr( $accordion_style ); ?>"
+        <div class="wsb-faq <?php echo esc_attr( trim( "$style_class $size_class" ) ); ?>"
              data-wsb-module="product_faq"
-             data-wsb-product-faq
-             data-wsb-faq-multi="<?php echo $multi_open ? '1' : '0'; ?>"
-             data-wsb-faq-max="<?php echo esc_attr( $max_visible ); ?>"
-             data-product-id="<?php echo esc_attr( $product->get_id() ); ?>"
-             style="<?php echo $inline_style; ?>"
-             role="region"
-             aria-label="<?php esc_attr_e( 'Frequently asked questions', 'wsb-pro' ); ?>">
+             data-wsb-faq-multi="<?php echo $s['multi_open'] ? '1' : '0'; ?>"
+             style="<?php echo $css; ?>">
 
-            <h3 class="wsb-product-faq__title">
-                <?php esc_html_e( 'Frequently Asked Questions', 'wsb-pro' ); ?>
-            </h3>
+            <?php if ( ! empty( $s['section_title'] ) ) : ?>
+            <h3 class="wsb-faq__title"><?php echo esc_html( $s['section_title'] ); ?></h3>
+            <?php endif; ?>
 
-            <div class="wsb-product-faq__list" role="list">
-                <?php foreach ( $faqs as $index => $faq ) :
-                    $hidden_class = ( $has_more && $index >= $max_visible )
-                        ? ' wsb-product-faq__item--hidden'
-                        : '';
-                    $item_id = 'wsb-faq-' . esc_attr( $product->get_id() ) . '-' . $index;
-                    ?>
-                    <div class="wsb-product-faq__item<?php echo esc_attr( $hidden_class ); ?>"
-                         role="listitem"
-                         data-wsb-faq-item>
-
-                        <button class="wsb-product-faq__question"
-                                type="button"
-                                data-wsb-faq-toggle
-                                aria-expanded="false"
-                                aria-controls="<?php echo esc_attr( $item_id ); ?>">
-                            <span class="wsb-product-faq__question-text">
-                                <?php echo esc_html( $faq['question'] ); ?>
-                            </span>
-                            <span class="wsb-product-faq__icon" aria-hidden="true">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <line x1="12" y1="5" x2="12" y2="19"/>
-                                    <line x1="5" y1="12" x2="19" y2="12"/>
-                                </svg>
-                            </span>
-                        </button>
-
-                        <div class="wsb-product-faq__answer"
-                             id="<?php echo esc_attr( $item_id ); ?>"
-                             data-wsb-faq-answer
-                             role="region"
-                             aria-hidden="true">
-                            <div class="wsb-product-faq__answer-inner">
-                                <?php echo wp_kses_post( $faq['answer'] ); ?>
-                            </div>
-                        </div>
-
+            <div class="wsb-faq__list">
+                <?php foreach ( $faqs as $i => $faq ) :
+                    $hidden = ( $has_more && $i >= $max_visible ) ? ' wsb-faq__item--hidden' : '';
+                    $iid    = 'wsb-faq-' . $product->get_id() . '-' . $i;
+                ?>
+                <div class="wsb-faq__item<?php echo $hidden; ?>" data-wsb-faq-item>
+                    <button class="wsb-faq__question" type="button" data-wsb-faq-toggle
+                            aria-expanded="false" aria-controls="<?php echo esc_attr( $iid ); ?>">
+                        <span><?php echo esc_html( $faq['question'] ); ?></span>
+                        <span class="wsb-faq__icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </span>
+                    </button>
+                    <div class="wsb-faq__answer" id="<?php echo esc_attr( $iid ); ?>" data-wsb-faq-answer aria-hidden="true">
+                        <div class="wsb-faq__answer-inner"><?php echo wp_kses_post( $faq['answer'] ); ?></div>
                     </div>
+                </div>
                 <?php endforeach; ?>
             </div>
 
             <?php if ( $has_more ) : ?>
-                <button class="wsb-product-faq__show-more"
-                        type="button"
-                        data-wsb-faq-show-more
-                        data-show-text="<?php echo esc_attr( $config['show_more_text'] ); ?>"
-                        data-hide-text="<?php echo esc_attr( $config['show_less_text'] ); ?>">
-                    <?php echo esc_html( $config['show_more_text'] ); ?>
-                    <span class="wsb-product-faq__show-more-count">
-                        <?php
-                        /* translators: %d: number of additional questions */
-                        printf( esc_html__( '(%d more)', 'wsb-pro' ), $total - $max_visible );
-                        ?>
-                    </span>
-                </button>
+            <button class="wsb-faq__show-more" type="button" data-wsb-faq-show-more
+                    data-show-text="<?php echo esc_attr( $s['show_more_text'] ); ?>"
+                    data-hide-text="<?php echo esc_attr( $s['show_less_text'] ); ?>">
+                <?php echo esc_html( $s['show_more_text'] ); ?>
+                <span class="wsb-faq__more-count"><?php echo esc_html( $more_text ); ?></span>
+            </button>
             <?php endif; ?>
-
         </div>
         <?php
 
-        // Output JSON-LD schema.
-        if ( $config['generate_schema'] ) {
-            $this->render_schema( $faqs );
+        if ( $s['generate_schema'] ) $this->render_schema( $faqs );
+    }
+
+    public function get_ajax_data( $product ): array { return array(); }
+    public function is_critical(): bool { return false; }
+
+    /**
+     * Collect inline FAQs from admin settings (up to 6).
+     */
+    private function collect_inline_faqs( array $s ): array {
+        $faqs = array();
+        for ( $i = 1; $i <= 6; $i++ ) {
+            $q = trim( $s[ "faq{$i}_q" ] ?? '' );
+            $a = trim( $s[ "faq{$i}_a" ] ?? '' );
+            if ( ! empty( $q ) && ! empty( $a ) ) {
+                $faqs[] = array( 'question' => $q, 'answer' => $a );
+            }
         }
+        return $faqs;
     }
 
     /**
-     * Get dynamic AJAX data for this module.
-     *
-     * @param WC_Product $product The current product.
-     * @return array
+     * Collect FAQs from CPTs (3-level merge: product → category → global).
      */
-    public function get_ajax_data( $product ) {
-        $faqs = $this->collect_faqs( $product );
+    private function collect_cpt_faqs( $product ): array {
+        $all  = array();
+        $seen = array();
 
-        return array(
-            'count' => count( $faqs ),
-        );
-    }
+        // Product-specific.
+        $pids = get_post_meta( $product->get_id(), '_wsb_faq_sets', true );
+        if ( is_array( $pids ) ) {
+            foreach ( $pids as $fid ) $this->merge_set( absint( $fid ), $all, $seen );
+        }
 
-    /**
-     * Whether this module's CSS is critical (above the fold).
-     *
-     * @return bool
-     */
-    public function is_critical() {
-        return false;
-    }
-
-    /**
-     * Collect and merge FAQs from 3 levels, deduplicating by question text.
-     *
-     * Priority order: Product-specific first, then Category, then Global.
-     * Later duplicates (by normalised question text) are discarded.
-     *
-     * @param WC_Product $product The current product.
-     * @return array Array of [ 'question' => string, 'answer' => string ].
-     */
-    private function collect_faqs( $product ) {
-        $all_faqs   = array();
-        $seen_keys  = array();
-
-        // Level 1: Product-specific FAQ sets.
-        $product_faq_ids = get_post_meta( $product->get_id(), '_wsb_faq_sets', true );
-        if ( ! empty( $product_faq_ids ) && is_array( $product_faq_ids ) ) {
-            foreach ( $product_faq_ids as $faq_id ) {
-                $this->merge_faq_set( absint( $faq_id ), $all_faqs, $seen_keys );
+        // Category.
+        foreach ( $product->get_category_ids() as $cid ) {
+            $cids = get_term_meta( $cid, '_wsb_faq_sets', true );
+            if ( is_array( $cids ) ) {
+                foreach ( $cids as $fid ) $this->merge_set( absint( $fid ), $all, $seen );
             }
         }
 
-        // Level 2: Category FAQ sets.
-        $category_ids = $product->get_category_ids();
-        if ( ! empty( $category_ids ) ) {
-            foreach ( $category_ids as $cat_id ) {
-                $cat_faq_ids = get_term_meta( $cat_id, '_wsb_faq_sets', true );
-                if ( ! empty( $cat_faq_ids ) && is_array( $cat_faq_ids ) ) {
-                    foreach ( $cat_faq_ids as $faq_id ) {
-                        $this->merge_faq_set( absint( $faq_id ), $all_faqs, $seen_keys );
-                    }
-                }
-            }
+        // Global.
+        $gids = get_option( 'wsb_global_faq_sets', array() );
+        if ( is_array( $gids ) ) {
+            foreach ( $gids as $fid ) $this->merge_set( absint( $fid ), $all, $seen );
         }
 
-        // Level 3: Global FAQ sets (assigned to no specific product or category).
-        $global_faq_ids = get_option( 'wsb_global_faq_sets', array() );
-        if ( ! empty( $global_faq_ids ) && is_array( $global_faq_ids ) ) {
-            foreach ( $global_faq_ids as $faq_id ) {
-                $this->merge_faq_set( absint( $faq_id ), $all_faqs, $seen_keys );
-            }
-        }
-
-        return $all_faqs;
+        return $all;
     }
 
-    /**
-     * Merge a single FAQ set (wsb_faq_set CPT) into the collected array.
-     *
-     * @param int   $faq_set_id FAQ set post ID.
-     * @param array &$all_faqs  Collected FAQs (modified by reference).
-     * @param array &$seen_keys Normalised question keys already seen.
-     */
-    private function merge_faq_set( $faq_set_id, &$all_faqs, &$seen_keys ) {
-        $faq_set = get_post( $faq_set_id );
-        if ( ! $faq_set || 'wsb_faq_set' !== $faq_set->post_type || 'publish' !== $faq_set->post_status ) {
-            return;
-        }
-
-        $items = get_post_meta( $faq_set_id, '_wsb_faq_items', true );
-        if ( empty( $items ) || ! is_array( $items ) ) {
-            return;
-        }
-
+    private function merge_set( int $fid, array &$all, array &$seen ): void {
+        $post = get_post( $fid );
+        if ( ! $post || 'wsb_faq_set' !== $post->post_type || 'publish' !== $post->post_status ) return;
+        $items = get_post_meta( $fid, '_wsb_faq_items', true );
+        if ( ! is_array( $items ) ) return;
         foreach ( $items as $item ) {
-            if ( empty( $item['question'] ) || empty( $item['answer'] ) ) {
-                continue;
-            }
-
-            $key = $this->normalise_question( $item['question'] );
-            if ( isset( $seen_keys[ $key ] ) ) {
-                continue;
-            }
-
-            $seen_keys[ $key ] = true;
-            $all_faqs[] = array(
-                'question' => sanitize_text_field( $item['question'] ),
-                'answer'   => wp_kses_post( $item['answer'] ),
-            );
+            if ( empty( $item['question'] ) || empty( $item['answer'] ) ) continue;
+            $key = strtolower( preg_replace( '/[^a-z0-9\s]/', '', trim( $item['question'] ) ) );
+            if ( isset( $seen[ $key ] ) ) continue;
+            $seen[ $key ] = true;
+            $all[] = array( 'question' => sanitize_text_field( $item['question'] ), 'answer' => wp_kses_post( $item['answer'] ) );
         }
     }
 
-    /**
-     * Normalise a question string for deduplication.
-     *
-     * @param string $question The question text.
-     * @return string Normalised key.
-     */
-    private function normalise_question( $question ) {
-        $question = strtolower( trim( $question ) );
-        $question = preg_replace( '/[^a-z0-9\s]/', '', $question );
-        $question = preg_replace( '/\s+/', ' ', $question );
-        return $question;
-    }
-
-    /**
-     * Output FAQPage JSON-LD schema markup.
-     *
-     * @param array $faqs Array of FAQ items.
-     */
-    private function render_schema( $faqs ) {
-        if ( empty( $faqs ) ) {
-            return;
-        }
-
+    private function render_schema( array $faqs ): void {
         $entities = array();
         foreach ( $faqs as $faq ) {
             $entities[] = array(
-                '@type'          => 'Question',
-                'name'           => $faq['question'],
-                'acceptedAnswer' => array(
-                    '@type' => 'Answer',
-                    'text'  => wp_strip_all_tags( $faq['answer'] ),
-                ),
+                '@type' => 'Question', 'name' => $faq['question'],
+                'acceptedAnswer' => array( '@type' => 'Answer', 'text' => wp_strip_all_tags( $faq['answer'] ) ),
             );
         }
-
-        $schema = array(
-            '@context'   => 'https://schema.org',
-            '@type'      => 'FAQPage',
-            'mainEntity' => $entities,
-        );
-
-        ?>
-        <script type="application/ld+json"><?php echo wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); ?></script>
-        <?php
+        echo '<script type="application/ld+json">' . wp_json_encode( array(
+            '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $entities,
+        ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>';
     }
 }
