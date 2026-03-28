@@ -2291,7 +2291,6 @@ export const MODULE_SCHEMAS = {
     bought_together,
     guarantee_box,
     trust_badges,
-    verified_badge,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

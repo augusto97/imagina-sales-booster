@@ -100,7 +100,7 @@ export const MODULES = [
   { id: 'trust_badges', name: 'Trust Badges', category: 'trust', description: 'Payment trust badges and security seals.' },
   // Policy Express merged into Guarantee Box.
   // Product FAQ removed — use a dedicated FAQ plugin.
-  { id: 'verified_badge', name: 'Verified Badge', category: 'trust', description: 'Verified seller or official store badge.' },
+  // Verified Badge removed — designed for marketplaces.
 
   // Value & Savings
   { id: 'savings_calculator', name: 'Savings Calculator', category: 'value', description: 'Show savings amount and percentage on sale items.' },
