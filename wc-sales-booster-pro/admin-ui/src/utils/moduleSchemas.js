@@ -2184,6 +2184,277 @@ const product_faq = {
     ],
 };
 
+const verified_badge = {
+    positions: ['after_title', 'after_rating', 'after_price', 'before_add_to_cart'],
+    general: [
+        {
+            key: 'badge_text',
+            label: 'Badge Text',
+            type: 'text',
+            default: 'Official Store',
+            hint: 'Examples: "Tienda Oficial", "Verified Seller", "Original Product", "Authorized Dealer"',
+        },
+        {
+            key: 'show_tooltip',
+            label: 'Show Tooltip on Hover',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'tooltip',
+            label: 'Tooltip Text',
+            type: 'text',
+            default: 'This is an authorized seller',
+            hint: 'Example: "Este es un vendedor autorizado"',
+            showWhen: { key: 'show_tooltip', value: true },
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'verified', label: '✓ Checkmark' },
+                { value: 'shield', label: '🛡️ Shield' },
+                { value: 'star', label: '⭐ Star' },
+                { value: 'check', label: '✅ Check' },
+                { value: 'crown', label: '👑 Crown' },
+            ],
+            default: 'verified',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 4, min: 0, max: 20 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 4, min: 0, max: 20 },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Badge Style',
+            type: 'select',
+            options: [
+                { value: 'pill', label: 'Pill — rounded with background and border' },
+                { value: 'solid', label: 'Solid — filled background, no border' },
+                { value: 'outlined', label: 'Outlined — transparent bg with border' },
+                { value: 'flat', label: 'Flat — no background, no border (text only)' },
+                { value: 'amazon', label: 'Amazon — teal link-style, minimal' },
+                { value: 'mercadolibre', label: 'MercadoLibre — green with check' },
+            ],
+            default: 'pill',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#EFF6FF' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#1D4ED8' },
+        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#2563EB' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#BFDBFE' },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 20, min: 0, max: 30 },
+        { key: 'font_size', label: 'Font Size (px)', type: 'number', default: 12, min: 9, max: 18 },
+        { key: 'font_weight', label: 'Font Weight', type: 'select', options: [
+            { value: '400', label: 'Normal' },
+            { value: '500', label: 'Medium' },
+            { value: '600', label: 'Semi-Bold' },
+            { value: '700', label: 'Bold' },
+        ], default: '600' },
+        { key: 'padding', label: 'Padding', type: 'select', options: [
+            { value: '2px 6px', label: 'Compact' },
+            { value: '3px 10px', label: 'Normal' },
+            { value: '5px 14px', label: 'Spacious' },
+        ], default: '3px 10px' },
+    ],
+};
+
+const savings_calculator = {
+    positions: ['after_price', 'before_add_to_cart', 'after_rating'],
+    general: [
+        {
+            key: 'message',
+            label: 'Message Template',
+            type: 'text',
+            default: 'You save {savings_amount} ({savings_percent}%)',
+            hint: 'Merge tags: {savings_amount}, {savings_percent}, {regular_price}, {sale_price}. Example: "Ahorras {savings_amount} ({savings_percent}%)"',
+        },
+        {
+            key: 'range_message',
+            label: 'Range Message (variable products)',
+            type: 'text',
+            default: 'Save between {min_amount} and {max_amount}',
+            hint: 'For products with variations. Merge tags: {min_amount}, {max_amount}, {min_percent}, {max_percent}',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'tag', label: '🏷️ Tag' },
+                { value: 'percent', label: '💰 Money' },
+                { value: 'check', label: '✅ Check' },
+                { value: 'fire', label: '🔥 Fire' },
+            ],
+            default: 'tag',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'width', label: 'Width', type: 'select', options: [{ value: 'auto', label: 'Auto' }, { value: 'full', label: 'Full Width' }], default: 'auto' },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 6, min: 0, max: 30 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 6, min: 0, max: 30 },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — background with border' },
+                { value: 'clean', label: 'Clean — no background' },
+                { value: 'badge', label: 'Badge — pill shaped' },
+                { value: 'accent', label: 'Accent — left border highlight' },
+            ],
+            default: 'card',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#ECFDF5' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#065F46' },
+        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#10B981' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#A7F3D0' },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 6, min: 0, max: 20 },
+        { key: 'font_size', label: 'Font Size (px)', type: 'number', default: 13, min: 10, max: 18 },
+        { key: 'font_weight', label: 'Font Weight', type: 'select', options: [
+            { value: '400', label: 'Normal' },
+            { value: '500', label: 'Medium' },
+            { value: '600', label: 'Semi-Bold' },
+            { value: '700', label: 'Bold' },
+        ], default: '600' },
+        { key: 'padding', label: 'Padding', type: 'select', options: [
+            { value: '0', label: 'None' },
+            { value: '4px 8px', label: 'Compact' },
+            { value: '8px 12px', label: 'Normal' },
+            { value: '10px 16px', label: 'Spacious' },
+        ], default: '8px 12px' },
+    ],
+};
+
+const free_shipping_bar = {
+    positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price'],
+    general: [
+        {
+            key: 'threshold',
+            label: 'Free Shipping Threshold',
+            type: 'number',
+            default: 0,
+            min: 0,
+            hint: '0 = auto-detect from WooCommerce free shipping settings. Or set a fixed amount.',
+        },
+        {
+            key: 'message_before',
+            label: 'Message: Before Threshold',
+            type: 'text',
+            default: 'Add {remaining} more for FREE shipping!',
+            hint: 'Use {remaining} for the amount left. Example: "Agrega {remaining} más para envío GRATIS!"',
+        },
+        {
+            key: 'message_after',
+            label: 'Message: Threshold Reached',
+            type: 'text',
+            default: '🎉 You qualify for FREE shipping!',
+            hint: 'Example: "🎉 ¡Calificaste para envío GRATIS!"',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'truck', label: '🚚 Truck' },
+                { value: 'gift', label: '🎁 Gift' },
+                { value: 'star', label: '⭐ Star' },
+                { value: 'check', label: '✅ Check' },
+            ],
+            default: 'truck',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'width', label: 'Width', type: 'select', options: [{ value: 'auto', label: 'Auto' }, { value: 'full', label: 'Full Width' }], default: 'auto' },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 10, min: 0, max: 40 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 10, min: 0, max: 40 },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — background with border' },
+                { value: 'clean', label: 'Clean — no background' },
+                { value: 'bordered', label: 'Bordered — white bg with border' },
+                { value: 'accent', label: 'Accent — left border highlight' },
+                { value: 'amazon', label: 'Amazon — minimal, green text, thin bar' },
+                { value: 'temu', label: 'Temu — warm orange, thick rounded bar' },
+                { value: 'aliexpress', label: 'AliExpress — white card, red bar, compact' },
+                { value: 'mercadolibre', label: 'MercadoLibre — light blue, blue bar' },
+            ],
+            default: 'card',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#F0FDF4' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },
+        { key: 'bar_fill', label: 'Bar Fill Color', type: 'color', default: '#10B981' },
+        { key: 'bar_complete', label: 'Bar Complete Color', type: 'color', default: '#059669' },
+        { key: 'bar_bg', label: 'Bar Track Color', type: 'color', default: '#E5E7EB' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#D1FAE5' },
+        { key: 'bar_height', label: 'Bar Height (px)', type: 'number', default: 8, min: 3, max: 16 },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 8, min: 0, max: 20 },
+        { key: 'padding', label: 'Padding', type: 'select', options: [
+            { value: '0', label: 'None' },
+            { value: '8px 10px', label: 'Compact' },
+            { value: '12px 14px', label: 'Normal' },
+            { value: '16px 20px', label: 'Spacious' },
+        ], default: '12px 14px' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -2198,7 +2469,8 @@ export const MODULE_SCHEMAS = {
     bought_together,
     guarantee_box,
     trust_badges,
-    product_faq,
+    savings_calculator,
+    free_shipping_bar,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

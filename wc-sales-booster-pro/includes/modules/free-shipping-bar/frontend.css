@@ -1,199 +1,153 @@
-/**
- * Free Shipping Bar – Frontend Styles
- *
- * BEM: .wsb-shipping-bar, .wsb-shipping-bar__element--modifier
- * Mobile-first responsive design.
- *
- * @package WSB_Pro
- * @since   1.0.0
- */
+/* Free Shipping Bar */
 
-/* === Base Container === */
+.wsb-fsb {
+    --wsb-fsb-bg: #F0FDF4;
+    --wsb-fsb-bar-bg: #E5E7EB;
+    --wsb-fsb-bar-fill: #10B981;
+    --wsb-fsb-text: #1E293B;
+    --wsb-fsb-border: #D1FAE5;
+    --wsb-fsb-bar-h: 8px;
 
-.wsb-shipping-bar {
-    --_bg: var(--wsb-fsb-bg, #f0fdf4);
-    --_bar-bg: var(--wsb-fsb-bar-bg, #e5e7eb);
-    --_bar-fill: var(--wsb-fsb-bar-fill, #10b981);
-    --_bar-complete: var(--wsb-fsb-bar-complete, #059669);
-    --_text: var(--wsb-fsb-text, #1e293b);
-    --_highlight: var(--wsb-fsb-highlight, #059669);
-    --_border: var(--wsb-fsb-border, #d1fae5);
-
-    background: var(--_bg);
-    border: 1px solid var(--_border);
-    border-radius: 8px;
-    padding: 12px 16px;
-    margin: 12px 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    line-height: 1.4;
-    position: relative;
-    overflow: hidden;
+    font-family: inherit;
+    box-sizing: border-box;
 }
 
-/* === Header: Icon + Message === */
+.wsb-fsb *, .wsb-fsb *::before, .wsb-fsb *::after { box-sizing: border-box; }
 
-.wsb-shipping-bar__header {
+.wsb-fsb__header {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     margin-bottom: 8px;
 }
 
-.wsb-shipping-bar__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.wsb-fsb__icon {
     flex-shrink: 0;
-    color: var(--_highlight);
+    font-size: 1.1em;
+    line-height: 1;
 }
 
-.wsb-shipping-bar__message {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--_text);
+.wsb-fsb__message {
+    font-size: inherit;
+    color: var(--wsb-fsb-text);
+    line-height: 1.4;
 }
 
-.wsb-shipping-bar__message strong {
-    color: var(--_highlight);
-    font-weight: 700;
-}
+.wsb-fsb__message strong { font-weight: 700; color: var(--wsb-fsb-bar-fill); }
 
-/* === Progress Track === */
-
-.wsb-shipping-bar__track {
+/* Track */
+.wsb-fsb__track {
     width: 100%;
-    height: 8px;
-    background: var(--_bar-bg);
-    border-radius: 4px;
-    overflow: hidden;
-    position: relative;
-}
-
-/* === Progress Fill === */
-
-.wsb-shipping-bar__fill {
-    height: 100%;
-    background: var(--_bar-fill);
-    border-radius: 4px;
-    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
-}
-
-.wsb-shipping-bar--complete .wsb-shipping-bar__fill {
-    background: var(--_bar-complete);
-}
-
-/* Shimmer effect on active bar */
-.wsb-shipping-bar__fill::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(255, 255, 255, 0.3),
-        transparent
-    );
-    animation: wsb-fsb-shimmer 2s infinite;
-}
-
-@keyframes wsb-fsb-shimmer {
-    0% {
-        left: -100%;
-    }
-    100% {
-        left: 100%;
-    }
-}
-
-/* === Complete State === */
-
-.wsb-shipping-bar--complete .wsb-shipping-bar__icon {
-    animation: wsb-fsb-bounce 0.5s ease;
-}
-
-@keyframes wsb-fsb-bounce {
-    0%, 100% {
-        transform: translateY(0);
-    }
-    30% {
-        transform: translateY(-4px);
-    }
-    60% {
-        transform: translateY(-2px);
-    }
-}
-
-/* === Celebration Sparkles === */
-
-.wsb-shipping-bar__celebration {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
+    height: var(--wsb-fsb-bar-h);
+    background: var(--wsb-fsb-bar-bg);
+    border-radius: calc(var(--wsb-fsb-bar-h) / 2);
     overflow: hidden;
 }
 
-.wsb-shipping-bar__sparkle {
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--_highlight);
-    opacity: 0;
-    animation: wsb-fsb-sparkle 1.5s ease forwards;
+.wsb-fsb__fill {
+    height: 100%;
+    background: var(--wsb-fsb-bar-fill);
+    border-radius: calc(var(--wsb-fsb-bar-h) / 2);
+    transition: width 0.6s ease-out;
+    min-width: 0;
 }
 
-.wsb-shipping-bar__sparkle:nth-child(1) {
-    top: 20%;
-    left: 25%;
-    animation-delay: 0s;
+/* Complete state */
+.wsb-fsb--complete .wsb-fsb__message { color: var(--wsb-fsb-bar-fill); font-weight: 600; }
+
+/* ── Style: Card ── */
+.wsb-fsb--card {
+    background: var(--wsb-fsb-bg);
+    border: 1px solid var(--wsb-fsb-border);
 }
 
-.wsb-shipping-bar__sparkle:nth-child(2) {
-    top: 30%;
-    left: 55%;
-    animation-delay: 0.2s;
+/* ── Style: Clean ── */
+.wsb-fsb--clean {
+    background: transparent;
+    border: none;
+    padding: 0 !important;
 }
 
-.wsb-shipping-bar__sparkle:nth-child(3) {
-    top: 15%;
-    left: 80%;
-    animation-delay: 0.4s;
+/* ── Style: Bordered ── */
+.wsb-fsb--bordered {
+    background: #FFF;
+    border: 1px solid var(--wsb-fsb-border);
 }
 
-@keyframes wsb-fsb-sparkle {
-    0% {
-        opacity: 0;
-        transform: scale(0) translateY(0);
-    }
-    40% {
-        opacity: 1;
-        transform: scale(1.2) translateY(-10px);
-    }
-    100% {
-        opacity: 0;
-        transform: scale(0.5) translateY(-25px);
-    }
+/* ── Style: Accent ── */
+.wsb-fsb--accent {
+    background: var(--wsb-fsb-bg);
+    border: none;
+    border-left: 3px solid var(--wsb-fsb-bar-fill);
 }
 
-/* === Responsive === */
+/* ═══ AMAZON ═══
+   No background box. Green text message, thin gray bar.
+   Minimal, like Amazon's "Add $X for free shipping" under price. */
+.wsb-fsb--amazon {
+    background: transparent;
+    border: none;
+    padding: 6px 0 !important;
+}
+.wsb-fsb--amazon .wsb-fsb__message { color: #067D62; font-size: 13px; }
+.wsb-fsb--amazon .wsb-fsb__message strong { color: #067D62; }
+.wsb-fsb--amazon .wsb-fsb__track { height: 4px; background: #E5E7EB; border-radius: 2px; }
+.wsb-fsb--amazon .wsb-fsb__fill { background: #067D62; border-radius: 2px; }
+.wsb-fsb--amazon.wsb-fsb--complete .wsb-fsb__message { color: #067D62; }
 
-@media (max-width: 600px) {
-    .wsb-shipping-bar {
-        padding: 10px 12px;
-    }
+/* ═══ TEMU ═══
+   Warm orange background, rounded, bold bar, progress prominent.
+   Like Temu's cart upsell prompts. */
+.wsb-fsb--temu {
+    background: #FFF5F0;
+    border: 1px solid #FFE0CC;
+    border-radius: 12px !important;
+    padding: 12px 16px !important;
+}
+.wsb-fsb--temu .wsb-fsb__message { color: #333; font-weight: 500; }
+.wsb-fsb--temu .wsb-fsb__message strong { color: #FB5533; }
+.wsb-fsb--temu .wsb-fsb__track { height: 10px; background: #FFE0CC; border-radius: 5px; }
+.wsb-fsb--temu .wsb-fsb__fill { background: #FB5533; border-radius: 5px; }
+.wsb-fsb--temu.wsb-fsb--complete .wsb-fsb__message { color: #FB5533; }
 
-    .wsb-shipping-bar__message {
-        font-size: 12px;
-    }
+/* ═══ ALIEXPRESS ═══
+   White card with thin border, red bar, compact.
+   Like AliExpress checkout promotions. */
+.wsb-fsb--aliexpress {
+    background: #FFFFFF;
+    border: 1px solid #E8E8E8;
+    border-radius: 4px !important;
+    padding: 10px 12px !important;
+}
+.wsb-fsb--aliexpress .wsb-fsb__message { color: #191919; font-size: 13px; }
+.wsb-fsb--aliexpress .wsb-fsb__message strong { color: #E52F20; }
+.wsb-fsb--aliexpress .wsb-fsb__track { height: 6px; background: #F0F0F0; border-radius: 3px; }
+.wsb-fsb--aliexpress .wsb-fsb__fill { background: #E52F20; border-radius: 3px; }
+.wsb-fsb--aliexpress.wsb-fsb--complete .wsb-fsb__message { color: #E52F20; }
 
-    .wsb-shipping-bar__track {
-        height: 6px;
-    }
+/* ═══ MERCADOLIBRE ═══
+   Light blue box, blue bar, clean.
+   Like MercadoLibre's "Envío gratis" progress in cart. */
+.wsb-fsb--mercadolibre {
+    background: #F0F8FF;
+    border: 1px solid #D4E8F7;
+    border-radius: 6px !important;
+    padding: 12px 14px !important;
+}
+.wsb-fsb--mercadolibre .wsb-fsb__message { color: #333; }
+.wsb-fsb--mercadolibre .wsb-fsb__message strong { color: #3483FA; }
+.wsb-fsb--mercadolibre .wsb-fsb__track { height: 6px; background: #D4E8F7; border-radius: 3px; }
+.wsb-fsb--mercadolibre .wsb-fsb__fill { background: #3483FA; border-radius: 3px; }
+.wsb-fsb--mercadolibre.wsb-fsb--complete .wsb-fsb__message { color: #00A650; }
+
+/* ── Sizes ── */
+.wsb-fsb--size-small { font-size: 12px; }
+.wsb-fsb--size-small .wsb-fsb__header { gap: 4px; margin-bottom: 5px; }
+
+.wsb-fsb--size-large { font-size: 15px; }
+.wsb-fsb--size-large .wsb-fsb__header { gap: 8px; margin-bottom: 10px; }
+
+/* Responsive */
+@media (max-width: 480px) {
+    .wsb-fsb { font-size: 12px; }
 }

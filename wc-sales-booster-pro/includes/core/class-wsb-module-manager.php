@@ -172,26 +172,8 @@ class WSB_Module_Manager {
                 'phase'    => 1,
             ),
             // Policy Express merged into Guarantee Box.
-            'product_faq'       => array(
-                'name'     => __( 'Product FAQ', 'wsb-pro' ),
-                'category' => 'trust',
-                'icon'     => 'help',
-                'desc'     => __( 'FAQ accordion with product, category, and global levels.', 'wsb-pro' ),
-                'class'    => 'product-faq',
-                'hook'     => 'woocommerce_after_single_product_summary',
-                'priority' => 25,
-                'phase'    => 2,
-            ),
-            'verified_badge'    => array(
-                'name'     => __( 'Verified Badge', 'wsb-pro' ),
-                'category' => 'trust',
-                'icon'     => 'verified',
-                'desc'     => __( 'Verified seller or official store badge.', 'wsb-pro' ),
-                'class'    => 'verified-badge',
-                'hook'     => 'woocommerce_single_product_summary',
-                'priority' => 4,
-                'phase'    => 4,
-            ),
+            // Product FAQ removed — use a dedicated FAQ plugin.
+            // Verified Badge removed — designed for marketplaces, not single-store ecommerce.
             // D: Value & Savings.
             'savings_calculator' => array(
                 'name'     => __( 'Savings Calculator', 'wsb-pro' ),
