@@ -2540,6 +2540,116 @@ const quantity_discounts = {
     ],
 };
 
+const price_comparison = {
+    positions: ['after_price', 'after_rating', 'before_add_to_cart'],
+    general: [
+        // ── Savings ──
+        {
+            key: 'show_savings',
+            label: 'Show Savings Badge',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'savings_text',
+            label: 'Savings Text',
+            type: 'text',
+            default: 'Save {amount} ({percent}%)',
+            hint: 'Use {amount} and {percent}. Example: "Ahorras {amount} ({percent}%)"',
+            showWhen: { key: 'show_savings', value: true },
+        },
+        {
+            key: 'show_arrow',
+            label: 'Show Arrow Between Prices',
+            type: 'toggle',
+            default: true,
+        },
+        // ── Per-Unit Price ──
+        {
+            key: 'show_per_unit',
+            label: 'Show Per-Unit Price',
+            type: 'toggle',
+            default: false,
+            hint: 'Shows price per unit of measure (e.g., "$2.50/100g").',
+        },
+        {
+            key: 'unit_measure',
+            label: 'Unit of Measure',
+            type: 'text',
+            default: '',
+            hint: 'Examples: "100g", "kg", "L", "unit". Leave empty to hide.',
+            showWhen: { key: 'show_per_unit', value: true },
+        },
+        {
+            key: 'unit_quantity',
+            label: 'Units per Product',
+            type: 'number',
+            default: 1,
+            min: 1,
+            hint: 'How many units of measure are in this product.',
+            showWhen: { key: 'show_per_unit', value: true },
+        },
+        {
+            key: 'per_unit_text',
+            label: 'Per-Unit Text',
+            type: 'text',
+            default: '{price}/{unit}',
+            hint: 'Use {price} and {unit}.',
+            showWhen: { key: 'show_per_unit', value: true },
+        },
+        // ── Price History (EU Omnibus) ──
+        {
+            key: 'show_price_history',
+            label: 'Show Lowest Price History',
+            type: 'toggle',
+            default: false,
+            hint: 'EU Omnibus Directive: show lowest price in last 30 days. Requires _price_history product meta.',
+        },
+        {
+            key: 'history_days',
+            label: 'History Period (days)',
+            type: 'number',
+            default: 30,
+            min: 7,
+            max: 90,
+            showWhen: { key: 'show_price_history', value: true },
+        },
+        {
+            key: 'history_text',
+            label: 'History Text',
+            type: 'text',
+            default: 'Lowest price in last {days} days: {price}',
+            hint: 'Use {days} and {price}.',
+            showWhen: { key: 'show_price_history', value: true },
+        },
+        // ── Layout ──
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 6, min: 0, max: 30 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 6, min: 0, max: 30 },
+    ],
+    design: [
+        { key: 'sale_color', label: 'Sale Price Color', type: 'color', default: '#111827' },
+        { key: 'regular_color', label: 'Regular (strikethrough) Color', type: 'color', default: '#6B7280' },
+        { key: 'arrow_color', label: 'Arrow Color', type: 'color', default: '#EF4444' },
+        { key: 'savings_color', label: 'Savings Text Color', type: 'color', default: '#059669' },
+        { key: 'savings_bg', label: 'Savings Badge Background', type: 'color', default: '#ECFDF5' },
+        { key: 'per_unit_color', label: 'Per-Unit Price Color', type: 'color', default: '#6B7280' },
+        { key: 'history_color', label: 'Price History Color', type: 'color', default: '#6B7280' },
+        { key: 'sale_size', label: 'Sale Price Font Size (px)', type: 'number', default: 22, min: 14, max: 36 },
+        { key: 'regular_size', label: 'Regular Price Font Size (px)', type: 'number', default: 14, min: 10, max: 24 },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -2556,7 +2666,7 @@ export const MODULE_SCHEMAS = {
     trust_badges,
     savings_calculator,
     free_shipping_bar,
-    quantity_discounts,
+    price_comparison,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

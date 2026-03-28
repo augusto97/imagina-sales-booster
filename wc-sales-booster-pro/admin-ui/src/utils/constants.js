@@ -105,7 +105,7 @@ export const MODULES = [
   // Value & Savings
   { id: 'savings_calculator', name: 'Savings Calculator', category: 'value', description: 'Show savings amount and percentage on sale items.' },
   { id: 'free_shipping_bar', name: 'Free Shipping Bar', category: 'value', description: 'Progress bar toward free shipping threshold.' },
-  { id: 'quantity_discounts', name: 'Quantity Discounts', category: 'value', description: 'Table showing price tiers by quantity.' },
+  // Quantity Discounts removed — needs dedicated dynamic pricing plugin.
   { id: 'price_comparison', name: 'Price Comparison', category: 'value', description: 'Enhanced price display with history and per-unit.' },
 
   // Engagement & Conversion

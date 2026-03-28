@@ -2,312 +2,164 @@
 /**
  * Price Comparison Module
  *
- * Enhanced price display with strikethrough, per-unit price calculation,
- * and lowest price in last N days (EU Omnibus Directive compliance).
+ * Enhanced price display: strikethrough, savings, per-unit price, price history.
+ * Reads from $config['settings'] and $config['design'].
  *
- * @package WSB_Pro
- * @since   1.0.0
+ * @package WSB
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-    exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Price_Comparison {
 
-    /**
-     * Module ID.
-     *
-     * @var string
-     */
-    const MODULE_ID = 'price_comparison';
+    public function render( $product, array $config ): void {
+        $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'show_savings'       => true,
+            'savings_text'       => __( 'Save {amount} ({percent}%)', 'wsb-pro' ),
+            'show_per_unit'      => false,
+            'unit_measure'       => '',
+            'unit_quantity'      => 1,
+            'per_unit_text'      => __( '{price}/{unit}', 'wsb-pro' ),
+            'show_price_history' => false,
+            'history_days'       => 30,
+            'history_text'       => __( 'Lowest price in last {days} days: {price}', 'wsb-pro' ),
+            'show_arrow'         => true,
+            'size'               => 'medium',
+            'margin_top'         => 6,
+            'margin_bottom'      => 6,
+        ) );
 
-    /**
-     * Default configuration.
-     *
-     * @var array
-     */
-    private $defaults = array(
-        'show_strikethrough' => true,
-        'show_per_unit'      => false,
-        'unit_measure'       => '',
-        'unit_quantity'       => 1,
-        'show_price_history' => false,
-        'history_days'       => 30,
-        'history_label'      => 'Lowest price in last {days} days: {price}',
-        'show_savings'       => true,
-        'savings_format'     => 'both',
-        'arrow_style'        => 'arrow',
-        'colors'             => array(
-            'regular'    => '#6B7280',
-            'sale'       => '#111827',
-            'savings'    => '#10B981',
-            'per_unit'   => '#6B7280',
-            'history'    => '#6B7280',
-            'arrow'      => '#EF4444',
-        ),
-    );
+        $d = wp_parse_args( $config['design'] ?? array(), array(
+            'regular_color'  => '#6B7280',
+            'sale_color'     => '#111827',
+            'savings_color'  => '#059669',
+            'savings_bg'     => '#ECFDF5',
+            'per_unit_color' => '#6B7280',
+            'history_color'  => '#6B7280',
+            'arrow_color'    => '#EF4444',
+            'sale_size'      => '22',
+            'regular_size'   => '14',
+        ) );
 
-    /**
-     * Render the enhanced price comparison display on the frontend.
-     *
-     * @param WC_Product $product The current product.
-     * @param array      $config  Module configuration merged with defaults.
-     */
-    public function render( $product, $config ) {
-        $config = wp_parse_args( $config, $this->defaults );
+        $regular = $product->get_regular_price();
+        $sale    = $product->get_sale_price();
+        $active  = $product->get_price();
+        $on_sale = $product->is_on_sale();
+        $is_var  = $product->is_type( 'variable' );
 
-        $colors = wp_parse_args(
-            isset( $config['colors'] ) ? $config['colors'] : array(),
-            $this->defaults['colors']
+        if ( $is_var ) {
+            $regular = $product->get_variation_regular_price( 'min' );
+            $sale    = $product->get_variation_sale_price( 'min' );
+            $active  = $product->get_variation_price( 'min' );
+        }
+
+        if ( '' === $regular && '' === $active ) return;
+
+        // Savings.
+        $sv_amt = 0; $sv_pct = 0;
+        if ( $on_sale && is_numeric( $regular ) && is_numeric( $sale ) && (float) $regular > 0 ) {
+            $sv_amt = (float) $regular - (float) $sale;
+            $sv_pct = round( ( $sv_amt / (float) $regular ) * 100 );
+        }
+
+        $savings_label = str_replace(
+            array( '{amount}', '{percent}' ),
+            array( wp_strip_all_tags( wc_price( $sv_amt ) ), $sv_pct ),
+            $s['savings_text']
         );
 
-        $product_id  = $product->get_id();
-        $is_variable = $product->is_type( 'variable' );
-        $is_on_sale  = $product->is_on_sale();
-
-        // Get prices.
-        $regular_price = $product->get_regular_price();
-        $sale_price    = $product->get_sale_price();
-        $active_price  = $product->get_price();
-
-        // For variable products, get price range.
-        if ( $is_variable ) {
-            $regular_price = $product->get_variation_regular_price( 'min' );
-            $sale_price    = $product->get_variation_sale_price( 'min' );
-            $active_price  = $product->get_variation_price( 'min' );
-        }
-
-        // Nothing to enhance if no price.
-        if ( '' === $regular_price && '' === $active_price ) {
-            return;
-        }
-
-        $inline_style = sprintf(
-            '--wsb-pc-regular:%s;--wsb-pc-sale:%s;--wsb-pc-savings:%s;--wsb-pc-per-unit:%s;--wsb-pc-history:%s;--wsb-pc-arrow:%s;',
-            esc_attr( $colors['regular'] ),
-            esc_attr( $colors['sale'] ),
-            esc_attr( $colors['savings'] ),
-            esc_attr( $colors['per_unit'] ),
-            esc_attr( $colors['history'] ),
-            esc_attr( $colors['arrow'] )
-        );
-
-        // Calculate savings.
-        $savings_amount  = 0;
-        $savings_percent = 0;
-
-        if ( $is_on_sale && is_numeric( $regular_price ) && is_numeric( $sale_price ) && (float) $regular_price > 0 ) {
-            $savings_amount  = (float) $regular_price - (float) $sale_price;
-            $savings_percent = round( ( $savings_amount / (float) $regular_price ) * 100 );
-        }
-
-        // Get lowest price history.
-        $lowest_price = null;
-
-        if ( $config['show_price_history'] ) {
-            $lowest_price = $this->get_lowest_price( $product_id, absint( $config['history_days'] ) );
-        }
-
-        // Per-unit price calculation.
-        $per_unit_text = '';
-
-        if ( $config['show_per_unit'] && ! empty( $config['unit_measure'] ) && is_numeric( $active_price ) ) {
-            $unit_qty = max( 1, (float) $config['unit_quantity'] );
-            $per_unit_price = (float) $active_price / $unit_qty;
-            $per_unit_text  = wc_price( $per_unit_price ) . '/' . $config['unit_measure'];
-        }
-
-        // Prepare variation data for JS.
-        $variation_data = array();
-
-        if ( $is_variable ) {
-            $variation_data = array(
-                'showStrikethrough' => (bool) $config['show_strikethrough'],
-                'showPerUnit'       => (bool) $config['show_per_unit'],
-                'unitMeasure'       => $config['unit_measure'],
-                'unitQuantity'      => (float) $config['unit_quantity'],
-                'showSavings'       => (bool) $config['show_savings'],
-                'savingsFormat'     => $config['savings_format'],
-                'currencyFormat'    => array(
-                    'symbol'    => get_woocommerce_currency_symbol(),
-                    'position'  => get_option( 'woocommerce_currency_pos', 'left' ),
-                    'decimals'  => wc_get_price_decimals(),
-                    'separator' => wc_get_price_decimal_separator(),
-                    'thousand'  => wc_get_price_thousand_separator(),
-                ),
+        // Per-unit.
+        $per_unit = '';
+        if ( $s['show_per_unit'] && ! empty( $s['unit_measure'] ) && is_numeric( $active ) ) {
+            $uqty = max( 1, (float) $s['unit_quantity'] );
+            $per_unit = str_replace(
+                array( '{price}', '{unit}' ),
+                array( wp_strip_all_tags( wc_price( (float) $active / $uqty ) ), $s['unit_measure'] ),
+                $s['per_unit_text']
             );
         }
 
+        // Price history.
+        $history = '';
+        if ( $s['show_price_history'] ) {
+            $lowest = $this->get_lowest( $product->get_id(), absint( $s['history_days'] ) );
+            if ( null !== $lowest ) {
+                $history = str_replace(
+                    array( '{days}', '{price}' ),
+                    array( $s['history_days'], wp_strip_all_tags( wc_price( $lowest ) ) ),
+                    $s['history_text']
+                );
+            }
+        }
+
+        $size_class = 'wsb-pc--size-' . sanitize_html_class( $s['size'] );
+
+        $css = sprintf(
+            '--wsb-pc-regular:%s;--wsb-pc-sale:%s;--wsb-pc-savings:%s;--wsb-pc-savings-bg:%s;--wsb-pc-per-unit:%s;--wsb-pc-history:%s;--wsb-pc-arrow:%s;--wsb-pc-sale-size:%spx;--wsb-pc-regular-size:%spx;margin-top:%dpx;margin-bottom:%dpx;',
+            esc_attr( $d['regular_color'] ), esc_attr( $d['sale_color'] ),
+            esc_attr( $d['savings_color'] ), esc_attr( $d['savings_bg'] ),
+            esc_attr( $d['per_unit_color'] ), esc_attr( $d['history_color'] ),
+            esc_attr( $d['arrow_color'] ), absint( $d['sale_size'] ),
+            absint( $d['regular_size'] ), absint( $s['margin_top'] ),
+            absint( $s['margin_bottom'] )
+        );
+
         ?>
-        <div class="wsb-price-comparison<?php echo $is_on_sale ? ' wsb-price-comparison--on-sale' : ''; ?>"
+        <div class="wsb-pc <?php echo esc_attr( $size_class ); ?><?php echo $on_sale ? ' wsb-pc--on-sale' : ''; ?>"
              data-wsb-module="price_comparison"
-             data-wsb-price-comparison
-             data-wsb-product="<?php echo esc_attr( $product_id ); ?>"
-             data-is-variable="<?php echo $is_variable ? '1' : '0'; ?>"
-             <?php if ( $is_variable ) : ?>
-                 data-wsb-pc-config="<?php echo esc_attr( wp_json_encode( $variation_data ) ); ?>"
-             <?php endif; ?>
-             style="<?php echo $inline_style; ?>"
-             role="status"
-             aria-label="<?php esc_attr_e( 'Product pricing', 'wsb-pro' ); ?>">
+             style="<?php echo $css; ?>">
 
-            <?php if ( $is_on_sale && $config['show_strikethrough'] ) : ?>
-                <div class="wsb-price-comparison__prices">
-                    <span class="wsb-price-comparison__regular" data-wsb-pc-regular>
-                        <del><?php echo wp_kses_post( wc_price( $regular_price ) ); ?></del>
-                    </span>
-
-                    <?php if ( 'arrow' === $config['arrow_style'] ) : ?>
-                        <span class="wsb-price-comparison__arrow" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                        </span>
-                    <?php endif; ?>
-
-                    <span class="wsb-price-comparison__sale" data-wsb-pc-sale>
-                        <ins><?php echo wp_kses_post( wc_price( $sale_price ) ); ?></ins>
-                    </span>
-
-                    <?php if ( $config['show_savings'] && $savings_amount > 0 ) : ?>
-                        <span class="wsb-price-comparison__savings" data-wsb-pc-savings>
-                            <?php echo esc_html( $this->format_savings( $savings_amount, $savings_percent, $config ) ); ?>
-                        </span>
-                    <?php endif; ?>
-                </div>
+            <?php if ( $on_sale ) : ?>
+            <div class="wsb-pc__prices">
+                <span class="wsb-pc__regular"><del><?php echo wp_kses_post( wc_price( $regular ) ); ?></del></span>
+                <?php if ( $s['show_arrow'] ) : ?>
+                <span class="wsb-pc__arrow">→</span>
+                <?php endif; ?>
+                <span class="wsb-pc__sale"><?php echo wp_kses_post( wc_price( $sale ) ); ?></span>
+                <?php if ( $s['show_savings'] && $sv_amt > 0 ) : ?>
+                <span class="wsb-pc__savings"><?php echo esc_html( $savings_label ); ?></span>
+                <?php endif; ?>
+            </div>
             <?php else : ?>
-                <div class="wsb-price-comparison__prices">
-                    <span class="wsb-price-comparison__current" data-wsb-pc-current>
-                        <?php echo wp_kses_post( wc_price( $active_price ) ); ?>
-                    </span>
-                </div>
+            <div class="wsb-pc__prices">
+                <span class="wsb-pc__current"><?php echo wp_kses_post( wc_price( $active ) ); ?></span>
+            </div>
             <?php endif; ?>
 
-            <?php if ( ! empty( $per_unit_text ) ) : ?>
-                <div class="wsb-price-comparison__per-unit" data-wsb-pc-per-unit>
-                    <?php echo wp_kses_post( $per_unit_text ); ?>
-                </div>
+            <?php if ( ! empty( $per_unit ) ) : ?>
+            <div class="wsb-pc__per-unit"><?php echo esc_html( $per_unit ); ?></div>
             <?php endif; ?>
 
-            <?php if ( $config['show_price_history'] && null !== $lowest_price ) : ?>
-                <div class="wsb-price-comparison__history" data-wsb-pc-history>
-                    <?php
-                    $history_text = str_replace(
-                        array( '{days}', '{price}' ),
-                        array( absint( $config['history_days'] ), wp_kses_post( wc_price( $lowest_price ) ) ),
-                        $config['history_label']
-                    );
-                    echo wp_kses_post( $history_text );
-                    ?>
-                </div>
+            <?php if ( ! empty( $history ) ) : ?>
+            <div class="wsb-pc__history"><?php echo esc_html( $history ); ?></div>
             <?php endif; ?>
         </div>
         <?php
     }
 
-    /**
-     * Get dynamic AJAX data for this module.
-     *
-     * @param WC_Product $product The current product.
-     * @return array
-     */
-    public function get_ajax_data( $product ) {
-        return array(
-            'regular_price' => $product->get_regular_price(),
-            'sale_price'    => $product->get_sale_price(),
-            'price'         => $product->get_price(),
-            'on_sale'       => $product->is_on_sale(),
-        );
+    public function get_ajax_data( $product ): array {
+        return array( 'on_sale' => $product->is_on_sale() );
     }
 
-    /**
-     * Whether this module's CSS is critical (above the fold).
-     *
-     * @return bool
-     */
-    public function is_critical() {
-        return true;
-    }
+    public function is_critical(): bool { return true; }
 
-    /**
-     * Get the lowest recorded price in the last N days.
-     *
-     * Reads from _price_history post meta which stores an array of
-     * {date, price} entries. Falls back to current price if no history.
-     *
-     * @param int $product_id Product ID.
-     * @param int $days       Number of days to look back.
-     * @return float|null Lowest price or null if no history.
-     */
-    private function get_lowest_price( $product_id, $days ) {
-        // Try transient cache first.
-        $cache_key = 'wsb_lowest_price_' . $product_id . '_' . $days;
-        $cached    = get_transient( $cache_key );
+    private function get_lowest( int $pid, int $days ): ?float {
+        $key = 'wsb_lowest_' . $pid . '_' . $days;
+        $c   = get_transient( $key );
+        if ( false !== $c ) return (float) $c;
 
-        if ( false !== $cached ) {
-            return (float) $cached;
+        $history = get_post_meta( $pid, '_price_history', true );
+        if ( ! is_array( $history ) ) return null;
+
+        $cutoff = gmdate( 'Y-m-d', strtotime( "-{$days} days" ) );
+        $low    = null;
+        foreach ( $history as $e ) {
+            if ( ! isset( $e['date'], $e['price'] ) || $e['date'] < $cutoff ) continue;
+            $p = (float) $e['price'];
+            if ( null === $low || $p < $low ) $low = $p;
         }
 
-        $history = get_post_meta( $product_id, '_price_history', true );
-
-        if ( ! is_array( $history ) || empty( $history ) ) {
-            return null;
-        }
-
-        $cutoff_date = gmdate( 'Y-m-d', strtotime( '-' . $days . ' days' ) );
-        $lowest      = null;
-
-        foreach ( $history as $entry ) {
-            if ( ! isset( $entry['date'], $entry['price'] ) ) {
-                continue;
-            }
-
-            if ( $entry['date'] < $cutoff_date ) {
-                continue;
-            }
-
-            $price = (float) $entry['price'];
-
-            if ( null === $lowest || $price < $lowest ) {
-                $lowest = $price;
-            }
-        }
-
-        if ( null !== $lowest ) {
-            // Cache for 6 hours.
-            set_transient( $cache_key, $lowest, 6 * HOUR_IN_SECONDS );
-        }
-
-        return $lowest;
-    }
-
-    /**
-     * Format savings display text.
-     *
-     * @param float  $amount  Savings amount.
-     * @param int    $percent Savings percentage.
-     * @param array  $config  Module configuration.
-     * @return string Formatted savings text.
-     */
-    private function format_savings( $amount, $percent, $config ) {
-        $format = isset( $config['savings_format'] ) ? $config['savings_format'] : 'both';
-
-        switch ( $format ) {
-            case 'amount':
-                /* translators: %s: savings amount */
-                return sprintf( __( 'Save %s', 'wsb-pro' ), wp_strip_all_tags( wc_price( $amount ) ) );
-
-            case 'percent':
-                /* translators: %d: savings percentage */
-                return sprintf( __( 'Save %d%%', 'wsb-pro' ), $percent );
-
-            case 'both':
-            default:
-                /* translators: 1: savings amount, 2: savings percentage */
-                return sprintf(
-                    __( 'Save %1$s (%2$d%%)', 'wsb-pro' ),
-                    wp_strip_all_tags( wc_price( $amount ) ),
-                    $percent
-                );
-        }
+        if ( null !== $low ) set_transient( $key, $low, 6 * HOUR_IN_SECONDS );
+        return $low;
     }
 }
