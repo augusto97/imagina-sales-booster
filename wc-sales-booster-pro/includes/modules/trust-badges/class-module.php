@@ -2,281 +2,157 @@
 /**
  * Trust Badges Module
  *
- * Shows payment method logos and security seals below the add-to-cart button.
- * Auto-detects active WooCommerce payment gateways and displays relevant badges.
+ * Payment method logos, security seals and trust icons.
+ * Auto-detects WC gateways + configurable badges.
+ * Reads from $config['settings'] and $config['design'].
  *
- * @package WSB_Pro
- * @since   1.0.0
+ * @package WSB
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-    exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Trust_Badges {
 
-    /**
-     * Module ID.
-     *
-     * @var string
-     */
-    const MODULE_ID = 'trust_badges';
-
-    /**
-     * Default configuration.
-     *
-     * @var array
-     */
-    private $defaults = array(
-        'badges'     => array(),
-        'size'       => 'medium', // small | medium | large
-        'alignment'  => 'center', // center | left | right
-        'grayscale'  => false,
-        'show_label' => false,
-        'colors'     => array(
-            'background' => 'transparent',
-            'border'     => '#e5e7eb',
-            'text'       => '#6b7280',
-        ),
-    );
-
-    /**
-     * Built-in badge registry with SVG markup.
-     *
-     * Each badge: id, label, svg, gateway (WooCommerce gateway ID for auto-detect, empty if not a gateway).
-     *
-     * @var array
-     */
     private static $badge_registry = array(
-        'visa'        => array(
-            'label'   => 'Visa',
-            'gateway' => '',
-            'svg'     => '<rect width="40" height="26" rx="3" fill="#1A1F71"/><text x="20" y="17" fill="#fff" font-size="10" font-weight="700" text-anchor="middle" font-family="sans-serif">VISA</text>',
-        ),
-        'mastercard'  => array(
-            'label'   => 'Mastercard',
-            'gateway' => '',
-            'svg'     => '<rect width="40" height="26" rx="3" fill="#252525"/><circle cx="16" cy="13" r="8" fill="#EB001B"/><circle cx="24" cy="13" r="8" fill="#F79E1B"/><path d="M20 7.27a8 8 0 0 1 0 11.46 8 8 0 0 1 0-11.46z" fill="#FF5F00"/>',
-        ),
-        'amex'        => array(
-            'label'   => 'American Express',
-            'gateway' => '',
-            'svg'     => '<rect width="40" height="26" rx="3" fill="#2E77BC"/><text x="20" y="15" fill="#fff" font-size="6" font-weight="700" text-anchor="middle" font-family="sans-serif">AMEX</text>',
-        ),
-        'paypal'      => array(
-            'label'   => 'PayPal',
-            'gateway' => 'ppcp-gateway',
-            'svg'     => '<rect width="40" height="26" rx="3" fill="#FFF" stroke="#ddd" stroke-width=".5"/><text x="20" y="15" fill="#003087" font-size="8" font-weight="700" text-anchor="middle" font-family="sans-serif">Pay</text><text x="31" y="15" fill="#009CDE" font-size="8" font-weight="700" text-anchor="middle" font-family="sans-serif">Pal</text>',
-        ),
-        'apple_pay'   => array(
-            'label'   => 'Apple Pay',
-            'gateway' => '',
-            'svg'     => '<rect width="40" height="26" rx="3" fill="#000"/><text x="20" y="16" fill="#fff" font-size="8" font-weight="500" text-anchor="middle" font-family="sans-serif">Pay</text>',
-        ),
-        'google_pay'  => array(
-            'label'   => 'Google Pay',
-            'gateway' => '',
-            'svg'     => '<rect width="40" height="26" rx="3" fill="#FFF" stroke="#ddd" stroke-width=".5"/><text x="20" y="15" fill="#5F6368" font-size="7" font-weight="500" text-anchor="middle" font-family="sans-serif">G Pay</text>',
-        ),
-        'stripe'      => array(
-            'label'   => 'Stripe',
-            'gateway' => 'stripe',
-            'svg'     => '<rect width="40" height="26" rx="3" fill="#635BFF"/><text x="20" y="16" fill="#fff" font-size="8" font-weight="700" text-anchor="middle" font-family="sans-serif">stripe</text>',
-        ),
-        'ssl_secure'  => array(
-            'label'   => 'SSL Secure',
-            'gateway' => '',
-            'svg'     => '<rect width="40" height="26" rx="3" fill="#f0fdf4" stroke="#86efac" stroke-width=".5"/><path d="M20 6a4 4 0 0 0-4 4v2h-1a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1v-2a4 4 0 0 0-4-4zm-2 6v-2a2 2 0 1 1 4 0v2h-4z" fill="#16a34a"/>',
-        ),
-        'money_back'  => array(
-            'label'   => 'Money Back',
-            'gateway' => '',
-            'svg'     => '<rect width="40" height="26" rx="3" fill="#eff6ff" stroke="#93c5fd" stroke-width=".5"/><path d="M20 5l-7 3.5v5.25c0 4.56 2.99 8.83 7 9.75 4.01-.92 7-5.19 7-9.75V8.5L20 5zm-1.5 12.5l-3-3 1.06-1.06L18.5 15.38l4.94-4.94L24.5 11.5l-6 6z" fill="#3b82f6"/>',
-        ),
-        'mercadopago' => array(
-            'label'   => 'MercadoPago',
-            'gateway' => 'woo-mercado-pago-basic',
-            'svg'     => '<rect width="40" height="26" rx="3" fill="#00B1EA"/><text x="20" y="16" fill="#fff" font-size="6" font-weight="700" text-anchor="middle" font-family="sans-serif">MP</text>',
-        ),
+        'visa'        => array( 'label' => 'Visa',             'gateway' => '',                    'svg' => '<rect width="40" height="26" rx="3" fill="#1A1F71"/><text x="20" y="17" fill="#fff" font-size="10" font-weight="700" text-anchor="middle" font-family="sans-serif">VISA</text>' ),
+        'mastercard'  => array( 'label' => 'Mastercard',       'gateway' => '',                    'svg' => '<rect width="40" height="26" rx="3" fill="#252525"/><circle cx="16" cy="13" r="8" fill="#EB001B"/><circle cx="24" cy="13" r="8" fill="#F79E1B"/><path d="M20 7.27a8 8 0 0 1 0 11.46 8 8 0 0 1 0-11.46z" fill="#FF5F00"/>' ),
+        'amex'        => array( 'label' => 'Amex',             'gateway' => '',                    'svg' => '<rect width="40" height="26" rx="3" fill="#2E77BC"/><text x="20" y="15" fill="#fff" font-size="6" font-weight="700" text-anchor="middle" font-family="sans-serif">AMEX</text>' ),
+        'paypal'      => array( 'label' => 'PayPal',           'gateway' => 'ppcp-gateway',        'svg' => '<rect width="40" height="26" rx="3" fill="#FFF" stroke="#ddd" stroke-width=".5"/><text x="15" y="15" fill="#003087" font-size="8" font-weight="700" text-anchor="middle" font-family="sans-serif">Pay</text><text x="29" y="15" fill="#009CDE" font-size="8" font-weight="700" text-anchor="middle" font-family="sans-serif">Pal</text>' ),
+        'stripe'      => array( 'label' => 'Stripe',           'gateway' => 'stripe',              'svg' => '<rect width="40" height="26" rx="3" fill="#635BFF"/><text x="20" y="16" fill="#fff" font-size="8" font-weight="700" text-anchor="middle" font-family="sans-serif">stripe</text>' ),
+        'apple_pay'   => array( 'label' => 'Apple Pay',        'gateway' => '',                    'svg' => '<rect width="40" height="26" rx="3" fill="#000"/><text x="20" y="16" fill="#fff" font-size="8" font-weight="500" text-anchor="middle" font-family="sans-serif"> Pay</text>' ),
+        'google_pay'  => array( 'label' => 'Google Pay',       'gateway' => '',                    'svg' => '<rect width="40" height="26" rx="3" fill="#FFF" stroke="#ddd" stroke-width=".5"/><text x="20" y="15" fill="#5F6368" font-size="7" font-weight="500" text-anchor="middle" font-family="sans-serif">G Pay</text>' ),
+        'mercadopago' => array( 'label' => 'MercadoPago',      'gateway' => 'woo-mercado-pago-basic','svg' => '<rect width="40" height="26" rx="3" fill="#00B1EA"/><text x="20" y="16" fill="#fff" font-size="6" font-weight="700" text-anchor="middle" font-family="sans-serif">MP</text>' ),
+        'ssl_secure'  => array( 'label' => 'SSL Secure',       'gateway' => '',                    'svg' => '<rect width="40" height="26" rx="3" fill="#f0fdf4" stroke="#86efac" stroke-width=".5"/><path d="M20 6a4 4 0 0 0-4 4v2h-1a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1v-2a4 4 0 0 0-4-4zm-2 6v-2a2 2 0 1 1 4 0v2h-4z" fill="#16a34a"/>' ),
+        'money_back'  => array( 'label' => 'Money Back',       'gateway' => '',                    'svg' => '<rect width="40" height="26" rx="3" fill="#eff6ff" stroke="#93c5fd" stroke-width=".5"/><path d="M20 5l-7 3.5v5.25c0 4.56 2.99 8.83 7 9.75 4.01-.92 7-5.19 7-9.75V8.5L20 5zm-1.5 12.5l-3-3 1.06-1.06L18.5 15.38l4.94-4.94L24.5 11.5l-6 6z" fill="#3b82f6"/>' ),
     );
 
-    /**
-     * Size dimensions map.
-     *
-     * @var array
-     */
     private static $size_map = array(
-        'small'  => array( 'width' => 40, 'height' => 26 ),
-        'medium' => array( 'width' => 56, 'height' => 36 ),
-        'large'  => array( 'width' => 72, 'height' => 48 ),
+        'small'  => array( 'w' => 40, 'h' => 26 ),
+        'medium' => array( 'w' => 56, 'h' => 36 ),
+        'large'  => array( 'w' => 72, 'h' => 48 ),
     );
 
-    /**
-     * Render the trust badges on the frontend.
-     *
-     * @param WC_Product $product The current product.
-     * @param array      $config  Module configuration merged with defaults.
-     */
-    public function render( $product, $config ) {
-        $config = wp_parse_args( $config, $this->defaults );
+    public function render( $product, array $config ): void {
+        $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'title'          => '',
+            'show_visa'      => true,
+            'show_mastercard' => true,
+            'show_amex'      => true,
+            'show_paypal'    => true,
+            'show_stripe'    => false,
+            'show_apple_pay' => false,
+            'show_google_pay' => false,
+            'show_mercadopago' => false,
+            'show_ssl'       => true,
+            'show_money_back' => true,
+            'show_labels'    => false,
+            'auto_detect'    => true,
+            'size'           => 'medium',
+            'width'          => 'auto',
+            'margin_top'     => 10,
+            'margin_bottom'  => 10,
+        ) );
 
-        $badges = $this->resolve_badges( $config );
+        $d = wp_parse_args( $config['design'] ?? array(), array(
+            'alignment'     => 'center',
+            'grayscale'     => false,
+            'bg_color'      => 'transparent',
+            'border'        => 'none',
+            'border_color'  => '#E5E7EB',
+            'border_radius' => '6',
+            'gap'           => '8',
+            'padding'       => '8px 0',
+        ) );
 
-        if ( empty( $badges ) ) {
-            return;
-        }
+        // Resolve which badges to show.
+        $badges = $this->resolve_badges( $s );
+        if ( empty( $badges ) ) return;
 
-        $colors = wp_parse_args(
-            isset( $config['colors'] ) ? $config['colors'] : array(),
-            $this->defaults['colors']
+        $dims      = self::$size_map[ $s['size'] ] ?? self::$size_map['medium'];
+        $width_css = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
+        $border_css = 'none' !== $d['border'] ? '1px ' . esc_attr( $d['border'] ) . ' ' . esc_attr( $d['border_color'] ) : 'none';
+        $align_map = array( 'left' => 'flex-start', 'center' => 'center', 'right' => 'flex-end' );
+
+        $css = sprintf(
+            'justify-content:%s;gap:%spx;background:%s;border:%s;border-radius:%spx;padding:%s;margin-top:%dpx;margin-bottom:%dpx;%s',
+            $align_map[ $d['alignment'] ] ?? 'center',
+            absint( $d['gap'] ),
+            esc_attr( $d['bg_color'] ),
+            $border_css,
+            absint( $d['border_radius'] ),
+            esc_attr( $d['padding'] ),
+            absint( $s['margin_top'] ),
+            absint( $s['margin_bottom'] ),
+            $width_css
         );
 
-        $size      = isset( self::$size_map[ $config['size'] ] ) ? $config['size'] : 'medium';
-        $dims      = self::$size_map[ $size ];
-        $alignment = in_array( $config['alignment'], array( 'center', 'left', 'right' ), true )
-            ? $config['alignment']
-            : 'center';
-
-        $inline_style = sprintf(
-            '--wsb-tb-bg:%s;--wsb-tb-border:%s;--wsb-tb-text:%s;',
-            esc_attr( $colors['background'] ),
-            esc_attr( $colors['border'] ),
-            esc_attr( $colors['text'] )
-        );
-
-        $wrapper_class = 'wsb-trust-badges';
-        $wrapper_class .= ' wsb-trust-badges--' . esc_attr( $alignment );
-        $wrapper_class .= ' wsb-trust-badges--' . esc_attr( $size );
-
-        if ( $config['grayscale'] ) {
-            $wrapper_class .= ' wsb-trust-badges--grayscale';
-        }
+        $gray_class = $d['grayscale'] ? ' wsb-tb--grayscale' : '';
 
         ?>
-        <div class="<?php echo esc_attr( $wrapper_class ); ?>"
+        <div class="wsb-tb<?php echo esc_attr( $gray_class ); ?>"
              data-wsb-module="trust_badges"
-             style="<?php echo $inline_style; ?>"
-             role="list"
-             aria-label="<?php esc_attr_e( 'Accepted payment methods and security', 'wsb-pro' ); ?>">
+             style="<?php echo $css; ?>">
 
-            <?php foreach ( $badges as $badge_id => $badge ) : ?>
-            <div class="wsb-trust-badges__item"
-                 role="listitem"
-                 data-wsb-tb-badge="<?php echo esc_attr( $badge_id ); ?>"
-                 aria-label="<?php echo esc_attr( $badge['label'] ); ?>">
-                <svg class="wsb-trust-badges__icon"
-                     width="<?php echo absint( $dims['width'] ); ?>"
-                     height="<?php echo absint( $dims['height'] ); ?>"
-                     viewBox="0 0 40 26"
-                     aria-hidden="true">
-                    <?php
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG markup is hardcoded in registry.
-                    echo $badge['svg'];
-                    ?>
-                </svg>
-                <?php if ( $config['show_label'] ) : ?>
-                <span class="wsb-trust-badges__label">
-                    <?php echo esc_html( $badge['label'] ); ?>
-                </span>
-                <?php endif; ?>
+            <?php if ( ! empty( $s['title'] ) ) : ?>
+            <span class="wsb-tb__title"><?php echo esc_html( $s['title'] ); ?></span>
+            <?php endif; ?>
+
+            <div class="wsb-tb__badges">
+                <?php foreach ( $badges as $id => $badge ) : ?>
+                <div class="wsb-tb__badge" aria-label="<?php echo esc_attr( $badge['label'] ); ?>">
+                    <svg width="<?php echo $dims['w']; ?>" height="<?php echo $dims['h']; ?>" viewBox="0 0 40 26" aria-hidden="true">
+                        <?php echo $badge['svg']; // phpcs:ignore ?>
+                    </svg>
+                    <?php if ( $s['show_labels'] ) : ?>
+                    <span class="wsb-tb__label"><?php echo esc_html( $badge['label'] ); ?></span>
+                    <?php endif; ?>
+                </div>
+                <?php endforeach; ?>
             </div>
-            <?php endforeach; ?>
-
         </div>
         <?php
     }
 
-    /**
-     * Get dynamic AJAX data for this module.
-     *
-     * @param WC_Product $product The current product.
-     * @return array
-     */
-    public function get_ajax_data( $product ) {
-        return array();
-    }
+    public function get_ajax_data( $product ): array { return array(); }
+    public function is_critical(): bool { return false; }
 
-    /**
-     * Whether this module's CSS is critical (above the fold).
-     *
-     * @return bool
-     */
-    public function is_critical() {
-        return false;
-    }
-
-    /**
-     * Resolve the badges to display.
-     *
-     * If config has badges defined (with enabled status), use those.
-     * Otherwise, auto-detect from active WooCommerce gateways plus defaults.
-     *
-     * @param array $config Module configuration.
-     * @return array Associative array of badge_id => badge data.
-     */
-    private function resolve_badges( $config ) {
+    private function resolve_badges( array $s ): array {
         $result = array();
 
-        // If admin has explicitly configured badges, use that list.
-        if ( ! empty( $config['badges'] ) ) {
-            foreach ( $config['badges'] as $badge_conf ) {
-                $id = isset( $badge_conf['id'] ) ? $badge_conf['id'] : '';
-                if ( empty( $id ) ) {
-                    continue;
-                }
-                $enabled = isset( $badge_conf['enabled'] ) ? (bool) $badge_conf['enabled'] : true;
-                if ( ! $enabled ) {
-                    continue;
-                }
-                if ( isset( self::$badge_registry[ $id ] ) ) {
-                    $result[ $id ] = self::$badge_registry[ $id ];
-                }
-            }
-            return $result;
-        }
+        // Manual toggle per badge.
+        $toggle_map = array(
+            'visa' => 'show_visa', 'mastercard' => 'show_mastercard', 'amex' => 'show_amex',
+            'paypal' => 'show_paypal', 'stripe' => 'show_stripe',
+            'apple_pay' => 'show_apple_pay', 'google_pay' => 'show_google_pay',
+            'mercadopago' => 'show_mercadopago',
+            'ssl_secure' => 'show_ssl', 'money_back' => 'show_money_back',
+        );
 
-        // Auto-detect: start with gateway-based badges.
-        $active_gateways = $this->get_active_gateway_ids();
-
-        foreach ( self::$badge_registry as $badge_id => $badge ) {
-            if ( ! empty( $badge['gateway'] ) && in_array( $badge['gateway'], $active_gateways, true ) ) {
-                $result[ $badge_id ] = $badge;
+        foreach ( $toggle_map as $badge_id => $setting_key ) {
+            if ( ! empty( $s[ $setting_key ] ) && isset( self::$badge_registry[ $badge_id ] ) ) {
+                $result[ $badge_id ] = self::$badge_registry[ $badge_id ];
             }
         }
 
-        // Always include common card networks and security seals as defaults.
-        $always_show = array( 'visa', 'mastercard', 'ssl_secure', 'money_back' );
-        foreach ( $always_show as $default_id ) {
-            if ( ! isset( $result[ $default_id ] ) && isset( self::$badge_registry[ $default_id ] ) ) {
-                $result[ $default_id ] = self::$badge_registry[ $default_id ];
+        // Auto-detect active WC gateways.
+        if ( ! empty( $s['auto_detect'] ) ) {
+            $active = $this->get_active_gateways();
+            foreach ( self::$badge_registry as $id => $badge ) {
+                if ( ! empty( $badge['gateway'] ) && in_array( $badge['gateway'], $active, true ) && ! isset( $result[ $id ] ) ) {
+                    $result[ $id ] = $badge;
+                }
             }
         }
 
         return $result;
     }
 
-    /**
-     * Get active WooCommerce payment gateway IDs.
-     *
-     * @return array
-     */
-    private function get_active_gateway_ids() {
-        if ( ! function_exists( 'WC' ) || ! WC()->payment_gateways() ) {
-            return array();
-        }
-
-        $cache_key = 'wsb_active_gateways';
-        $cached    = wp_cache_get( $cache_key, 'wsb' );
-
-        if ( false !== $cached ) {
-            return $cached;
-        }
-
-        $gateways   = WC()->payment_gateways()->get_available_payment_gateways();
-        $gateway_ids = array_keys( $gateways );
-
-        wp_cache_set( $cache_key, $gateway_ids, 'wsb', 300 );
-
-        return $gateway_ids;
+    private function get_active_gateways(): array {
+        if ( ! function_exists( 'WC' ) || ! WC()->payment_gateways() ) return array();
+        $cached = wp_cache_get( 'wsb_active_gateways', 'wsb' );
+        if ( false !== $cached ) return $cached;
+        $ids = array_keys( WC()->payment_gateways()->get_available_payment_gateways() );
+        wp_cache_set( 'wsb_active_gateways', $ids, 'wsb', 300 );
+        return $ids;
     }
 }
