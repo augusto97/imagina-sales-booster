@@ -47,6 +47,12 @@ class WSB_Module_Trust_Badges {
             'show_money_back' => true,
             'show_labels'    => false,
             'auto_detect'    => true,
+            'custom1_url'    => '',
+            'custom1_label'  => '',
+            'custom2_url'    => '',
+            'custom2_label'  => '',
+            'custom3_url'    => '',
+            'custom3_label'  => '',
             'size'           => 'medium',
             'width'          => 'auto',
             'margin_top'     => 10,
@@ -108,6 +114,23 @@ class WSB_Module_Trust_Badges {
                     <?php endif; ?>
                 </div>
                 <?php endforeach; ?>
+
+                <?php // Custom badges from uploaded images.
+                for ( $c = 1; $c <= 3; $c++ ) :
+                    $url   = $s[ "custom{$c}_url" ] ?? '';
+                    $label = $s[ "custom{$c}_label" ] ?? '';
+                    if ( empty( $url ) ) continue;
+                ?>
+                <div class="wsb-tb__badge" aria-label="<?php echo esc_attr( $label ); ?>">
+                    <img src="<?php echo esc_url( $url ); ?>" alt="<?php echo esc_attr( $label ); ?>"
+                         width="<?php echo $dims['w']; ?>" height="<?php echo $dims['h']; ?>"
+                         style="width:<?php echo $dims['w']; ?>px;height:<?php echo $dims['h']; ?>px;object-fit:contain;"
+                         loading="lazy" />
+                    <?php if ( $s['show_labels'] && ! empty( $label ) ) : ?>
+                    <span class="wsb-tb__label"><?php echo esc_html( $label ); ?></span>
+                    <?php endif; ?>
+                </div>
+                <?php endfor; ?>
             </div>
         </div>
         <?php

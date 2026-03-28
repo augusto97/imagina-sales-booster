@@ -2013,6 +2013,20 @@ const trust_badges = {
         // ── Options ──
         { key: 'auto_detect', label: 'Auto-detect WooCommerce Gateways', type: 'toggle', default: true, hint: 'Automatically shows badges for active payment gateways.' },
         { key: 'show_labels', label: 'Show Text Labels', type: 'toggle', default: false, hint: 'Shows the badge name below each icon.' },
+        // ── Custom Badges ──
+        {
+            key: '_custom_info',
+            label: '',
+            type: 'info',
+            text: 'Add up to 3 custom badges using your own images. Upload the image to the WordPress Media Library, then paste the URL below.',
+        },
+        { key: 'custom1_url', label: 'Custom Badge 1: Image URL', type: 'text', default: '', hint: 'Paste the URL of an image (.png, .svg, .jpg) from your Media Library.' },
+        { key: 'custom1_label', label: 'Custom Badge 1: Label', type: 'text', default: '' },
+        { key: 'custom2_url', label: 'Custom Badge 2: Image URL', type: 'text', default: '' },
+        { key: 'custom2_label', label: 'Custom Badge 2: Label', type: 'text', default: '' },
+        { key: 'custom3_url', label: 'Custom Badge 3: Image URL', type: 'text', default: '' },
+        { key: 'custom3_label', label: 'Custom Badge 3: Label', type: 'text', default: '' },
+        // ── Size ──
         {
             key: 'size',
             label: 'Badge Size',
