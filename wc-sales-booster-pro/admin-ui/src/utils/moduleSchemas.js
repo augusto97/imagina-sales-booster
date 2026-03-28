@@ -2067,6 +2067,123 @@ const trust_badges = {
     ],
 };
 
+const product_faq = {
+    positions: ['after_product_summary', 'after_add_to_cart'],
+    general: [
+        {
+            key: 'section_title',
+            label: 'Section Title',
+            type: 'text',
+            default: 'Frequently Asked Questions',
+            hint: 'Example: "Preguntas frecuentes"',
+        },
+        // ── Inline FAQs (no CPT needed) ──
+        {
+            key: '_faq_info',
+            label: '',
+            type: 'info',
+            text: 'Add up to 6 FAQ items directly here. These appear before any FAQ Sets created in the FAQ Manager. Leave empty to use only FAQ Sets.',
+        },
+        { key: 'faq1_q', label: 'FAQ 1: Question', type: 'text', default: '' },
+        { key: 'faq1_a', label: 'FAQ 1: Answer', type: 'textarea', default: '' },
+        { key: 'faq2_q', label: 'FAQ 2: Question', type: 'text', default: '' },
+        { key: 'faq2_a', label: 'FAQ 2: Answer', type: 'textarea', default: '' },
+        { key: 'faq3_q', label: 'FAQ 3: Question', type: 'text', default: '' },
+        { key: 'faq3_a', label: 'FAQ 3: Answer', type: 'textarea', default: '' },
+        { key: 'faq4_q', label: 'FAQ 4: Question', type: 'text', default: '' },
+        { key: 'faq4_a', label: 'FAQ 4: Answer', type: 'textarea', default: '' },
+        { key: 'faq5_q', label: 'FAQ 5: Question', type: 'text', default: '' },
+        { key: 'faq5_a', label: 'FAQ 5: Answer', type: 'textarea', default: '' },
+        { key: 'faq6_q', label: 'FAQ 6: Question', type: 'text', default: '' },
+        { key: 'faq6_a', label: 'FAQ 6: Answer', type: 'textarea', default: '' },
+        // ── Behavior ──
+        {
+            key: 'max_visible',
+            label: 'Max Visible (before "show more")',
+            type: 'number',
+            default: 5,
+            min: 1,
+            max: 20,
+            hint: '0 = show all. Otherwise shows this many with a "show more" button.',
+        },
+        {
+            key: 'show_more_text',
+            label: '"Show More" Button Text',
+            type: 'text',
+            default: 'View all questions',
+            hint: 'Example: "Ver todas las preguntas"',
+        },
+        {
+            key: 'show_less_text',
+            label: '"Show Less" Button Text',
+            type: 'text',
+            default: 'Show fewer questions',
+        },
+        {
+            key: 'more_count_text',
+            label: '"More Count" Text',
+            type: 'text',
+            default: '({count} more)',
+            hint: 'Use {count}. Example: "({count} más)"',
+        },
+        {
+            key: 'multi_open',
+            label: 'Allow Multiple Open',
+            type: 'toggle',
+            default: false,
+            hint: 'If off, opening one FAQ closes the others.',
+        },
+        {
+            key: 'generate_schema',
+            label: 'Generate FAQPage Schema (SEO)',
+            type: 'toggle',
+            default: true,
+            hint: 'Outputs JSON-LD FAQPage structured data for Google.',
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'width', label: 'Width', type: 'select', options: [{ value: 'auto', label: 'Auto' }, { value: 'full', label: 'Full Width' }], default: 'auto' },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 16, min: 0, max: 60 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 16, min: 0, max: 60 },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Accordion Style',
+            type: 'select',
+            options: [
+                { value: 'simple', label: 'Simple — border between items' },
+                { value: 'bordered', label: 'Bordered — each item has full border' },
+                { value: 'card', label: 'Card — each item has background' },
+            ],
+            default: 'simple',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#FFFFFF' },
+        { key: 'question_color', label: 'Question Text Color', type: 'color', default: '#111827' },
+        { key: 'answer_color', label: 'Answer Text Color', type: 'color', default: '#4B5563' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E5E7EB' },
+        { key: 'hover_color', label: 'Hover Background', type: 'color', default: '#F9FAFB' },
+        { key: 'icon_color', label: 'Icon (+/-) Color', type: 'color', default: '#6B7280' },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 8, min: 0, max: 20 },
+        { key: 'font_size', label: 'Font Size (px)', type: 'number', default: 14, min: 11, max: 20 },
+        { key: 'padding', label: 'Padding', type: 'select', options: [
+            { value: '0', label: 'None' },
+            { value: '12px', label: 'Normal' },
+            { value: '16px', label: 'Spacious' },
+            { value: '24px', label: 'Extra' },
+        ], default: '16px' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -2081,6 +2198,7 @@ export const MODULE_SCHEMAS = {
     bought_together,
     guarantee_box,
     trust_badges,
+    product_faq,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
