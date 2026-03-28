@@ -96,8 +96,43 @@
 .wsb-guarantee--grid-2x2 .wsb-guarantee__sep,
 .wsb-guarantee--grid-3x1 .wsb-guarantee__sep { display: none; }
 
-/* Tooltip cursor for items with title attribute */
-.wsb-guarantee__item[title] { cursor: help; }
+/* ── Tooltip ── */
+.wsb-guarantee__item--has-tip {
+    position: relative;
+    cursor: help;
+}
+.wsb-guarantee__tip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1F2937;
+    color: #FFF;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    max-width: 240px;
+    white-space: normal;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    pointer-events: none;
+}
+.wsb-guarantee__tip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #1F2937;
+}
+.wsb-guarantee__item--has-tip:hover .wsb-guarantee__tip {
+    display: block;
+}
 
 /* ── Inline layout (compact, like Policy Express) ── */
 .wsb-guarantee--inline {

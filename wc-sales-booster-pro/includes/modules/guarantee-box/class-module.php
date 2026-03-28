@@ -115,7 +115,10 @@ class WSB_Module_Guarantee_Box {
             ?>
                 <?php if ( $idx > 0 ) : ?><span class="wsb-guarantee__sep"></span><?php endif; ?>
 
-                <div class="wsb-guarantee__item"<?php if ( $tooltip ) echo ' title="' . esc_attr( $tooltip ) . '"'; ?>>
+                <div class="wsb-guarantee__item<?php echo $tooltip ? ' wsb-guarantee__item--has-tip' : ''; ?>">
+                    <?php if ( $tooltip ) : ?>
+                    <span class="wsb-guarantee__tip"><?php echo esc_html( $tooltip ); ?></span>
+                    <?php endif; ?>
                     <?php if ( ! empty( $custom ) && strpos( $custom, 'http' ) === 0 ) : ?>
                         <span class="wsb-guarantee__icon"><img src="<?php echo esc_url( $custom ); ?>" alt="" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px;object-fit:contain;" loading="lazy" /></span>
                     <?php elseif ( ! empty( $custom ) && strpos( trim( $custom ), '<svg' ) !== false ) : ?>
