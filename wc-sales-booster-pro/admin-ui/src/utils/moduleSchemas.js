@@ -2277,6 +2277,91 @@ const verified_badge = {
     ],
 };
 
+const savings_calculator = {
+    positions: ['after_price', 'before_add_to_cart', 'after_rating'],
+    general: [
+        {
+            key: 'message',
+            label: 'Message Template',
+            type: 'text',
+            default: 'You save {savings_amount} ({savings_percent}%)',
+            hint: 'Merge tags: {savings_amount}, {savings_percent}, {regular_price}, {sale_price}. Example: "Ahorras {savings_amount} ({savings_percent}%)"',
+        },
+        {
+            key: 'range_message',
+            label: 'Range Message (variable products)',
+            type: 'text',
+            default: 'Save between {min_amount} and {max_amount}',
+            hint: 'For products with variations. Merge tags: {min_amount}, {max_amount}, {min_percent}, {max_percent}',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'tag', label: '🏷️ Tag' },
+                { value: 'percent', label: '💰 Money' },
+                { value: 'check', label: '✅ Check' },
+                { value: 'fire', label: '🔥 Fire' },
+            ],
+            default: 'tag',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'width', label: 'Width', type: 'select', options: [{ value: 'auto', label: 'Auto' }, { value: 'full', label: 'Full Width' }], default: 'auto' },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 6, min: 0, max: 30 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 6, min: 0, max: 30 },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — background with border' },
+                { value: 'clean', label: 'Clean — no background' },
+                { value: 'badge', label: 'Badge — pill shaped' },
+                { value: 'accent', label: 'Accent — left border highlight' },
+            ],
+            default: 'card',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#ECFDF5' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#065F46' },
+        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#10B981' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#A7F3D0' },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 6, min: 0, max: 20 },
+        { key: 'font_size', label: 'Font Size (px)', type: 'number', default: 13, min: 10, max: 18 },
+        { key: 'font_weight', label: 'Font Weight', type: 'select', options: [
+            { value: '400', label: 'Normal' },
+            { value: '500', label: 'Medium' },
+            { value: '600', label: 'Semi-Bold' },
+            { value: '700', label: 'Bold' },
+        ], default: '600' },
+        { key: 'padding', label: 'Padding', type: 'select', options: [
+            { value: '0', label: 'None' },
+            { value: '4px 8px', label: 'Compact' },
+            { value: '8px 12px', label: 'Normal' },
+            { value: '10px 16px', label: 'Spacious' },
+        ], default: '8px 12px' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -2291,6 +2376,7 @@ export const MODULE_SCHEMAS = {
     bought_together,
     guarantee_box,
     trust_badges,
+    savings_calculator,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

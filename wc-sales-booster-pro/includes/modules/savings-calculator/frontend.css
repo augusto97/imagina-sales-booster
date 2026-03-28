@@ -1,123 +1,62 @@
-/**
- * Savings Calculator — Frontend Styles
- *
- * Savings badge/highlight box with green accent.
- * BEM naming: .wsb-savings__element--modifier
- * Mobile-first responsive
- *
- * @package WSB_Pro
- * @since   1.0.0
- */
-
-/* ==========================================================================
-   CSS Custom Properties (overridable via inline style or theme)
-   ========================================================================== */
+/* Savings Calculator */
 
 .wsb-savings {
-    --wsb-sc-bg: #ecfdf5;
-    --wsb-sc-text: #065f46;
-    --wsb-sc-accent: #10B981;
+    --wsb-sc-bg: #ECFDF5;
+    --wsb-sc-text: #065F46;
     --wsb-sc-icon: #10B981;
-    --wsb-sc-radius: 6px;
-    --wsb-sc-font: inherit;
-}
+    --wsb-sc-border: #A7F3D0;
 
-/* ==========================================================================
-   Base
-   ========================================================================== */
-
-.wsb-savings {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    margin: 8px 0;
-    background: var(--wsb-sc-bg);
-    border-radius: var(--wsb-sc-radius);
-    border: 1px solid var(--wsb-sc-accent);
-    border-left: 3px solid var(--wsb-sc-accent);
-    font-family: var(--wsb-sc-font);
-    box-sizing: border-box;
-    max-width: 100%;
-}
-
-.wsb-savings *,
-.wsb-savings *::before,
-.wsb-savings *::after {
+    gap: 6px;
+    color: var(--wsb-sc-text);
+    font-family: inherit;
+    line-height: 1.3;
     box-sizing: border-box;
 }
 
-/* ==========================================================================
-   Icon
-   ========================================================================== */
+.wsb-savings *, .wsb-savings *::before, .wsb-savings *::after { box-sizing: border-box; }
 
 .wsb-savings__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
     color: var(--wsb-sc-icon);
     line-height: 1;
 }
 
-.wsb-savings__icon svg {
-    width: 16px;
-    height: 16px;
-    display: block;
-}
-
-/* ==========================================================================
-   Text
-   ========================================================================== */
-
 .wsb-savings__text {
-    font-size: 13px;
-    font-weight: 600;
     color: var(--wsb-sc-text);
-    line-height: 1.4;
 }
 
-/* ==========================================================================
-   Responsive
-   ========================================================================== */
-
-@media (min-width: 480px) {
-    .wsb-savings__text {
-        font-size: 14px;
-    }
-
-    .wsb-savings__icon svg {
-        width: 18px;
-        height: 18px;
-    }
-
-    .wsb-savings {
-        padding: 10px 16px;
-    }
+/* ── Style: Card (bg + border) ── */
+.wsb-savings--card {
+    background: var(--wsb-sc-bg);
+    border: 1px solid var(--wsb-sc-border);
 }
 
-/* ==========================================================================
-   Animations
-   ========================================================================== */
-
-.wsb-savings {
-    opacity: 0;
-    transform: translateY(4px);
-    transition: opacity 0.3s ease, transform 0.3s ease;
+/* ── Style: Clean (no bg) ── */
+.wsb-savings--clean {
+    background: transparent;
+    border: none;
+    padding: 0 !important;
 }
 
-.wsb-savings--visible {
-    opacity: 1;
-    transform: translateY(0);
+/* ── Style: Badge (pill shaped) ── */
+.wsb-savings--badge {
+    background: var(--wsb-sc-bg);
+    border: 1px solid var(--wsb-sc-border);
+    border-radius: 20px !important;
 }
 
-/* Highlight pulse on variation change */
-@keyframes wsb-sc-highlight {
-    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
-    70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+/* ── Style: Left accent (border-left highlight) ── */
+.wsb-savings--accent {
+    background: var(--wsb-sc-bg);
+    border: none;
+    border-left: 3px solid var(--wsb-sc-icon);
 }
 
-.wsb-savings--updated {
-    animation: wsb-sc-highlight 0.6s ease-out;
-}
+/* ── Sizes ── */
+.wsb-savings--size-small { font-size: 11px; gap: 4px; }
+.wsb-savings--size-small .wsb-savings__icon { font-size: 12px; }
+
+.wsb-savings--size-large { font-size: 15px; gap: 8px; }
+.wsb-savings--size-large .wsb-savings__icon { font-size: 18px; }
