@@ -81,6 +81,65 @@
     border-left: 3px solid var(--wsb-fsb-bar-fill);
 }
 
+/* ═══ AMAZON ═══
+   No background box. Green text message, thin gray bar.
+   Minimal, like Amazon's "Add $X for free shipping" under price. */
+.wsb-fsb--amazon {
+    background: transparent;
+    border: none;
+    padding: 6px 0 !important;
+}
+.wsb-fsb--amazon .wsb-fsb__message { color: #067D62; font-size: 13px; }
+.wsb-fsb--amazon .wsb-fsb__message strong { color: #067D62; }
+.wsb-fsb--amazon .wsb-fsb__track { height: 4px; background: #E5E7EB; border-radius: 2px; }
+.wsb-fsb--amazon .wsb-fsb__fill { background: #067D62; border-radius: 2px; }
+.wsb-fsb--amazon.wsb-fsb--complete .wsb-fsb__message { color: #067D62; }
+
+/* ═══ TEMU ═══
+   Warm orange background, rounded, bold bar, progress prominent.
+   Like Temu's cart upsell prompts. */
+.wsb-fsb--temu {
+    background: #FFF5F0;
+    border: 1px solid #FFE0CC;
+    border-radius: 12px !important;
+    padding: 12px 16px !important;
+}
+.wsb-fsb--temu .wsb-fsb__message { color: #333; font-weight: 500; }
+.wsb-fsb--temu .wsb-fsb__message strong { color: #FB5533; }
+.wsb-fsb--temu .wsb-fsb__track { height: 10px; background: #FFE0CC; border-radius: 5px; }
+.wsb-fsb--temu .wsb-fsb__fill { background: #FB5533; border-radius: 5px; }
+.wsb-fsb--temu.wsb-fsb--complete .wsb-fsb__message { color: #FB5533; }
+
+/* ═══ ALIEXPRESS ═══
+   White card with thin border, red bar, compact.
+   Like AliExpress checkout promotions. */
+.wsb-fsb--aliexpress {
+    background: #FFFFFF;
+    border: 1px solid #E8E8E8;
+    border-radius: 4px !important;
+    padding: 10px 12px !important;
+}
+.wsb-fsb--aliexpress .wsb-fsb__message { color: #191919; font-size: 13px; }
+.wsb-fsb--aliexpress .wsb-fsb__message strong { color: #E52F20; }
+.wsb-fsb--aliexpress .wsb-fsb__track { height: 6px; background: #F0F0F0; border-radius: 3px; }
+.wsb-fsb--aliexpress .wsb-fsb__fill { background: #E52F20; border-radius: 3px; }
+.wsb-fsb--aliexpress.wsb-fsb--complete .wsb-fsb__message { color: #E52F20; }
+
+/* ═══ MERCADOLIBRE ═══
+   Light blue box, blue bar, clean.
+   Like MercadoLibre's "Envío gratis" progress in cart. */
+.wsb-fsb--mercadolibre {
+    background: #F0F8FF;
+    border: 1px solid #D4E8F7;
+    border-radius: 6px !important;
+    padding: 12px 14px !important;
+}
+.wsb-fsb--mercadolibre .wsb-fsb__message { color: #333; }
+.wsb-fsb--mercadolibre .wsb-fsb__message strong { color: #3483FA; }
+.wsb-fsb--mercadolibre .wsb-fsb__track { height: 6px; background: #D4E8F7; border-radius: 3px; }
+.wsb-fsb--mercadolibre .wsb-fsb__fill { background: #3483FA; border-radius: 3px; }
+.wsb-fsb--mercadolibre.wsb-fsb--complete .wsb-fsb__message { color: #00A650; }
+
 /* ── Sizes ── */
 .wsb-fsb--size-small { font-size: 12px; }
 .wsb-fsb--size-small .wsb-fsb__header { gap: 4px; margin-bottom: 5px; }
