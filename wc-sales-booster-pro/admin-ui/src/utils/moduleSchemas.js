@@ -1988,6 +1988,71 @@ const _policy_express_removed_unused = {
     ],
 };
 
+const trust_badges = {
+    positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price'],
+    general: [
+        {
+            key: 'title',
+            label: 'Title Text (optional)',
+            type: 'text',
+            default: '',
+            hint: 'Shown above the badges. Example: "Guaranteed Safe Checkout", "Pago seguro garantizado". Leave empty for no title.',
+        },
+        // ── Payment badges ──
+        { key: 'show_visa', label: 'Show Visa', type: 'toggle', default: true },
+        { key: 'show_mastercard', label: 'Show Mastercard', type: 'toggle', default: true },
+        { key: 'show_amex', label: 'Show Amex', type: 'toggle', default: true },
+        { key: 'show_paypal', label: 'Show PayPal', type: 'toggle', default: true },
+        { key: 'show_stripe', label: 'Show Stripe', type: 'toggle', default: false },
+        { key: 'show_apple_pay', label: 'Show Apple Pay', type: 'toggle', default: false },
+        { key: 'show_google_pay', label: 'Show Google Pay', type: 'toggle', default: false },
+        { key: 'show_mercadopago', label: 'Show MercadoPago', type: 'toggle', default: false },
+        // ── Security badges ──
+        { key: 'show_ssl', label: 'Show SSL Secure', type: 'toggle', default: true },
+        { key: 'show_money_back', label: 'Show Money Back', type: 'toggle', default: true },
+        // ── Options ──
+        { key: 'auto_detect', label: 'Auto-detect WooCommerce Gateways', type: 'toggle', default: true, hint: 'Automatically shows badges for active payment gateways.' },
+        { key: 'show_labels', label: 'Show Text Labels', type: 'toggle', default: false, hint: 'Shows the badge name below each icon.' },
+        {
+            key: 'size',
+            label: 'Badge Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small (40×26)' },
+                { value: 'medium', label: 'Medium (56×36)' },
+                { value: 'large', label: 'Large (72×48)' },
+            ],
+            default: 'medium',
+        },
+        { key: 'width', label: 'Width', type: 'select', options: [{ value: 'auto', label: 'Auto' }, { value: 'full', label: 'Full Width' }], default: 'auto' },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 10, min: 0, max: 40 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 10, min: 0, max: 40 },
+    ],
+    design: [
+        { key: 'alignment', label: 'Alignment', type: 'select', options: [
+            { value: 'left', label: 'Left' },
+            { value: 'center', label: 'Center' },
+            { value: 'right', label: 'Right' },
+        ], default: 'center' },
+        { key: 'grayscale', label: 'Grayscale (color on hover)', type: 'toggle', default: false, hint: 'Badges are gray by default, colorize on hover.' },
+        { key: 'bg_color', label: 'Background', type: 'color', default: 'transparent' },
+        { key: 'border', label: 'Border', type: 'select', options: [
+            { value: 'none', label: 'None' },
+            { value: 'solid', label: 'Solid' },
+            { value: 'dashed', label: 'Dashed' },
+        ], default: 'none' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E5E7EB', showWhen: { key: 'border', value: 'solid' } },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 6, min: 0, max: 20 },
+        { key: 'gap', label: 'Gap Between Badges (px)', type: 'number', default: 8, min: 2, max: 24 },
+        { key: 'padding', label: 'Padding', type: 'select', options: [
+            { value: '0', label: 'None' },
+            { value: '8px 0', label: 'Vertical only' },
+            { value: '8px 12px', label: 'Normal' },
+            { value: '12px 16px', label: 'Spacious' },
+        ], default: '8px 0' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -2001,6 +2066,7 @@ export const MODULE_SCHEMAS = {
     satisfaction_rate,
     bought_together,
     guarantee_box,
+    trust_badges,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

@@ -1,159 +1,62 @@
-/**
- * Trust Badges – Frontend Styles
- *
- * BEM: .wsb-trust-badges, .wsb-trust-badges__element--modifier
- * Mobile-first responsive design.
- *
- * @package WSB_Pro
- * @since   1.0.0
- */
+/* Trust Badges */
 
-/* === Base Container === */
-
-.wsb-trust-badges {
-    --_bg: var(--wsb-tb-bg, transparent);
-    --_border: var(--wsb-tb-border, #e5e7eb);
-    --_text: var(--wsb-tb-text, #6b7280);
-
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 12px 0;
-    margin: 12px 0;
-    border-top: 1px solid var(--_border);
-    background: var(--_bg);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    line-height: 1.4;
-}
-
-/* === Alignment === */
-
-.wsb-trust-badges--center {
-    justify-content: center;
-}
-
-.wsb-trust-badges--left {
-    justify-content: flex-start;
-}
-
-.wsb-trust-badges--right {
-    justify-content: flex-end;
-}
-
-/* === Badge Item === */
-
-.wsb-trust-badges__item {
+.wsb-tb {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    position: relative;
-    transition: transform 0.2s ease, opacity 0.2s ease;
+    gap: 6px;
+    font-family: inherit;
+    box-sizing: border-box;
 }
 
-.wsb-trust-badges__item:hover {
-    transform: translateY(-1px);
-}
+.wsb-tb *, .wsb-tb *::before, .wsb-tb *::after { box-sizing: border-box; }
 
-/* === Badge Icon (SVG) === */
-
-.wsb-trust-badges__icon {
-    display: block;
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-/* === Size Variants === */
-
-.wsb-trust-badges--small .wsb-trust-badges__icon {
-    width: 40px;
-    height: 26px;
-}
-
-.wsb-trust-badges--medium .wsb-trust-badges__icon {
-    width: 56px;
-    height: 36px;
-}
-
-.wsb-trust-badges--large .wsb-trust-badges__icon {
-    width: 72px;
-    height: 48px;
-}
-
-/* === Grayscale Mode === */
-
-.wsb-trust-badges--grayscale .wsb-trust-badges__icon {
-    filter: grayscale(100%);
-    opacity: 0.7;
-    transition: filter 0.3s ease, opacity 0.3s ease;
-}
-
-.wsb-trust-badges--grayscale .wsb-trust-badges__item:hover .wsb-trust-badges__icon {
-    filter: grayscale(0%);
-    opacity: 1;
-}
-
-/* === Label === */
-
-.wsb-trust-badges__label {
-    font-size: 10px;
-    color: var(--_text);
-    text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 72px;
-}
-
-/* === Tooltip (shown via JS) === */
-
-.wsb-trust-badges__tooltip {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 50%;
-    transform: translateX(-50%) translateY(4px);
-    background: #1f2937;
-    color: #fff;
+.wsb-tb__title {
     font-size: 11px;
-    padding: 4px 8px;
-    border-radius: 4px;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    z-index: 10;
+    color: #9CA3AF;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 500;
 }
 
-.wsb-trust-badges__tooltip::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    border: 4px solid transparent;
-    border-top-color: #1f2937;
+.wsb-tb__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: inherit;
 }
 
-.wsb-trust-badges__item:hover .wsb-trust-badges__tooltip,
-.wsb-trust-badges__item:focus-within .wsb-trust-badges__tooltip {
+.wsb-tb__badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+
+.wsb-tb__badge svg {
+    display: block;
+    border-radius: 3px;
+}
+
+.wsb-tb__label {
+    font-size: 9px;
+    color: #6B7280;
+    text-align: center;
+    line-height: 1.2;
+}
+
+/* Grayscale with color on hover */
+.wsb-tb--grayscale .wsb-tb__badge svg {
+    filter: grayscale(100%);
+    opacity: 0.6;
+    transition: filter 0.2s, opacity 0.2s;
+}
+.wsb-tb--grayscale .wsb-tb__badge:hover svg {
+    filter: grayscale(0);
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
 }
 
-/* === Responsive === */
-
-@media (max-width: 600px) {
-    .wsb-trust-badges {
-        gap: 8px;
-        padding: 10px 0;
-    }
-
-    .wsb-trust-badges--large .wsb-trust-badges__icon {
-        width: 56px;
-        height: 36px;
-    }
-
-    .wsb-trust-badges__label {
-        font-size: 9px;
-    }
+/* Responsive */
+@media (max-width: 480px) {
+    .wsb-tb__badges { justify-content: center; }
 }
