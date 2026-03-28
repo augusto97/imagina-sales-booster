@@ -2362,6 +2362,95 @@ const savings_calculator = {
     ],
 };
 
+const free_shipping_bar = {
+    positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price'],
+    general: [
+        {
+            key: 'threshold',
+            label: 'Free Shipping Threshold',
+            type: 'number',
+            default: 0,
+            min: 0,
+            hint: '0 = auto-detect from WooCommerce free shipping settings. Or set a fixed amount.',
+        },
+        {
+            key: 'message_before',
+            label: 'Message: Before Threshold',
+            type: 'text',
+            default: 'Add {remaining} more for FREE shipping!',
+            hint: 'Use {remaining} for the amount left. Example: "Agrega {remaining} más para envío GRATIS!"',
+        },
+        {
+            key: 'message_after',
+            label: 'Message: Threshold Reached',
+            type: 'text',
+            default: '🎉 You qualify for FREE shipping!',
+            hint: 'Example: "🎉 ¡Calificaste para envío GRATIS!"',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'truck', label: '🚚 Truck' },
+                { value: 'gift', label: '🎁 Gift' },
+                { value: 'star', label: '⭐ Star' },
+                { value: 'check', label: '✅ Check' },
+            ],
+            default: 'truck',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'width', label: 'Width', type: 'select', options: [{ value: 'auto', label: 'Auto' }, { value: 'full', label: 'Full Width' }], default: 'auto' },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 10, min: 0, max: 40 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 10, min: 0, max: 40 },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — background with border' },
+                { value: 'clean', label: 'Clean — no background' },
+                { value: 'bordered', label: 'Bordered — white bg with border' },
+                { value: 'accent', label: 'Accent — left border highlight' },
+            ],
+            default: 'card',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#F0FDF4' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },
+        { key: 'bar_fill', label: 'Bar Fill Color', type: 'color', default: '#10B981' },
+        { key: 'bar_complete', label: 'Bar Complete Color', type: 'color', default: '#059669' },
+        { key: 'bar_bg', label: 'Bar Track Color', type: 'color', default: '#E5E7EB' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#D1FAE5' },
+        { key: 'bar_height', label: 'Bar Height (px)', type: 'number', default: 8, min: 3, max: 16 },
+        { key: 'border_radius', label: 'Corner Roundness (px)', type: 'number', default: 8, min: 0, max: 20 },
+        { key: 'padding', label: 'Padding', type: 'select', options: [
+            { value: '0', label: 'None' },
+            { value: '8px 10px', label: 'Compact' },
+            { value: '12px 14px', label: 'Normal' },
+            { value: '16px 20px', label: 'Spacious' },
+        ], default: '12px 14px' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -2377,6 +2466,7 @@ export const MODULE_SCHEMAS = {
     guarantee_box,
     trust_badges,
     savings_calculator,
+    free_shipping_bar,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
