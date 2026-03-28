@@ -153,6 +153,77 @@
 }
 .wsb-guarantee--style-pills .wsb-guarantee__desc { display: none; }
 
+/* ═══ AMAZON ═══
+   Vertical list, no background, green checkmarks, gray text.
+   Clean and minimal like Amazon's "Free Returns | Secure transaction" */
+.wsb-guarantee--style-amazon {
+    background: transparent;
+    border: none;
+    padding: 0 !important;
+    flex-direction: column;
+    gap: 6px;
+}
+.wsb-guarantee--style-amazon .wsb-guarantee__sep { display: none; }
+.wsb-guarantee--style-amazon .wsb-guarantee__item { gap: 6px; }
+.wsb-guarantee--style-amazon .wsb-guarantee__icon { color: #067D62; }
+.wsb-guarantee--style-amazon .wsb-guarantee__title { color: #0F1111; font-size: 13px; font-weight: 400; }
+.wsb-guarantee--style-amazon .wsb-guarantee__title a { color: #007185; text-decoration: none; }
+.wsb-guarantee--style-amazon .wsb-guarantee__desc { color: #565959; font-size: 12px; }
+
+/* ═══ TEMU ═══
+   Compact strip with warm background, bold icons, rounded.
+   Orange-tinted like Temu's vibrant UI. */
+.wsb-guarantee--style-temu {
+    background: #FFF5F0;
+    border: 1px solid #FFE0CC;
+    border-radius: 10px;
+    padding: 10px 14px !important;
+    gap: 14px;
+}
+.wsb-guarantee--style-temu .wsb-guarantee__item { gap: 5px; }
+.wsb-guarantee--style-temu .wsb-guarantee__icon { color: #FB5533; }
+.wsb-guarantee--style-temu .wsb-guarantee__title { color: #333; font-size: 12px; font-weight: 600; }
+.wsb-guarantee--style-temu .wsb-guarantee__desc { display: none; }
+.wsb-guarantee--style-temu .wsb-guarantee__sep::before { color: #FFD0BA !important; }
+
+/* ═══ ALIEXPRESS ═══
+   Horizontal strip with subtle border, red/orange icons.
+   Each item slightly boxed, clean spacing. */
+.wsb-guarantee--style-aliexpress {
+    background: #FFFFFF;
+    border: 1px solid #E8E8E8;
+    border-radius: 4px;
+    padding: 10px 14px !important;
+    gap: 0;
+}
+.wsb-guarantee--style-aliexpress .wsb-guarantee__item {
+    padding: 0 12px;
+    border-right: 1px solid #E8E8E8;
+    gap: 6px;
+}
+.wsb-guarantee--style-aliexpress .wsb-guarantee__item:last-child { border-right: none; }
+.wsb-guarantee--style-aliexpress .wsb-guarantee__item:first-child { padding-left: 0; }
+.wsb-guarantee--style-aliexpress .wsb-guarantee__sep { display: none; }
+.wsb-guarantee--style-aliexpress .wsb-guarantee__icon { color: #E52F20; }
+.wsb-guarantee--style-aliexpress .wsb-guarantee__title { color: #191919; font-size: 12px; font-weight: 500; }
+.wsb-guarantee--style-aliexpress .wsb-guarantee__desc { color: #999; font-size: 11px; }
+
+/* ═══ MERCADOLIBRE ═══
+   Light blue background, blue icons, clean rounded box.
+   Like MercadoLibre's "Compra Protegida" section. */
+.wsb-guarantee--style-mercadolibre {
+    background: #F0F8FF;
+    border: 1px solid #D4E8F7;
+    border-radius: 6px;
+    padding: 12px 16px !important;
+    gap: 12px;
+}
+.wsb-guarantee--style-mercadolibre .wsb-guarantee__item { gap: 6px; }
+.wsb-guarantee--style-mercadolibre .wsb-guarantee__icon { color: #3483FA; }
+.wsb-guarantee--style-mercadolibre .wsb-guarantee__title { color: #333; font-size: 13px; font-weight: 500; }
+.wsb-guarantee--style-mercadolibre .wsb-guarantee__desc { color: #666; font-size: 12px; }
+.wsb-guarantee--style-mercadolibre .wsb-guarantee__sep::before { color: #B8D4EF !important; }
+
 /* ── Sizes ── */
 .wsb-guarantee--size-small .wsb-guarantee__title { font-size: 11px; }
 .wsb-guarantee--size-small .wsb-guarantee__desc { font-size: 10px; }
