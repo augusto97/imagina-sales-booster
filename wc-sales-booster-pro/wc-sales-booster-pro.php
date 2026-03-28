@@ -3,7 +3,7 @@
  * Plugin Name: WooCommerce Sales Booster Pro
  * Plugin URI: https://example.com/wc-sales-booster-pro
  * Description: 47 conversion-optimized modules for WooCommerce product pages with a powerful conditional rule engine.
- * Version: 2.4.0
+ * Version: 2.4.1
  * Author: Imagina
  * Author URI: https://example.com
  * License: GPLv2 or later
@@ -21,7 +21,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Plugin constants.
-define( 'WSB_VERSION', '2.4.0' );
+define( 'WSB_VERSION', '2.4.1' );
 define( 'WSB_PLUGIN_FILE', __FILE__ );
 define( 'WSB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WSB_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
