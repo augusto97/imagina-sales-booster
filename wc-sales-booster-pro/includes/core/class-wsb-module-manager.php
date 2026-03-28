@@ -172,16 +172,7 @@ class WSB_Module_Manager {
                 'phase'    => 1,
             ),
             // Policy Express merged into Guarantee Box.
-            'product_faq'       => array(
-                'name'     => __( 'Product FAQ', 'wsb-pro' ),
-                'category' => 'trust',
-                'icon'     => 'help',
-                'desc'     => __( 'FAQ accordion with product, category, and global levels.', 'wsb-pro' ),
-                'class'    => 'product-faq',
-                'hook'     => 'woocommerce_after_single_product_summary',
-                'priority' => 25,
-                'phase'    => 2,
-            ),
+            // Product FAQ removed — too complex for this plugin, use a dedicated FAQ plugin.
             'verified_badge'    => array(
                 'name'     => __( 'Verified Badge', 'wsb-pro' ),
                 'category' => 'trust',

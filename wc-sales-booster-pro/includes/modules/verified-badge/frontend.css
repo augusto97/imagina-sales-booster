@@ -1,153 +1,106 @@
-/**
- * Verified Badge — Frontend Styles
- *
- * BEM naming: .wsb-verified-badge__element--modifier
- * Mobile-first responsive
- *
- * @package WSB_Pro
- * @since   1.0.0
- */
+/* Verified Badge */
 
-/* ==========================================================================
-   CSS Custom Properties
-   ========================================================================== */
+.wsb-vb {
+    --wsb-vb-bg: #EFF6FF;
+    --wsb-vb-text: #1D4ED8;
+    --wsb-vb-icon: #2563EB;
+    --wsb-vb-border: #BFDBFE;
 
-.wsb-verified-badge {
-    --wsb-vb-bg: #eff6ff;
-    --wsb-vb-text: #1d4ed8;
-    --wsb-vb-icon: #2563eb;
-    --wsb-vb-border: #2563eb;
-    --wsb-vb-radius: 6px;
-}
-
-/* ==========================================================================
-   Base
-   ========================================================================== */
-
-.wsb-verified-badge {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    margin: 4px 0;
+    gap: 4px;
     background: var(--wsb-vb-bg);
-    border: 1px solid var(--wsb-vb-border);
-    border-radius: var(--wsb-vb-radius);
     color: var(--wsb-vb-text);
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.4;
+    border: 1px solid var(--wsb-vb-border);
+    font-family: inherit;
+    line-height: 1.2;
     box-sizing: border-box;
     position: relative;
-    cursor: default;
+    white-space: nowrap;
 }
 
-.wsb-verified-badge *,
-.wsb-verified-badge *::before,
-.wsb-verified-badge *::after {
-    box-sizing: border-box;
-}
+.wsb-vb *, .wsb-vb *::before, .wsb-vb *::after { box-sizing: border-box; }
 
-/* ==========================================================================
-   Position: Next to Title
-   ========================================================================== */
-
-.wsb-verified-badge--next_to_title {
-    vertical-align: middle;
-}
-
-/* ==========================================================================
-   Position: On Image
-   ========================================================================== */
-
-.wsb-verified-badge--on_image {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 5;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-/* ==========================================================================
-   Icon
-   ========================================================================== */
-
-.wsb-verified-badge__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.wsb-vb__icon {
     flex-shrink: 0;
     color: var(--wsb-vb-icon);
     line-height: 1;
 }
 
-.wsb-verified-badge__icon svg {
-    width: 14px;
-    height: 14px;
-    display: block;
-}
-
-/* ==========================================================================
-   Text
-   ========================================================================== */
-
-.wsb-verified-badge__text {
-    white-space: nowrap;
+.wsb-vb__text {
     color: var(--wsb-vb-text);
-    letter-spacing: 0.3px;
 }
 
-/* ==========================================================================
-   Tooltip
-   ========================================================================== */
-
-.wsb-verified-badge__tooltip {
+/* Tooltip */
+.wsb-vb--has-tip { cursor: help; }
+.wsb-vb__tip {
+    display: none;
     position: absolute;
     bottom: calc(100% + 8px);
     left: 50%;
     transform: translateX(-50%);
-    padding: 6px 10px;
-    background: #1f2937;
-    color: #ffffff;
+    background: #1F2937;
+    color: #FFF;
     font-size: 11px;
-    font-weight: 500;
+    font-weight: 400;
+    padding: 5px 9px;
+    border-radius: 5px;
     white-space: nowrap;
-    border-radius: 4px;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 0.2s ease, visibility 0.2s ease;
     z-index: 10;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    pointer-events: none;
 }
-
-.wsb-verified-badge__tooltip::after {
+.wsb-vb__tip::after {
     content: '';
     position: absolute;
     top: 100%;
     left: 50%;
     transform: translateX(-50%);
-    border-width: 4px;
-    border-style: solid;
-    border-color: #1f2937 transparent transparent transparent;
+    border: 4px solid transparent;
+    border-top-color: #1F2937;
+}
+.wsb-vb--has-tip:hover .wsb-vb__tip { display: block; }
+
+/* ── Style: Pill (default, rounded) ── */
+.wsb-vb--pill { /* uses base styles */ }
+
+/* ── Style: Flat (no border, no bg) ── */
+.wsb-vb--flat {
+    background: transparent;
+    border: none;
+    padding: 0 !important;
 }
 
-.wsb-verified-badge:hover .wsb-verified-badge__tooltip {
-    opacity: 1;
-    visibility: visible;
+/* ── Style: Outlined (no bg, just border) ── */
+.wsb-vb--outlined {
+    background: transparent;
 }
 
-/* ==========================================================================
-   Responsive
-   ========================================================================== */
-
-@media (min-width: 480px) {
-    .wsb-verified-badge {
-        font-size: 13px;
-        padding: 6px 14px;
-    }
-
-    .wsb-verified-badge__icon svg {
-        width: 16px;
-        height: 16px;
-    }
+/* ── Style: Solid (filled bg, no border) ── */
+.wsb-vb--solid {
+    border: none;
 }
+
+/* ── Style: Amazon (blue checkmark style) ── */
+.wsb-vb--amazon {
+    background: transparent;
+    border: none;
+    padding: 0 !important;
+    color: #007185;
+    gap: 3px;
+}
+.wsb-vb--amazon .wsb-vb__icon { color: #007185; }
+.wsb-vb--amazon .wsb-vb__text { color: #007185; font-weight: 400; text-decoration: none; }
+
+/* ── Style: MercadoLibre (green with check) ── */
+.wsb-vb--mercadolibre {
+    background: #E8F5E9;
+    border: 1px solid #A5D6A7;
+    color: #2E7D32;
+}
+.wsb-vb--mercadolibre .wsb-vb__icon { color: #2E7D32; }
+.wsb-vb--mercadolibre .wsb-vb__text { color: #2E7D32; }
+
+/* ── Sizes ── */
+.wsb-vb--size-small { font-size: 10px; gap: 3px; }
+.wsb-vb--size-large { font-size: 14px; gap: 5px; }
