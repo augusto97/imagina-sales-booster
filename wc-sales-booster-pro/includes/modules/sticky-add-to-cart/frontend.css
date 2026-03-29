@@ -1,187 +1,187 @@
 /**
  * Sticky Add to Cart — Frontend Styles
  *
- * Fixed bar at bottom of viewport. Slides up when original
- * add-to-cart button scrolls out of view.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * Platform-inspired styles: Amazon (compact), Temu (colorful),
+ * AliExpress (minimal), MercadoLibre (clean blue).
  */
 
-/* -------------------------------------------------------
-   Base
-   ------------------------------------------------------- */
-.wsb-sticky-atc {
+/* ── Base ── */
+.wsb-satc {
     position: fixed;
     left: 0;
     right: 0;
     z-index: 9990;
-    background: var(--wsb-satc-bg, #ffffff);
+    background: var(--wsb-satc-bg, #fff);
     color: var(--wsb-satc-text, #111827);
-    border-top: 1px solid var(--wsb-satc-border, #E5E7EB);
-    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--wsb-satc-shadow, 0 -2px 10px rgba(0,0,0,.08));
     transform: translateY(100%);
     opacity: 0;
     visibility: hidden;
-    transition: transform 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
+    transition: transform .3s ease, opacity .3s ease, visibility .3s ease;
     pointer-events: none;
 }
 
-.wsb-sticky-atc--bottom {
+.wsb-satc--bottom {
     bottom: 0;
+    border-top: 1px solid var(--wsb-satc-border, #E5E7EB);
 }
 
-.wsb-sticky-atc--top {
+.wsb-satc--top {
     top: 0;
     bottom: auto;
-    border-top: none;
     border-bottom: 1px solid var(--wsb-satc-border, #E5E7EB);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
     transform: translateY(-100%);
 }
 
-/* -------------------------------------------------------
-   Visible state
-   ------------------------------------------------------- */
-.wsb-sticky-atc--visible {
+.wsb-satc--visible {
     transform: translateY(0);
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
 }
 
-/* -------------------------------------------------------
-   Inner layout
-   ------------------------------------------------------- */
-.wsb-sticky-atc__inner {
+/* ── Inner layout — always single row ── */
+.wsb-satc__inner {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     max-width: 1200px;
     margin: 0 auto;
-    padding: 10px 20px;
+    padding: 8px 20px;
+    min-height: 56px;
 }
 
-/* -------------------------------------------------------
-   Image
-   ------------------------------------------------------- */
-.wsb-sticky-atc__image {
+/* ── Thumbnail ── */
+.wsb-satc__thumb {
     flex-shrink: 0;
-    width: 50px;
-    height: 50px;
+    width: 44px;
+    height: 44px;
     border-radius: 6px;
     overflow: hidden;
 }
 
-.wsb-sticky-atc__image img {
+.wsb-satc__thumb img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
 }
 
-/* -------------------------------------------------------
-   Product info
-   ------------------------------------------------------- */
-.wsb-sticky-atc__info {
+/* ── Product info — single line ── */
+.wsb-satc__info {
     flex: 1;
     min-width: 0;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 10px;
 }
 
-.wsb-sticky-atc__name {
+.wsb-satc__name {
     font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     line-height: 1.3;
+    max-width: 280px;
 }
 
-.wsb-sticky-atc__price {
-    font-size: 14px;
-    font-weight: 700;
-    line-height: 1.3;
-}
-
-.wsb-sticky-atc__price del {
-    opacity: 0.5;
-    font-weight: 400;
-}
-
-.wsb-sticky-atc__price ins {
-    text-decoration: none;
-}
-
-/* -------------------------------------------------------
-   Variations
-   ------------------------------------------------------- */
-.wsb-sticky-atc__variations {
+.wsb-satc__meta {
     display: flex;
+    align-items: center;
     gap: 8px;
     flex-shrink: 0;
 }
 
-.wsb-sticky-atc__select {
-    padding: 6px 10px;
+.wsb-satc__price {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--wsb-satc-price, #111827);
+    white-space: nowrap;
+    line-height: 1.3;
+}
+
+.wsb-satc__price del {
+    opacity: .5;
+    font-weight: 400;
+    font-size: 12px;
+}
+
+.wsb-satc__price ins {
+    text-decoration: none;
+}
+
+.wsb-satc__rating {
+    font-size: 12px;
+    opacity: .7;
+    white-space: nowrap;
+}
+
+/* ── Variations — compact inline selects ── */
+.wsb-satc__vars {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.wsb-satc__select {
+    padding: 5px 8px;
     border: 1px solid var(--wsb-satc-border, #E5E7EB);
-    border-radius: 6px;
-    font-size: 13px;
+    border-radius: 4px;
+    font-size: 12px;
     background: transparent;
     color: inherit;
     cursor: pointer;
-    min-width: 100px;
-    max-width: 160px;
+    min-width: 80px;
+    max-width: 140px;
     appearance: auto;
+    height: 32px;
 }
 
-.wsb-sticky-atc__select:focus {
+.wsb-satc__select:focus {
     outline: 2px solid var(--wsb-satc-btn-bg, #4F46E5);
     outline-offset: -2px;
 }
 
-/* -------------------------------------------------------
-   Quantity
-   ------------------------------------------------------- */
-.wsb-sticky-atc__quantity {
+/* ── Quantity ── */
+.wsb-satc__qty {
     display: flex;
     align-items: center;
     border: 1px solid var(--wsb-satc-border, #E5E7EB);
-    border-radius: 6px;
+    border-radius: 4px;
     overflow: hidden;
     flex-shrink: 0;
+    height: 32px;
 }
 
-.wsb-sticky-atc__qty-btn {
-    width: 34px;
-    height: 36px;
+.wsb-satc__qty-btn {
+    width: 28px;
+    height: 32px;
     border: none;
     background: transparent;
     color: inherit;
-    font-size: 16px;
+    font-size: 14px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background 0.15s ease;
     padding: 0;
     line-height: 1;
+    transition: background .15s;
 }
 
-.wsb-sticky-atc__qty-btn:hover {
-    background: rgba(0, 0, 0, 0.05);
+.wsb-satc__qty-btn:hover {
+    background: rgba(0,0,0,.05);
 }
 
-.wsb-sticky-atc__qty-input {
-    width: 40px;
-    height: 36px;
+.wsb-satc__qty-input {
+    width: 32px;
+    height: 32px;
     border: none;
     border-left: 1px solid var(--wsb-satc-border, #E5E7EB);
     border-right: 1px solid var(--wsb-satc-border, #E5E7EB);
     text-align: center;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     color: inherit;
     background: transparent;
@@ -189,116 +189,345 @@
     padding: 0;
 }
 
-.wsb-sticky-atc__qty-input::-webkit-outer-spin-button,
-.wsb-sticky-atc__qty-input::-webkit-inner-spin-button {
+.wsb-satc__qty-input::-webkit-outer-spin-button,
+.wsb-satc__qty-input::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
 }
 
-/* -------------------------------------------------------
-   Add-to-cart button
-   ------------------------------------------------------- */
-.wsb-sticky-atc__button {
+/* ── CTA Button ── */
+.wsb-satc__btn {
     flex-shrink: 0;
-    padding: 10px 24px;
+    padding: 8px 24px;
     background: var(--wsb-satc-btn-bg, #4F46E5);
-    color: var(--wsb-satc-btn-text, #ffffff);
+    color: var(--wsb-satc-btn-text, #fff);
     border: none;
-    border-radius: 6px;
+    border-radius: var(--wsb-satc-btn-radius, 6px);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: opacity 0.15s ease, transform 0.15s ease;
+    transition: background .15s, transform .1s;
     line-height: 1.4;
+    height: 38px;
+    display: flex;
+    align-items: center;
 }
 
-.wsb-sticky-atc__button:hover {
-    opacity: 0.9;
+.wsb-satc__btn:hover {
+    background: var(--wsb-satc-btn-hover, #4338CA);
 }
 
-.wsb-sticky-atc__button:active {
-    transform: scale(0.97);
+.wsb-satc__btn:active {
+    transform: scale(.97);
 }
 
-/* -------------------------------------------------------
-   Device visibility
-   ------------------------------------------------------- */
+/* ── Device visibility ── */
 @media (min-width: 1025px) {
-    .wsb-sticky-atc--hide-desktop {
-        display: none;
-    }
+    .wsb-satc--hide-desktop { display: none !important; }
 }
-
 @media (min-width: 769px) and (max-width: 1024px) {
-    .wsb-sticky-atc--hide-tablet {
-        display: none;
-    }
+    .wsb-satc--hide-tablet { display: none !important; }
 }
-
 @media (max-width: 768px) {
-    .wsb-sticky-atc--hide-mobile {
-        display: none;
-    }
+    .wsb-satc--hide-mobile { display: none !important; }
 }
 
-/* -------------------------------------------------------
-   Responsive — tablet
-   ------------------------------------------------------- */
+/* ═══════════════════════════════════════════
+   STYLE: Default
+   ═══════════════════════════════════════════ */
+/* Default is the base styles above — clean white bar */
+
+/* ═══════════════════════════════════════════
+   STYLE: Amazon
+   Compact, white bg, yellow-orange button,
+   thin top border accent, small text
+   ═══════════════════════════════════════════ */
+.wsb-satc--amazon {
+    --wsb-satc-bg: #FFFFFF;
+    --wsb-satc-text: #0F1111;
+    --wsb-satc-price: #B12704;
+    --wsb-satc-btn-bg: #FFD814;
+    --wsb-satc-btn-text: #0F1111;
+    --wsb-satc-btn-hover: #F7CA00;
+    --wsb-satc-border: #DDD;
+    border-top: 2px solid #FF9900;
+}
+.wsb-satc--amazon.wsb-satc--top {
+    border-top: none;
+    border-bottom: 2px solid #FF9900;
+}
+.wsb-satc--amazon .wsb-satc__name {
+    font-size: 13px;
+    font-weight: 400;
+    color: #007185;
+}
+.wsb-satc--amazon .wsb-satc__btn {
+    border-radius: 20px;
+    font-size: 13px;
+    padding: 6px 20px;
+    height: 34px;
+    border: 1px solid #CD8E00;
+}
+.wsb-satc--amazon .wsb-satc__select {
+    border-radius: 8px;
+    font-size: 12px;
+}
+.wsb-satc--amazon .wsb-satc__thumb {
+    border-radius: 4px;
+    width: 40px;
+    height: 40px;
+}
+
+/* ═══════════════════════════════════════════
+   STYLE: Temu
+   White bg, orange-red button, bold price,
+   rounded elements, vibrant feel
+   ═══════════════════════════════════════════ */
+.wsb-satc--temu {
+    --wsb-satc-bg: #FFFFFF;
+    --wsb-satc-text: #222;
+    --wsb-satc-price: #FB7701;
+    --wsb-satc-btn-bg: #FB7701;
+    --wsb-satc-btn-text: #FFFFFF;
+    --wsb-satc-btn-hover: #E56A00;
+    --wsb-satc-border: #F0F0F0;
+}
+.wsb-satc--temu .wsb-satc__price {
+    font-size: 18px;
+    font-weight: 800;
+}
+.wsb-satc--temu .wsb-satc__price del {
+    font-size: 12px;
+    text-decoration: line-through;
+    color: #999;
+}
+.wsb-satc--temu .wsb-satc__btn {
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 28px;
+    height: 40px;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+}
+.wsb-satc--temu .wsb-satc__thumb {
+    border-radius: 8px;
+    width: 48px;
+    height: 48px;
+}
+.wsb-satc--temu .wsb-satc__name {
+    font-size: 12px;
+    font-weight: 400;
+    opacity: .7;
+}
+
+/* ═══════════════════════════════════════════
+   STYLE: AliExpress
+   Minimal white, red accent button, compact,
+   price-centric layout
+   ═══════════════════════════════════════════ */
+.wsb-satc--aliexpress {
+    --wsb-satc-bg: #FFFFFF;
+    --wsb-satc-text: #191919;
+    --wsb-satc-price: #E62E04;
+    --wsb-satc-btn-bg: #E62E04;
+    --wsb-satc-btn-text: #FFFFFF;
+    --wsb-satc-btn-hover: #CC2800;
+    --wsb-satc-border: #EFEFEF;
+}
+.wsb-satc--aliexpress .wsb-satc__inner {
+    padding: 6px 20px;
+    min-height: 50px;
+}
+.wsb-satc--aliexpress .wsb-satc__price {
+    font-size: 16px;
+    font-weight: 800;
+}
+.wsb-satc--aliexpress .wsb-satc__name {
+    font-size: 12px;
+    opacity: .6;
+    max-width: 200px;
+}
+.wsb-satc--aliexpress .wsb-satc__btn {
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 32px;
+    height: 36px;
+}
+.wsb-satc--aliexpress .wsb-satc__thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 4px;
+}
+
+/* ═══════════════════════════════════════════
+   STYLE: MercadoLibre
+   Light bg, blue button, clean,
+   professional feel
+   ═══════════════════════════════════════════ */
+.wsb-satc--mercadolibre {
+    --wsb-satc-bg: #FFFFFF;
+    --wsb-satc-text: #333;
+    --wsb-satc-price: #333;
+    --wsb-satc-btn-bg: #3483FA;
+    --wsb-satc-btn-text: #FFFFFF;
+    --wsb-satc-btn-hover: #2968C8;
+    --wsb-satc-border: #EEEEEE;
+}
+.wsb-satc--mercadolibre .wsb-satc__inner {
+    gap: 16px;
+}
+.wsb-satc--mercadolibre .wsb-satc__price {
+    font-size: 20px;
+    font-weight: 400;
+}
+.wsb-satc--mercadolibre .wsb-satc__price del {
+    font-size: 13px;
+    color: #999;
+}
+.wsb-satc--mercadolibre .wsb-satc__name {
+    font-size: 14px;
+    font-weight: 400;
+    color: #666;
+}
+.wsb-satc--mercadolibre .wsb-satc__btn {
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 10px 40px;
+    height: 44px;
+}
+.wsb-satc--mercadolibre .wsb-satc__thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    border: 1px solid #eee;
+}
+
+/* ═══════════════════════════════════════════
+   STYLE: Minimal
+   Transparent-ish, floating feel,
+   just price + button
+   ═══════════════════════════════════════════ */
+.wsb-satc--minimal {
+    --wsb-satc-bg: rgba(255,255,255,.95);
+    --wsb-satc-border: transparent;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+.wsb-satc--minimal .wsb-satc__inner {
+    padding: 6px 20px;
+    min-height: 48px;
+}
+
+/* ═══════════════════════════════════════════
+   STYLE: Dark
+   Dark bar, light text, bold look
+   ═══════════════════════════════════════════ */
+.wsb-satc--dark {
+    --wsb-satc-bg: #1A1A2E;
+    --wsb-satc-text: #E5E5E5;
+    --wsb-satc-price: #FFFFFF;
+    --wsb-satc-btn-bg: #E94560;
+    --wsb-satc-btn-text: #FFFFFF;
+    --wsb-satc-btn-hover: #D63851;
+    --wsb-satc-border: #2A2A4A;
+}
+.wsb-satc--dark .wsb-satc__select {
+    border-color: #3A3A5A;
+    color: #E5E5E5;
+}
+.wsb-satc--dark .wsb-satc__qty {
+    border-color: #3A3A5A;
+}
+.wsb-satc--dark .wsb-satc__qty-input {
+    border-color: #3A3A5A;
+    color: #E5E5E5;
+}
+
+/* ═══════════════════════════════════════════
+   Responsive — Tablet
+   ═══════════════════════════════════════════ */
 @media (max-width: 1024px) {
-    .wsb-sticky-atc__inner {
-        gap: 12px;
+    .wsb-satc__inner {
+        gap: 10px;
         padding: 8px 16px;
     }
-
-    .wsb-sticky-atc__name {
+    .wsb-satc__name {
+        max-width: 180px;
         font-size: 13px;
     }
 }
 
-/* -------------------------------------------------------
-   Responsive — mobile
-   ------------------------------------------------------- */
+/* ═══════════════════════════════════════════
+   Responsive — Mobile
+   Single compact row: thumb + price + button
+   Variations and qty hidden for clean 1-line
+   ═══════════════════════════════════════════ */
 @media (max-width: 768px) {
-    .wsb-sticky-atc__inner {
-        flex-wrap: wrap;
+    .wsb-satc__inner {
         gap: 8px;
-        padding: 10px 12px;
+        padding: 8px 12px;
+        min-height: 52px;
     }
 
-    .wsb-sticky-atc__image {
-        width: 40px;
-        height: 40px;
+    .wsb-satc__thumb {
+        width: 36px;
+        height: 36px;
     }
 
-    .wsb-sticky-atc__info {
-        flex: 1;
-        flex-direction: row;
-        align-items: center;
-        gap: 8px;
+    .wsb-satc__info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1px;
     }
 
-    .wsb-sticky-atc__name {
-        font-size: 12px;
-        max-width: 120px;
+    .wsb-satc__name {
+        font-size: 11px;
+        max-width: 140px;
     }
 
-    .wsb-sticky-atc__price {
+    .wsb-satc__price {
+        font-size: 14px;
+    }
+
+    .wsb-satc__rating {
+        display: none;
+    }
+
+    /* Hide variations and qty on mobile — keep it 1 line */
+    .wsb-satc__vars {
+        display: none;
+    }
+
+    .wsb-satc__qty {
+        display: none;
+    }
+
+    .wsb-satc__btn {
+        padding: 8px 16px;
         font-size: 13px;
+        height: 36px;
+        margin-left: auto;
     }
 
-    .wsb-sticky-atc__variations {
-        display: none;
+    /* Temu mobile: bigger button */
+    .wsb-satc--temu .wsb-satc__btn {
+        padding: 8px 20px;
+        font-size: 13px;
+        height: 38px;
     }
 
-    .wsb-sticky-atc__quantity {
-        display: none;
+    /* MercadoLibre mobile: full width button */
+    .wsb-satc--mercadolibre .wsb-satc__inner {
+        flex-wrap: wrap;
     }
-
-    .wsb-sticky-atc__button {
+    .wsb-satc--mercadolibre .wsb-satc__btn {
         width: 100%;
-        text-align: center;
-        padding: 12px 16px;
+        justify-content: center;
+        height: 40px;
         order: 10;
     }
 }

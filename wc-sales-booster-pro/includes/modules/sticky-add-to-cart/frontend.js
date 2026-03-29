@@ -1,33 +1,24 @@
 /**
  * Sticky Add to Cart — Frontend Script
  *
- * Uses IntersectionObserver to detect when the original add-to-cart button
- * leaves the viewport and shows/hides the sticky bar accordingly.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * IntersectionObserver to show/hide sticky bar when original
+ * add-to-cart scrolls out of view. Syncs qty & variations
+ * between sticky bar and original form.
  */
 ( function () {
     'use strict';
 
-    const BAR_SELECTOR       = '[data-wsb-sticky-atc]';
-    const VISIBLE_CLASS      = 'wsb-sticky-atc--visible';
-    const ORIGINAL_BTN_SEL   = '.single_add_to_cart_button';
-    const ORIGINAL_FORM_SEL  = 'form.cart';
+    const SEL       = '[data-wsb-sticky-atc]';
+    const VIS_CLS   = 'wsb-satc--visible';
+    const BTN_SEL   = '.single_add_to_cart_button';
+    const FORM_SEL  = 'form.cart';
 
-    /**
-     * Initialise the sticky add-to-cart bar.
-     */
     function init() {
-        const bar = document.querySelector( BAR_SELECTOR );
-        if ( ! bar ) {
-            return;
-        }
+        const bar = document.querySelector( SEL );
+        if ( ! bar ) return;
 
-        const originalBtn = document.querySelector( ORIGINAL_BTN_SEL );
-        if ( ! originalBtn ) {
-            return;
-        }
+        const originalBtn = document.querySelector( BTN_SEL );
+        if ( ! originalBtn ) return;
 
         setupObserver( bar, originalBtn );
         setupQuantity( bar );
@@ -35,162 +26,113 @@
         setupAddToCart( bar );
     }
 
-    /* -----------------------------------------------------------
-       Intersection Observer — show / hide bar
-       ----------------------------------------------------------- */
+    /* ── Show / Hide ── */
     function setupObserver( bar, target ) {
         if ( ! ( 'IntersectionObserver' in window ) ) {
-            // Fallback: always show on scroll.
             window.addEventListener( 'scroll', function () {
-                const rect = target.getBoundingClientRect();
-                toggleBar( bar, rect.bottom < 0 );
+                toggleBar( bar, target.getBoundingClientRect().bottom < 0 );
             }, { passive: true } );
             return;
         }
 
-        const observer = new IntersectionObserver(
-            function ( entries ) {
-                entries.forEach( function ( entry ) {
-                    // Show bar when the original button is NOT intersecting.
-                    toggleBar( bar, ! entry.isIntersecting );
-                } );
-            },
-            { threshold: 0 }
-        );
-
-        observer.observe( target );
+        new IntersectionObserver( function ( entries ) {
+            entries.forEach( function ( entry ) {
+                toggleBar( bar, ! entry.isIntersecting );
+            } );
+        }, { threshold: 0 } ).observe( target );
     }
 
     function toggleBar( bar, show ) {
-        if ( show ) {
-            bar.classList.add( VISIBLE_CLASS );
-            bar.setAttribute( 'aria-hidden', 'false' );
-        } else {
-            bar.classList.remove( VISIBLE_CLASS );
-            bar.setAttribute( 'aria-hidden', 'true' );
-        }
+        bar.classList.toggle( VIS_CLS, show );
+        bar.setAttribute( 'aria-hidden', show ? 'false' : 'true' );
     }
 
-    /* -----------------------------------------------------------
-       Quantity +/- buttons
-       ----------------------------------------------------------- */
+    /* ── Quantity ── */
     function setupQuantity( bar ) {
         const minus = bar.querySelector( '[data-wsb-satc-qty-minus]' );
         const plus  = bar.querySelector( '[data-wsb-satc-qty-plus]' );
         const input = bar.querySelector( '[data-wsb-satc-qty]' );
-
-        if ( ! minus || ! plus || ! input ) {
-            return;
-        }
+        if ( ! minus || ! plus || ! input ) return;
 
         minus.addEventListener( 'click', function () {
-            let val = parseInt( input.value, 10 ) || 1;
-            const min = parseInt( input.min, 10 ) || 1;
-            if ( val > min ) {
-                val--;
-                input.value = val;
-                syncQuantityToOriginal( val );
-            }
+            var v = parseInt( input.value, 10 ) || 1;
+            var mn = parseInt( input.min, 10 ) || 1;
+            if ( v > mn ) { input.value = --v; syncQty( v ); }
         } );
 
         plus.addEventListener( 'click', function () {
-            let val = parseInt( input.value, 10 ) || 1;
-            const max = parseInt( input.max, 10 ) || Infinity;
-            if ( val < max ) {
-                val++;
-                input.value = val;
-                syncQuantityToOriginal( val );
-            }
+            var v = parseInt( input.value, 10 ) || 1;
+            var mx = parseInt( input.max, 10 ) || Infinity;
+            if ( v < mx ) { input.value = ++v; syncQty( v ); }
         } );
 
         input.addEventListener( 'change', function () {
-            let val = parseInt( input.value, 10 ) || 1;
-            const min = parseInt( input.min, 10 ) || 1;
-            const max = parseInt( input.max, 10 ) || Infinity;
-            val = Math.max( min, Math.min( max, val ) );
-            input.value = val;
-            syncQuantityToOriginal( val );
+            var v = parseInt( input.value, 10 ) || 1;
+            var mn = parseInt( input.min, 10 ) || 1;
+            var mx = parseInt( input.max, 10 ) || Infinity;
+            v = Math.max( mn, Math.min( mx, v ) );
+            input.value = v;
+            syncQty( v );
         } );
 
-        // Sync from original form to sticky bar.
-        const originalQty = document.querySelector( ORIGINAL_FORM_SEL + ' .qty' );
-        if ( originalQty ) {
-            originalQty.addEventListener( 'change', function () {
-                input.value = originalQty.value;
+        // Sync original → sticky.
+        var origQty = document.querySelector( FORM_SEL + ' .qty' );
+        if ( origQty ) {
+            origQty.addEventListener( 'change', function () {
+                input.value = origQty.value;
             } );
         }
     }
 
-    function syncQuantityToOriginal( val ) {
-        const originalQty = document.querySelector( ORIGINAL_FORM_SEL + ' .qty' );
-        if ( originalQty ) {
-            originalQty.value = val;
-            originalQty.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+    function syncQty( val ) {
+        var origQty = document.querySelector( FORM_SEL + ' .qty' );
+        if ( origQty ) {
+            origQty.value = val;
+            origQty.dispatchEvent( new Event( 'change', { bubbles: true } ) );
         }
     }
 
-    /* -----------------------------------------------------------
-       Variation selects — mirror to/from original form
-       ----------------------------------------------------------- */
+    /* ── Variations ── */
     function setupVariations( bar ) {
-        const selects = bar.querySelectorAll( '[data-wsb-satc-attribute]' );
-        if ( ! selects.length ) {
-            return;
-        }
+        var selects = bar.querySelectorAll( '[data-wsb-satc-attribute]' );
+        if ( ! selects.length ) return;
 
-        selects.forEach( function ( select ) {
-            const attrName = select.getAttribute( 'data-attribute_name' );
+        selects.forEach( function ( sel ) {
+            var attrName = sel.getAttribute( 'data-attribute_name' );
 
-            // Sync from sticky bar → original form.
-            select.addEventListener( 'change', function () {
-                const original = document.querySelector(
-                    ORIGINAL_FORM_SEL + ' select[name="' + attrName + '"]'
-                );
-                if ( original ) {
-                    original.value = select.value;
-                    original.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+            // Sticky → original.
+            sel.addEventListener( 'change', function () {
+                var orig = document.querySelector( FORM_SEL + ' select[name="' + attrName + '"]' );
+                if ( orig ) {
+                    orig.value = sel.value;
+                    orig.dispatchEvent( new Event( 'change', { bubbles: true } ) );
                 }
             } );
 
-            // Sync from original form → sticky bar.
-            const original = document.querySelector(
-                ORIGINAL_FORM_SEL + ' select[name="' + attrName + '"]'
-            );
-            if ( original ) {
-                original.addEventListener( 'change', function () {
-                    select.value = original.value;
+            // Original → sticky.
+            var orig = document.querySelector( FORM_SEL + ' select[name="' + attrName + '"]' );
+            if ( orig ) {
+                orig.addEventListener( 'change', function () {
+                    sel.value = orig.value;
                 } );
-
-                // Initialise with current value.
-                if ( original.value ) {
-                    select.value = original.value;
-                }
+                if ( orig.value ) sel.value = orig.value;
             }
         } );
     }
 
-    /* -----------------------------------------------------------
-       Add-to-cart button — trigger original form
-       ----------------------------------------------------------- */
+    /* ── Add to Cart ── */
     function setupAddToCart( bar ) {
-        const btn = bar.querySelector( '[data-wsb-satc-add]' );
-        if ( ! btn ) {
-            return;
-        }
+        var btn = bar.querySelector( '[data-wsb-satc-add]' );
+        if ( ! btn ) return;
 
         btn.addEventListener( 'click', function ( e ) {
             e.preventDefault();
-
-            const originalBtn = document.querySelector( ORIGINAL_BTN_SEL );
-            if ( originalBtn ) {
-                originalBtn.click();
-            }
+            var originalBtn = document.querySelector( BTN_SEL );
+            if ( originalBtn ) originalBtn.click();
         } );
     }
 
-    /* -----------------------------------------------------------
-       Boot
-       ----------------------------------------------------------- */
+    /* ── Boot ── */
     if ( document.readyState === 'loading' ) {
         document.addEventListener( 'DOMContentLoaded', init );
     } else {

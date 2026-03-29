@@ -2455,6 +2455,138 @@ const free_shipping_bar = {
     ],
 };
 
+const sticky_add_to_cart = {
+    positions: ['footer'],
+    general: [
+        {
+            key: 'position',
+            label: 'Bar Position',
+            type: 'select',
+            options: [
+                { value: 'bottom', label: 'Bottom of screen' },
+                { value: 'top', label: 'Top of screen' },
+            ],
+            default: 'bottom',
+        },
+        {
+            key: 'show_image',
+            label: 'Show Product Thumbnail',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'show_name',
+            label: 'Show Product Name',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'show_price',
+            label: 'Show Price',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'show_rating',
+            label: 'Show Star Rating',
+            type: 'toggle',
+            default: false,
+            hint: 'Displays average rating next to price (only if product has reviews).',
+        },
+        {
+            key: 'show_quantity',
+            label: 'Show Quantity Selector',
+            type: 'toggle',
+            default: true,
+            hint: 'Hidden automatically on mobile to keep bar compact.',
+        },
+        {
+            key: 'show_variations',
+            label: 'Show Variation Selectors',
+            type: 'toggle',
+            default: true,
+            hint: 'For variable products. Hidden automatically on mobile.',
+        },
+        {
+            key: 'button_text',
+            label: 'Button Text (Simple Products)',
+            type: 'text',
+            default: 'Add to Cart',
+            hint: 'Example: "Buy Now", "Comprar", "Agregar al Carrito"',
+        },
+        {
+            key: 'button_text_var',
+            label: 'Button Text (Variable Products)',
+            type: 'text',
+            default: 'Select Options',
+            hint: 'Example: "Choose Options", "Seleccionar Opciones"',
+        },
+        { key: 'divider_device', label: 'Device Visibility', type: 'divider' },
+        {
+            key: 'hide_desktop',
+            label: 'Hide on Desktop',
+            type: 'toggle',
+            default: false,
+        },
+        {
+            key: 'hide_tablet',
+            label: 'Hide on Tablet',
+            type: 'toggle',
+            default: false,
+        },
+        {
+            key: 'hide_mobile',
+            label: 'Hide on Mobile',
+            type: 'toggle',
+            default: false,
+        },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'default', label: 'Default — clean white bar' },
+                { value: 'amazon', label: 'Amazon — yellow button, compact' },
+                { value: 'temu', label: 'Temu — orange button, bold price' },
+                { value: 'aliexpress', label: 'AliExpress — red button, minimal' },
+                { value: 'mercadolibre', label: 'MercadoLibre — blue button, clean' },
+                { value: 'minimal', label: 'Minimal — translucent, blur backdrop' },
+                { value: 'dark', label: 'Dark — dark bar, light text' },
+            ],
+            default: 'default',
+        },
+        { key: 'bg_color', label: 'Background Color', type: 'color', default: '#FFFFFF' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#111827' },
+        { key: 'price_color', label: 'Price Color', type: 'color', default: '#111827' },
+        { key: 'button_bg', label: 'Button Background', type: 'color', default: '#4F46E5' },
+        { key: 'button_text', label: 'Button Text Color', type: 'color', default: '#FFFFFF' },
+        { key: 'button_hover', label: 'Button Hover Color', type: 'color', default: '#4338CA' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E5E7EB' },
+        {
+            key: 'shadow',
+            label: 'Shadow',
+            type: 'select',
+            options: [
+                { value: 'none', label: 'None' },
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        {
+            key: 'button_radius',
+            label: 'Button Corner Radius (px)',
+            type: 'number',
+            default: 6,
+            min: 0,
+            max: 24,
+        },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -2471,6 +2603,7 @@ export const MODULE_SCHEMAS = {
     trust_badges,
     savings_calculator,
     free_shipping_bar,
+    sticky_add_to_cart,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

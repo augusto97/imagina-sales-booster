@@ -205,16 +205,6 @@ class WSB_Module_Manager {
                 'priority' => 20,
                 'phase'    => 3,
             ),
-            'price_comparison'  => array(
-                'name'     => __( 'Price Comparison', 'wsb-pro' ),
-                'category' => 'value',
-                'icon'     => 'compare_arrows',
-                'desc'     => __( 'Enhanced price display with history and per-unit pricing.', 'wsb-pro' ),
-                'class'    => 'price-comparison',
-                'hook'     => 'woocommerce_single_product_summary',
-                'priority' => 10,
-                'phase'    => 2,
-            ),
             // E: Engagement & Direct Conversion.
             'sticky_add_to_cart' => array(
                 'name'     => __( 'Sticky Add to Cart', 'wsb-pro' ),
