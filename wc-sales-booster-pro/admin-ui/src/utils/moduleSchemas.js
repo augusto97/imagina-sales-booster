@@ -2654,7 +2654,7 @@ const added_to_cart_popup = {
                 { value: 'notification', label: 'Notification — top-right toast (no overlay)' },
             ],
             default: 'modal',
-            hint: 'Modal is most common. Slide-in is like Amazon. Notification is non-intrusive.',
+            hint: 'Used when Platform Style is "Default". Platform styles force their own layout.',
         },
         { key: 'divider_content', label: 'Content', type: 'divider' },
         {
@@ -2782,7 +2782,22 @@ const added_to_cart_popup = {
         },
     ],
     design: [
-        { key: 'overlay_color', label: 'Overlay Color', type: 'color', default: 'rgba(0, 0, 0, 0.5)', hint: 'Background behind the popup. Not used in notification style.' },
+        {
+            key: 'platform_style',
+            label: 'Platform Style',
+            type: 'select',
+            options: [
+                { value: 'default', label: 'Default — uses layout from General tab, custom colors' },
+                { value: 'amazon', label: 'Amazon — slide-in, yellow button, teal links, green header' },
+                { value: 'temu', label: 'Temu — slide-in, orange pill buttons, bold orange price' },
+                { value: 'aliexpress', label: 'AliExpress — slide-in, outlined+filled red buttons' },
+                { value: 'mercadolibre', label: 'MercadoLibre — modal, green banner, blue buttons, spacious' },
+                { value: 'shopify', label: 'Shopify — slide-in drawer, black button, minimal, uppercase' },
+            ],
+            default: 'default',
+            hint: 'Platform styles force a specific layout (slide-in or modal) and override colors to match the real platform look.',
+        },
+        { key: 'overlay_color', label: 'Overlay Color', type: 'color', default: 'rgba(0, 0, 0, 0.5)', hint: 'Background behind the popup. Overridden by platform styles.' },
         { key: 'bg_color', label: 'Popup Background', type: 'color', default: '#FFFFFF' },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
         { key: 'success_color', label: 'Success Icon Color', type: 'color', default: '#10B981' },

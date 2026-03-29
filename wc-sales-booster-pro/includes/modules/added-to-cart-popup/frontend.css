@@ -485,3 +485,693 @@
         max-width: 100%;
     }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   PLATFORM STYLE: Amazon
+   ═══════════════════════════════════════════════════════════════════
+   - Forced slide-in right panel
+   - Green checkmark + "Added to Cart" header (green text)
+   - "Cart subtotal (N items):" prominent
+   - Yellow pill "Proceed to checkout" button (primary)
+   - "Go to Cart" as text link (secondary becomes link-style)
+   - Cross-sells: "Frequently bought together" horizontal
+   - No overlay dimming (light shadow instead)
+   ═══════════════════════════════════════════════════════════════════ */
+
+.wsb-atc-popup--amazon {
+    --wsb-atc-bg: #FFFFFF;
+    --wsb-atc-text: #0F1111;
+    --wsb-atc-success: #007600;
+    --wsb-atc-check-bg: #FFD814;
+    --wsb-atc-check-text: #0F1111;
+    --wsb-atc-cont-bg: transparent;
+    --wsb-atc-cont-text: #007185;
+    --wsb-atc-progress: #FF9900;
+    --wsb-atc-overlay: rgba(0,0,0,0.3);
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__content {
+    max-width: 380px;
+    box-shadow: -4px 0 15px rgba(0,0,0,0.1);
+    padding: 20px;
+}
+
+/* Amazon: green header text */
+.wsb-atc-popup--amazon .wsb-atc-popup__success-text {
+    color: #007600;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__check {
+    background: #007600;
+    width: 28px;
+    height: 28px;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__check svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Amazon: product name as teal link */
+.wsb-atc-popup--amazon .wsb-atc-popup__name {
+    color: #007185;
+    font-weight: 400;
+    font-size: 13px;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__price {
+    font-size: 14px;
+    color: #0F1111;
+}
+
+/* Amazon: subtotal — bold, prominent */
+.wsb-atc-popup--amazon .wsb-atc-popup__subtotal {
+    border-top: 1px solid #D5D9D9;
+    padding: 12px 0;
+    margin-top: 4px;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__subtotal-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F1111;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__subtotal-value {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* Amazon: buttons stacked, yellow pill primary */
+.wsb-atc-popup--amazon .wsb-atc-popup__actions {
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__btn--checkout {
+    background: #FFD814;
+    color: #0F1111;
+    border: 1px solid #FCD200;
+    border-radius: 20px;
+    font-weight: 400;
+    font-size: 13px;
+    padding: 8px 16px;
+    order: -1;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__btn--checkout:hover {
+    background: #F7CA00;
+    opacity: 1;
+}
+
+/* Amazon: "Continue Shopping" as text link */
+.wsb-atc-popup--amazon .wsb-atc-popup__btn--continue {
+    background: transparent;
+    color: #007185;
+    font-weight: 400;
+    font-size: 13px;
+    text-decoration: none;
+    padding: 4px 0;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__btn--continue:hover {
+    text-decoration: underline;
+    color: #C7511F;
+    opacity: 1;
+}
+
+/* Amazon: "View Cart" as link */
+.wsb-atc-popup--amazon .wsb-atc-popup__btn--view-cart {
+    background: #FFF;
+    color: #0F1111;
+    border: 1px solid #D5D9D9;
+    border-radius: 20px;
+    font-weight: 400;
+    font-size: 13px;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__btn--view-cart:hover {
+    background: #F7FAFA;
+}
+
+/* Amazon: cross-sells with light border cards */
+.wsb-atc-popup--amazon .wsb-atc-popup__cross-sells-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F1111;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__cross-sell {
+    border: 1px solid #D5D9D9;
+    border-radius: 4px;
+    padding: 8px;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__cross-sell:hover {
+    background: #F7FAFA;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__cross-sell-name {
+    color: #007185;
+}
+
+.wsb-atc-popup--amazon .wsb-atc-popup__product {
+    border-color: #D5D9D9;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   PLATFORM STYLE: Temu
+   ═══════════════════════════════════════════════════════════════════
+   - Forced slide-in right panel
+   - Green checkmark, then product with orange bold price
+   - Orange pill "Checkout" button (primary)
+   - Outlined "View Cart" (secondary)
+   - Cross-sells aggressively styled with discount badges
+   - Price in orange, original struck through
+   ═══════════════════════════════════════════════════════════════════ */
+
+.wsb-atc-popup--temu {
+    --wsb-atc-bg: #FFFFFF;
+    --wsb-atc-text: #222222;
+    --wsb-atc-success: #00B578;
+    --wsb-atc-check-bg: #FB7701;
+    --wsb-atc-check-text: #FFFFFF;
+    --wsb-atc-cont-bg: #FFFFFF;
+    --wsb-atc-cont-text: #FB7701;
+    --wsb-atc-progress: #FB7701;
+    --wsb-atc-overlay: rgba(0,0,0,0.4);
+}
+
+.wsb-atc-popup--temu .wsb-atc-popup__content {
+    max-width: 400px;
+    padding: 20px;
+}
+
+.wsb-atc-popup--temu .wsb-atc-popup__success-text {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* Temu: price in bold orange */
+.wsb-atc-popup--temu .wsb-atc-popup__price {
+    color: #FB7701;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.wsb-atc-popup--temu .wsb-atc-popup__price del {
+    color: #BBB;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+/* Temu: buttons stacked, orange pill primary */
+.wsb-atc-popup--temu .wsb-atc-popup__actions {
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wsb-atc-popup--temu .wsb-atc-popup__btn--checkout {
+    background: #FB7701;
+    color: #fff;
+    border-radius: 24px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    font-size: 14px;
+    padding: 12px 16px;
+    order: -1;
+}
+
+.wsb-atc-popup--temu .wsb-atc-popup__btn--checkout:hover {
+    background: #E56A00;
+    opacity: 1;
+}
+
+/* Temu: Continue/View Cart as outlined orange */
+.wsb-atc-popup--temu .wsb-atc-popup__btn--continue,
+.wsb-atc-popup--temu .wsb-atc-popup__btn--view-cart {
+    background: #fff;
+    color: #FB7701;
+    border: 1.5px solid #FB7701;
+    border-radius: 24px;
+    font-weight: 600;
+}
+
+.wsb-atc-popup--temu .wsb-atc-popup__btn--continue:hover,
+.wsb-atc-popup--temu .wsb-atc-popup__btn--view-cart:hover {
+    background: #FFF5ED;
+    opacity: 1;
+}
+
+/* Temu: cross-sell prices in orange */
+.wsb-atc-popup--temu .wsb-atc-popup__cross-sell-price {
+    color: #FB7701;
+    font-weight: 800;
+}
+
+.wsb-atc-popup--temu .wsb-atc-popup__cross-sells-title {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 14px;
+    color: #222;
+}
+
+.wsb-atc-popup--temu .wsb-atc-popup__cross-sell-image {
+    border-radius: 8px;
+}
+
+.wsb-atc-popup--temu .wsb-atc-popup__product {
+    border-color: #F0F0F0;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   PLATFORM STYLE: AliExpress
+   ═══════════════════════════════════════════════════════════════════
+   - Forced slide-in right panel
+   - Green checkmark header
+   - Red-orange price (#E62E04)
+   - Two distinct CTAs:
+     "View Cart" = outlined red (border, white bg)
+     "Buy Now" / checkout = filled red
+   - Compact cross-sells
+   ═══════════════════════════════════════════════════════════════════ */
+
+.wsb-atc-popup--aliexpress {
+    --wsb-atc-bg: #FFFFFF;
+    --wsb-atc-text: #191919;
+    --wsb-atc-success: #4CAF50;
+    --wsb-atc-check-bg: #E62E04;
+    --wsb-atc-check-text: #FFFFFF;
+    --wsb-atc-cont-bg: transparent;
+    --wsb-atc-cont-text: #E62E04;
+    --wsb-atc-progress: #E62E04;
+    --wsb-atc-overlay: rgba(0,0,0,0.35);
+}
+
+.wsb-atc-popup--aliexpress .wsb-atc-popup__content {
+    max-width: 380px;
+    padding: 20px;
+}
+
+/* AliExpress: price in red-orange */
+.wsb-atc-popup--aliexpress .wsb-atc-popup__price {
+    color: #E62E04;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.wsb-atc-popup--aliexpress .wsb-atc-popup__price del {
+    color: #999;
+    font-size: 12px;
+}
+
+/* AliExpress: stacked buttons */
+.wsb-atc-popup--aliexpress .wsb-atc-popup__actions {
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* AliExpress: "Buy Now" / Checkout = filled red pill */
+.wsb-atc-popup--aliexpress .wsb-atc-popup__btn--checkout {
+    background: #E62E04;
+    color: #fff;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 10px 16px;
+    order: -1;
+}
+
+.wsb-atc-popup--aliexpress .wsb-atc-popup__btn--checkout:hover {
+    background: #CC2800;
+    opacity: 1;
+}
+
+/* AliExpress: "Continue" / "View Cart" = OUTLINED red */
+.wsb-atc-popup--aliexpress .wsb-atc-popup__btn--continue,
+.wsb-atc-popup--aliexpress .wsb-atc-popup__btn--view-cart {
+    background: transparent;
+    color: #E62E04;
+    border: 2px solid #E62E04;
+    border-radius: 20px;
+    font-weight: 700;
+}
+
+.wsb-atc-popup--aliexpress .wsb-atc-popup__btn--continue:hover,
+.wsb-atc-popup--aliexpress .wsb-atc-popup__btn--view-cart:hover {
+    background: #FFF5F2;
+    opacity: 1;
+}
+
+/* AliExpress: cross-sell prices in red */
+.wsb-atc-popup--aliexpress .wsb-atc-popup__cross-sell-price {
+    color: #E62E04;
+    font-weight: 800;
+}
+
+.wsb-atc-popup--aliexpress .wsb-atc-popup__cross-sells-title {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    color: #666;
+}
+
+.wsb-atc-popup--aliexpress .wsb-atc-popup__product {
+    border-color: #EFEFEF;
+}
+
+.wsb-atc-popup--aliexpress .wsb-atc-popup__image {
+    border-radius: 4px;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   PLATFORM STYLE: MercadoLibre
+   ═══════════════════════════════════════════════════════════════════
+   - Forced centered modal (not slide-in)
+   - Green banner-style header
+   - Blue "Ir al carrito" / "Comprar ahora" (primary, filled)
+   - Light-blue "Continuar comprando" (secondary)
+   - Clean, spacious, professional
+   - Large price, light weight (ML style)
+   ═══════════════════════════════════════════════════════════════════ */
+
+.wsb-atc-popup--mercadolibre {
+    --wsb-atc-bg: #FFFFFF;
+    --wsb-atc-text: #333333;
+    --wsb-atc-success: #00A650;
+    --wsb-atc-check-bg: #3483FA;
+    --wsb-atc-check-text: #FFFFFF;
+    --wsb-atc-cont-bg: rgba(52,131,250,0.1);
+    --wsb-atc-cont-text: #3483FA;
+    --wsb-atc-progress: #3483FA;
+    --wsb-atc-overlay: rgba(0,0,0,0.45);
+    --wsb-atc-radius: 8px;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__content {
+    max-width: 440px;
+    padding: 0;
+    overflow: hidden;
+}
+
+/* MercadoLibre: green banner header */
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__header {
+    background: #E6F7EE;
+    padding: 14px 20px;
+    margin-bottom: 0;
+    border-bottom: 1px solid #D4EDDA;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__success-text {
+    color: #00A650;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__check {
+    background: #00A650;
+    width: 26px;
+    height: 26px;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__check svg {
+    width: 15px;
+    height: 15px;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__close {
+    top: 14px;
+    right: 14px;
+}
+
+/* MercadoLibre: content sections padded */
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__product {
+    margin: 0 20px;
+    padding: 16px 0;
+    border-color: #EEE;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__subtotal {
+    margin: 0 20px;
+    padding: 10px 0;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__cross-sells {
+    margin: 0 20px 0;
+    padding-top: 14px;
+    border-color: #EEE;
+}
+
+/* MercadoLibre: large light-weight price */
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__price {
+    font-size: 20px;
+    font-weight: 300;
+    color: #333;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__name {
+    font-weight: 400;
+    color: #666;
+}
+
+/* MercadoLibre: buttons stacked, blue primary */
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__actions {
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 20px 20px;
+    margin-top: 0;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__btn--checkout {
+    background: #3483FA;
+    color: #fff;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 16px;
+    padding: 12px 16px;
+    order: -1;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__btn--checkout:hover {
+    background: #2968C8;
+    opacity: 1;
+}
+
+/* MercadoLibre: "Continue" = light blue bg */
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__btn--continue {
+    background: rgba(52,131,250,0.1);
+    color: #3483FA;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__btn--continue:hover {
+    background: rgba(52,131,250,0.15);
+    opacity: 1;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__btn--view-cart {
+    border-color: #3483FA;
+    color: #3483FA;
+    border-radius: 6px;
+    font-size: 16px;
+}
+
+/* MercadoLibre: subtotal bold */
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__subtotal-label {
+    font-size: 14px;
+    color: #333;
+}
+
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__subtotal-value {
+    font-size: 18px;
+}
+
+/* MercadoLibre: progress bar and auto-close bar at top needs padding fix */
+.wsb-atc-popup--mercadolibre .wsb-atc-popup__progress {
+    border-radius: 8px 8px 0 0;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   PLATFORM STYLE: Shopify
+   ═══════════════════════════════════════════════════════════════════
+   - Forced slide-in right drawer
+   - "Your cart" header (no checkmark, title-style)
+   - Black "Check out" button (primary, full-width)
+   - "Continue shopping" as text link
+   - Minimal: no cross-sells emphasis
+   - Clean, minimal, modern
+   - Taxes note below subtotal
+   ═══════════════════════════════════════════════════════════════════ */
+
+.wsb-atc-popup--shopify {
+    --wsb-atc-bg: #FFFFFF;
+    --wsb-atc-text: #1A1A1A;
+    --wsb-atc-success: #1A1A1A;
+    --wsb-atc-check-bg: #1A1A1A;
+    --wsb-atc-check-text: #FFFFFF;
+    --wsb-atc-cont-bg: transparent;
+    --wsb-atc-cont-text: #1A1A1A;
+    --wsb-atc-progress: #1A1A1A;
+    --wsb-atc-overlay: rgba(0,0,0,0.4);
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__content {
+    max-width: 400px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Shopify: header is "Your cart" style, not a success message */
+.wsb-atc-popup--shopify .wsb-atc-popup__header {
+    padding: 20px 20px 16px;
+    margin-bottom: 0;
+    border-bottom: 1px solid #E5E5E5;
+}
+
+/* Shopify: hide the green checkmark — use title style instead */
+.wsb-atc-popup--shopify .wsb-atc-popup__check {
+    display: none;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__success-text {
+    font-size: 16px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #1A1A1A;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__close {
+    top: 18px;
+    right: 16px;
+    color: #1A1A1A;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__close:hover {
+    background: #F5F5F5;
+}
+
+/* Shopify: product section */
+.wsb-atc-popup--shopify .wsb-atc-popup__product {
+    margin: 0 20px;
+    padding: 16px 0;
+    border-top: none;
+    border-bottom: 1px solid #E5E5E5;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__name {
+    font-weight: 400;
+    font-size: 14px;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__price {
+    font-weight: 400;
+    font-size: 14px;
+}
+
+/* Shopify: subtotal */
+.wsb-atc-popup--shopify .wsb-atc-popup__subtotal {
+    margin: 0 20px;
+    padding: 12px 0;
+    border-bottom: 1px solid #E5E5E5;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__subtotal-label {
+    font-size: 14px;
+    font-weight: 400;
+    color: #1A1A1A;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__subtotal-value {
+    font-size: 14px;
+    font-weight: 400;
+}
+
+/* Shopify: cross-sells minimal */
+.wsb-atc-popup--shopify .wsb-atc-popup__cross-sells {
+    margin: 0 20px;
+    border-color: #E5E5E5;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__cross-sells-title {
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 11px;
+    color: #999;
+}
+
+/* Shopify: actions at bottom, black checkout button */
+.wsb-atc-popup--shopify .wsb-atc-popup__actions {
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 20px 20px;
+    margin-top: auto;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__btn--checkout {
+    background: #1A1A1A;
+    color: #fff;
+    border-radius: 0;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 13px;
+    padding: 14px 16px;
+    order: -1;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__btn--checkout:hover {
+    background: #333;
+    opacity: 1;
+}
+
+/* Shopify: "Continue shopping" as underlined link */
+.wsb-atc-popup--shopify .wsb-atc-popup__btn--continue {
+    background: transparent;
+    color: #1A1A1A;
+    font-weight: 400;
+    font-size: 13px;
+    text-decoration: underline;
+    padding: 4px 0;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__btn--continue:hover {
+    color: #666;
+    opacity: 1;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__btn--view-cart {
+    border-color: #1A1A1A;
+    color: #1A1A1A;
+    border-radius: 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+/* Shopify: image square, no rounded corners */
+.wsb-atc-popup--shopify .wsb-atc-popup__image {
+    border-radius: 0;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__cross-sell-image {
+    border-radius: 0;
+}
+
+.wsb-atc-popup--shopify .wsb-atc-popup__cross-sell {
+    border-radius: 0;
+}

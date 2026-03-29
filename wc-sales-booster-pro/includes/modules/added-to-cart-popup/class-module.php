@@ -2,8 +2,8 @@
 /**
  * Added to Cart Popup Module
  *
- * Modal/slide-in/notification displayed after adding a product to cart.
- * Shows product info, cart subtotal, Continue/Checkout buttons, and cross-sells.
+ * Modal/slide-in/notification after adding to cart.
+ * Platform styles: Amazon, Temu, AliExpress, MercadoLibre, Shopify.
  * Reads from $config['settings'] and $config['design'].
  *
  * @package WSB
@@ -23,7 +23,6 @@ class WSB_Module_Added_To_Cart_Popup {
             'show_item_count'    => true,
             'show_cross_sells'   => true,
             'cross_sell_count'   => 3,
-            'cross_sell_source'  => 'auto',
             'auto_close'         => 5,
             'show_auto_close'    => true,
             'success_message'    => __( 'Added to cart!', 'wsb-pro' ),
@@ -38,6 +37,7 @@ class WSB_Module_Added_To_Cart_Popup {
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
+            'platform_style'     => 'default',
             'overlay_color'      => 'rgba(0, 0, 0, 0.5)',
             'bg_color'           => '#FFFFFF',
             'text_color'         => '#374151',
@@ -51,9 +51,22 @@ class WSB_Module_Added_To_Cart_Popup {
             'width'              => '420',
         ) );
 
-        $product_id = $product->get_id();
-        $style      = in_array( $s['style'], array( 'modal', 'slide-in', 'notification' ), true )
-            ? $s['style'] : 'modal';
+        $product_id     = $product->get_id();
+        $platform_style = sanitize_html_class( $d['platform_style'] );
+
+        // Platform styles force a specific layout.
+        $layout_map = array(
+            'default'      => $s['style'],
+            'amazon'       => 'slide-in',
+            'temu'         => 'slide-in',
+            'aliexpress'   => 'slide-in',
+            'mercadolibre' => 'modal',
+            'shopify'      => 'slide-in',
+        );
+        $style = $layout_map[ $platform_style ] ?? $s['style'];
+        if ( ! in_array( $style, array( 'modal', 'slide-in', 'notification' ), true ) ) {
+            $style = 'modal';
+        }
 
         // CSS vars.
         $css = sprintf(
@@ -82,20 +95,29 @@ class WSB_Module_Added_To_Cart_Popup {
 
         // Data for JS.
         $popup_data = wp_json_encode( array(
-            'productId'     => $product_id,
-            'productName'   => $product->get_name(),
-            'productImage'  => wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_thumbnail' ),
-            'productPrice'  => $product->get_price(),
+            'productId'      => $product_id,
+            'productName'    => $product->get_name(),
+            'productImage'   => wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_thumbnail' ),
+            'productPrice'   => $product->get_price(),
             'formattedPrice' => wp_strip_all_tags( wc_price( $product->get_price() ) ),
-            'autoClose'     => absint( $s['auto_close'] ),
-            'style'         => $style,
-            'checkoutUrl'   => $checkout_url,
-            'cartUrl'       => wc_get_cart_url(),
-            'showAutoClose' => (bool) $s['show_auto_close'],
+            'autoClose'      => absint( $s['auto_close'] ),
+            'style'          => $style,
+            'checkoutUrl'    => $checkout_url,
+            'cartUrl'        => wc_get_cart_url(),
+            'showAutoClose'  => (bool) $s['show_auto_close'],
         ) );
 
+        // Classes.
+        $classes = array(
+            'wsb-atc-popup',
+            'wsb-atc-popup--' . esc_attr( $style ),
+        );
+        if ( 'default' !== $platform_style ) {
+            $classes[] = 'wsb-atc-popup--' . $platform_style;
+        }
+
         ?>
-        <div class="wsb-atc-popup wsb-atc-popup--<?php echo esc_attr( $style ); ?>"
+        <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"
              data-wsb-module="added_to_cart_popup"
              data-wsb-atc-popup
              data-wsb-product="<?php echo esc_attr( $product_id ); ?>"
@@ -116,8 +138,7 @@ class WSB_Module_Added_To_Cart_Popup {
                     </div>
                 <?php endif; ?>
 
-                <button class="wsb-atc-popup__close" data-wsb-atc-close
-                        type="button"
+                <button class="wsb-atc-popup__close" data-wsb-atc-close type="button"
                         aria-label="<?php esc_attr_e( 'Close', 'wsb-pro' ); ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
@@ -137,14 +158,9 @@ class WSB_Module_Added_To_Cart_Popup {
                             <?php echo $product->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-atc-popup__img' ) ); ?>
                         </div>
                     <?php endif; ?>
-
                     <div class="wsb-atc-popup__details">
-                        <h4 class="wsb-atc-popup__name" data-wsb-atc-name>
-                            <?php echo esc_html( $product->get_name() ); ?>
-                        </h4>
-                        <span class="wsb-atc-popup__price" data-wsb-atc-price>
-                            <?php echo wp_kses_post( wc_price( $product->get_price() ) ); ?>
-                        </span>
+                        <h4 class="wsb-atc-popup__name" data-wsb-atc-name><?php echo esc_html( $product->get_name() ); ?></h4>
+                        <span class="wsb-atc-popup__price" data-wsb-atc-price><?php echo wp_kses_post( wc_price( $product->get_price() ) ); ?></span>
                     </div>
                 </div>
 
@@ -169,22 +185,15 @@ class WSB_Module_Added_To_Cart_Popup {
 
                 <?php if ( ! empty( $cross_sells ) ) : ?>
                     <div class="wsb-atc-popup__cross-sells">
-                        <h5 class="wsb-atc-popup__cross-sells-title">
-                            <?php echo esc_html( $s['cross_sell_title'] ); ?>
-                        </h5>
+                        <h5 class="wsb-atc-popup__cross-sells-title"><?php echo esc_html( $s['cross_sell_title'] ); ?></h5>
                         <div class="wsb-atc-popup__cross-sells-grid">
                             <?php foreach ( $cross_sells as $cs ) : ?>
-                                <a class="wsb-atc-popup__cross-sell"
-                                   href="<?php echo esc_url( $cs->get_permalink() ); ?>">
+                                <a class="wsb-atc-popup__cross-sell" href="<?php echo esc_url( $cs->get_permalink() ); ?>">
                                     <div class="wsb-atc-popup__cross-sell-image">
                                         <?php echo $cs->get_image( 'woocommerce_gallery_thumbnail', array( 'class' => 'wsb-atc-popup__cross-sell-img' ) ); ?>
                                     </div>
-                                    <span class="wsb-atc-popup__cross-sell-name">
-                                        <?php echo esc_html( $cs->get_name() ); ?>
-                                    </span>
-                                    <span class="wsb-atc-popup__cross-sell-price">
-                                        <?php echo wp_kses_post( wc_price( $cs->get_price() ) ); ?>
-                                    </span>
+                                    <span class="wsb-atc-popup__cross-sell-name"><?php echo esc_html( $cs->get_name() ); ?></span>
+                                    <span class="wsb-atc-popup__cross-sell-price"><?php echo wp_kses_post( wc_price( $cs->get_price() ) ); ?></span>
                                 </a>
                             <?php endforeach; ?>
                         </div>
@@ -196,13 +205,11 @@ class WSB_Module_Added_To_Cart_Popup {
                         <?php echo esc_html( $s['continue_text'] ); ?>
                     </button>
                     <?php if ( $s['show_view_cart'] ) : ?>
-                        <a class="wsb-atc-popup__btn wsb-atc-popup__btn--view-cart"
-                           href="<?php echo esc_url( wc_get_cart_url() ); ?>">
+                        <a class="wsb-atc-popup__btn wsb-atc-popup__btn--view-cart" href="<?php echo esc_url( wc_get_cart_url() ); ?>">
                             <?php echo esc_html( $s['view_cart_text'] ); ?>
                         </a>
                     <?php endif; ?>
-                    <a class="wsb-atc-popup__btn wsb-atc-popup__btn--checkout" data-wsb-atc-checkout
-                       href="<?php echo esc_url( $checkout_url ); ?>">
+                    <a class="wsb-atc-popup__btn wsb-atc-popup__btn--checkout" data-wsb-atc-checkout href="<?php echo esc_url( $checkout_url ); ?>">
                         <?php echo esc_html( $s['checkout_text'] ); ?>
                     </a>
                 </div>
@@ -228,8 +235,7 @@ class WSB_Module_Added_To_Cart_Popup {
         $products       = array();
 
         if ( ! empty( $cross_sell_ids ) ) {
-            $cross_sell_ids = array_slice( $cross_sell_ids, 0, $count );
-            foreach ( $cross_sell_ids as $id ) {
+            foreach ( array_slice( $cross_sell_ids, 0, $count ) as $id ) {
                 $p = wc_get_product( $id );
                 if ( $p && $p->is_visible() && $p->is_in_stock() ) {
                     $products[] = $p;
@@ -240,8 +246,7 @@ class WSB_Module_Added_To_Cart_Popup {
         if ( count( $products ) < $count ) {
             $remaining   = $count - count( $products );
             $exclude     = array_merge( array( $product->get_id() ), $cross_sell_ids );
-            $related_ids = wc_get_related_products( $product->get_id(), $remaining, $exclude );
-            foreach ( $related_ids as $id ) {
+            foreach ( wc_get_related_products( $product->get_id(), $remaining, $exclude ) as $id ) {
                 $p = wc_get_product( $id );
                 if ( $p && $p->is_visible() && $p->is_in_stock() ) {
                     $products[] = $p;
