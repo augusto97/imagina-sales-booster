@@ -36,6 +36,17 @@
     transform: translateY(-100%);
 }
 
+/* Offset for WP admin bar when logged in */
+.admin-bar .wsb-satc--top {
+    top: 32px;
+}
+
+@media screen and (max-width: 782px) {
+    .admin-bar .wsb-satc--top {
+        top: 46px;
+    }
+}
+
 .wsb-satc--visible {
     transform: translateY(0);
     opacity: 1;
