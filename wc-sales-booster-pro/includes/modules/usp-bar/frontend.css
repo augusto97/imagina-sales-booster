@@ -1,55 +1,24 @@
 /**
  * USP Bar — Frontend Styles
  *
- * Horizontal strip of benefit items with icons and configurable separators.
- * Mobile-first responsive: scrolls horizontally or wraps to 2 rows.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * BEM: .wsb-usp__element--modifier
  */
 
-/* -------------------------------------------------------
-   Base
-   ------------------------------------------------------- */
-.wsb-usp-bar {
+/* ── Base ── */
+.wsb-usp {
     display: flex;
     align-items: center;
-    background: var(--wsb-usp-bg, #f9fafb);
+    background: var(--wsb-usp-bg, #F9FAFB);
     color: var(--wsb-usp-text, #374151);
-    border-top: 1px solid var(--wsb-usp-border, #E5E7EB);
-    border-bottom: 1px solid var(--wsb-usp-border, #E5E7EB);
+    border-radius: var(--wsb-usp-radius, 6px);
     padding: 10px 16px;
     gap: 0;
     font-size: 13px;
     line-height: 1.4;
 }
 
-/* -------------------------------------------------------
-   Layout: horizontal (default)
-   ------------------------------------------------------- */
-.wsb-usp-bar--horizontal {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-/* -------------------------------------------------------
-   Layout: vertical
-   ------------------------------------------------------- */
-.wsb-usp-bar--vertical {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-}
-
-.wsb-usp-bar--vertical .wsb-usp-bar__separator {
-    display: none;
-}
-
-/* -------------------------------------------------------
-   Item
-   ------------------------------------------------------- */
-.wsb-usp-bar__item {
+/* ── Item ── */
+.wsb-usp__item {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -57,10 +26,8 @@
     white-space: nowrap;
 }
 
-/* -------------------------------------------------------
-   Icon
-   ------------------------------------------------------- */
-.wsb-usp-bar__icon {
+/* ── Icon ── */
+.wsb-usp__icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -68,77 +35,184 @@
     flex-shrink: 0;
 }
 
-.wsb-usp-bar__svg {
-    width: var(--wsb-usp-icon-size, 20px);
-    height: var(--wsb-usp-icon-size, 20px);
+.wsb-usp__svg {
+    width: 18px;
+    height: 18px;
     display: block;
 }
 
-/* -------------------------------------------------------
-   Text
-   ------------------------------------------------------- */
-.wsb-usp-bar__text {
+/* ── Text ── */
+.wsb-usp__text {
     font-weight: 500;
 }
 
-/* -------------------------------------------------------
-   Separator — pipe
-   ------------------------------------------------------- */
-.wsb-usp-bar--sep-pipe .wsb-usp-bar__separator::after {
-    content: '|';
-    color: var(--wsb-usp-sep, #D1D5DB);
-    font-size: 14px;
-    line-height: 1;
-}
-
-/* -------------------------------------------------------
-   Separator — dot
-   ------------------------------------------------------- */
-.wsb-usp-bar--sep-dot .wsb-usp-bar__separator::after {
-    content: '\00B7';
-    color: var(--wsb-usp-sep, #D1D5DB);
-    font-size: 20px;
-    font-weight: 700;
-    line-height: 1;
-}
-
-/* -------------------------------------------------------
-   Separator — none
-   ------------------------------------------------------- */
-.wsb-usp-bar--sep-none .wsb-usp-bar__separator {
-    display: none;
-}
-
-/* -------------------------------------------------------
-   Separator base
-   ------------------------------------------------------- */
-.wsb-usp-bar__separator {
+/* ── Separator base ── */
+.wsb-usp__sep {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     user-select: none;
+    color: var(--wsb-usp-sep, #D1D5DB);
 }
 
-/* -------------------------------------------------------
-   Responsive — tablet
-   ------------------------------------------------------- */
-@media (max-width: 1024px) {
-    .wsb-usp-bar {
-        padding: 8px 12px;
-        font-size: 12px;
-    }
-
-    .wsb-usp-bar__item {
-        padding: 4px 8px;
-    }
+.wsb-usp--sep-pipe .wsb-usp__sep::after {
+    content: '|';
+    font-size: 14px;
+    line-height: 1;
 }
 
-/* -------------------------------------------------------
-   Responsive — mobile
-   ------------------------------------------------------- */
+.wsb-usp--sep-dot .wsb-usp__sep::after {
+    content: '\00B7';
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.wsb-usp--sep-dash .wsb-usp__sep::after {
+    content: '–';
+    font-size: 14px;
+    line-height: 1;
+}
+
+.wsb-usp--sep-none .wsb-usp__sep {
+    display: none;
+}
+
+
+/* ── Layouts ── */
+.wsb-usp--horizontal {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.wsb-usp--vertical {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.wsb-usp--vertical .wsb-usp__sep {
+    display: none;
+}
+
+.wsb-usp--vertical .wsb-usp__item {
+    padding: 2px 0;
+}
+
+
+/* ── Sizes ── */
+.wsb-usp--size-small {
+    font-size: 11px;
+    padding: 6px 12px;
+}
+
+.wsb-usp--size-small .wsb-usp__svg {
+    width: 14px;
+    height: 14px;
+}
+
+.wsb-usp--size-small .wsb-usp__item {
+    gap: 4px;
+    padding: 2px 8px;
+}
+
+.wsb-usp--size-medium {
+    font-size: 13px;
+}
+
+.wsb-usp--size-large {
+    font-size: 15px;
+    padding: 14px 20px;
+}
+
+.wsb-usp--size-large .wsb-usp__svg {
+    width: 22px;
+    height: 22px;
+}
+
+.wsb-usp--size-large .wsb-usp__item {
+    gap: 8px;
+    padding: 4px 14px;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: bordered (default)
+   Top and bottom border
+   ═══════════════════════════════════════ */
+.wsb-usp--bordered {
+    border-top: 1px solid var(--wsb-usp-border, #E5E7EB);
+    border-bottom: 1px solid var(--wsb-usp-border, #E5E7EB);
+    border-radius: 0;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: card
+   Background with border all around
+   ═══════════════════════════════════════ */
+.wsb-usp--card {
+    border: 1px solid var(--wsb-usp-border, #E5E7EB);
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: minimal
+   No background, no border
+   ═══════════════════════════════════════ */
+.wsb-usp--minimal {
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: pills
+   Each item as a pill/chip
+   ═══════════════════════════════════════ */
+.wsb-usp--pills {
+    background: transparent;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 0;
+}
+
+.wsb-usp--pills .wsb-usp__item {
+    background: var(--wsb-usp-bg, #F9FAFB);
+    border: 1px solid var(--wsb-usp-border, #E5E7EB);
+    border-radius: 20px;
+    padding: 6px 14px;
+}
+
+.wsb-usp--pills .wsb-usp__sep {
+    display: none;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: filled
+   Solid background color, no border
+   ═══════════════════════════════════════ */
+.wsb-usp--filled {
+    background: var(--wsb-usp-icon, #4F46E5);
+    color: #FFFFFF;
+    border: none;
+    --wsb-usp-sep: rgba(255,255,255,.3);
+}
+
+.wsb-usp--filled .wsb-usp__icon {
+    color: rgba(255,255,255,.8);
+}
+
+
+/* ═══════════════════════════════════════
+   Responsive
+   ═══════════════════════════════════════ */
 @media (max-width: 768px) {
-    .wsb-usp-bar--horizontal {
+    .wsb-usp--horizontal {
         overflow-x: auto;
         flex-wrap: nowrap;
         justify-content: flex-start;
@@ -146,21 +220,21 @@
         scrollbar-width: none;
     }
 
-    .wsb-usp-bar--horizontal::-webkit-scrollbar {
+    .wsb-usp--horizontal::-webkit-scrollbar {
         display: none;
     }
 
-    .wsb-usp-bar {
+    .wsb-usp {
         padding: 8px 10px;
         font-size: 12px;
     }
 
-    .wsb-usp-bar__item {
+    .wsb-usp__item {
         padding: 4px 6px;
         gap: 4px;
     }
 
-    .wsb-usp-bar__svg {
+    .wsb-usp__svg {
         width: 16px;
         height: 16px;
     }

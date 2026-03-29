@@ -3,7 +3,10 @@
  * Sticky Add to Cart Module
  *
  * Fixed bar that appears when user scrolls past the original add-to-cart button.
- * Inspired by Amazon, Temu, AliExpress, and MercadoLibre sticky bars.
+ * Platform-accurate styles: Amazon (top bar, dual pill buttons), Temu (bottom,
+ * orange pill, discount badge), AliExpress (dual red buttons, outlined+filled),
+ * MercadoLibre (blue + light-blue stacked-feel buttons).
+ *
  * Reads from $config['settings'] and $config['design'].
  *
  * @package WSB
@@ -17,32 +20,37 @@ class WSB_Module_Sticky_Add_To_Cart {
 
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
-            'position'         => 'bottom',
-            'show_image'       => true,
-            'show_name'        => true,
-            'show_price'       => true,
-            'show_quantity'    => true,
-            'show_variations'  => true,
-            'show_rating'      => false,
-            'button_text'      => __( 'Add to Cart', 'wsb-pro' ),
-            'button_text_var'  => __( 'Select Options', 'wsb-pro' ),
-            'hide_desktop'     => false,
-            'hide_tablet'      => false,
-            'hide_mobile'      => false,
+            'position'          => 'bottom',
+            'show_image'        => true,
+            'show_name'         => true,
+            'show_price'        => true,
+            'show_rating'       => false,
+            'show_quantity'     => true,
+            'show_variations'   => true,
+            'show_buy_now'      => false,
+            'buy_now_url'       => 'checkout',
+            'button_text'       => __( 'Add to Cart', 'wsb-pro' ),
+            'button_text_var'   => __( 'Select Options', 'wsb-pro' ),
+            'buy_now_text'      => __( 'Buy Now', 'wsb-pro' ),
+            'show_discount_badge' => false,
+            'show_shipping_hint'  => false,
+            'shipping_hint_text'  => __( 'Free shipping', 'wsb-pro' ),
+            'hide_desktop'      => false,
+            'hide_tablet'       => false,
+            'hide_mobile'       => false,
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
-            'style'            => 'default',
-            'bg_color'         => '#FFFFFF',
-            'text_color'       => '#111827',
-            'price_color'      => '#111827',
-            'button_bg'        => '#4F46E5',
-            'button_text'      => '#FFFFFF',
-            'button_hover'     => '#4338CA',
-            'border_color'     => '#E5E7EB',
-            'shadow'           => 'medium',
-            'height'           => 'auto',
-            'button_radius'    => '6',
+            'style'          => 'default',
+            'bg_color'       => '#FFFFFF',
+            'text_color'     => '#111827',
+            'price_color'    => '#111827',
+            'button_bg'      => '#4F46E5',
+            'button_text'    => '#FFFFFF',
+            'button_hover'   => '#4338CA',
+            'border_color'   => '#E5E7EB',
+            'shadow'         => 'medium',
+            'button_radius'  => '6',
         ) );
 
         $product_id   = $product->get_id();
@@ -51,14 +59,22 @@ class WSB_Module_Sticky_Add_To_Cart {
         $price_html   = $product->get_price_html();
         $is_variable  = 'variable' === $product_type;
 
-        // Device visibility classes.
-        $classes = array( 'wsb-satc', 'wsb-satc--' . sanitize_html_class( $s['position'] ) );
-        $classes[] = 'wsb-satc--' . sanitize_html_class( $d['style'] );
+        // Style-specific overrides.
+        $style = sanitize_html_class( $d['style'] );
+        $position = $s['position'];
 
+        // Amazon: top on desktop.
+        if ( 'amazon' === $style && 'bottom' === $position ) {
+            $position = 'top';
+        }
+
+        // Classes.
+        $classes = array( 'wsb-satc', 'wsb-satc--' . sanitize_html_class( $position ), 'wsb-satc--' . $style );
         if ( $s['hide_desktop'] )  $classes[] = 'wsb-satc--hide-desktop';
         if ( $s['hide_tablet'] )   $classes[] = 'wsb-satc--hide-tablet';
         if ( $s['hide_mobile'] )   $classes[] = 'wsb-satc--hide-mobile';
 
+        // Shadow.
         $shadow_map = array(
             'none'   => 'none',
             'small'  => '0 -1px 3px rgba(0,0,0,0.06)',
@@ -66,11 +82,12 @@ class WSB_Module_Sticky_Add_To_Cart {
             'large'  => '0 -4px 20px rgba(0,0,0,0.12)',
         );
         $shadow_val = $shadow_map[ $d['shadow'] ] ?? $shadow_map['medium'];
-        if ( 'top' === $s['position'] ) {
-            $shadow_val = str_replace( '-', '', $shadow_val );
+        if ( 'top' === $position ) {
+            // Flip shadow direction for top position.
+            $shadow_val = str_replace( array( '-1px', '-2px', '-4px' ), array( '1px', '2px', '4px' ), $shadow_val );
         }
 
-        // Build CSS vars.
+        // CSS vars.
         $css = sprintf(
             '--wsb-satc-bg:%s;--wsb-satc-text:%s;--wsb-satc-price:%s;--wsb-satc-btn-bg:%s;--wsb-satc-btn-text:%s;--wsb-satc-btn-hover:%s;--wsb-satc-border:%s;--wsb-satc-shadow:%s;--wsb-satc-btn-radius:%spx;',
             esc_attr( $d['bg_color'] ),
@@ -101,6 +118,23 @@ class WSB_Module_Sticky_Add_To_Cart {
             $rating_html = '<span class="wsb-satc__rating">⭐ ' . esc_html( $avg ) . '</span>';
         }
 
+        // Discount badge (Temu style).
+        $discount_html = '';
+        if ( $s['show_discount_badge'] && $product->is_on_sale() ) {
+            $regular = (float) $product->get_regular_price();
+            $sale    = (float) $product->get_sale_price();
+            if ( $regular > 0 && $sale > 0 ) {
+                $pct = round( ( ( $regular - $sale ) / $regular ) * 100 );
+                $discount_html = '<span class="wsb-satc__discount">-' . $pct . '%</span>';
+            }
+        }
+
+        // Shipping hint.
+        $shipping_html = '';
+        if ( $s['show_shipping_hint'] && ! empty( $s['shipping_hint_text'] ) ) {
+            $shipping_html = '<span class="wsb-satc__shipping">' . esc_html( $s['shipping_hint_text'] ) . '</span>';
+        }
+
         // Variations data.
         $variations_json = '';
         if ( $is_variable && $s['show_variations'] ) {
@@ -110,8 +144,18 @@ class WSB_Module_Sticky_Add_To_Cart {
             ) );
         }
 
-        // Button text depends on product type.
+        // Button text.
         $btn_text = $is_variable ? $s['button_text_var'] : $s['button_text'];
+
+        // Buy Now URL.
+        $buy_now_url = '#';
+        if ( $s['show_buy_now'] ) {
+            if ( 'checkout' === $s['buy_now_url'] ) {
+                $buy_now_url = add_query_arg( array( 'add-to-cart' => $product_id ), wc_get_checkout_url() );
+            } elseif ( 'cart' === $s['buy_now_url'] ) {
+                $buy_now_url = add_query_arg( 'add-to-cart', $product_id, wc_get_cart_url() );
+            }
+        }
 
         ?>
         <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"
@@ -127,11 +171,12 @@ class WSB_Module_Sticky_Add_To_Cart {
              role="complementary">
 
             <div class="wsb-satc__inner">
+                <?php // LEFT SECTION: image + info ?>
                 <?php if ( $s['show_image'] && $thumb_url ) : ?>
                     <div class="wsb-satc__thumb">
                         <img src="<?php echo esc_url( $thumb_url ); ?>"
                              alt="<?php echo esc_attr( $product_name ); ?>"
-                             width="48" height="48" loading="lazy" />
+                             width="44" height="44" loading="lazy" />
                     </div>
                 <?php endif; ?>
 
@@ -143,10 +188,13 @@ class WSB_Module_Sticky_Add_To_Cart {
                         <?php if ( $s['show_price'] ) : ?>
                             <span class="wsb-satc__price"><?php echo $price_html; // phpcs:ignore ?></span>
                         <?php endif; ?>
+                        <?php echo $discount_html; // phpcs:ignore ?>
                         <?php echo $rating_html; // phpcs:ignore ?>
+                        <?php echo $shipping_html; // phpcs:ignore ?>
                     </span>
                 </div>
 
+                <?php // MIDDLE SECTION: variations + qty ?>
                 <?php if ( $is_variable && $s['show_variations'] ) : ?>
                     <div class="wsb-satc__vars">
                         <?php
@@ -179,9 +227,17 @@ class WSB_Module_Sticky_Add_To_Cart {
                     </div>
                 <?php endif; ?>
 
-                <button type="button" class="wsb-satc__btn" data-wsb-satc-add>
-                    <?php echo esc_html( $btn_text ); ?>
-                </button>
+                <?php // RIGHT SECTION: buttons ?>
+                <div class="wsb-satc__actions">
+                    <button type="button" class="wsb-satc__btn wsb-satc__btn--primary" data-wsb-satc-add>
+                        <?php echo esc_html( $btn_text ); ?>
+                    </button>
+                    <?php if ( $s['show_buy_now'] ) : ?>
+                        <a href="<?php echo esc_url( $buy_now_url ); ?>" class="wsb-satc__btn wsb-satc__btn--secondary" data-wsb-satc-buy>
+                            <?php echo esc_html( $s['buy_now_text'] ); ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
         <?php

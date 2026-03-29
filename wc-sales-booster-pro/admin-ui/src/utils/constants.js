@@ -105,7 +105,6 @@ export const MODULES = [
   // Value & Savings
   { id: 'savings_calculator', name: 'Savings Calculator', category: 'value', description: 'Show savings amount and percentage on sale items.' },
   { id: 'free_shipping_bar', name: 'Free Shipping Bar', category: 'value', description: 'Progress bar toward free shipping threshold.' },
-  { id: 'quantity_discounts', name: 'Quantity Discounts', category: 'value', description: 'Table showing price tiers by quantity.' },
 
   // Engagement & Conversion
   { id: 'sticky_add_to_cart', name: 'Sticky Add to Cart', category: 'engagement', description: 'Fixed bar with add to cart on scroll.' },
