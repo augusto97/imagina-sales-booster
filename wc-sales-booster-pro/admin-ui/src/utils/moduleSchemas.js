@@ -2456,7 +2456,7 @@ const free_shipping_bar = {
 };
 
 const sticky_add_to_cart = {
-    positions: ['footer'],
+    positions: [],
     general: [
         {
             key: 'position',
@@ -2642,11 +2642,11 @@ const sticky_add_to_cart = {
 };
 
 const added_to_cart_popup = {
-    positions: ['footer'],
+    positions: [],
     general: [
         {
             key: 'style',
-            label: 'Popup Style',
+            label: 'Popup Layout',
             type: 'select',
             options: [
                 { value: 'modal', label: 'Modal — centered overlay' },
@@ -2654,7 +2654,8 @@ const added_to_cart_popup = {
                 { value: 'notification', label: 'Notification — top-right toast (no overlay)' },
             ],
             default: 'modal',
-            hint: 'Used when Platform Style is "Default". Platform styles force their own layout.',
+            hint: 'Only used when Platform Style is "Default". Platform styles force their own layout.',
+            showWhen: { key: 'platform_style', value: 'default' },
         },
         { key: 'divider_content', label: 'Content', type: 'divider' },
         {
