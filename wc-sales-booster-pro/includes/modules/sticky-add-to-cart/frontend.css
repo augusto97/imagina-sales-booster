@@ -1,11 +1,13 @@
 /**
  * Sticky Add to Cart — Frontend Styles
  *
- * Platform-inspired styles: Amazon (compact), Temu (colorful),
- * AliExpress (minimal), MercadoLibre (clean blue).
+ * Platform-accurate designs based on real Amazon, Temu,
+ * AliExpress, MercadoLibre sticky bars.
  */
 
-/* ── Base ── */
+/* ═══════════════════════════════════════════
+   BASE
+   ═══════════════════════════════════════════ */
 .wsb-satc {
     position: fixed;
     left: 0;
@@ -29,6 +31,7 @@
 .wsb-satc--top {
     top: 0;
     bottom: auto;
+    border-top: none;
     border-bottom: 1px solid var(--wsb-satc-border, #E5E7EB);
     transform: translateY(-100%);
 }
@@ -40,7 +43,7 @@
     pointer-events: auto;
 }
 
-/* ── Inner layout — always single row ── */
+/* ── Inner layout — single row ── */
 .wsb-satc__inner {
     display: flex;
     align-items: center;
@@ -67,7 +70,7 @@
     display: block;
 }
 
-/* ── Product info — single line ── */
+/* ── Product info ── */
 .wsb-satc__info {
     flex: 1;
     min-width: 0;
@@ -83,7 +86,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     line-height: 1.3;
-    max-width: 280px;
+    max-width: 260px;
 }
 
 .wsb-satc__meta {
@@ -117,7 +120,25 @@
     white-space: nowrap;
 }
 
-/* ── Variations — compact inline selects ── */
+.wsb-satc__discount {
+    display: inline-block;
+    background: #EF4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+}
+
+.wsb-satc__shipping {
+    font-size: 11px;
+    color: #10B981;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ── Variations ── */
 .wsb-satc__vars {
     display: flex;
     gap: 6px;
@@ -195,27 +216,50 @@
     margin: 0;
 }
 
-/* ── CTA Button ── */
+/* ── Actions (button group) ── */
+.wsb-satc__actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+    align-items: center;
+}
+
+/* ── CTA Buttons ── */
 .wsb-satc__btn {
     flex-shrink: 0;
     padding: 8px 24px;
-    background: var(--wsb-satc-btn-bg, #4F46E5);
-    color: var(--wsb-satc-btn-text, #fff);
     border: none;
     border-radius: var(--wsb-satc-btn-radius, 6px);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: background .15s, transform .1s;
+    transition: background .15s, transform .1s, opacity .15s;
     line-height: 1.4;
     height: 38px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-decoration: none;
 }
 
-.wsb-satc__btn:hover {
+.wsb-satc__btn--primary {
+    background: var(--wsb-satc-btn-bg, #4F46E5);
+    color: var(--wsb-satc-btn-text, #fff);
+}
+
+.wsb-satc__btn--primary:hover {
     background: var(--wsb-satc-btn-hover, #4338CA);
+}
+
+.wsb-satc__btn--secondary {
+    background: var(--wsb-satc-btn-bg, #4F46E5);
+    color: var(--wsb-satc-btn-text, #fff);
+    opacity: .85;
+}
+
+.wsb-satc__btn--secondary:hover {
+    opacity: 1;
 }
 
 .wsb-satc__btn:active {
@@ -233,219 +277,497 @@
     .wsb-satc--hide-mobile { display: none !important; }
 }
 
-/* ═══════════════════════════════════════════
-   STYLE: Default
-   ═══════════════════════════════════════════ */
-/* Default is the base styles above — clean white bar */
 
 /* ═══════════════════════════════════════════
    STYLE: Amazon
-   Compact, white bg, yellow-orange button,
-   thin top border accent, small text
+   ═══════════════════════════════════════════
+   - TOP position on desktop (forced via PHP)
+   - NO thumbnail (Amazon doesn't show image)
+   - Title in teal/link color, price in dark red
+   - Dual pill buttons: yellow "Add to Cart" + orange "Buy Now"
+   - "In Stock" + delivery estimate feel
+   - ~50px height, very compact
    ═══════════════════════════════════════════ */
 .wsb-satc--amazon {
     --wsb-satc-bg: #FFFFFF;
     --wsb-satc-text: #0F1111;
     --wsb-satc-price: #B12704;
-    --wsb-satc-btn-bg: #FFD814;
-    --wsb-satc-btn-text: #0F1111;
-    --wsb-satc-btn-hover: #F7CA00;
-    --wsb-satc-border: #DDD;
-    border-top: 2px solid #FF9900;
+    --wsb-satc-border: #D5D9D9;
+    --wsb-satc-shadow: 0 1px 3px rgba(0,0,0,0.12);
 }
-.wsb-satc--amazon.wsb-satc--top {
-    border-top: none;
-    border-bottom: 2px solid #FF9900;
+
+/* Amazon: hide thumbnail — they don't show it */
+.wsb-satc--amazon .wsb-satc__thumb {
+    display: none;
 }
+
+.wsb-satc--amazon .wsb-satc__inner {
+    padding: 6px 20px;
+    min-height: 48px;
+    gap: 16px;
+}
+
 .wsb-satc--amazon .wsb-satc__name {
     font-size: 13px;
     font-weight: 400;
     color: #007185;
+    max-width: 320px;
 }
+
+.wsb-satc--amazon .wsb-satc__name:hover {
+    color: #C7511F;
+    text-decoration: underline;
+}
+
+.wsb-satc--amazon .wsb-satc__price {
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.wsb-satc--amazon .wsb-satc__price .woocommerce-Price-amount {
+    font-weight: 400;
+}
+
+/* Amazon: hide variations and qty — not in their bar */
+.wsb-satc--amazon .wsb-satc__vars,
+.wsb-satc--amazon .wsb-satc__qty {
+    display: none;
+}
+
+/* Amazon: dual pill buttons */
 .wsb-satc--amazon .wsb-satc__btn {
     border-radius: 20px;
     font-size: 13px;
-    padding: 6px 20px;
-    height: 34px;
-    border: 1px solid #CD8E00;
+    padding: 6px 18px;
+    height: 31px;
+    font-weight: 400;
 }
-.wsb-satc--amazon .wsb-satc__select {
-    border-radius: 8px;
+
+.wsb-satc--amazon .wsb-satc__btn--primary {
+    background: #FFD814;
+    color: #0F1111;
+    border: 1px solid #FCD200;
+}
+
+.wsb-satc--amazon .wsb-satc__btn--primary:hover {
+    background: #F7CA00;
+}
+
+.wsb-satc--amazon .wsb-satc__btn--secondary {
+    background: #FFA41C;
+    color: #0F1111;
+    border: 1px solid #FF8F00;
+    opacity: 1;
+}
+
+.wsb-satc--amazon .wsb-satc__btn--secondary:hover {
+    background: #FA8900;
+}
+
+/* Amazon shipping hint: green text */
+.wsb-satc--amazon .wsb-satc__shipping {
+    color: #007600;
     font-size: 12px;
+    font-weight: 400;
 }
-.wsb-satc--amazon .wsb-satc__thumb {
-    border-radius: 4px;
-    width: 40px;
-    height: 40px;
+
+.wsb-satc--amazon .wsb-satc__discount {
+    background: #CC0C39;
+    font-size: 11px;
+    border-radius: 2px;
+    padding: 1px 6px;
 }
+
+/* Amazon: top border accent */
+.wsb-satc--amazon.wsb-satc--top {
+    border-bottom: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
+
 
 /* ═══════════════════════════════════════════
    STYLE: Temu
-   White bg, orange-red button, bold price,
-   rounded elements, vibrant feel
+   ═══════════════════════════════════════════
+   - Bottom position
+   - Shows thumbnail + large bold orange price
+   - Prominent discount % badge (red pill)
+   - Title is small/muted — price is hero
+   - Big orange pill CTA button, uppercase
+   - "Free shipping" small green text
    ═══════════════════════════════════════════ */
 .wsb-satc--temu {
     --wsb-satc-bg: #FFFFFF;
-    --wsb-satc-text: #222;
+    --wsb-satc-text: #222222;
     --wsb-satc-price: #FB7701;
-    --wsb-satc-btn-bg: #FB7701;
-    --wsb-satc-btn-text: #FFFFFF;
-    --wsb-satc-btn-hover: #E56A00;
     --wsb-satc-border: #F0F0F0;
+    --wsb-satc-shadow: 0 -2px 12px rgba(0,0,0,0.1);
 }
-.wsb-satc--temu .wsb-satc__price {
-    font-size: 18px;
-    font-weight: 800;
+
+.wsb-satc--temu .wsb-satc__inner {
+    padding: 8px 16px;
+    min-height: 60px;
 }
-.wsb-satc--temu .wsb-satc__price del {
-    font-size: 12px;
-    text-decoration: line-through;
-    color: #999;
-}
-.wsb-satc--temu .wsb-satc__btn {
-    border-radius: 24px;
-    font-size: 14px;
-    font-weight: 700;
-    padding: 8px 28px;
-    height: 40px;
-    text-transform: uppercase;
-    letter-spacing: .3px;
-}
+
 .wsb-satc--temu .wsb-satc__thumb {
-    border-radius: 8px;
     width: 48px;
     height: 48px;
+    border-radius: 8px;
 }
+
+/* Temu: name is small, muted — price is the star */
 .wsb-satc--temu .wsb-satc__name {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 400;
-    opacity: .7;
+    color: #999;
+    max-width: 180px;
 }
+
+.wsb-satc--temu .wsb-satc__info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+/* Temu: big bold price */
+.wsb-satc--temu .wsb-satc__price {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+.wsb-satc--temu .wsb-satc__price del {
+    font-size: 12px;
+    color: #BBB;
+    font-weight: 400;
+}
+
+/* Temu: discount badge — orange-red pill */
+.wsb-satc--temu .wsb-satc__discount {
+    background: #FB7701;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+/* Temu: hide variations and qty — uses bottom sheet on tap */
+.wsb-satc--temu .wsb-satc__vars,
+.wsb-satc--temu .wsb-satc__qty {
+    display: none;
+}
+
+/* Temu: big orange pill CTA */
+.wsb-satc--temu .wsb-satc__actions {
+    gap: 6px;
+}
+
+.wsb-satc--temu .wsb-satc__btn {
+    border-radius: 24px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    font-size: 13px;
+    height: 42px;
+    padding: 0 28px;
+}
+
+.wsb-satc--temu .wsb-satc__btn--primary {
+    background: #FB7701;
+    color: #fff;
+}
+
+.wsb-satc--temu .wsb-satc__btn--primary:hover {
+    background: #E56A00;
+}
+
+.wsb-satc--temu .wsb-satc__btn--secondary {
+    background: #FFF0E6;
+    color: #FB7701;
+    border: 1px solid #FB7701;
+    opacity: 1;
+}
+
+.wsb-satc--temu .wsb-satc__btn--secondary:hover {
+    background: #FFE6D5;
+}
+
+.wsb-satc--temu .wsb-satc__shipping {
+    font-size: 10px;
+    color: #10B981;
+}
+
 
 /* ═══════════════════════════════════════════
    STYLE: AliExpress
-   Minimal white, red accent button, compact,
-   price-centric layout
+   ═══════════════════════════════════════════
+   - Bottom position
+   - Small thumbnail + small muted title
+   - Red bold price, compact
+   - TWO distinct buttons:
+     "Add to Cart" = outlined (red border, white bg, red text)
+     "Buy Now" = filled red
+   - Very compact bar (~50px)
    ═══════════════════════════════════════════ */
 .wsb-satc--aliexpress {
     --wsb-satc-bg: #FFFFFF;
     --wsb-satc-text: #191919;
     --wsb-satc-price: #E62E04;
-    --wsb-satc-btn-bg: #E62E04;
-    --wsb-satc-btn-text: #FFFFFF;
-    --wsb-satc-btn-hover: #CC2800;
     --wsb-satc-border: #EFEFEF;
+    --wsb-satc-shadow: 0 -1px 6px rgba(0,0,0,0.08);
 }
+
 .wsb-satc--aliexpress .wsb-satc__inner {
     padding: 6px 20px;
     min-height: 50px;
+    gap: 10px;
 }
-.wsb-satc--aliexpress .wsb-satc__price {
-    font-size: 16px;
-    font-weight: 800;
-}
-.wsb-satc--aliexpress .wsb-satc__name {
-    font-size: 12px;
-    opacity: .6;
-    max-width: 200px;
-}
-.wsb-satc--aliexpress .wsb-satc__btn {
-    border-radius: 4px;
-    font-size: 13px;
-    font-weight: 700;
-    padding: 8px 32px;
-    height: 36px;
-}
+
 .wsb-satc--aliexpress .wsb-satc__thumb {
     width: 38px;
     height: 38px;
     border-radius: 4px;
 }
 
+.wsb-satc--aliexpress .wsb-satc__name {
+    font-size: 12px;
+    font-weight: 400;
+    color: #666;
+    max-width: 200px;
+}
+
+.wsb-satc--aliexpress .wsb-satc__price {
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.wsb-satc--aliexpress .wsb-satc__price del {
+    font-size: 11px;
+    color: #999;
+}
+
+.wsb-satc--aliexpress .wsb-satc__discount {
+    background: #E62E04;
+    border-radius: 2px;
+    padding: 1px 5px;
+    font-size: 10px;
+}
+
+/* AliExpress: hide variations and qty */
+.wsb-satc--aliexpress .wsb-satc__vars,
+.wsb-satc--aliexpress .wsb-satc__qty {
+    display: none;
+}
+
+/* AliExpress: dual buttons — outlined primary + filled secondary */
+.wsb-satc--aliexpress .wsb-satc__btn {
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    height: 36px;
+    padding: 0 24px;
+}
+
+/* AliExpress: "Add to Cart" is OUTLINED */
+.wsb-satc--aliexpress .wsb-satc__btn--primary {
+    background: transparent;
+    color: #E62E04;
+    border: 2px solid #E62E04;
+}
+
+.wsb-satc--aliexpress .wsb-satc__btn--primary:hover {
+    background: #FFF5F2;
+}
+
+/* AliExpress: "Buy Now" is FILLED red */
+.wsb-satc--aliexpress .wsb-satc__btn--secondary {
+    background: #E62E04;
+    color: #fff;
+    border: 2px solid #E62E04;
+    opacity: 1;
+}
+
+.wsb-satc--aliexpress .wsb-satc__btn--secondary:hover {
+    background: #CC2800;
+    border-color: #CC2800;
+}
+
+
 /* ═══════════════════════════════════════════
    STYLE: MercadoLibre
-   Light bg, blue button, clean,
-   professional feel
+   ═══════════════════════════════════════════
+   - Bottom position
+   - NO thumbnail (ML doesn't show in sticky)
+   - Large light-weight price (24px, thin)
+   - Blue primary "Comprar ahora" + light-blue "Agregar al carrito"
+   - Buttons are wider, more rectangular (6px radius)
+   - Clean, spacious, professional
    ═══════════════════════════════════════════ */
 .wsb-satc--mercadolibre {
     --wsb-satc-bg: #FFFFFF;
-    --wsb-satc-text: #333;
-    --wsb-satc-price: #333;
-    --wsb-satc-btn-bg: #3483FA;
-    --wsb-satc-btn-text: #FFFFFF;
-    --wsb-satc-btn-hover: #2968C8;
+    --wsb-satc-text: #333333;
+    --wsb-satc-price: #333333;
     --wsb-satc-border: #EEEEEE;
+    --wsb-satc-shadow: 0 -2px 8px rgba(0,0,0,0.06);
 }
+
+/* MercadoLibre: hide thumbnail */
+.wsb-satc--mercadolibre .wsb-satc__thumb {
+    display: none;
+}
+
 .wsb-satc--mercadolibre .wsb-satc__inner {
+    padding: 10px 24px;
+    min-height: 60px;
     gap: 16px;
 }
-.wsb-satc--mercadolibre .wsb-satc__price {
-    font-size: 20px;
-    font-weight: 400;
-}
-.wsb-satc--mercadolibre .wsb-satc__price del {
-    font-size: 13px;
-    color: #999;
-}
+
 .wsb-satc--mercadolibre .wsb-satc__name {
     font-size: 14px;
     font-weight: 400;
     color: #666;
 }
+
+/* MercadoLibre: large, light-weight price like the real site */
+.wsb-satc--mercadolibre .wsb-satc__price {
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: -0.3px;
+}
+
+.wsb-satc--mercadolibre .wsb-satc__price del {
+    font-size: 13px;
+    color: #999;
+    font-weight: 400;
+}
+
+/* MercadoLibre: hide variations and qty */
+.wsb-satc--mercadolibre .wsb-satc__vars,
+.wsb-satc--mercadolibre .wsb-satc__qty {
+    display: none;
+}
+
+/* MercadoLibre: wide rectangular buttons */
+.wsb-satc--mercadolibre .wsb-satc__actions {
+    gap: 8px;
+}
+
 .wsb-satc--mercadolibre .wsb-satc__btn {
     border-radius: 6px;
     font-size: 16px;
     font-weight: 600;
-    padding: 10px 40px;
     height: 44px;
+    padding: 0 36px;
+    min-width: 160px;
 }
-.wsb-satc--mercadolibre .wsb-satc__thumb {
-    width: 44px;
-    height: 44px;
-    border-radius: 4px;
-    border: 1px solid #eee;
+
+/* ML: "Comprar ahora" = solid blue (this is the primary in ML) */
+.wsb-satc--mercadolibre .wsb-satc__btn--primary {
+    background: rgba(52, 131, 250, 0.1);
+    color: #3483FA;
 }
+
+.wsb-satc--mercadolibre .wsb-satc__btn--primary:hover {
+    background: rgba(52, 131, 250, 0.15);
+}
+
+/* ML: "Buy Now" = solid blue (the real primary action) */
+.wsb-satc--mercadolibre .wsb-satc__btn--secondary {
+    background: #3483FA;
+    color: #fff;
+    opacity: 1;
+}
+
+.wsb-satc--mercadolibre .wsb-satc__btn--secondary:hover {
+    background: #2968C8;
+}
+
+.wsb-satc--mercadolibre .wsb-satc__shipping {
+    color: #00A650;
+    font-size: 12px;
+}
+
+.wsb-satc--mercadolibre .wsb-satc__discount {
+    background: #00A650;
+    border-radius: 3px;
+    font-size: 12px;
+    padding: 2px 6px;
+}
+
 
 /* ═══════════════════════════════════════════
    STYLE: Minimal
-   Transparent-ish, floating feel,
-   just price + button
+   ═══════════════════════════════════════════
+   Translucent, blur backdrop, just essentials
    ═══════════════════════════════════════════ */
 .wsb-satc--minimal {
-    --wsb-satc-bg: rgba(255,255,255,.95);
+    --wsb-satc-bg: rgba(255,255,255,.92);
     --wsb-satc-border: transparent;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
+
 .wsb-satc--minimal .wsb-satc__inner {
     padding: 6px 20px;
     min-height: 48px;
 }
 
+.wsb-satc--minimal .wsb-satc__btn {
+    border-radius: 20px;
+}
+
+
 /* ═══════════════════════════════════════════
    STYLE: Dark
-   Dark bar, light text, bold look
+   ═══════════════════════════════════════════
+   Dark bar, light text, red accent
    ═══════════════════════════════════════════ */
 .wsb-satc--dark {
     --wsb-satc-bg: #1A1A2E;
     --wsb-satc-text: #E5E5E5;
     --wsb-satc-price: #FFFFFF;
-    --wsb-satc-btn-bg: #E94560;
-    --wsb-satc-btn-text: #FFFFFF;
-    --wsb-satc-btn-hover: #D63851;
     --wsb-satc-border: #2A2A4A;
+    --wsb-satc-shadow: 0 -2px 12px rgba(0,0,0,0.3);
 }
+
+.wsb-satc--dark .wsb-satc__btn--primary {
+    background: #E94560;
+    color: #fff;
+}
+
+.wsb-satc--dark .wsb-satc__btn--primary:hover {
+    background: #D63851;
+}
+
+.wsb-satc--dark .wsb-satc__btn--secondary {
+    background: transparent;
+    border: 1px solid #E94560;
+    color: #E94560;
+    opacity: 1;
+}
+
+.wsb-satc--dark .wsb-satc__btn--secondary:hover {
+    background: rgba(233,69,96,.1);
+}
+
 .wsb-satc--dark .wsb-satc__select {
     border-color: #3A3A5A;
     color: #E5E5E5;
 }
+
 .wsb-satc--dark .wsb-satc__qty {
     border-color: #3A3A5A;
 }
+
 .wsb-satc--dark .wsb-satc__qty-input {
     border-color: #3A3A5A;
     color: #E5E5E5;
 }
+
+.wsb-satc--dark .wsb-satc__discount {
+    background: #E94560;
+}
+
 
 /* ═══════════════════════════════════════════
    Responsive — Tablet
@@ -456,15 +778,21 @@
         padding: 8px 16px;
     }
     .wsb-satc__name {
-        max-width: 180px;
+        max-width: 160px;
+        font-size: 13px;
+    }
+    .wsb-satc__btn {
+        padding: 6px 16px;
         font-size: 13px;
     }
 }
 
+
 /* ═══════════════════════════════════════════
    Responsive — Mobile
-   Single compact row: thumb + price + button
-   Variations and qty hidden for clean 1-line
+   ═══════════════════════════════════════════
+   Compact: hide vars/qty, show price + buttons
+   Platform styles adapt to mobile patterns
    ═══════════════════════════════════════════ */
 @media (max-width: 768px) {
     .wsb-satc__inner {
@@ -486,7 +814,7 @@
 
     .wsb-satc__name {
         font-size: 11px;
-        max-width: 140px;
+        max-width: 120px;
     }
 
     .wsb-satc__price {
@@ -497,37 +825,79 @@
         display: none;
     }
 
-    /* Hide variations and qty on mobile — keep it 1 line */
-    .wsb-satc__vars {
-        display: none;
-    }
-
+    /* Hide variations and qty on mobile */
+    .wsb-satc__vars,
     .wsb-satc__qty {
         display: none;
     }
 
     .wsb-satc__btn {
-        padding: 8px 16px;
+        padding: 8px 14px;
         font-size: 13px;
         height: 36px;
+    }
+
+    .wsb-satc__actions {
         margin-left: auto;
     }
 
-    /* Temu mobile: bigger button */
-    .wsb-satc--temu .wsb-satc__btn {
-        padding: 8px 20px;
-        font-size: 13px;
-        height: 38px;
+    /* ── Amazon mobile: bottom, just buttons ── */
+    .wsb-satc--amazon .wsb-satc__name {
+        display: none;
+    }
+    .wsb-satc--amazon .wsb-satc__inner {
+        min-height: 50px;
+    }
+    .wsb-satc--amazon .wsb-satc__btn {
+        height: 34px;
+        padding: 0 16px;
     }
 
-    /* MercadoLibre mobile: full width button */
+    /* ── Temu mobile: price hero + orange pill ── */
+    .wsb-satc--temu .wsb-satc__thumb {
+        display: none;
+    }
+    .wsb-satc--temu .wsb-satc__price {
+        font-size: 18px;
+    }
+    .wsb-satc--temu .wsb-satc__btn {
+        height: 38px;
+        padding: 0 20px;
+        font-size: 12px;
+    }
+
+    /* ── AliExpress mobile: very compact ── */
+    .wsb-satc--aliexpress .wsb-satc__thumb {
+        display: none;
+    }
+    .wsb-satc--aliexpress .wsb-satc__name {
+        display: none;
+    }
+    .wsb-satc--aliexpress .wsb-satc__inner {
+        min-height: 48px;
+    }
+    .wsb-satc--aliexpress .wsb-satc__btn {
+        height: 34px;
+        padding: 0 16px;
+        font-size: 12px;
+    }
+
+    /* ── MercadoLibre mobile: full-width primary ── */
     .wsb-satc--mercadolibre .wsb-satc__inner {
         flex-wrap: wrap;
     }
+    .wsb-satc--mercadolibre .wsb-satc__actions {
+        width: 100%;
+        flex-direction: column;
+        gap: 4px;
+    }
     .wsb-satc--mercadolibre .wsb-satc__btn {
         width: 100%;
-        justify-content: center;
         height: 40px;
-        order: 10;
+        font-size: 14px;
+        min-width: auto;
+    }
+    .wsb-satc--mercadolibre .wsb-satc__price {
+        font-size: 18px;
     }
 }
