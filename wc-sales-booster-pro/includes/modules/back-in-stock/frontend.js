@@ -1,45 +1,33 @@
 /**
- * Back in Stock – Frontend JavaScript
+ * Back in Stock — Frontend JS
  *
- * Handles the email subscription form via AJAX.
- * Saves subscriber to the wsb_waitlist table.
- * Vanilla ES6+, no jQuery.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * Handles email subscription via AJAX.
+ * Saves to wsb_waitlist table.
  */
-
 ( function () {
     'use strict';
 
-    /**
-     * Handle form submission for a back-in-stock form.
-     *
-     * @param {HTMLFormElement} form
-     */
     function handleSubmit( form ) {
         var container  = form.closest( '[data-wsb-module="back_in_stock"]' );
-        if ( ! container ) {
-            return;
-        }
+        if ( ! container ) return;
 
         var productId  = container.getAttribute( 'data-wsb-bis-product' );
         var successMsg = container.getAttribute( 'data-wsb-bis-success' );
+        var errorMsg   = container.getAttribute( 'data-wsb-bis-error' );
+        var alreadyMsg = container.getAttribute( 'data-wsb-bis-already' );
         var emailInput = form.querySelector( '[data-wsb-bis-email]' );
         var submitBtn  = form.querySelector( '[data-wsb-bis-submit]' );
         var messageEl  = container.querySelector( '[data-wsb-bis-message]' );
         var nonceInput = form.querySelector( '[name="wsb_bis_nonce"]' );
 
-        if ( ! emailInput || ! emailInput.value ) {
-            return;
-        }
+        if ( ! emailInput || ! emailInput.value.trim() ) return;
 
         var email = emailInput.value.trim();
-        if ( ! email ) {
-            return;
-        }
 
-        // Disable form while submitting.
+        // Store original text and disable.
+        if ( ! submitBtn.hasAttribute( 'data-original-text' ) ) {
+            submitBtn.setAttribute( 'data-original-text', submitBtn.textContent );
+        }
         submitBtn.disabled = true;
         submitBtn.textContent = '...';
 
@@ -50,50 +38,47 @@
         body.append( 'data[modules][]', 'back_in_stock_subscribe' );
         body.append( 'data[email]', email );
 
-        fetch( ( window.wsb_ajax_url || '/wp-admin/admin-ajax.php' ), {
+        var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl )
+            ? wsbData.ajaxUrl
+            : '/wp-admin/admin-ajax.php';
+
+        fetch( ajaxUrl, {
             method: 'POST',
             credentials: 'same-origin',
-            body: body
+            body: body,
         } )
-        .then( function ( response ) {
-            return response.json();
-        } )
+        .then( function ( r ) { return r.json(); } )
         .then( function ( result ) {
-            if ( messageEl ) {
-                messageEl.style.display = '';
+            if ( ! messageEl ) return;
+            messageEl.style.display = '';
 
-                if ( result.success ) {
-                    messageEl.className = 'wsb-back-in-stock__message wsb-back-in-stock__message--success';
-                    messageEl.textContent = successMsg || 'Success!';
-                    form.style.display = 'none';
-                } else {
-                    messageEl.className = 'wsb-back-in-stock__message wsb-back-in-stock__message--error';
-                    messageEl.textContent = ( result.data && result.data.message ) || 'An error occurred.';
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = submitBtn.getAttribute( 'data-wsb-bis-original-text' ) || 'Notify Me';
-                }
+            if ( result.success ) {
+                messageEl.className = 'wsb-bis__msg wsb-bis__msg--success';
+                messageEl.textContent = successMsg || 'Success!';
+                form.style.display = 'none';
+            } else {
+                var msg = ( result.data && result.data.message ) || errorMsg || 'Error';
+                var isDuplicate = result.data && result.data.code === 'already_subscribed';
+                messageEl.className = isDuplicate
+                    ? 'wsb-bis__msg wsb-bis__msg--info'
+                    : 'wsb-bis__msg wsb-bis__msg--error';
+                messageEl.textContent = isDuplicate ? ( alreadyMsg || msg ) : msg;
+                submitBtn.disabled = false;
+                submitBtn.textContent = submitBtn.getAttribute( 'data-original-text' ) || 'Notify Me';
             }
         } )
         .catch( function () {
             if ( messageEl ) {
                 messageEl.style.display = '';
-                messageEl.className = 'wsb-back-in-stock__message wsb-back-in-stock__message--error';
-                messageEl.textContent = 'An error occurred. Please try again.';
+                messageEl.className = 'wsb-bis__msg wsb-bis__msg--error';
+                messageEl.textContent = errorMsg || 'An error occurred.';
             }
             submitBtn.disabled = false;
+            submitBtn.textContent = submitBtn.getAttribute( 'data-original-text' ) || 'Notify Me';
         } );
     }
 
-    /**
-     * Initialize all back-in-stock forms on the page.
-     */
     function init() {
-        // Store original button text.
-        var buttons = document.querySelectorAll( '[data-wsb-bis-submit]' );
-        buttons.forEach( function ( btn ) {
-            btn.setAttribute( 'data-wsb-bis-original-text', btn.textContent );
-        } );
-
         document.addEventListener( 'submit', function ( e ) {
             var form = e.target.closest( '[data-wsb-bis-form]' );
             if ( form ) {

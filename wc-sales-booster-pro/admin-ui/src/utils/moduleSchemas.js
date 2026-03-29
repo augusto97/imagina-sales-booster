@@ -2828,6 +2828,133 @@ const added_to_cart_popup = {
     ],
 };
 
+const back_in_stock = {
+    positions: [],
+    general: [
+        {
+            key: 'heading',
+            label: 'Heading',
+            type: 'text',
+            default: 'Out of Stock',
+            hint: 'Example: "Agotado", "Fuera de stock", "Currently Unavailable"',
+        },
+        {
+            key: 'description',
+            label: 'Description',
+            type: 'text',
+            default: 'Enter your email to be notified when this product becomes available.',
+            hint: 'Example: "Ingresa tu correo y te avisamos cuando vuelva a estar disponible."',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'bell', label: '🔔 Bell' },
+                { value: 'email', label: '📧 Email' },
+                { value: 'alert', label: '⚠️ Alert' },
+                { value: 'clock', label: '⏰ Clock' },
+                { value: 'star', label: '⭐ Star' },
+            ],
+            default: 'bell',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        { key: 'divider_form', label: 'Form', type: 'divider' },
+        {
+            key: 'email_label',
+            label: 'Email Label',
+            type: 'text',
+            default: 'Email address',
+            hint: 'Example: "Correo electrónico"',
+        },
+        {
+            key: 'email_placeholder',
+            label: 'Email Placeholder',
+            type: 'text',
+            default: 'your@email.com',
+            hint: 'Example: "tu@correo.com"',
+        },
+        {
+            key: 'button_text',
+            label: 'Button Text',
+            type: 'text',
+            default: 'Notify Me When Available',
+            hint: 'Example: "Avísame cuando esté disponible"',
+        },
+        { key: 'divider_messages', label: 'Messages', type: 'divider' },
+        {
+            key: 'success_message',
+            label: 'Success Message',
+            type: 'text',
+            default: "We'll email you when this product is back in stock!",
+            hint: 'Shown after successful subscription.',
+        },
+        {
+            key: 'error_message',
+            label: 'Error Message',
+            type: 'text',
+            default: 'An error occurred. Please try again.',
+        },
+        {
+            key: 'already_message',
+            label: 'Already Subscribed Message',
+            type: 'text',
+            default: 'You are already on the waitlist for this product.',
+            hint: 'Shown when the same email tries to subscribe again.',
+        },
+        { key: 'divider_extra', label: 'Extra', type: 'divider' },
+        {
+            key: 'show_waitlist_count',
+            label: 'Show Waitlist Count',
+            type: 'toggle',
+            default: false,
+            hint: 'Shows "X people waiting" below the form.',
+        },
+        {
+            key: 'waitlist_text',
+            label: 'Waitlist Count Text',
+            type: 'text',
+            default: '{count} people waiting',
+            hint: 'Use {count} for the number. Example: "{count} personas esperando"',
+            showWhen: { key: 'show_waitlist_count', value: true },
+        },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — colored background with border' },
+                { value: 'minimal', label: 'Minimal — no background, just form' },
+                { value: 'banner', label: 'Banner — accent left border' },
+                { value: 'amazon', label: 'Amazon — white, yellow pill button, red heading' },
+                { value: 'temu', label: 'Temu — warm bg, orange pill, bold heading' },
+                { value: 'aliexpress', label: 'AliExpress — white, red button, compact' },
+                { value: 'mercadolibre', label: 'MercadoLibre — light blue, blue button, spacious' },
+            ],
+            default: 'card',
+            hint: 'Platform styles override colors to match the real platform look.',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#FEF3C7' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#F59E0B' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#92400E' },
+        { key: 'button_bg', label: 'Button Background', type: 'color', default: '#F59E0B' },
+        { key: 'button_text', label: 'Button Text', type: 'color', default: '#FFFFFF' },
+        { key: 'button_hover', label: 'Button Hover', type: 'color', default: '#D97706' },
+        { key: 'input_bg', label: 'Input Background', type: 'color', default: '#FFFFFF' },
+        { key: 'input_border', label: 'Input Border', type: 'color', default: '#F59E0B' },
+        { key: 'border_radius', label: 'Corner Radius (px)', type: 'number', default: 8, min: 0, max: 20 },
+        { key: 'button_radius', label: 'Button Radius (px)', type: 'number', default: 6, min: 0, max: 24 },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -2846,6 +2973,7 @@ export const MODULE_SCHEMAS = {
     free_shipping_bar,
     sticky_add_to_cart,
     added_to_cart_popup,
+    back_in_stock,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
