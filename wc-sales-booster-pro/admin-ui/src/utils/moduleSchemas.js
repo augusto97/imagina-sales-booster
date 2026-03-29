@@ -3075,6 +3075,10 @@ const usp_bar = {
                 { value: 'minimal', label: 'Minimal — no background, no border' },
                 { value: 'pills', label: 'Pills — each item as a rounded chip' },
                 { value: 'filled', label: 'Filled — solid icon color as background, white text' },
+                { value: 'amazon', label: 'Amazon — icon on top, text below, gray monochrome, vertical separators' },
+                { value: 'temu', label: 'Temu — inline badges in warm card, orange icons, rounded chips' },
+                { value: 'aliexpress', label: 'AliExpress — vertical, green checkmarks, white card, buyer-protection feel' },
+                { value: 'mercadolibre', label: 'MercadoLibre — vertical, no bg, colored icons (green/blue), divider lines' },
             ],
             default: 'bordered',
         },
@@ -3084,6 +3088,98 @@ const usp_bar = {
         { key: 'sep_color', label: 'Separator Color', type: 'color', default: '#D1D5DB' },
         { key: 'border_color', label: 'Border Color', type: 'color', default: '#E5E7EB' },
         { key: 'border_radius', label: 'Corner Radius (px)', type: 'number', default: 6, min: 0, max: 16 },
+    ],
+};
+
+const geolocation = {
+    positions: ['after_title', 'after_price', 'before_add_to_cart', 'after_add_to_cart'],
+    general: [
+        {
+            key: 'info_purpose',
+            type: 'info',
+            text: 'This module detects the visitor\'s country using WooCommerce GeoIP. It provides location data to the Rule Engine (for country-based conditions) and optionally shows a visible message on the product page.',
+        },
+        {
+            key: 'source',
+            label: 'Geolocation Source',
+            type: 'select',
+            options: [
+                { value: 'wc_geoip', label: 'WooCommerce GeoIP (MaxMind) — recommended' },
+            ],
+            default: 'wc_geoip',
+            hint: 'Uses WooCommerce\'s built-in geolocation. Ensure MaxMind is configured in WooCommerce > Settings > Integration.',
+        },
+        {
+            key: 'cache_hours',
+            label: 'Cache Duration (hours)',
+            type: 'number',
+            default: 24,
+            min: 1,
+            max: 168,
+            hint: 'Location data is cached in a cookie to avoid repeated lookups.',
+        },
+        { key: 'divider_message', label: 'Visible Message', type: 'divider' },
+        {
+            key: 'show_message',
+            label: 'Show Location Message',
+            type: 'toggle',
+            default: true,
+            hint: 'When OFF, the module only provides data to the Rule Engine (no visible output on the page).',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Location Pin Icon',
+            type: 'toggle',
+            default: true,
+            showWhen: { key: 'show_message', value: true },
+        },
+        {
+            key: 'message',
+            label: 'Message Template',
+            type: 'text',
+            default: 'Shipping to {country} available {flag}',
+            hint: 'Merge tags: {country}, {country_code}, {state}, {city}, {flag}. Example: "Envío a {country} disponible {flag}"',
+            showWhen: { key: 'show_message', value: true },
+        },
+        {
+            key: 'message_alt',
+            label: 'Fallback Message (no location detected)',
+            type: 'text',
+            default: 'We ship worldwide 🌎',
+            hint: 'Shown when geolocation fails or is unavailable. Example: "Enviamos a todo el mundo 🌎"',
+            showWhen: { key: 'show_message', value: true },
+        },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — background with border' },
+                { value: 'accent', label: 'Accent — left border highlight' },
+                { value: 'minimal', label: 'Minimal — no background, no border' },
+                { value: 'pill', label: 'Pill — rounded capsule shape' },
+                { value: 'flag', label: 'Flag — transparent, muted text, flag-focused' },
+            ],
+            default: 'card',
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#EFF6FF' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E40AF' },
+        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#3B82F6' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#3B82F6' },
+        { key: 'border_radius', label: 'Corner Radius (px)', type: 'number', default: 6, min: 0, max: 20 },
     ],
 };
 
@@ -3107,6 +3203,7 @@ export const MODULE_SCHEMAS = {
     added_to_cart_popup,
     back_in_stock,
     usp_bar,
+    geolocation,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

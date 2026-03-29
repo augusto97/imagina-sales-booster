@@ -236,16 +236,6 @@ class WSB_Module_Manager {
                 'priority' => 6,
                 'phase'    => 1,
             ),
-            'cart_reservation'  => array(
-                'name'     => __( 'Cart Reservation', 'wsb-pro' ),
-                'category' => 'engagement',
-                'icon'     => 'lock_clock',
-                'desc'     => __( 'Timer showing how long the item is reserved.', 'wsb-pro' ),
-                'class'    => 'cart-reservation',
-                'hook'     => 'woocommerce_after_add_to_cart_form',
-                'priority' => 5,
-                'phase'    => 4,
-            ),
             // F: Personalization.
             'geolocation'       => array(
                 'name'     => __( 'Geolocation', 'wsb-pro' ),

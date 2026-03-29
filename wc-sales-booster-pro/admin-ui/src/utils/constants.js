@@ -111,7 +111,6 @@ export const MODULES = [
   { id: 'added_to_cart_popup', name: 'Added to Cart Popup', category: 'engagement', description: 'Modal after adding product to cart.' },
   { id: 'back_in_stock', name: 'Back in Stock', category: 'engagement', description: 'Email notification for out-of-stock products.' },
   { id: 'usp_bar', name: 'USP Bar', category: 'engagement', description: 'Horizontal strip of product benefits.' },
-  { id: 'cart_reservation', name: 'Cart Reservation', category: 'engagement', description: 'Timer reserving item after adding to cart.' },
 
   // Personalization
   { id: 'geolocation', name: 'Geolocation', category: 'personalization', description: 'Detect visitor location for personalized content.' },

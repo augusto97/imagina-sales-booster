@@ -1,100 +1,153 @@
 /**
  * Geolocation — Frontend Styles
  *
- * BEM naming: .wsb-geolocation__element--modifier
- * Mobile-first responsive
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * BEM: .wsb-geo__element--modifier
  */
 
-/* ==========================================================================
-   CSS Custom Properties
-   ========================================================================== */
-
-.wsb-geolocation {
-    --wsb-geo-bg: #eff6ff;
-    --wsb-geo-text: #1e40af;
-    --wsb-geo-icon: #3b82f6;
-    --wsb-geo-border: #3b82f6;
-    --wsb-geo-radius: 6px;
-}
-
-/* ==========================================================================
-   Base
-   ========================================================================== */
-
-.wsb-geolocation {
+/* ── Base ── */
+.wsb-geo {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     padding: 8px 14px;
     margin: 8px 0;
-    background: var(--wsb-geo-bg);
-    border-radius: var(--wsb-geo-radius);
-    border: 1px solid var(--wsb-geo-border);
-    border-left: 3px solid var(--wsb-geo-border);
-    color: var(--wsb-geo-text);
+    background: var(--wsb-geo-bg, #EFF6FF);
+    border-radius: var(--wsb-geo-radius, 6px);
+    border: 1px solid var(--wsb-geo-border, #3B82F6);
+    color: var(--wsb-geo-text, #1E40AF);
     font-size: 13px;
     line-height: 1.4;
-    box-sizing: border-box;
     max-width: 100%;
     opacity: 0;
     transform: translateY(4px);
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    transition: opacity .3s ease, transform .3s ease;
 }
 
-.wsb-geolocation *,
-.wsb-geolocation *::before,
-.wsb-geolocation *::after {
-    box-sizing: border-box;
-}
-
-.wsb-geolocation--visible {
+.wsb-geo--visible {
     opacity: 1;
     transform: translateY(0);
 }
 
-/* ==========================================================================
-   Icon
-   ========================================================================== */
-
-.wsb-geolocation__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: var(--wsb-geo-icon);
-    line-height: 1;
+/* Hidden mode: provides data to Rule Engine only */
+.wsb-geo--hidden {
+    display: none !important;
 }
 
-.wsb-geolocation__icon svg {
+/* ── Icon ── */
+.wsb-geo__icon {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    color: var(--wsb-geo-icon, #3B82F6);
+}
+
+.wsb-geo__icon svg {
     width: 16px;
     height: 16px;
     display: block;
 }
 
-/* ==========================================================================
-   Text
-   ========================================================================== */
-
-.wsb-geolocation__text {
+/* ── Text ── */
+.wsb-geo__text {
     font-weight: 600;
-    color: var(--wsb-geo-text);
-    line-height: 1.4;
 }
 
-/* ==========================================================================
-   Responsive
-   ========================================================================== */
 
+/* ── Sizes ── */
+.wsb-geo--size-small {
+    font-size: 11px;
+    padding: 5px 10px;
+    gap: 6px;
+}
+
+.wsb-geo--size-small .wsb-geo__icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+.wsb-geo--size-medium {
+    font-size: 13px;
+}
+
+.wsb-geo--size-large {
+    font-size: 15px;
+    padding: 10px 18px;
+}
+
+.wsb-geo--size-large .wsb-geo__icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: card (default)
+   Background + border
+   ═══════════════════════════════════════ */
+/* Base styles above */
+
+
+/* ═══════════════════════════════════════
+   STYLE: accent
+   Left accent border only
+   ═══════════════════════════════════════ */
+.wsb-geo--accent {
+    border: none;
+    border-left: 3px solid var(--wsb-geo-border, #3B82F6);
+    border-radius: 0 var(--wsb-geo-radius, 6px) var(--wsb-geo-radius, 6px) 0;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: minimal
+   No background, no border
+   ═══════════════════════════════════════ */
+.wsb-geo--minimal {
+    background: transparent;
+    border: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: pill
+   Rounded pill shape
+   ═══════════════════════════════════════ */
+.wsb-geo--pill {
+    border-radius: 20px;
+    padding: 6px 16px;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: flag
+   Flag emoji as large visual, text aside
+   ═══════════════════════════════════════ */
+.wsb-geo--flag {
+    background: transparent;
+    border: none;
+    padding: 4px 0;
+    gap: 6px;
+}
+
+.wsb-geo--flag .wsb-geo__text {
+    font-weight: 400;
+    font-size: 13px;
+    color: #6B7280;
+}
+
+
+/* ═══════════════════════════════════════
+   Responsive
+   ═══════════════════════════════════════ */
 @media (min-width: 480px) {
-    .wsb-geolocation {
-        padding: 10px 16px;
+    .wsb-geo--size-medium {
         font-size: 14px;
+        padding: 10px 16px;
     }
 
-    .wsb-geolocation__icon svg {
+    .wsb-geo--size-medium .wsb-geo__icon svg {
         width: 18px;
         height: 18px;
     }
