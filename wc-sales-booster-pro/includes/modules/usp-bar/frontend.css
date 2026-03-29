@@ -239,3 +239,235 @@
         height: 16px;
     }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PLATFORM: Amazon
+   ═══════════════════════════════════════════════════════════════
+   Horizontal icon strip. Each item is a COLUMN: icon on top,
+   small gray text below, centered. Monochrome gray icons.
+   Separators are thin light gray vertical lines.
+   Very compact, utilitarian.
+   ═══════════════════════════════════════════════════════════════ */
+.wsb-usp--amazon {
+    --wsb-usp-bg: transparent;
+    --wsb-usp-text: #565959;
+    --wsb-usp-icon: #565959;
+    --wsb-usp-sep: #D5D9D9;
+    --wsb-usp-border: #D5D9D9;
+    background: transparent;
+    border: none;
+    padding: 8px 0;
+    justify-content: flex-start;
+    gap: 0;
+}
+
+/* Amazon: each item is icon-on-top, text-below (column) */
+.wsb-usp--amazon .wsb-usp__item {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    padding: 4px 16px;
+    min-width: 70px;
+}
+
+.wsb-usp--amazon .wsb-usp__icon {
+    color: #565959;
+}
+
+.wsb-usp--amazon .wsb-usp__svg {
+    width: 24px;
+    height: 24px;
+}
+
+.wsb-usp--amazon .wsb-usp__text {
+    font-size: 11px;
+    font-weight: 400;
+    color: #565959;
+    white-space: normal;
+    line-height: 1.2;
+    max-width: 80px;
+}
+
+/* Amazon: separator is a thin vertical line */
+.wsb-usp--amazon .wsb-usp__sep {
+    width: 1px;
+    height: 36px;
+    background: #D5D9D9;
+    align-self: center;
+}
+
+.wsb-usp--amazon .wsb-usp__sep::after {
+    content: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PLATFORM: Temu
+   ═══════════════════════════════════════════════════════════════
+   Horizontal compact badges inside a light card. Orange icons.
+   Each item is a tight inline badge. Font is small.
+   Card has rounded corners and subtle border.
+   ═══════════════════════════════════════════════════════════════ */
+.wsb-usp--temu {
+    --wsb-usp-bg: #FFF8F0;
+    --wsb-usp-text: #333;
+    --wsb-usp-icon: #FB7701;
+    --wsb-usp-border: #FFE0C0;
+    background: var(--wsb-usp-bg);
+    border: 1px solid var(--wsb-usp-border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.wsb-usp--temu .wsb-usp__item {
+    gap: 4px;
+    padding: 4px 10px;
+    background: #FFFFFF;
+    border-radius: 16px;
+    border: 1px solid #FFE0C0;
+    font-size: 11px;
+}
+
+.wsb-usp--temu .wsb-usp__svg {
+    width: 14px;
+    height: 14px;
+}
+
+.wsb-usp--temu .wsb-usp__text {
+    font-weight: 600;
+    font-size: 11px;
+    color: #333;
+}
+
+/* Temu: no separators, items are individual badges */
+.wsb-usp--temu .wsb-usp__sep {
+    display: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PLATFORM: AliExpress
+   ═══════════════════════════════════════════════════════════════
+   Vertical list. Each row: green checkmark ✓ + text.
+   White card with subtle border. "Buyer Protection" feel.
+   Green checkmark icons, not the original SVG icons.
+   ═══════════════════════════════════════════════════════════════ */
+.wsb-usp--aliexpress {
+    --wsb-usp-bg: #FFFFFF;
+    --wsb-usp-text: #191919;
+    --wsb-usp-icon: #00B578;
+    --wsb-usp-border: #EFEFEF;
+    flex-direction: column;
+    align-items: flex-start;
+    background: #FFFFFF;
+    border: 1px solid #EFEFEF;
+    border-radius: 8px;
+    padding: 12px 16px;
+    gap: 8px;
+}
+
+.wsb-usp--aliexpress .wsb-usp__item {
+    padding: 2px 0;
+    gap: 8px;
+}
+
+/* AliExpress: override icon to green checkmark circle */
+.wsb-usp--aliexpress .wsb-usp__icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #00B578;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Hide the SVG, show a CSS checkmark instead */
+.wsb-usp--aliexpress .wsb-usp__svg {
+    display: none;
+}
+
+.wsb-usp--aliexpress .wsb-usp__icon::after {
+    content: '✓';
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.wsb-usp--aliexpress .wsb-usp__text {
+    font-size: 13px;
+    font-weight: 400;
+    color: #191919;
+}
+
+/* AliExpress: no separators (vertical layout) */
+.wsb-usp--aliexpress .wsb-usp__sep {
+    display: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PLATFORM: MercadoLibre
+   ═══════════════════════════════════════════════════════════════
+   Vertical list, no background, no border (clean white).
+   Each item: colored icon (green for shipping, blue for protect)
+   + bold text, minimal. Spacious spacing.
+   Icons are colored per-benefit (via nth-child).
+   ═══════════════════════════════════════════════════════════════ */
+.wsb-usp--mercadolibre {
+    --wsb-usp-bg: transparent;
+    --wsb-usp-text: #333;
+    --wsb-usp-icon: #00A650;
+    flex-direction: column;
+    align-items: flex-start;
+    background: transparent;
+    border: none;
+    padding: 12px 0;
+    gap: 10px;
+    border-radius: 0;
+}
+
+.wsb-usp--mercadolibre .wsb-usp__item {
+    padding: 0;
+    gap: 10px;
+}
+
+.wsb-usp--mercadolibre .wsb-usp__svg {
+    width: 20px;
+    height: 20px;
+}
+
+.wsb-usp--mercadolibre .wsb-usp__text {
+    font-size: 14px;
+    font-weight: 400;
+    color: #333;
+}
+
+/* MercadoLibre: first icon green (shipping), others blue (protection) */
+.wsb-usp--mercadolibre .wsb-usp__item:nth-child(1) .wsb-usp__icon,
+.wsb-usp--mercadolibre .wsb-usp__item:nth-child(2) .wsb-usp__icon {
+    color: #00A650;
+}
+
+.wsb-usp--mercadolibre .wsb-usp__item:nth-child(3) .wsb-usp__icon,
+.wsb-usp--mercadolibre .wsb-usp__item:nth-child(4) .wsb-usp__icon {
+    color: #3483FA;
+}
+
+/* MercadoLibre: no separators */
+.wsb-usp--mercadolibre .wsb-usp__sep {
+    display: none;
+}
+
+/* MercadoLibre: subtle bottom divider between items */
+.wsb-usp--mercadolibre .wsb-usp__item:not(:last-child) {
+    padding-bottom: 10px;
+    border-bottom: 1px solid #EEEEEE;
+}
