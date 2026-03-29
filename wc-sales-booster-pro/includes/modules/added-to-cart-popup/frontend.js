@@ -1,102 +1,70 @@
 /**
  * Added to Cart Popup — Frontend JS
  *
- * Listens for WooCommerce 'added_to_cart' jQuery event and native fetch
- * intercept. Shows modal with auto-close countdown. Closes on overlay
- * click, close button, Escape key, and "Continue Shopping" button.
- * Vanilla ES6, no jQuery dependency for own logic.
+ * Intercepts the form.cart submission on single product pages,
+ * sends it via AJAX (preventing full page reload), and shows
+ * the popup with product info and updated cart data.
  *
- * @package WSB_Pro
- * @since   1.0.0
+ * Also listens for WooCommerce jQuery 'added_to_cart' event
+ * on archive pages where AJAX add-to-cart is native.
+ *
+ * @package WSB
  */
-
 ( function () {
     'use strict';
 
-    var popup         = null;
-    var config        = {};
+    var popup          = null;
+    var config         = {};
     var autoCloseTimer = null;
-    var progressRaf   = null;
-    var previousFocus = null;
+    var previousFocus  = null;
 
-    /**
-     * Parse the popup config from the data attribute.
-     */
     function parseConfig() {
         popup = document.querySelector( '[data-wsb-atc-popup]' );
-
-        if ( ! popup ) {
-            return false;
-        }
-
+        if ( ! popup ) return false;
         try {
             config = JSON.parse( popup.dataset.wsbAtcConfig || '{}' );
         } catch ( e ) {
             config = {};
         }
-
         return true;
     }
 
-    /**
-     * Show the popup.
-     *
-     * @param {object} [cartData] Optional cart data from AJAX response.
-     */
-    function showPopup( cartData ) {
-        if ( ! popup ) {
-            return;
-        }
+    /* ── Show / Hide ── */
+
+    function showPopup() {
+        if ( ! popup ) return;
 
         previousFocus = document.activeElement;
-
-        // Update subtotal if available.
-        if ( cartData ) {
-            updateSubtotal( cartData );
-        }
-
         popup.removeAttribute( 'hidden' );
+
+        // Force reflow before adding active class for transition.
+        void popup.offsetWidth;
+
         popup.classList.add( 'wsb-atc-popup--active' );
         popup.setAttribute( 'aria-hidden', 'false' );
-
-        // Prevent body scroll.
         document.body.style.overflow = 'hidden';
 
-        // Focus the close button.
         var closeBtn = popup.querySelector( '[data-wsb-atc-close]' );
         if ( closeBtn ) {
-            setTimeout( function () {
-                closeBtn.focus();
-            }, 100 );
+            setTimeout( function () { closeBtn.focus(); }, 100 );
         }
 
-        // Start auto-close if enabled.
         startAutoClose();
+        fetchUpdatedCart();
     }
 
-    /**
-     * Hide the popup.
-     */
     function hidePopup() {
-        if ( ! popup ) {
-            return;
-        }
+        if ( ! popup ) return;
 
         popup.classList.remove( 'wsb-atc-popup--active' );
         popup.setAttribute( 'aria-hidden', 'true' );
-
-        // Restore body scroll.
         document.body.style.overflow = '';
-
-        // Stop auto-close.
         stopAutoClose();
 
-        // Restore focus.
         if ( previousFocus && typeof previousFocus.focus === 'function' ) {
             previousFocus.focus();
         }
 
-        // Hide fully after transition.
         setTimeout( function () {
             if ( ! popup.classList.contains( 'wsb-atc-popup--active' ) ) {
                 popup.setAttribute( 'hidden', '' );
@@ -104,166 +72,207 @@
         }, 350 );
     }
 
-    /**
-     * Update the cart subtotal display.
-     *
-     * @param {object} cartData Cart data with fragments or subtotal.
-     */
-    function updateSubtotal( cartData ) {
+    /* ── Fetch updated cart subtotal + count via AJAX ── */
+
+    function fetchUpdatedCart() {
         var subtotalEl = popup.querySelector( '[data-wsb-atc-subtotal]' );
+        var countEl    = popup.querySelector( '[data-wsb-atc-count]' );
+        if ( ! subtotalEl && ! countEl ) return;
 
-        if ( ! subtotalEl ) {
-            return;
-        }
+        if ( typeof wsbData === 'undefined' || ! wsbData.ajaxUrl ) return;
 
-        // Fetch updated subtotal via WSB or wsbData AJAX.
-        if ( typeof WSB !== 'undefined' && typeof WSB.fetchData === 'function' ) {
-            WSB.fetchData( {
-                product_id: config.productId,
-                modules: [ 'added_to_cart_popup' ],
-            } ).then( function ( response ) {
-                if ( response && response.added_to_cart_popup && response.added_to_cart_popup.cart_subtotal ) {
-                    subtotalEl.textContent = response.added_to_cart_popup.cart_subtotal;
+        var fd = new FormData();
+        fd.append( 'action', 'wsb_dynamic_data' );
+        fd.append( 'nonce', wsbData.nonce || '' );
+        fd.append( 'data', JSON.stringify( {
+            product_id: config.productId,
+            modules: [ 'added_to_cart_popup' ],
+        } ) );
+
+        fetch( wsbData.ajaxUrl, {
+            method: 'POST',
+            body: fd,
+            credentials: 'same-origin',
+        } )
+        .then( function ( r ) { return r.json(); } )
+        .then( function ( json ) {
+            if ( json && json.success && json.data && json.data.added_to_cart_popup ) {
+                var d = json.data.added_to_cart_popup;
+                if ( subtotalEl && d.cart_subtotal ) {
+                    subtotalEl.textContent = d.cart_subtotal;
                 }
-            } ).catch( function () {} );
-        } else if ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) {
-            var formData = new FormData();
-            formData.append( 'action', 'wsb_dynamic_data' );
-            formData.append( 'nonce', wsbData.nonce || '' );
-            formData.append( 'data', JSON.stringify( {
-                product_id: config.productId,
-                modules: [ 'added_to_cart_popup' ],
-            } ) );
-
-            fetch( wsbData.ajaxUrl, {
-                method: 'POST',
-                body: formData,
-                credentials: 'same-origin',
-            } )
-                .then( function ( res ) { return res.json(); } )
-                .then( function ( json ) {
-                    if ( json && json.success && json.data && json.data.added_to_cart_popup ) {
-                        subtotalEl.textContent = json.data.added_to_cart_popup.cart_subtotal;
-                    }
-                } )
-                .catch( function () {} );
-        }
+                if ( countEl && typeof d.cart_item_count !== 'undefined' ) {
+                    countEl.textContent = '(' + d.cart_item_count + ')';
+                }
+            }
+        } )
+        .catch( function () {} );
     }
 
-    /**
-     * Start the auto-close countdown with progress bar animation.
-     */
+    /* ── Auto-close ── */
+
     function startAutoClose() {
         var duration = ( config.autoClose || 0 ) * 1000;
+        if ( ! duration || ! config.showAutoClose ) return;
 
-        if ( ! duration || ! config.showAutoClose ) {
-            return;
+        var bar = popup.querySelector( '[data-wsb-atc-progress]' );
+        if ( bar ) {
+            bar.style.transition = 'none';
+            bar.style.transform = 'scaleX(1)';
+            void bar.offsetWidth;
+            bar.style.transition = 'transform ' + duration + 'ms linear';
+            bar.classList.add( 'wsb-atc-popup__progress-bar--running' );
         }
 
-        var progressBar = popup.querySelector( '[data-wsb-atc-progress]' );
-
-        if ( progressBar ) {
-            progressBar.style.transition = 'none';
-            progressBar.style.transform = 'scaleX(1)';
-
-            // Force reflow.
-            void progressBar.offsetWidth;
-
-            progressBar.style.transition = 'transform ' + duration + 'ms linear';
-            progressBar.classList.add( 'wsb-atc-popup__progress-bar--running' );
-        }
-
-        autoCloseTimer = setTimeout( function () {
-            hidePopup();
-        }, duration );
+        autoCloseTimer = setTimeout( hidePopup, duration );
     }
 
-    /**
-     * Stop the auto-close countdown.
-     */
     function stopAutoClose() {
         if ( autoCloseTimer ) {
             clearTimeout( autoCloseTimer );
             autoCloseTimer = null;
         }
-
-        if ( progressRaf ) {
-            cancelAnimationFrame( progressRaf );
-            progressRaf = null;
-        }
-
-        var progressBar = popup ? popup.querySelector( '[data-wsb-atc-progress]' ) : null;
-
-        if ( progressBar ) {
-            progressBar.classList.remove( 'wsb-atc-popup__progress-bar--running' );
-            progressBar.style.transition = 'none';
-            progressBar.style.transform = 'scaleX(1)';
+        var bar = popup ? popup.querySelector( '[data-wsb-atc-progress]' ) : null;
+        if ( bar ) {
+            bar.classList.remove( 'wsb-atc-popup__progress-bar--running' );
+            bar.style.transition = 'none';
+            bar.style.transform = 'scaleX(1)';
         }
     }
 
-    /**
-     * Trap focus inside the popup for accessibility.
-     *
-     * @param {KeyboardEvent} e
-     */
-    function trapFocus( e ) {
-        if ( ! popup || ! popup.classList.contains( 'wsb-atc-popup--active' ) ) {
-            return;
+    /* ── Intercept form.cart submit (single product page) ── */
+
+    function interceptFormSubmit() {
+        var form = document.querySelector( 'form.cart' );
+        if ( ! form ) return;
+
+        form.addEventListener( 'submit', function ( e ) {
+            e.preventDefault();
+
+            var btn = form.querySelector( '.single_add_to_cart_button' );
+            if ( ! btn ) return;
+
+            // Don't intercept if button is disabled or is a link.
+            if ( btn.classList.contains( 'disabled' ) || btn.hasAttribute( 'disabled' ) ) return;
+
+            // Show loading state.
+            var originalText = btn.textContent;
+            btn.classList.add( 'loading' );
+
+            var fd = new FormData( form );
+
+            fetch( window.location.href, {
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            } )
+            .then( function ( response ) {
+                if ( ! response.ok ) throw new Error( 'Request failed' );
+                return response.text();
+            } )
+            .then( function () {
+                btn.classList.remove( 'loading' );
+                btn.classList.add( 'added' );
+
+                // Trigger WooCommerce cart fragment refresh.
+                refreshCartFragments();
+
+                showPopup();
+
+                // Reset button after a moment.
+                setTimeout( function () {
+                    btn.classList.remove( 'added' );
+                }, 2000 );
+            } )
+            .catch( function () {
+                btn.classList.remove( 'loading' );
+                // On error, fall back to normal submit.
+                form.submit();
+            } );
+        } );
+    }
+
+    /* ── Refresh WooCommerce cart fragments (mini-cart, count, etc.) ── */
+
+    function refreshCartFragments() {
+        // Method 1: jQuery trigger (for themes that listen).
+        if ( window.jQuery ) {
+            window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
         }
 
-        if ( e.key !== 'Tab' ) {
-            return;
+        // Method 2: Call WooCommerce cart fragments endpoint directly.
+        var wcFragmentsUrl = typeof wc_cart_fragments_params !== 'undefined'
+            ? wc_cart_fragments_params.wc_ajax_url.toString().replace( '%%endpoint%%', 'get_refreshed_fragments' )
+            : null;
+
+        if ( ! wcFragmentsUrl ) {
+            // Try to build it from wsbData.
+            if ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) {
+                wcFragmentsUrl = wsbData.ajaxUrl + '?action=woocommerce_get_refreshed_fragments';
+            }
         }
+
+        if ( wcFragmentsUrl ) {
+            fetch( wcFragmentsUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+            } )
+            .then( function ( r ) { return r.json(); } )
+            .then( function ( data ) {
+                if ( data && data.fragments ) {
+                    // Update all fragment targets in the DOM.
+                    Object.keys( data.fragments ).forEach( function ( selector ) {
+                        var els = document.querySelectorAll( selector );
+                        els.forEach( function ( el ) {
+                            el.outerHTML = data.fragments[ selector ];
+                        } );
+                    } );
+                }
+            } )
+            .catch( function () {} );
+        }
+    }
+
+    /* ── Focus trap (accessibility) ── */
+
+    function trapFocus( e ) {
+        if ( ! popup || ! popup.classList.contains( 'wsb-atc-popup--active' ) ) return;
+        if ( e.key !== 'Tab' ) return;
 
         var focusable = popup.querySelectorAll(
             'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
         );
-
-        if ( ! focusable.length ) {
-            return;
-        }
+        if ( ! focusable.length ) return;
 
         var first = focusable[0];
         var last  = focusable[ focusable.length - 1 ];
 
         if ( e.shiftKey ) {
-            if ( document.activeElement === first ) {
-                e.preventDefault();
-                last.focus();
-            }
+            if ( document.activeElement === first ) { e.preventDefault(); last.focus(); }
         } else {
-            if ( document.activeElement === last ) {
-                e.preventDefault();
-                first.focus();
-            }
+            if ( document.activeElement === last ) { e.preventDefault(); first.focus(); }
         }
     }
 
-    /**
-     * Bind event listeners.
-     */
+    /* ── Bind all events ── */
+
     function bindEvents() {
-        if ( ! popup ) {
-            return;
-        }
+        if ( ! popup ) return;
 
         // Close button.
         var closeBtn = popup.querySelector( '[data-wsb-atc-close]' );
-        if ( closeBtn ) {
-            closeBtn.addEventListener( 'click', hidePopup );
-        }
+        if ( closeBtn ) closeBtn.addEventListener( 'click', hidePopup );
 
         // Overlay click.
         var overlay = popup.querySelector( '[data-wsb-atc-overlay]' );
-        if ( overlay ) {
-            overlay.addEventListener( 'click', hidePopup );
-        }
+        if ( overlay ) overlay.addEventListener( 'click', hidePopup );
 
         // Continue shopping button.
-        var continueBtn = popup.querySelector( '[data-wsb-atc-continue]' );
-        if ( continueBtn ) {
-            continueBtn.addEventListener( 'click', hidePopup );
-        }
+        var contBtn = popup.querySelector( '[data-wsb-atc-continue]' );
+        if ( contBtn ) contBtn.addEventListener( 'click', hidePopup );
 
         // Escape key.
         document.addEventListener( 'keydown', function ( e ) {
@@ -276,76 +285,33 @@
         document.addEventListener( 'keydown', trapFocus );
 
         // Pause auto-close on hover.
-        popup.querySelector( '.wsb-atc-popup__content' ).addEventListener( 'mouseenter', function () {
-            stopAutoClose();
-        } );
-
-        popup.querySelector( '.wsb-atc-popup__content' ).addEventListener( 'mouseleave', function () {
-            if ( popup.classList.contains( 'wsb-atc-popup--active' ) ) {
-                startAutoClose();
-            }
-        } );
-
-        // Listen for WooCommerce jQuery 'added_to_cart' event.
-        if ( window.jQuery ) {
-            window.jQuery( document.body ).on( 'added_to_cart', function ( event, fragments, cartHash, btn ) {
-                showPopup( { fragments: fragments, cartHash: cartHash } );
+        var content = popup.querySelector( '.wsb-atc-popup__content' );
+        if ( content ) {
+            content.addEventListener( 'mouseenter', stopAutoClose );
+            content.addEventListener( 'mouseleave', function () {
+                if ( popup.classList.contains( 'wsb-atc-popup--active' ) ) startAutoClose();
             } );
         }
 
-        // Intercept native fetch for non-jQuery add-to-cart.
-        interceptFetch();
-    }
+        // Intercept form.cart submit for single product page AJAX.
+        interceptFormSubmit();
 
-    /**
-     * Intercept fetch requests to detect add-to-cart actions
-     * that bypass jQuery (e.g., block-based themes, custom implementations).
-     */
-    function interceptFetch() {
-        var originalFetch = window.fetch;
-
-        if ( typeof originalFetch !== 'function' ) {
-            return;
+        // Also listen for WooCommerce jQuery 'added_to_cart' event
+        // (fires on archive pages with native AJAX add-to-cart).
+        if ( window.jQuery ) {
+            window.jQuery( document.body ).on( 'added_to_cart', function () {
+                showPopup();
+            } );
         }
-
-        window.fetch = function () {
-            var args = arguments;
-            var url  = typeof args[0] === 'string' ? args[0] : ( args[0] && args[0].url ? args[0].url : '' );
-
-            var promise = originalFetch.apply( this, args );
-
-            // Check if this looks like a WooCommerce add-to-cart request.
-            if ( url && ( url.indexOf( 'add-to-cart' ) !== -1 || url.indexOf( 'wc/store/v1/cart/add-item' ) !== -1 ) ) {
-                promise.then( function ( response ) {
-                    if ( response.ok ) {
-                        // Clone the response so we don't consume it.
-                        response.clone().json().then( function () {
-                            showPopup( {} );
-                        } ).catch( function () {
-                            // Not JSON, but still a successful add-to-cart.
-                            showPopup( {} );
-                        } );
-                    }
-                    return response;
-                } ).catch( function () {} );
-            }
-
-            return promise;
-        };
     }
 
-    /**
-     * Initialize the popup module.
-     */
+    /* ── Init ── */
+
     function init() {
-        if ( ! parseConfig() ) {
-            return;
-        }
-
+        if ( ! parseConfig() ) return;
         bindEvents();
     }
 
-    // Run on DOM ready.
     if ( document.readyState === 'loading' ) {
         document.addEventListener( 'DOMContentLoaded', init );
     } else {
