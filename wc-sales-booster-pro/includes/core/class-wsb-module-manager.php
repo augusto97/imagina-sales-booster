@@ -195,16 +195,6 @@ class WSB_Module_Manager {
                 'priority' => 10,
                 'phase'    => 1,
             ),
-            'quantity_discounts' => array(
-                'name'     => __( 'Quantity Discounts', 'wsb-pro' ),
-                'category' => 'value',
-                'icon'     => 'percent',
-                'desc'     => __( 'Table showing price tiers by quantity.', 'wsb-pro' ),
-                'class'    => 'quantity-discounts',
-                'hook'     => 'woocommerce_before_add_to_cart_button',
-                'priority' => 20,
-                'phase'    => 3,
-            ),
             // E: Engagement & Direct Conversion.
             'sticky_add_to_cart' => array(
                 'name'     => __( 'Sticky Add to Cart', 'wsb-pro' ),
