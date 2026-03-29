@@ -21,18 +21,24 @@ class WSB_Module_Back_In_Stock {
         }
 
         $s = wp_parse_args( $config['settings'] ?? array(), array(
-            'heading'            => __( 'Out of Stock', 'wsb-pro' ),
-            'description'        => __( 'Enter your email to be notified when this product becomes available.', 'wsb-pro' ),
-            'email_placeholder'  => __( 'your@email.com', 'wsb-pro' ),
-            'email_label'        => __( 'Email address', 'wsb-pro' ),
-            'button_text'        => __( 'Notify Me When Available', 'wsb-pro' ),
-            'success_message'    => __( "We'll email you when this product is back in stock!", 'wsb-pro' ),
-            'error_message'      => __( 'An error occurred. Please try again.', 'wsb-pro' ),
-            'already_message'    => __( 'You are already on the waitlist for this product.', 'wsb-pro' ),
+            'heading'             => __( 'Out of Stock', 'wsb-pro' ),
+            'description'         => __( 'Enter your email to be notified when this product becomes available.', 'wsb-pro' ),
+            'email_placeholder'   => __( 'your@email.com', 'wsb-pro' ),
+            'button_text'         => __( 'Notify Me', 'wsb-pro' ),
+            'success_message'     => __( "We'll email you when this product is back in stock!", 'wsb-pro' ),
+            'error_message'       => __( 'An error occurred. Please try again.', 'wsb-pro' ),
+            'already_message'     => __( 'You are already on the waitlist for this product.', 'wsb-pro' ),
             'show_waitlist_count' => false,
-            'waitlist_text'      => __( '{count} people waiting', 'wsb-pro' ),
-            'show_icon'          => true,
-            'icon'               => 'bell',
+            'waitlist_text'       => __( '{count} people waiting', 'wsb-pro' ),
+            'show_icon'           => true,
+            'icon'                => 'bell',
+            'layout'              => 'inline',
+            // Email notification settings.
+            'email_subject'       => __( '🔔 {product_name} is back in stock!', 'wsb-pro' ),
+            'email_heading'       => __( 'Good news!', 'wsb-pro' ),
+            'email_body'          => __( 'The product you were waiting for is back in stock. Don\'t miss it this time!', 'wsb-pro' ),
+            'email_button_text'   => __( 'Buy Now', 'wsb-pro' ),
+            'email_footer'        => __( 'You received this email because you subscribed to a back-in-stock notification.', 'wsb-pro' ),
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -44,7 +50,7 @@ class WSB_Module_Back_In_Stock {
             'button_text'    => '#FFFFFF',
             'button_hover'   => '#D97706',
             'input_bg'       => '#FFFFFF',
-            'input_border'   => '#F59E0B',
+            'input_border'   => '#D1D5DB',
             'border_radius'  => '8',
             'button_radius'  => '6',
         ) );
@@ -53,14 +59,10 @@ class WSB_Module_Back_In_Stock {
         $style      = sanitize_html_class( $d['style'] );
 
         $icons = array(
-            'bell'     => '🔔',
-            'email'    => '📧',
-            'alert'    => '⚠️',
-            'clock'    => '⏰',
-            'star'     => '⭐',
-            'none'     => '',
+            'bell'  => '🔔', 'email' => '📧', 'alert' => '⚠️',
+            'clock' => '⏰', 'star'  => '⭐',
         );
-        $icon = ( $s['show_icon'] ) ? ( $icons[ $s['icon'] ] ?? '🔔' ) : '';
+        $icon = $s['show_icon'] ? ( $icons[ $s['icon'] ] ?? '🔔' ) : '';
 
         // Waitlist count.
         $waitlist_html = '';
@@ -93,7 +95,8 @@ class WSB_Module_Back_In_Stock {
             (int) $d['button_radius']
         );
 
-        $classes = array( 'wsb-bis', 'wsb-bis--' . $style );
+        $layout = in_array( $s['layout'], array( 'inline', 'stacked' ), true ) ? $s['layout'] : 'inline';
+        $classes = array( 'wsb-bis', 'wsb-bis--' . $style, 'wsb-bis--' . $layout );
 
         ?>
         <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"
@@ -117,18 +120,14 @@ class WSB_Module_Back_In_Stock {
             <form class="wsb-bis__form" data-wsb-bis-form>
                 <?php wp_nonce_field( 'wsb_bis_subscribe', 'wsb_bis_nonce' ); ?>
 
-                <div class="wsb-bis__field">
-                    <label class="wsb-bis__label" for="wsb-bis-email-<?php echo esc_attr( $product_id ); ?>">
-                        <?php echo esc_html( $s['email_label'] ); ?>
-                    </label>
-                    <input type="email"
-                           id="wsb-bis-email-<?php echo esc_attr( $product_id ); ?>"
-                           class="wsb-bis__input"
-                           name="wsb_bis_email"
-                           placeholder="<?php echo esc_attr( $s['email_placeholder'] ); ?>"
-                           required
-                           data-wsb-bis-email>
-                </div>
+                <input type="email"
+                       id="wsb-bis-email-<?php echo esc_attr( $product_id ); ?>"
+                       class="wsb-bis__input"
+                       name="wsb_bis_email"
+                       placeholder="<?php echo esc_attr( $s['email_placeholder'] ); ?>"
+                       required
+                       aria-label="<?php esc_attr_e( 'Email address', 'wsb-pro' ); ?>"
+                       data-wsb-bis-email>
 
                 <button type="submit" class="wsb-bis__btn" data-wsb-bis-submit>
                     <?php echo esc_html( $s['button_text'] ); ?>

@@ -1,7 +1,7 @@
 /**
  * Back in Stock — Frontend Styles
  *
- * BEM: .wsb-bis, .wsb-bis__element--modifier
+ * BEM: .wsb-bis__element--modifier
  */
 
 /* ── Base ── */
@@ -47,33 +47,21 @@
     opacity: .85;
 }
 
-/* ── Form ── */
+/* ── Form: inline layout (default) ── */
 .wsb-bis__form {
     display: flex;
     gap: 8px;
-    align-items: flex-end;
-}
-
-.wsb-bis__field {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.wsb-bis__label {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--wsb-bis-text, #92400E);
+    align-items: stretch;
 }
 
 .wsb-bis__input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--wsb-bis-input-border, #F59E0B);
+    flex: 1;
+    min-width: 0;
+    padding: 0 12px;
+    height: 42px;
+    border: 1px solid var(--wsb-bis-input-border, #D1D5DB);
     border-radius: var(--wsb-bis-btn-radius, 6px);
     font-size: 14px;
-    line-height: 1;
     background: var(--wsb-bis-input-bg, #fff);
     color: #1E293B;
     outline: none;
@@ -83,15 +71,16 @@
 
 .wsb-bis__input:focus {
     border-color: var(--wsb-bis-btn-bg, #F59E0B);
-    box-shadow: 0 0 0 2px rgba(245,158,11,.2);
+    box-shadow: 0 0 0 2px rgba(245,158,11,.15);
 }
 
-/* ── Button ── */
+/* ── Button — same height as input ── */
 .wsb-bis__btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 10px 20px;
+    padding: 0 20px;
+    height: 42px;
     background: var(--wsb-bis-btn-bg, #F59E0B);
     color: var(--wsb-bis-btn-text, #fff);
     border: none;
@@ -100,7 +89,8 @@
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: background .2s, opacity .2s;
+    transition: background .2s;
+    flex-shrink: 0;
 }
 
 .wsb-bis__btn:hover {
@@ -110,6 +100,15 @@
 .wsb-bis__btn:disabled {
     opacity: .6;
     cursor: not-allowed;
+}
+
+/* ── Stacked layout ── */
+.wsb-bis--stacked .wsb-bis__form {
+    flex-direction: column;
+}
+
+.wsb-bis--stacked .wsb-bis__btn {
+    width: 100%;
 }
 
 /* ── Message ── */
@@ -151,13 +150,14 @@
 
 /* ═══════════════════════════════════════
    STYLE: card (default)
+   Colored background with border
    ═══════════════════════════════════════ */
-/* Base styles above are the card style */
+/* Base styles above */
 
 
 /* ═══════════════════════════════════════
    STYLE: minimal
-   No background, no border, just form
+   No background, no border
    ═══════════════════════════════════════ */
 .wsb-bis--minimal {
     background: transparent;
@@ -174,18 +174,10 @@
     color: #6B7280;
 }
 
-.wsb-bis--minimal .wsb-bis__label {
-    color: #6B7280;
-}
-
-.wsb-bis--minimal .wsb-bis__input {
-    border-color: #D1D5DB;
-}
-
 
 /* ═══════════════════════════════════════
    STYLE: banner
-   Full-width banner feel, accent left border
+   Accent left border, subtle bg
    ═══════════════════════════════════════ */
 .wsb-bis--banner {
     border: none;
@@ -195,193 +187,49 @@
 
 
 /* ═══════════════════════════════════════
-   STYLE: amazon
-   White bg, orange header, yellow button,
-   clean form, "Email me when available"
+   STYLE: outlined
+   White bg, colored border, clean
    ═══════════════════════════════════════ */
-.wsb-bis--amazon {
-    --wsb-bis-bg: #FFFFFF;
-    --wsb-bis-border: #D5D9D9;
-    --wsb-bis-text: #0F1111;
-    --wsb-bis-btn-bg: #FFD814;
-    --wsb-bis-btn-text: #0F1111;
-    --wsb-bis-btn-hover: #F7CA00;
-    --wsb-bis-input-border: #888C8C;
-    border-radius: 4px;
-}
-
-.wsb-bis--amazon .wsb-bis__heading {
-    color: #CC0C39;
-    font-size: 14px;
-}
-
-.wsb-bis--amazon .wsb-bis__desc {
-    color: #565959;
-    font-size: 13px;
-}
-
-.wsb-bis--amazon .wsb-bis__btn {
-    border-radius: 20px;
-    font-weight: 400;
-    font-size: 13px;
-    border: 1px solid #FCD200;
-    padding: 8px 18px;
-}
-
-.wsb-bis--amazon .wsb-bis__input {
-    border-radius: 4px;
-    font-size: 13px;
-    padding: 8px 10px;
-}
-
-.wsb-bis--amazon .wsb-bis__label {
-    color: #565959;
-    font-size: 12px;
-    font-weight: 400;
-}
-
-.wsb-bis--amazon .wsb-bis__icon {
-    font-size: 20px;
+.wsb-bis--outlined {
+    background: #FFFFFF;
+    border: 2px solid var(--wsb-bis-border, #F59E0B);
 }
 
 
 /* ═══════════════════════════════════════
-   STYLE: temu
-   White bg, orange accent, pill button,
-   bold heading, playful feel
+   STYLE: filled
+   Button-bg color background, white text
    ═══════════════════════════════════════ */
-.wsb-bis--temu {
-    --wsb-bis-bg: #FFF8F0;
-    --wsb-bis-border: #FFE0C0;
-    --wsb-bis-text: #222;
-    --wsb-bis-btn-bg: #FB7701;
-    --wsb-bis-btn-text: #FFFFFF;
-    --wsb-bis-btn-hover: #E56A00;
-    --wsb-bis-input-border: #DDD;
-    border-radius: 12px;
+.wsb-bis--filled {
+    background: var(--wsb-bis-btn-bg, #F59E0B);
+    border: none;
+    --wsb-bis-text: #FFFFFF;
+    --wsb-bis-input-border: rgba(255,255,255,.4);
 }
 
-.wsb-bis--temu .wsb-bis__heading {
-    font-size: 18px;
-    font-weight: 800;
-    color: #FB7701;
+.wsb-bis--filled .wsb-bis__heading,
+.wsb-bis--filled .wsb-bis__desc {
+    color: #fff;
 }
 
-.wsb-bis--temu .wsb-bis__desc {
-    color: #666;
+.wsb-bis--filled .wsb-bis__btn {
+    background: #FFFFFF;
+    color: var(--wsb-bis-btn-bg, #F59E0B);
 }
 
-.wsb-bis--temu .wsb-bis__btn {
-    border-radius: 24px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .5px;
-    font-size: 13px;
-    padding: 10px 24px;
+.wsb-bis--filled .wsb-bis__btn:hover {
+    background: rgba(255,255,255,.9);
 }
 
-.wsb-bis--temu .wsb-bis__input {
-    border-radius: 24px;
-    padding: 10px 16px;
-}
-
-.wsb-bis--temu .wsb-bis__icon {
-    font-size: 28px;
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: aliexpress
-   White bg, red accent, compact,
-   red button, minimal decoration
-   ═══════════════════════════════════════ */
-.wsb-bis--aliexpress {
-    --wsb-bis-bg: #FFFFFF;
-    --wsb-bis-border: #EFEFEF;
-    --wsb-bis-text: #191919;
-    --wsb-bis-btn-bg: #E62E04;
-    --wsb-bis-btn-text: #FFFFFF;
-    --wsb-bis-btn-hover: #CC2800;
-    --wsb-bis-input-border: #DDD;
-    border-radius: 4px;
-    padding: 16px;
-}
-
-.wsb-bis--aliexpress .wsb-bis__heading {
-    font-size: 14px;
-    color: #E62E04;
-}
-
-.wsb-bis--aliexpress .wsb-bis__desc {
-    font-size: 12px;
-    color: #666;
-}
-
-.wsb-bis--aliexpress .wsb-bis__btn {
-    border-radius: 20px;
-    font-weight: 700;
-    font-size: 13px;
-    padding: 8px 20px;
-}
-
-.wsb-bis--aliexpress .wsb-bis__input {
-    border-radius: 4px;
-    font-size: 13px;
-    padding: 8px 10px;
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: mercadolibre
-   Light blue bg, blue button, clean,
-   professional, spacious
-   ═══════════════════════════════════════ */
-.wsb-bis--mercadolibre {
-    --wsb-bis-bg: #F0F7FF;
-    --wsb-bis-border: #D6E8FB;
-    --wsb-bis-text: #333;
-    --wsb-bis-btn-bg: #3483FA;
-    --wsb-bis-btn-text: #FFFFFF;
-    --wsb-bis-btn-hover: #2968C8;
-    --wsb-bis-input-border: #CCC;
-    border-radius: 6px;
-    padding: 20px 24px;
-}
-
-.wsb-bis--mercadolibre .wsb-bis__heading {
-    font-size: 16px;
-    color: #333;
-}
-
-.wsb-bis--mercadolibre .wsb-bis__desc {
-    color: #666;
-    font-size: 14px;
-}
-
-.wsb-bis--mercadolibre .wsb-bis__btn {
-    border-radius: 6px;
-    font-weight: 600;
-    font-size: 16px;
-    padding: 12px 28px;
-}
-
-.wsb-bis--mercadolibre .wsb-bis__input {
-    border-radius: 6px;
-    font-size: 14px;
-    padding: 12px 14px;
-    border-color: #CCC;
-}
-
-.wsb-bis--mercadolibre .wsb-bis__label {
-    color: #666;
-    font-size: 13px;
+.wsb-bis--filled .wsb-bis__waitlist {
+    color: rgba(255,255,255,.7);
 }
 
 
 /* ═══════════════════════════════════════
    Responsive
    ═══════════════════════════════════════ */
-@media (max-width: 600px) {
+@media (max-width: 480px) {
     .wsb-bis__form {
         flex-direction: column;
     }
