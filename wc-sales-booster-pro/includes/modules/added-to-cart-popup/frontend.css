@@ -26,6 +26,7 @@
     --wsb-atc-progress: #4F46E5;
     --wsb-atc-font: inherit;
     --wsb-atc-radius: 12px;
+    --wsb-atc-width: 420px;
 }
 
 /* ==========================================================================
@@ -92,7 +93,7 @@
     background: var(--wsb-atc-bg);
     border-radius: var(--wsb-atc-radius);
     width: 100%;
-    max-width: 420px;
+    max-width: var(--wsb-atc-width, 420px);
     max-height: 90vh;
     overflow-y: auto;
     padding: 24px;
@@ -443,6 +444,23 @@
 
 .wsb-atc-popup__btn--checkout:hover {
     opacity: 0.9;
+}
+
+.wsb-atc-popup__btn--view-cart {
+    background: transparent;
+    color: var(--wsb-atc-check-bg);
+    border: 1px solid var(--wsb-atc-check-bg);
+}
+
+.wsb-atc-popup__btn--view-cart:hover {
+    background: rgba(79, 70, 229, 0.05);
+}
+
+/* Item count (next to subtotal label) */
+.wsb-atc-popup__item-count {
+    font-weight: 400;
+    color: #9CA3AF;
+    margin-left: 4px;
 }
 
 /* ==========================================================================
