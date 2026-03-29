@@ -2995,6 +2995,98 @@ const back_in_stock = {
     ],
 };
 
+const usp_bar = {
+    positions: ['after_title', 'after_rating', 'after_price', 'before_add_to_cart', 'after_add_to_cart'],
+    general: [
+        {
+            key: 'items_count',
+            label: 'Number of Items',
+            type: 'select',
+            options: [
+                { value: '2', label: '2 items' },
+                { value: '3', label: '3 items' },
+                { value: '4', label: '4 items' },
+            ],
+            default: '4',
+        },
+        // ── Item 1 ──
+        { key: 'divider_item1', label: 'Item 1', type: 'divider' },
+        { key: 'item1_icon', label: 'Item 1: Icon', type: 'select', options: ICON_OPTIONS, default: 'local_shipping' },
+        { key: 'item1_text', label: 'Item 1: Text', type: 'text', default: '24h Shipping', hint: 'Example: "Envío en 24h". Merge tags: {rating}, {stock}, {sold_count}' },
+        // ── Item 2 ──
+        { key: 'divider_item2', label: 'Item 2', type: 'divider' },
+        { key: 'item2_icon', label: 'Item 2: Icon', type: 'select', options: ICON_OPTIONS, default: 'replay' },
+        { key: 'item2_text', label: 'Item 2: Text', type: 'text', default: 'Free Returns', hint: 'Example: "Devoluciones gratis"' },
+        // ── Item 3 ──
+        { key: 'divider_item3', label: 'Item 3', type: 'divider' },
+        { key: 'item3_icon', label: 'Item 3: Icon', type: 'select', options: ICON_OPTIONS, default: 'star' },
+        { key: 'item3_text', label: 'Item 3: Text', type: 'text', default: '{rating}/5 Stars', hint: '{rating} = average rating. Example: "{rating}/5 Estrellas"' },
+        // ── Item 4 ──
+        { key: 'divider_item4', label: 'Item 4', type: 'divider' },
+        { key: 'item4_icon', label: 'Item 4: Icon', type: 'select', options: ICON_OPTIONS, default: 'lock' },
+        { key: 'item4_text', label: 'Item 4: Text', type: 'text', default: 'Secure Payment', hint: 'Example: "Pago seguro"' },
+        // ── Layout & spacing ──
+        { key: 'divider_layout', label: 'Layout', type: 'divider' },
+        {
+            key: 'layout',
+            label: 'Direction',
+            type: 'select',
+            options: [
+                { value: 'horizontal', label: 'Horizontal — items in a row' },
+                { value: 'vertical', label: 'Vertical — items stacked' },
+            ],
+            default: 'horizontal',
+        },
+        {
+            key: 'separator',
+            label: 'Separator',
+            type: 'select',
+            options: [
+                { value: 'pipe', label: '| Pipe' },
+                { value: 'dot', label: '· Dot' },
+                { value: 'dash', label: '– Dash' },
+                { value: 'none', label: 'None' },
+            ],
+            default: 'pipe',
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'width', label: 'Width', type: 'select', options: [{ value: 'auto', label: 'Auto' }, { value: 'full', label: 'Full Width' }], default: 'auto' },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 10, min: 0, max: 40 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 10, min: 0, max: 40 },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'bordered', label: 'Bordered — top and bottom border' },
+                { value: 'card', label: 'Card — background with border all around' },
+                { value: 'minimal', label: 'Minimal — no background, no border' },
+                { value: 'pills', label: 'Pills — each item as a rounded chip' },
+                { value: 'filled', label: 'Filled — solid icon color as background, white text' },
+            ],
+            default: 'bordered',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#F9FAFB' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
+        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#4F46E5' },
+        { key: 'sep_color', label: 'Separator Color', type: 'color', default: '#D1D5DB' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E5E7EB' },
+        { key: 'border_radius', label: 'Corner Radius (px)', type: 'number', default: 6, min: 0, max: 16 },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3014,6 +3106,7 @@ export const MODULE_SCHEMAS = {
     sticky_add_to_cart,
     added_to_cart_popup,
     back_in_stock,
+    usp_bar,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
