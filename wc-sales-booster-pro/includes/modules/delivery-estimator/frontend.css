@@ -97,6 +97,124 @@
 }
 
 
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: Amazon
+   Dark text, "FREE delivery" bold, green countdown,
+   no background, 2-line feel (message + countdown)
+   ═══════════════════════════════════════════════════════ */
+.wsb-de--amazon {
+    --wsb-de-text: #0F1111;
+    --wsb-de-hi: #007600;
+    font-size: 14px;
+    gap: 6px;
+}
+
+.wsb-de--amazon .wsb-de__icon {
+    font-size: 15px;
+    color: #0F1111;
+}
+
+.wsb-de--amazon .wsb-de__text strong {
+    color: #0F1111;
+    font-weight: 700;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: Temu
+   Orange "Free shipping" badge inline, delivery date
+   as normal text, compact, warm feel
+   ═══════════════════════════════════════════════════════ */
+.wsb-de--temu {
+    --wsb-de-text: #222;
+    --wsb-de-hi: #FB7701;
+    font-size: 13px;
+    gap: 8px;
+    align-items: center;
+}
+
+.wsb-de--temu .wsb-de__icon {
+    background: #FB7701;
+    color: #fff;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    line-height: 1.2;
+}
+
+/* Override the truck emoji to text for Temu badge look */
+.wsb-de--temu .wsb-de__icon::after {
+    content: ' Free';
+    font-weight: 700;
+    font-size: 11px;
+    font-style: normal;
+}
+
+.wsb-de--temu .wsb-de__text strong {
+    color: #222;
+    font-weight: 600;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: AliExpress
+   Green "Free Shipping" text, inside a light bordered
+   card, truck icon, dates in regular text
+   ═══════════════════════════════════════════════════════ */
+.wsb-de--aliexpress {
+    --wsb-de-text: #191919;
+    --wsb-de-hi: #191919;
+    --wsb-de-bg: #FFFFFF;
+    --wsb-de-border: #EFEFEF;
+    background: #FFFFFF;
+    border: 1px solid #EFEFEF;
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    width: 100%;
+    font-size: 13px;
+    gap: 8px;
+}
+
+.wsb-de--aliexpress .wsb-de__icon {
+    color: #00B578;
+    font-size: 16px;
+}
+
+.wsb-de--aliexpress .wsb-de__text strong {
+    color: #191919;
+    font-weight: 600;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: MercadoLibre
+   Green truck icon, "Llega gratis" in bold green #00A650,
+   no background, clean 2-line look
+   ═══════════════════════════════════════════════════════ */
+.wsb-de--mercadolibre {
+    --wsb-de-text: #333;
+    --wsb-de-hi: #00A650;
+    font-size: 14px;
+    gap: 8px;
+}
+
+.wsb-de--mercadolibre .wsb-de__icon {
+    color: #00A650;
+    font-size: 18px;
+}
+
+.wsb-de--mercadolibre .wsb-de__text {
+    color: #00A650;
+    font-weight: 600;
+}
+
+.wsb-de--mercadolibre .wsb-de__text strong {
+    color: #00A650;
+    font-weight: 700;
+}
+
+
 /* ═══════════════════════════════════════
    Responsive
    ═══════════════════════════════════════ */

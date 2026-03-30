@@ -107,7 +107,9 @@ class WSB_Module_Delivery_Estimator {
     private function parse_non_business( $input ) {
         if ( is_array( $input ) ) return $input;
         if ( empty( $input ) ) return array();
-        return array_map( 'trim', explode( ',', $input ) );
+        // Support both comma-separated and newline-separated.
+        $input = str_replace( array( "\r\n", "\r", "\n" ), ',', $input );
+        return array_filter( array_map( 'trim', explode( ',', $input ) ) );
     }
 
     private function parse_cutoff( $cutoff_time, $now ) {
