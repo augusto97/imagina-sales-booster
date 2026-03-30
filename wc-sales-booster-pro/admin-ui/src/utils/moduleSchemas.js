@@ -3385,112 +3385,6 @@ const delivery_estimator = {
     ],
 };
 
-const installments_display = {
-    positions: ['after_price', 'before_add_to_cart'],
-    general: [
-        {
-            key: 'installments_count',
-            label: 'Number of Installments',
-            type: 'select',
-            options: [
-                { value: '2', label: '2 payments' },
-                { value: '3', label: '3 payments' },
-                { value: '4', label: '4 payments' },
-                { value: '6', label: '6 payments' },
-                { value: '12', label: '12 payments' },
-                { value: '18', label: '18 payments' },
-                { value: '24', label: '24 payments' },
-            ],
-            default: '4',
-        },
-        {
-            key: 'interest',
-            label: 'Interest Type',
-            type: 'select',
-            options: [
-                { value: 'free', label: 'Interest-free' },
-                { value: 'with', label: 'With interest (don\'t mention interest-free)' },
-            ],
-            default: 'free',
-        },
-        {
-            key: 'message',
-            label: 'Message (Interest-free)',
-            type: 'text',
-            default: '{count} interest-free payments of {price}',
-            hint: '{count} = number, {price} = calculated amount. Example: "{count} cuotas sin interés de {price}"',
-            showWhen: { key: 'interest', value: 'free' },
-        },
-        {
-            key: 'message_interest',
-            label: 'Message (With interest)',
-            type: 'text',
-            default: '{count} payments of {price}',
-            hint: 'Example: "{count} cuotas de {price}"',
-            showWhen: { key: 'interest', value: 'with' },
-        },
-        {
-            key: 'min_price',
-            label: 'Minimum Product Price',
-            type: 'number',
-            default: 0,
-            min: 0,
-            hint: 'Only show installments for products above this price. 0 = show for all.',
-        },
-        { key: 'divider_branding', label: 'Branding', type: 'divider' },
-        {
-            key: 'gateway_name',
-            label: 'Payment Gateway Name',
-            type: 'text',
-            default: '',
-            hint: 'Appended to the message. Example: "with PayPal", "con MercadoPago", "with Klarna". Leave empty to hide.',
-        },
-        {
-            key: 'show_icon',
-            label: 'Show Card Icon',
-            type: 'toggle',
-            default: true,
-        },
-        {
-            key: 'show_logo',
-            label: 'Show Custom Logo',
-            type: 'toggle',
-            default: false,
-            hint: 'Upload your payment gateway logo. Overrides the card icon when enabled.',
-        },
-        {
-            key: 'logo_url',
-            label: 'Logo URL',
-            type: 'text',
-            default: '',
-            hint: 'Paste the image URL (.png, .svg). Example: https://your-store.com/wp-content/uploads/paypal-logo.png',
-            showWhen: { key: 'show_logo', value: true },
-        },
-    ],
-    design: [
-        {
-            key: 'style',
-            label: 'Style',
-            type: 'select',
-            options: [
-                { value: 'inline', label: 'Inline — just icon + text, no background' },
-                { value: 'card', label: 'Card — light background with border' },
-                { value: 'pill', label: 'Pill — rounded capsule' },
-                { value: 'mercadolibre', label: 'MercadoLibre — green "sin interés" text' },
-                { value: 'amazon', label: 'Amazon — dark compact text, no decoration' },
-                { value: 'klarna', label: 'Klarna/BNPL — pink accent, soft card' },
-            ],
-            default: 'inline',
-        },
-        { key: 'bg_color', label: 'Background', type: 'color', default: '#F9FAFB' },
-        { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
-        { key: 'price_color', label: 'Price Highlight', type: 'color', default: '#111827' },
-        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#6366F1' },
-        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E5E7EB' },
-        { key: 'border_radius', label: 'Corner Radius (px)', type: 'number', default: 6, min: 0, max: 16 },
-    ],
-};
-
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3513,7 +3407,6 @@ export const MODULE_SCHEMAS = {
     usp_bar,
     personalized_recommendations,
     delivery_estimator,
-    installments_display,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

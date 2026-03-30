@@ -259,27 +259,7 @@ class WSB_Module_Manager {
                 'phase'    => 1,
             ),
             // H: Payments & Financing.
-            'installments_display' => array(
-                'name'     => __( 'Installments Display', 'wsb-pro' ),
-                'category' => 'payments',
-                'icon'     => 'payments',
-                'desc'     => __( 'Shows installment payment options below price.', 'wsb-pro' ),
-                'class'    => 'installments-display',
-                'hook'     => 'woocommerce_single_product_summary',
-                'priority' => 12,
-                'phase'    => 1,
-            ),
             // Payment Methods merged into Trust Badges (C2).
-            'multi_currency'    => array(
-                'name'     => __( 'Multi-Currency', 'wsb-pro' ),
-                'category' => 'payments',
-                'icon'     => 'currency_exchange',
-                'desc'     => __( 'Shows price in visitor\'s currency alongside store currency.', 'wsb-pro' ),
-                'class'    => 'multi-currency',
-                'hook'     => 'woocommerce_single_product_summary',
-                'priority' => 13,
-                'phase'    => 4,
-            ),
             // I: Rich Content.
             'aplus_content'     => array(
                 'name'     => __( 'A+ Content', 'wsb-pro' ),
