@@ -1,109 +1,82 @@
 /**
- * Comparison Table – Frontend Styles
- *
- * BEM: .wsb-comparison-table, .wsb-comparison-table__element--modifier
- * Mobile-first responsive design with horizontal scroll.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * Comparison Table — Frontend Styles
+ * BEM: .wsb-ct__element--modifier
  */
 
-/* === Base Container === */
-
-.wsb-comparison-table {
-    --_bg: var(--wsb-ct-bg, #ffffff);
-    --_border: var(--wsb-ct-border, #e2e8f0);
-    --_text: var(--wsb-ct-text, #1e293b);
-    --_header-bg: var(--wsb-ct-header-bg, #f8fafc);
-    --_hl-bg: var(--wsb-ct-hl-bg, #eef2ff);
-    --_hl-border: var(--wsb-ct-hl-border, #6366f1);
-    --_btn-bg: var(--wsb-ct-btn-bg, #6366f1);
-    --_btn-text: var(--wsb-ct-btn-text, #ffffff);
-
-    background: var(--_bg);
-    border: 1px solid var(--_border);
+/* ── Base ── */
+.wsb-ct {
+    background: var(--wsb-ct-bg, #fff);
+    border: 1px solid var(--wsb-ct-border, #E2E8F0);
     border-radius: 8px;
-    margin: 24px 0;
     overflow: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.4;
 }
 
-/* === Heading === */
-
-.wsb-comparison-table__heading {
+.wsb-ct__title {
     font-size: 18px;
     font-weight: 700;
-    color: var(--_text);
+    color: var(--wsb-ct-text, #1E293B);
     margin: 0;
     padding: 16px 20px;
-    border-bottom: 1px solid var(--_border);
+    border-bottom: 1px solid var(--wsb-ct-border, #E2E8F0);
 }
 
-/* === Scroll Wrapper (mobile) === */
-
-.wsb-comparison-table__scroll {
+/* ── Scroll Wrapper ── */
+.wsb-ct__scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
 }
 
-/* === Table === */
-
-.wsb-comparison-table__table {
+/* ── Table ── */
+.wsb-ct__table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 500px;
+    min-width: 480px;
     font-size: 13px;
 }
 
-/* === Label Cell (first column) === */
-
-.wsb-comparison-table__label-cell {
-    background: var(--_header-bg);
-    color: var(--_text);
+/* ── Label Cell ── */
+.wsb-ct__label {
+    background: var(--wsb-ct-header, #F8FAFC);
+    color: var(--wsb-ct-text, #1E293B);
     font-weight: 600;
     font-size: 13px;
     text-align: left;
     padding: 10px 16px;
-    border-bottom: 1px solid var(--_border);
-    border-right: 1px solid var(--_border);
-    min-width: 100px;
+    border-bottom: 1px solid var(--wsb-ct-border, #E2E8F0);
+    border-right: 1px solid var(--wsb-ct-border, #E2E8F0);
     white-space: nowrap;
+    min-width: 90px;
 }
 
-/* === Data Cell === */
-
-.wsb-comparison-table__cell {
+/* ── Data Cell ── */
+.wsb-ct__cell {
     padding: 10px 16px;
     text-align: center;
-    color: var(--_text);
-    border-bottom: 1px solid var(--_border);
+    color: var(--wsb-ct-text, #1E293B);
+    border-bottom: 1px solid var(--wsb-ct-border, #E2E8F0);
     vertical-align: middle;
 }
 
-/* === Highlighted Column === */
-
-.wsb-comparison-table__cell--highlight {
-    background: var(--_hl-bg);
-    border-left: 2px solid var(--_hl-border);
-    border-right: 2px solid var(--_hl-border);
+/* ── Highlight (current product column) ── */
+.wsb-ct__cell--hl {
+    background: var(--wsb-ct-hl-bg, #EEF2FF);
+    border-left: 2px solid var(--wsb-ct-hl-border, #6366F1);
+    border-right: 2px solid var(--wsb-ct-hl-border, #6366F1);
 }
 
-.wsb-comparison-table__row--images .wsb-comparison-table__cell--highlight {
-    border-top: 2px solid var(--_hl-border);
+.wsb-ct__cell--hl-top {
+    border-top: 2px solid var(--wsb-ct-hl-border, #6366F1);
 }
 
-.wsb-comparison-table__row--actions .wsb-comparison-table__cell--highlight {
-    border-bottom: 2px solid var(--_hl-border);
+.wsb-ct__cell--hl-bottom {
+    border-bottom: 2px solid var(--wsb-ct-hl-border, #6366F1);
 }
 
-/* === Product Image === */
+/* ── Image ── */
+.wsb-ct__cell--img { padding: 16px; }
 
-.wsb-comparison-table__cell--image {
-    padding: 16px;
-}
-
-.wsb-comparison-table__image {
+.wsb-ct__img {
     max-width: 100px;
     height: auto;
     display: block;
@@ -111,102 +84,125 @@
     border-radius: 6px;
 }
 
-/* === Product Link === */
-
-.wsb-comparison-table__product-link {
-    color: var(--_text);
+/* ── Product link ── */
+.wsb-ct__link {
+    color: var(--wsb-ct-text, #1E293B);
     text-decoration: none;
     font-weight: 600;
     font-size: 13px;
 }
 
-.wsb-comparison-table__product-link:hover {
+.wsb-ct__link:hover {
     text-decoration: underline;
-    color: var(--_hl-border);
+    color: var(--wsb-ct-hl-border, #6366F1);
 }
 
-/* === Current Badge === */
-
-.wsb-comparison-table__current-badge {
+/* ── Current badge ── */
+.wsb-ct__badge {
     display: block;
     font-size: 11px;
     font-weight: 600;
-    color: var(--_hl-border);
+    color: var(--wsb-ct-hl-border, #6366F1);
     margin-top: 4px;
 }
 
-/* === Price Cell === */
-
-.wsb-comparison-table__cell--price {
+/* ── Price ── */
+.wsb-ct__cell--price {
     font-weight: 700;
     font-size: 14px;
 }
 
-/* === Rating === */
-
-.wsb-comparison-table__rating {
-    font-weight: 600;
-}
-
-.wsb-comparison-table__review-count {
+/* ── Rating ── */
+.wsb-ct__rc {
     font-weight: 400;
-    opacity: 0.7;
-    font-size: 12px;
+    opacity: .7;
+    font-size: 11px;
 }
 
-/* === Buttons === */
-
-.wsb-comparison-table__add-btn {
+/* ── Buttons ── */
+.wsb-ct__btn {
     display: inline-block;
     padding: 8px 16px;
-    background: var(--_btn-bg);
-    color: var(--_btn-text);
+    background: var(--wsb-ct-btn-bg, #6366F1);
+    color: var(--wsb-ct-btn-text, #fff);
     border-radius: 6px;
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
-    transition: opacity 0.2s ease;
+    transition: opacity .2s;
     white-space: nowrap;
 }
 
-.wsb-comparison-table__add-btn:hover {
-    opacity: 0.9;
-}
+.wsb-ct__btn:hover { opacity: .9; }
 
-.wsb-comparison-table__view-btn {
-    display: inline-block;
-    padding: 8px 16px;
+.wsb-ct__btn--outline {
     background: transparent;
-    color: var(--_btn-bg);
-    border: 1px solid var(--_btn-bg);
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background 0.2s ease, color 0.2s ease;
-    white-space: nowrap;
+    color: var(--wsb-ct-btn-bg, #6366F1);
+    border: 1px solid var(--wsb-ct-btn-bg, #6366F1);
 }
 
-.wsb-comparison-table__view-btn:hover {
-    background: var(--_btn-bg);
-    color: var(--_btn-text);
+.wsb-ct__btn--outline:hover {
+    background: var(--wsb-ct-btn-bg, #6366F1);
+    color: var(--wsb-ct-btn-text, #fff);
+    opacity: 1;
 }
 
-/* === Responsive === */
 
+/* ═══════════════════════════════════════
+   STYLE: default
+   ═══════════════════════════════════════ */
+/* Base styles above */
+
+
+/* ═══════════════════════════════════════
+   STYLE: minimal
+   No outer border, clean
+   ═══════════════════════════════════════ */
+.wsb-ct--minimal {
+    border: none;
+    border-radius: 0;
+}
+
+.wsb-ct--minimal .wsb-ct__title {
+    padding-left: 0;
+    border-bottom: 2px solid var(--wsb-ct-border, #E2E8F0);
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: striped
+   Alternating row colors
+   ═══════════════════════════════════════ */
+.wsb-ct--striped .wsb-ct__table tr:nth-child(even) .wsb-ct__cell {
+    background: #F9FAFB;
+}
+
+.wsb-ct--striped .wsb-ct__table tr:nth-child(even) .wsb-ct__cell--hl {
+    background: var(--wsb-ct-hl-bg, #EEF2FF);
+}
+
+
+/* ═══════════════════════════════════════
+   Responsive
+   ═══════════════════════════════════════ */
 @media (max-width: 768px) {
-    .wsb-comparison-table__heading {
+    .wsb-ct__title {
         font-size: 16px;
         padding: 12px 16px;
     }
 
-    .wsb-comparison-table__image {
+    .wsb-ct__img {
         max-width: 70px;
     }
 
-    .wsb-comparison-table__label-cell,
-    .wsb-comparison-table__cell {
+    .wsb-ct__label,
+    .wsb-ct__cell {
         padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    .wsb-ct__btn {
+        padding: 6px 12px;
         font-size: 12px;
     }
 }

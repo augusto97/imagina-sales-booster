@@ -122,7 +122,6 @@ export const MODULES = [
   // Payment Methods merged into Trust Badges (C2).
 
   // A+ Rich Content
-  { id: 'aplus_content', name: 'A+ Content', category: 'content', description: 'Visual section builder for rich product content.' },
   { id: 'comparison_table', name: 'Comparison Table', category: 'content', description: 'Compare products side by side.' },
   { id: 'product_hotspots', name: 'Image Hotspots', category: 'content', description: 'Clickable info points on product images.' },
   { id: 'product_video', name: 'Product Video', category: 'content', description: 'Embed video in product page.' },

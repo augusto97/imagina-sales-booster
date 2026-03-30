@@ -3385,36 +3385,93 @@ const delivery_estimator = {
     ],
 };
 
-const aplus_content = {
+const comparison_table = {
     positions: ['after_product_summary'],
     general: [
         {
-            key: 'info_aplus',
-            type: 'info',
-            text: 'A+ Content sections are created and managed in the "A+ Content" page in the sidebar. Here you link a template to this module and configure the display.',
+            key: 'title',
+            label: 'Section Title',
+            type: 'text',
+            default: 'Compare Products',
+            hint: 'Example: "Compara productos", "Compare with similar items". Leave empty to hide.',
         },
         {
-            key: 'template_id',
-            label: 'A+ Template',
-            type: 'number',
-            default: 0,
-            hint: 'Enter the ID of the A+ Template to display. Templates are created in the A+ Content manager (sidebar menu). Products can also have a template set via the product meta field "_wsb_aplus_id" which takes priority.',
+            key: 'max_products',
+            label: 'Products to Compare',
+            type: 'select',
+            options: [
+                { value: '3', label: '3 products' },
+                { value: '4', label: '4 products' },
+                { value: '5', label: '5 products' },
+            ],
+            default: '4',
+            hint: 'Current product + similar products from the same category.',
         },
         {
-            key: 'show_dividers',
-            label: 'Show Section Dividers',
+            key: 'attributes',
+            label: 'Attributes to Compare',
+            type: 'text',
+            default: '',
+            hint: 'Comma-separated attribute slugs. Example: "pa_color, pa_size, pa_material". Leave empty to auto-detect attributes shared by the products.',
+        },
+        { key: 'divider_display', label: 'Display', type: 'divider' },
+        { key: 'show_price', label: 'Show Price Row', type: 'toggle', default: true },
+        { key: 'show_rating', label: 'Show Rating Row', type: 'toggle', default: true },
+        { key: 'show_button', label: 'Show Add to Cart Row', type: 'toggle', default: true },
+        {
+            key: 'highlight_current',
+            label: 'Highlight Current Product',
             type: 'toggle',
             default: true,
-            hint: 'Shows a subtle line between each content section.',
+            hint: 'Highlights the current product column with a colored border and background.',
         },
-        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 32, min: 0, max: 80 },
-        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 32, min: 0, max: 80 },
+        { key: 'divider_texts', label: 'Texts', type: 'divider' },
+        {
+            key: 'this_item_text',
+            label: '"This Item" Badge',
+            type: 'text',
+            default: 'This item',
+            hint: 'Text shown under the current product name. Example: "Este producto"',
+        },
+        {
+            key: 'button_text',
+            label: 'Add to Cart Text',
+            type: 'text',
+            default: 'Add to Cart',
+            hint: 'Example: "Agregar al carrito"',
+            showWhen: { key: 'show_button', value: true },
+        },
+        {
+            key: 'view_text',
+            label: '"View Product" Text',
+            type: 'text',
+            default: 'View Product',
+            hint: 'Shown for variable/out-of-stock products. Example: "Ver producto"',
+            showWhen: { key: 'show_button', value: true },
+        },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 24, min: 0, max: 60 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 24, min: 0, max: 60 },
     ],
     design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'default', label: 'Default — bordered table with header background' },
+                { value: 'minimal', label: 'Minimal — no outer border, clean' },
+                { value: 'striped', label: 'Striped — alternating row colors' },
+            ],
+            default: 'default',
+        },
         { key: 'bg_color', label: 'Background', type: 'color', default: '#FFFFFF' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E2E8F0' },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },
-        { key: 'accent_color', label: 'Accent Color (buttons, links)', type: 'color', default: '#6366F1' },
-        { key: 'border_color', label: 'Divider / Border Color', type: 'color', default: '#E2E8F0' },
+        { key: 'header_bg', label: 'Header Row Background', type: 'color', default: '#F8FAFC' },
+        { key: 'highlight_bg', label: 'Highlight Background', type: 'color', default: '#EEF2FF' },
+        { key: 'highlight_border', label: 'Highlight Border', type: 'color', default: '#6366F1' },
+        { key: 'button_bg', label: 'Button Background', type: 'color', default: '#6366F1' },
+        { key: 'button_text', label: 'Button Text', type: 'color', default: '#FFFFFF' },
     ],
 };
 
@@ -3440,7 +3497,7 @@ export const MODULE_SCHEMAS = {
     usp_bar,
     personalized_recommendations,
     delivery_estimator,
-    aplus_content,
+    comparison_table,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
