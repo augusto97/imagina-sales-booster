@@ -30,10 +30,13 @@ class WSB_Module_Personalized_Recommendations {
             'button_text'    => __( 'Add to Cart', 'wsb-pro' ),
             'shipping_text'  => __( 'Free shipping', 'wsb-pro' ),
             'sold_text'      => __( '{count} sold', 'wsb-pro' ),
-            'see_all_text'   => '',
-            'see_all_url'    => '',
-            'margin_top'     => 24,
-            'margin_bottom'  => 24,
+            'see_all_text'     => '',
+            'see_all_url'      => '',
+            'show_load_more'   => false,
+            'load_more_text'   => __( 'Load more', 'wsb-pro' ),
+            'load_more_count'  => 6,
+            'margin_top'       => 24,
+            'margin_bottom'    => 24,
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -48,7 +51,15 @@ class WSB_Module_Personalized_Recommendations {
             'border_radius' => '8',
         ) );
 
-        $products = $this->get_recommendations( $product, $s );
+        $is_grid       = in_array( $d['style'], array( 'card', 'minimal', 'temu', 'aliexpress' ), true );
+        $load_more     = $is_grid && ! empty( $s['show_load_more'] );
+        $visible_count = absint( $s['count'] );
+        $total_count   = $load_more ? $visible_count + ( absint( $s['load_more_count'] ) * 3 ) : $visible_count;
+
+        // Override count to fetch more products for "load more".
+        $fetch_s          = $s;
+        $fetch_s['count'] = $total_count;
+        $products         = $this->get_recommendations( $product, $fetch_s );
         if ( empty( $products ) ) return;
 
         $style   = sanitize_html_class( $d['style'] );
@@ -93,20 +104,20 @@ class WSB_Module_Personalized_Recommendations {
                     <button class="wsb-recs__arrow wsb-recs__arrow--next" data-wsb-recs-next aria-label="<?php esc_attr_e( 'Next', 'wsb-pro' ); ?>">›</button>
                 <?php endif; ?>
 
-                <div class="wsb-recs__grid" data-wsb-recs-grid>
-                    <?php foreach ( $products as $rec ) :
+                <div class="wsb-recs__grid" data-wsb-recs-grid data-wsb-recs-visible="<?php echo esc_attr( $visible_count ); ?>" data-wsb-recs-per-load="<?php echo esc_attr( $s['load_more_count'] ); ?>">
+                    <?php $idx = 0; foreach ( $products as $rec ) :
                         $sold_count = (int) $rec->get_total_sales();
-                        $is_on_sale = $rec->is_on_sale();
                         $discount_pct = 0;
-                        if ( $is_on_sale ) {
+                        if ( $rec->is_on_sale() ) {
                             $regular = (float) $rec->get_regular_price();
                             $sale    = (float) $rec->get_sale_price();
                             if ( $regular > 0 && $sale > 0 ) {
                                 $discount_pct = round( ( ( $regular - $sale ) / $regular ) * 100 );
                             }
                         }
+                        $hidden = $load_more && $idx >= $visible_count ? ' wsb-recs__card--hidden' : '';
                     ?>
-                        <div class="wsb-recs__card" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
+                        <div class="wsb-recs__card<?php echo $hidden; ?>" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
                             <a href="<?php echo esc_url( $rec->get_permalink() ); ?>" class="wsb-recs__link">
                                 <div class="wsb-recs__img">
                                     <?php echo $rec->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy' ) ); // phpcs:ignore ?>
@@ -137,9 +148,17 @@ class WSB_Module_Personalized_Recommendations {
                                 </button>
                             <?php endif; ?>
                         </div>
-                    <?php endforeach; ?>
+                    <?php $idx++; endforeach; ?>
                 </div>
             </div>
+
+            <?php if ( $load_more && count( $products ) > $visible_count ) : ?>
+                <div class="wsb-recs__load-more-wrap">
+                    <button class="wsb-recs__load-more" data-wsb-recs-load-more>
+                        <?php echo esc_html( $s['load_more_text'] ); ?>
+                    </button>
+                </div>
+            <?php endif; ?>
         </div>
         <?php
     }

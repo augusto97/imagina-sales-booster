@@ -179,6 +179,58 @@
 .wsb-recs__btn:hover { opacity: .9; }
 .wsb-recs__btn--loading { opacity: .6; pointer-events: none; }
 
+/* ── Hidden cards (load more) ── */
+.wsb-recs__card--hidden {
+    display: none;
+}
+
+/* ── Load More Button ── */
+.wsb-recs__load-more-wrap {
+    text-align: center;
+    margin-top: 16px;
+}
+
+.wsb-recs__load-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 32px;
+    background: transparent;
+    color: var(--wsb-pr-btn-bg, #4F46E5);
+    border: 1.5px solid var(--wsb-pr-btn-bg, #4F46E5);
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+
+.wsb-recs__load-more:hover {
+    background: var(--wsb-pr-btn-bg, #4F46E5);
+    color: var(--wsb-pr-btn-text, #fff);
+}
+
+/* Temu/AliExpress: orange/red load more */
+.wsb-recs--temu .wsb-recs__load-more {
+    color: #FB7701;
+    border-color: #FB7701;
+    border-radius: 24px;
+}
+.wsb-recs--temu .wsb-recs__load-more:hover {
+    background: #FB7701;
+    color: #fff;
+}
+
+.wsb-recs--aliexpress .wsb-recs__load-more {
+    color: #E62E04;
+    border-color: #E62E04;
+    border-radius: 20px;
+}
+.wsb-recs--aliexpress .wsb-recs__load-more:hover {
+    background: #E62E04;
+    color: #fff;
+}
+
 /* ── Carousel Arrows ── */
 .wsb-recs__arrow {
     display: none;

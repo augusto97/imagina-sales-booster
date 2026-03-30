@@ -92,6 +92,29 @@
             } );
     }
 
+    /* ── Load More ── */
+    function setupLoadMore( el ) {
+        var btn = el.querySelector( '[data-wsb-recs-load-more]' );
+        if ( ! btn ) return;
+
+        var grid    = el.querySelector( '[data-wsb-recs-grid]' );
+        var perLoad = parseInt( grid.dataset.wsbRecsPerLoad, 10 ) || 6;
+
+        btn.addEventListener( 'click', function () {
+            var hidden = grid.querySelectorAll( '.wsb-recs__card--hidden' );
+            var toShow = Math.min( perLoad, hidden.length );
+
+            for ( var i = 0; i < toShow; i++ ) {
+                hidden[ i ].classList.remove( 'wsb-recs__card--hidden' );
+            }
+
+            // Hide button if no more hidden cards.
+            if ( hidden.length <= toShow ) {
+                btn.style.display = 'none';
+            }
+        } );
+    }
+
     /* ── Init ── */
     function init() {
         var els = document.querySelectorAll( '[data-wsb-recommendations]' );
@@ -101,6 +124,7 @@
         els.forEach( function ( el ) {
             trackHistory( el );
             setupCarousel( el );
+            setupLoadMore( el );
         } );
     }
 
