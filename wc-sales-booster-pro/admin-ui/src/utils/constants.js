@@ -117,13 +117,9 @@ export const MODULES = [
 
   // Shipping & Delivery
   { id: 'delivery_estimator', name: 'Delivery Estimator', category: 'shipping', description: 'Show estimated delivery date on product page.' },
-  { id: 'shipping_options', name: 'Shipping Options', category: 'shipping', description: 'Mini-table of available shipping methods.' },
-  { id: 'shipping_origin', name: 'Shipping Origin', category: 'shipping', description: 'Local or international shipping badge.' },
 
   // Payments & Financing
-  { id: 'installments_display', name: 'Installments Display', category: 'payments', description: 'Show installment payment options below price.' },
   // Payment Methods merged into Trust Badges (C2).
-  { id: 'multi_currency', name: 'Multi-Currency', category: 'payments', description: 'Show price in visitor currency.' },
 
   // A+ Rich Content
   { id: 'aplus_content', name: 'A+ Content', category: 'content', description: 'Visual section builder for rich product content.' },

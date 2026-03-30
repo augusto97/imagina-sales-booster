@@ -258,48 +258,8 @@ class WSB_Module_Manager {
                 'priority' => 15,
                 'phase'    => 1,
             ),
-            'shipping_options'  => array(
-                'name'     => __( 'Shipping Options', 'wsb-pro' ),
-                'category' => 'shipping',
-                'icon'     => 'local_shipping',
-                'desc'     => __( 'Mini-table of shipping options with prices.', 'wsb-pro' ),
-                'class'    => 'shipping-options',
-                'hook'     => 'woocommerce_after_add_to_cart_form',
-                'priority' => 16,
-                'phase'    => 2,
-            ),
-            'shipping_origin'   => array(
-                'name'     => __( 'Shipping Origin', 'wsb-pro' ),
-                'category' => 'shipping',
-                'icon'     => 'warehouse',
-                'desc'     => __( 'Local/international shipping badge.', 'wsb-pro' ),
-                'class'    => 'shipping-origin',
-                'hook'     => 'woocommerce_after_add_to_cart_form',
-                'priority' => 17,
-                'phase'    => 4,
-            ),
             // H: Payments & Financing.
-            'installments_display' => array(
-                'name'     => __( 'Installments Display', 'wsb-pro' ),
-                'category' => 'payments',
-                'icon'     => 'payments',
-                'desc'     => __( 'Shows installment payment options below price.', 'wsb-pro' ),
-                'class'    => 'installments-display',
-                'hook'     => 'woocommerce_single_product_summary',
-                'priority' => 12,
-                'phase'    => 1,
-            ),
             // Payment Methods merged into Trust Badges (C2).
-            'multi_currency'    => array(
-                'name'     => __( 'Multi-Currency', 'wsb-pro' ),
-                'category' => 'payments',
-                'icon'     => 'currency_exchange',
-                'desc'     => __( 'Shows price in visitor\'s currency alongside store currency.', 'wsb-pro' ),
-                'class'    => 'multi-currency',
-                'hook'     => 'woocommerce_single_product_summary',
-                'priority' => 13,
-                'phase'    => 4,
-            ),
             // I: Rich Content.
             'aplus_content'     => array(
                 'name'     => __( 'A+ Content', 'wsb-pro' ),
