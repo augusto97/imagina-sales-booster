@@ -1,145 +1,83 @@
 /**
  * Personalized Recommendations — Frontend Styles
- *
- * BEM naming: .wsb-recommendations__element--modifier
- * Mobile-first responsive
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * BEM: .wsb-recs__element--modifier
  */
 
-/* ==========================================================================
-   CSS Custom Properties
-   ========================================================================== */
-
-.wsb-recommendations {
-    --wsb-pr-title: #111827;
-    --wsb-pr-bg: #ffffff;
-    --wsb-pr-card-bg: #ffffff;
-    --wsb-pr-card-border: #e5e7eb;
-    --wsb-pr-price: #111827;
-    --wsb-pr-btn-bg: #4F46E5;
-    --wsb-pr-btn-text: #ffffff;
-    --wsb-pr-columns: 4;
-    --wsb-pr-gap: 16px;
-    --wsb-pr-radius: 8px;
-}
-
-/* ==========================================================================
-   Base
-   ========================================================================== */
-
-.wsb-recommendations {
-    margin: 24px 0;
+/* ── Base ── */
+.wsb-recs {
     padding: 20px 0;
-    background: var(--wsb-pr-bg);
-    box-sizing: border-box;
-    opacity: 0;
-    transform: translateY(8px);
-    transition: opacity 0.4s ease, transform 0.4s ease;
+    background: var(--wsb-pr-bg, #fff);
 }
 
-.wsb-recommendations *,
-.wsb-recommendations *::before,
-.wsb-recommendations *::after {
-    box-sizing: border-box;
-}
-
-.wsb-recommendations--visible {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-/* ==========================================================================
-   Title
-   ========================================================================== */
-
-.wsb-recommendations__title {
+/* ── Title ── */
+.wsb-recs__title {
     margin: 0 0 16px;
-    padding: 0;
     font-size: 18px;
     font-weight: 700;
-    color: var(--wsb-pr-title);
+    color: var(--wsb-pr-title, #111827);
     line-height: 1.3;
 }
 
-/* ==========================================================================
-   Grid
-   ========================================================================== */
-
-.wsb-recommendations__grid {
+/* ── Grid ── */
+.wsb-recs__grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: var(--wsb-pr-gap);
+    gap: 16px;
 }
 
-/* ==========================================================================
-   Card
-   ========================================================================== */
-
-.wsb-recommendations__card {
+/* ── Card ── */
+.wsb-recs__card {
     display: flex;
     flex-direction: column;
-    background: var(--wsb-pr-card-bg);
-    border: 1px solid var(--wsb-pr-card-border);
-    border-radius: var(--wsb-pr-radius);
+    background: var(--wsb-pr-card-bg, #fff);
+    border: 1px solid var(--wsb-pr-card-border, #E5E7EB);
+    border-radius: var(--wsb-pr-radius, 8px);
     overflow: hidden;
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    transition: box-shadow .2s, transform .2s;
 }
 
-.wsb-recommendations__card:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+.wsb-recs__card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
     transform: translateY(-2px);
 }
 
-/* ==========================================================================
-   Link
-   ========================================================================== */
-
-.wsb-recommendations__link {
+/* ── Link ── */
+.wsb-recs__link {
     display: block;
     text-decoration: none;
     color: inherit;
     flex: 1;
 }
 
-/* ==========================================================================
-   Image
-   ========================================================================== */
-
-.wsb-recommendations__image-wrap {
+/* ── Image ── */
+.wsb-recs__img {
     position: relative;
     overflow: hidden;
-    background: #f9fafb;
+    background: #F9FAFB;
     aspect-ratio: 1 / 1;
 }
 
-.wsb-recommendations__image-wrap img {
+.wsb-recs__img img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform 0.3s ease;
+    transition: transform .3s;
 }
 
-.wsb-recommendations__card:hover .wsb-recommendations__image-wrap img {
+.wsb-recs__card:hover .wsb-recs__img img {
     transform: scale(1.05);
 }
 
-/* ==========================================================================
-   Info
-   ========================================================================== */
-
-.wsb-recommendations__info {
+/* ── Info ── */
+.wsb-recs__info {
     padding: 10px 12px;
 }
 
-.wsb-recommendations__name {
+.wsb-recs__name {
     margin: 0 0 4px;
-    padding: 0;
     font-size: 13px;
     font-weight: 600;
-    color: inherit;
     line-height: 1.3;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -148,88 +86,134 @@
     -webkit-box-orient: vertical;
 }
 
-.wsb-recommendations__price {
+.wsb-recs__rating {
+    display: block;
+    font-size: 11px;
+    color: #6B7280;
+    margin-bottom: 2px;
+}
+
+.wsb-recs__price {
     display: block;
     font-size: 14px;
     font-weight: 700;
-    color: var(--wsb-pr-price);
+    color: var(--wsb-pr-price, #111827);
     line-height: 1.4;
 }
 
-.wsb-recommendations__price del {
+.wsb-recs__price del {
     font-weight: 400;
-    opacity: 0.5;
+    opacity: .5;
     font-size: 12px;
 }
 
-.wsb-recommendations__price ins {
+.wsb-recs__price ins {
     text-decoration: none;
 }
 
-/* ==========================================================================
-   Add to Cart Button
-   ========================================================================== */
-
-.wsb-recommendations__button {
+/* ── Button ── */
+.wsb-recs__btn {
     display: block;
     width: calc(100% - 24px);
     margin: 0 12px 12px;
     padding: 8px 12px;
-    background: var(--wsb-pr-btn-bg);
-    color: var(--wsb-pr-btn-text);
+    background: var(--wsb-pr-btn-bg, #4F46E5);
+    color: var(--wsb-pr-btn-text, #fff);
     border: none;
     border-radius: 6px;
     font-size: 12px;
     font-weight: 600;
     text-align: center;
     cursor: pointer;
-    transition: opacity 0.2s ease;
-    line-height: 1.4;
+    transition: opacity .2s;
 }
 
-.wsb-recommendations__button:hover {
-    opacity: 0.9;
+.wsb-recs__btn:hover { opacity: .9; }
+.wsb-recs__btn:active { opacity: .8; }
+.wsb-recs__btn--loading { opacity: .6; pointer-events: none; }
+
+
+/* ═══════════════════════════════════════
+   STYLE: card (default)
+   Cards with border, hover effect
+   ═══════════════════════════════════════ */
+/* Base styles above */
+
+
+/* ═══════════════════════════════════════
+   STYLE: minimal
+   No card borders, clean
+   ═══════════════════════════════════════ */
+.wsb-recs--minimal .wsb-recs__card {
+    border: none;
+    border-radius: 0;
 }
 
-.wsb-recommendations__button:active {
-    opacity: 0.8;
+.wsb-recs--minimal .wsb-recs__card:hover {
+    box-shadow: none;
+    transform: none;
 }
 
-.wsb-recommendations__button--loading {
-    opacity: 0.6;
-    pointer-events: none;
+.wsb-recs--minimal .wsb-recs__img {
+    border-radius: var(--wsb-pr-radius, 8px);
 }
 
-/* ==========================================================================
+
+/* ═══════════════════════════════════════
+   STYLE: shadow
+   No border, shadow on hover
+   ═══════════════════════════════════════ */
+.wsb-recs--shadow .wsb-recs__card {
+    border: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+
+.wsb-recs--shadow .wsb-recs__card:hover {
+    box-shadow: 0 8px 24px rgba(0,0,0,.1);
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: horizontal
+   Single row, horizontal scroll
+   ═══════════════════════════════════════ */
+.wsb-recs--horizontal .wsb-recs__grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 12px;
+    padding-bottom: 4px;
+}
+
+.wsb-recs--horizontal .wsb-recs__grid::-webkit-scrollbar {
+    display: none;
+}
+
+.wsb-recs--horizontal .wsb-recs__card {
+    flex: 0 0 200px;
+    scroll-snap-align: start;
+}
+
+
+/* ═══════════════════════════════════════
    Responsive
-   ========================================================================== */
-
+   ═══════════════════════════════════════ */
 @media (min-width: 480px) {
-    .wsb-recommendations__grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .wsb-recommendations__name {
-        font-size: 14px;
-    }
-
-    .wsb-recommendations__button {
-        font-size: 13px;
-    }
+    .wsb-recs__name { font-size: 14px; }
+    .wsb-recs__btn { font-size: 13px; }
 }
 
 @media (min-width: 768px) {
-    .wsb-recommendations__grid {
+    .wsb-recs__grid {
         grid-template-columns: repeat(3, 1fr);
     }
-
-    .wsb-recommendations__title {
-        font-size: 20px;
-    }
+    .wsb-recs__title { font-size: 20px; }
 }
 
 @media (min-width: 1024px) {
-    .wsb-recommendations__grid {
-        grid-template-columns: repeat(var(--wsb-pr-columns), 1fr);
+    .wsb-recs__grid {
+        grid-template-columns: repeat(var(--wsb-pr-columns, 4), 1fr);
     }
 }

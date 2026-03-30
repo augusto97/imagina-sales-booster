@@ -1,201 +1,86 @@
 /**
  * Personalized Recommendations — Frontend JS
  *
- * Tracks browsing history in a cookie and handles add-to-cart actions.
- * Vanilla ES6, no jQuery.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * Tracks browsing history in cookie, handles add-to-cart via WC AJAX.
  */
-
 ( function () {
     'use strict';
 
-    var COOKIE_NAME = 'wsb_browsing_cats';
-    var MAX_HISTORY = 20;
-    var COOKIE_DAYS = 7;
+    var COOKIE = 'wsb_browsing_cats';
+    var MAX    = 20;
+    var DAYS   = 7;
 
-    /**
-     * Get a cookie value by name.
-     *
-     * @param {string} name
-     * @returns {string|null}
-     */
-    function getCookie( name ) {
-        var match = document.cookie.match(
-            new RegExp( '(?:^|;\\s*)' + name.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) + '=([^;]*)' )
-        );
-        return match ? decodeURIComponent( match[ 1 ] ) : null;
+    function getCookie( n ) {
+        var m = document.cookie.match( new RegExp( '(?:^|;\\s*)' + n.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) + '=([^;]*)' ) );
+        return m ? decodeURIComponent( m[1] ) : null;
     }
 
-    /**
-     * Set a cookie.
-     *
-     * @param {string} name
-     * @param {string} value
-     * @param {number} days
-     */
-    function setCookie( name, value, days ) {
-        var expires = new Date( Date.now() + days * 86400000 ).toUTCString();
-        document.cookie = name + '=' + encodeURIComponent( value ) + ';expires=' + expires + ';path=/;SameSite=Lax';
+    function setCookie( n, v, d ) {
+        document.cookie = n + '=' + encodeURIComponent( v ) + ';expires=' + new Date( Date.now() + d * 864e5 ).toUTCString() + ';path=/;SameSite=Lax';
     }
 
-    /**
-     * Track the current product's categories in browsing history cookie.
-     *
-     * @param {HTMLElement} el
-     */
-    function trackBrowsingHistory( el ) {
-        var historyData;
+    function trackHistory( el ) {
+        var data;
+        try { data = JSON.parse( el.dataset.wsbHistory || '{}' ); } catch ( e ) { return; }
+        var cats = data.categories || [];
+        if ( ! cats.length ) return;
 
-        try {
-            historyData = JSON.parse( el.dataset.wsbHistory || '{}' );
-        } catch ( e ) {
-            return;
-        }
-
-        var categories = historyData.categories || [];
-
-        if ( ! categories.length ) {
-            return;
-        }
-
-        // Get existing history.
         var existing = [];
-        var raw = getCookie( COOKIE_NAME );
-
+        var raw = getCookie( COOKIE );
         if ( raw ) {
-            try {
-                existing = JSON.parse( raw );
-                if ( ! Array.isArray( existing ) ) {
-                    existing = [];
-                }
-            } catch ( e ) {
-                existing = [];
-            }
+            try { existing = JSON.parse( raw ); } catch ( e ) { existing = []; }
+            if ( ! Array.isArray( existing ) ) existing = [];
         }
 
-        // Add new categories (avoid duplicates).
-        categories.forEach( function ( catId ) {
-            var id = parseInt( catId, 10 );
-            if ( id && existing.indexOf( id ) === -1 ) {
-                existing.push( id );
-            }
+        cats.forEach( function ( id ) {
+            id = parseInt( id, 10 );
+            if ( id && existing.indexOf( id ) === -1 ) existing.push( id );
         } );
 
-        // Limit to max history.
-        if ( existing.length > MAX_HISTORY ) {
-            existing = existing.slice( existing.length - MAX_HISTORY );
-        }
-
-        setCookie( COOKIE_NAME, JSON.stringify( existing ), COOKIE_DAYS );
+        if ( existing.length > MAX ) existing = existing.slice( existing.length - MAX );
+        setCookie( COOKIE, JSON.stringify( existing ), DAYS );
     }
 
-    /**
-     * Handle add-to-cart button click for recommended products.
-     *
-     * @param {Event} e
-     */
     function handleAddToCart( e ) {
-        var button = e.target.closest( '[data-wsb-add-to-cart]' );
-
-        if ( ! button ) {
-            return;
-        }
-
+        var btn = e.target.closest( '[data-wsb-add-to-cart]' );
+        if ( ! btn ) return;
         e.preventDefault();
 
-        var productId = button.dataset.wsbAddToCart;
+        var pid = btn.dataset.wsbAddToCart;
+        if ( ! pid ) return;
 
-        if ( ! productId ) {
-            return;
-        }
+        var originalText = btn.textContent;
+        btn.classList.add( 'wsb-recs__btn--loading' );
+        btn.textContent = '...';
 
-        button.classList.add( 'wsb-recommendations__button--loading' );
-        button.textContent = '...';
-
-        var formData = new FormData();
-        formData.append( 'action', 'wsb_dynamic_data' );
-        formData.append( 'data', JSON.stringify( {
-            product_id: productId,
-            modules: [ 'add_to_cart' ]
-        } ) );
-
-        var nonceEl = document.querySelector( '[data-wsb-nonce]' );
-        if ( nonceEl ) {
-            formData.append( 'nonce', nonceEl.dataset.wsbNonce );
-        }
-
-        var ajaxUrl = ( typeof wsbFrontend !== 'undefined' && wsbFrontend.ajaxUrl )
-            ? wsbFrontend.ajaxUrl
-            : '/wp-admin/admin-ajax.php';
-
-        fetch( ajaxUrl, {
-            method: 'POST',
-            body: formData,
-            credentials: 'same-origin'
-        } )
-        .then( function () {
-            button.textContent = '\u2713';
-            button.classList.remove( 'wsb-recommendations__button--loading' );
-
-            setTimeout( function () {
-                button.textContent = button.getAttribute( 'aria-label' ) || 'Add to Cart';
-            }, 2000 );
-        } )
-        .catch( function () {
-            button.textContent = 'Error';
-            button.classList.remove( 'wsb-recommendations__button--loading' );
-        } );
+        var url = '?add-to-cart=' + pid;
+        fetch( url, { method: 'POST', credentials: 'same-origin' } )
+            .then( function () {
+                btn.textContent = '✓';
+                btn.classList.remove( 'wsb-recs__btn--loading' );
+                // Refresh cart fragments.
+                if ( window.jQuery ) {
+                    window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
+                }
+                setTimeout( function () { btn.textContent = originalText; }, 2000 );
+            } )
+            .catch( function () {
+                btn.textContent = originalText;
+                btn.classList.remove( 'wsb-recs__btn--loading' );
+            } );
     }
 
-    /**
-     * Initialize a single recommendations element.
-     *
-     * @param {HTMLElement} el
-     */
-    function initRecommendations( el ) {
-        // Track browsing history.
-        trackBrowsingHistory( el );
-
-        // Show the element.
-        el.classList.add( 'wsb-recommendations--visible' );
-    }
-
-    /**
-     * Initialize all recommendation elements on the page.
-     */
     function init() {
-        var elements = document.querySelectorAll( '[data-wsb-recommendations]' );
+        var els = document.querySelectorAll( '[data-wsb-recommendations]' );
+        if ( ! els.length ) return;
 
-        if ( ! elements.length ) {
-            return;
-        }
-
-        // Delegate add-to-cart clicks.
         document.addEventListener( 'click', handleAddToCart );
 
-        elements.forEach( function ( el ) {
-            if ( 'IntersectionObserver' in window ) {
-                var observer = new IntersectionObserver(
-                    function ( entries ) {
-                        entries.forEach( function ( entry ) {
-                            if ( entry.isIntersecting ) {
-                                observer.unobserve( entry.target );
-                                initRecommendations( entry.target );
-                            }
-                        } );
-                    },
-                    { rootMargin: '200px' }
-                );
-                observer.observe( el );
-            } else {
-                initRecommendations( el );
-            }
+        els.forEach( function ( el ) {
+            trackHistory( el );
         } );
     }
 
-    // Run on DOM ready.
     if ( document.readyState === 'loading' ) {
         document.addEventListener( 'DOMContentLoaded', init );
     } else {

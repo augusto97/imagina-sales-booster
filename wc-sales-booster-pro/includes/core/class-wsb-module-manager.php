@@ -237,16 +237,6 @@ class WSB_Module_Manager {
                 'phase'    => 1,
             ),
             // F: Personalization.
-            'role_based_content' => array(
-                'name'     => __( 'Role-Based Content', 'wsb-pro' ),
-                'category' => 'personalization',
-                'icon'     => 'person',
-                'desc'     => __( 'Different content blocks per user role.', 'wsb-pro' ),
-                'class'    => 'role-based-content',
-                'hook'     => 'woocommerce_single_product_summary',
-                'priority' => 35,
-                'phase'    => 4,
-            ),
             'personalized_recommendations' => array(
                 'name'     => __( 'Personalized Recommendations', 'wsb-pro' ),
                 'category' => 'personalization',

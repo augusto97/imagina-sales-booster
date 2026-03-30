@@ -3091,6 +3091,114 @@ const usp_bar = {
     ],
 };
 
+const personalized_recommendations = {
+    positions: ['after_product_summary'],
+    general: [
+        {
+            key: 'title',
+            label: 'Section Title',
+            type: 'text',
+            default: 'Recommended for You',
+            hint: 'Example: "Recomendados para ti", "You may also like". Leave empty to hide.',
+        },
+        {
+            key: 'source',
+            label: 'Recommendation Source',
+            type: 'select',
+            options: [
+                { value: 'browsing_history', label: 'Browsing history — based on categories the visitor viewed' },
+                { value: 'same_category', label: 'Same category — products in the same category' },
+                { value: 'similar_tags', label: 'Similar tags — products with similar tags' },
+            ],
+            default: 'browsing_history',
+            hint: 'Browsing history uses a cookie to track which categories the visitor has viewed. Falls back to the fallback source if no history.',
+        },
+        {
+            key: 'fallback',
+            label: 'Fallback (when not enough products)',
+            type: 'select',
+            options: [
+                { value: 'popular', label: 'Popular — best selling products' },
+                { value: 'recent', label: 'Recent — newest products' },
+            ],
+            default: 'popular',
+        },
+        {
+            key: 'count',
+            label: 'Number of Products',
+            type: 'number',
+            default: 4,
+            min: 2,
+            max: 8,
+        },
+        {
+            key: 'columns',
+            label: 'Columns (desktop)',
+            type: 'select',
+            options: [
+                { value: '2', label: '2 columns' },
+                { value: '3', label: '3 columns' },
+                { value: '4', label: '4 columns' },
+                { value: '5', label: '5 columns' },
+                { value: '6', label: '6 columns' },
+            ],
+            default: '4',
+            hint: 'On mobile shows 2 columns. In horizontal style this controls card width.',
+        },
+        { key: 'divider_elements', label: 'Card Elements', type: 'divider' },
+        {
+            key: 'show_price',
+            label: 'Show Price',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'show_rating',
+            label: 'Show Star Rating',
+            type: 'toggle',
+            default: false,
+        },
+        {
+            key: 'show_button',
+            label: 'Show Add to Cart Button',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'button_text',
+            label: 'Button Text',
+            type: 'text',
+            default: 'Add to Cart',
+            hint: 'Example: "Agregar al carrito", "Comprar"',
+            showWhen: { key: 'show_button', value: true },
+        },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 24, min: 0, max: 60 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 24, min: 0, max: 60 },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — bordered cards with hover effect' },
+                { value: 'minimal', label: 'Minimal — no borders, clean images' },
+                { value: 'shadow', label: 'Shadow — no borders, shadow on hover' },
+                { value: 'horizontal', label: 'Horizontal — single row, scroll sideways' },
+            ],
+            default: 'card',
+        },
+        { key: 'bg_color', label: 'Section Background', type: 'color', default: '#FFFFFF' },
+        { key: 'title_color', label: 'Title Color', type: 'color', default: '#111827' },
+        { key: 'card_bg', label: 'Card Background', type: 'color', default: '#FFFFFF' },
+        { key: 'card_border', label: 'Card Border', type: 'color', default: '#E5E7EB' },
+        { key: 'price_color', label: 'Price Color', type: 'color', default: '#111827' },
+        { key: 'button_bg', label: 'Button Background', type: 'color', default: '#4F46E5' },
+        { key: 'button_text', label: 'Button Text', type: 'color', default: '#FFFFFF' },
+        { key: 'border_radius', label: 'Card Radius (px)', type: 'number', default: 8, min: 0, max: 16 },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3111,6 +3219,7 @@ export const MODULE_SCHEMAS = {
     added_to_cart_popup,
     back_in_stock,
     usp_bar,
+    personalized_recommendations,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
