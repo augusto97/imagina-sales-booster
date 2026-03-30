@@ -1,199 +1,99 @@
 /**
  * Delivery Estimator — Frontend Styles
- * BEM: .wsb-de__element--modifier
  */
 
-/* ── Base ── */
+/* ── Base: single inline element ── */
 .wsb-de {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    background: var(--wsb-de-bg, #F0FDF4);
-    color: var(--wsb-de-text, #374151);
-    border: 1px solid var(--wsb-de-border, #BBF7D0);
-    border-radius: var(--wsb-de-radius, 8px);
-    padding: 12px 16px;
-    font-size: 14px;
-    line-height: 1.5;
-    margin: 10px 0;
-}
-
-/* ── Icon ── */
-.wsb-de__icon {
-    flex-shrink: 0;
-    color: var(--wsb-de-icon, #16A34A);
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    padding-top: 1px;
-}
-
-.wsb-de__icon svg {
-    width: 22px;
-    height: 22px;
-    display: block;
-}
-
-/* ── Content ── */
-.wsb-de__content {
-    flex: 1;
-    min-width: 0;
-}
-
-.wsb-de__message {
-    margin: 0 0 2px;
-    font-size: 13px;
-    color: var(--wsb-de-text, #374151);
-}
-
-/* ── Countdown ── */
-.wsb-de__countdown {
-    margin: 0 0 2px;
-    font-size: 13px;
-    color: var(--wsb-de-hi, #15803D);
-    font-weight: 600;
-}
-
-.wsb-de__countdown-label {
-    font-weight: 400;
-}
-
-.wsb-de__countdown-time {
-    font-variant-numeric: tabular-nums;
-}
-
-/* ── Date line ── */
-.wsb-de__date {
-    margin: 0;
+    gap: 6px;
     font-size: 14px;
+    line-height: 1.4;
+    color: var(--wsb-de-text, #374151);
+    margin: 8px 0;
 }
 
-.wsb-de__date-label {
+.wsb-de__icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.wsb-de__text {
     color: var(--wsb-de-text, #374151);
 }
 
-.wsb-de__date strong {
+.wsb-de__text strong {
     color: var(--wsb-de-hi, #15803D);
-}
-
-
-/* ── Sizes ── */
-.wsb-de--size-small {
-    font-size: 12px;
-    padding: 8px 12px;
-    gap: 8px;
-}
-
-.wsb-de--size-small .wsb-de__icon svg {
-    width: 18px;
-    height: 18px;
-}
-
-.wsb-de--size-small .wsb-de__message,
-.wsb-de--size-small .wsb-de__countdown {
-    font-size: 11px;
-}
-
-.wsb-de--size-small .wsb-de__date {
-    font-size: 12px;
-}
-
-.wsb-de--size-large {
-    font-size: 15px;
-    padding: 14px 20px;
-}
-
-.wsb-de--size-large .wsb-de__icon svg {
-    width: 26px;
-    height: 26px;
-}
-
-.wsb-de--size-large .wsb-de__date {
-    font-size: 16px;
+    font-weight: 700;
 }
 
 
 /* ═══════════════════════════════════════
-   STYLE: card (default)
-   Background + border
+   STYLE: minimal (default)
+   Just text + icon, no background
    ═══════════════════════════════════════ */
 /* Base styles above */
 
 
 /* ═══════════════════════════════════════
-   STYLE: minimal
-   No background, no border
+   STYLE: card
+   Background with border
    ═══════════════════════════════════════ */
-.wsb-de--minimal {
-    background: transparent;
-    border: none;
-    padding: 8px 0;
-    border-radius: 0;
+.wsb-de--card {
+    background: var(--wsb-de-bg, #F0FDF4);
+    border: 1px solid var(--wsb-de-border, #BBF7D0);
+    border-radius: var(--wsb-de-radius, 8px);
+    padding: 10px 14px;
+    display: flex;
+    width: 100%;
 }
 
 
 /* ═══════════════════════════════════════
    STYLE: accent
-   Left border only
+   Left border highlight
    ═══════════════════════════════════════ */
 .wsb-de--accent {
-    border: none;
+    background: var(--wsb-de-bg, #F0FDF4);
     border-left: 3px solid var(--wsb-de-icon, #16A34A);
-    border-radius: 0 var(--wsb-de-radius, 8px) var(--wsb-de-radius, 8px) 0;
+    border-radius: 0;
+    padding: 8px 12px;
+    display: flex;
+    width: 100%;
 }
 
 
 /* ═══════════════════════════════════════
-   STYLE: inline
-   Single line, no background, compact
+   STYLE: pill
+   Rounded capsule
    ═══════════════════════════════════════ */
-.wsb-de--inline {
-    background: transparent;
-    border: none;
-    padding: 4px 0;
-    border-radius: 0;
-    align-items: center;
-}
-
-.wsb-de--inline .wsb-de__content {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.wsb-de--inline .wsb-de__message,
-.wsb-de--inline .wsb-de__countdown,
-.wsb-de--inline .wsb-de__date {
-    margin: 0;
+.wsb-de--pill {
+    background: var(--wsb-de-bg, #F0FDF4);
+    border: 1px solid var(--wsb-de-border, #BBF7D0);
+    border-radius: 20px;
+    padding: 6px 14px;
     font-size: 13px;
-}
-
-.wsb-de--inline .wsb-de__icon svg {
-    width: 18px;
-    height: 18px;
 }
 
 
 /* ═══════════════════════════════════════
    STYLE: banner
-   Full-width green strip
+   Full width, solid green bg, white text
    ═══════════════════════════════════════ */
 .wsb-de--banner {
     background: var(--wsb-de-icon, #16A34A);
-    border: none;
-    border-radius: 0;
+    border-radius: var(--wsb-de-radius, 8px);
+    padding: 10px 16px;
+    display: flex;
+    width: 100%;
     color: #fff;
     --wsb-de-text: #fff;
     --wsb-de-hi: #fff;
-    padding: 10px 16px;
 }
 
 .wsb-de--banner .wsb-de__icon {
-    color: rgba(255,255,255,.8);
-}
-
-.wsb-de--banner .wsb-de__date strong {
-    color: #fff;
+    opacity: .8;
 }
 
 
@@ -202,17 +102,6 @@
    ═══════════════════════════════════════ */
 @media (max-width: 768px) {
     .wsb-de {
-        padding: 10px 12px;
-        gap: 8px;
-        font-size: 13px;
-    }
-
-    .wsb-de__icon svg {
-        width: 20px;
-        height: 20px;
-    }
-
-    .wsb-de__date {
         font-size: 13px;
     }
 }

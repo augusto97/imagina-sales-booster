@@ -1,6 +1,6 @@
 /**
  * Delivery Estimator — Frontend JS
- * Live countdown to cutoff, recalculates when cutoff passes.
+ * Live countdown, single line update every minute.
  */
 ( function () {
     'use strict';
@@ -10,20 +10,16 @@
     }
 
     function setup( el ) {
-        var cutoff        = el.dataset.cutoffTime || '14:00';
-        var days          = parseInt( el.dataset.shippingDays, 10 ) || 2;
-        var noWeekends    = el.dataset.excludeWeekends === '1';
-        var msgBefore     = el.dataset.messageBefore || '';
-        var msgAfter      = el.dataset.messageAfter || '';
-        var deliveryLabel = el.dataset.deliveryLabel || '';
-        var countdownLabel = el.dataset.countdownLabel || '';
-        var nonBiz        = [];
+        var cutoff     = el.dataset.cutoffTime || '14:00';
+        var days       = parseInt( el.dataset.shippingDays, 10 ) || 2;
+        var noWe       = el.dataset.excludeWeekends === '1';
+        var msgBefore  = el.dataset.messageBefore || '';
+        var msgAfter   = el.dataset.messageAfter || '';
+        var nonBiz     = [];
         try { nonBiz = JSON.parse( el.dataset.nonBusiness || '[]' ); } catch ( e ) {}
 
-        var msgEl  = el.querySelector( '[data-wsb-de-message]' );
-        var cdEl   = el.querySelector( '[data-wsb-de-countdown]' );
-        var timeEl = el.querySelector( '[data-wsb-de-time]' );
-        var dateEl = el.querySelector( '[data-wsb-de-date]' );
+        var textEl = el.querySelector( '[data-wsb-de-message]' );
+        if ( ! textEl ) return;
 
         function update() {
             var now    = new Date();
@@ -31,26 +27,20 @@
             var remain = co.getTime() - now.getTime();
 
             if ( remain > 0 ) {
-                var h = Math.floor( remain / 3600000 );
-                var m = Math.floor( ( remain % 3600000 ) / 60000 );
+                var h  = Math.floor( remain / 3600000 );
+                var m  = Math.floor( ( remain % 3600000 ) / 60000 );
                 var ts = ( h > 0 ? h + 'h ' : '' ) + m + 'm';
-
-                if ( timeEl ) timeEl.textContent = ts;
-                if ( cdEl ) cdEl.style.display = '';
-
-                var dd = calcDate( now, days, noWeekends, nonBiz );
-                if ( dateEl ) dateEl.innerHTML = '<span class="wsb-de__date-label">' + esc( deliveryLabel ) + ':</span> <strong>' + esc( fmtDate( dd ) ) + '</strong>';
-                if ( msgEl && msgBefore ) {
-                    msgEl.textContent = msgBefore.replace( '{time_remaining}', ts ).replace( '{delivery_date}', fmtDate( dd ) );
-                }
+                var dd = calcDate( now, days, noWe, nonBiz );
+                var msg = msgBefore
+                    .replace( '{time_remaining}', '<strong>' + ts + '</strong>' )
+                    .replace( '{delivery_date}', '<strong>' + fmtDate( dd ) + '</strong>' );
+                textEl.innerHTML = msg;
             } else {
-                if ( cdEl ) cdEl.style.display = 'none';
-                var tom = new Date( now ); tom.setDate( tom.getDate() + 1 );
-                var dd2 = calcDate( tom, days, noWeekends, nonBiz );
-                if ( dateEl ) dateEl.innerHTML = '<span class="wsb-de__date-label">' + esc( deliveryLabel ) + ':</span> <strong>' + esc( fmtDate( dd2 ) ) + '</strong>';
-                if ( msgEl ) {
-                    msgEl.textContent = ( msgAfter || deliveryLabel + ': {delivery_date}' ).replace( '{delivery_date}', fmtDate( dd2 ) );
-                }
+                var tom = new Date( now );
+                tom.setDate( tom.getDate() + 1 );
+                var dd2 = calcDate( tom, days, noWe, nonBiz );
+                textEl.innerHTML = ( msgAfter || '{delivery_date}' )
+                    .replace( '{delivery_date}', '<strong>' + fmtDate( dd2 ) + '</strong>' );
             }
         }
 
@@ -59,8 +49,7 @@
     }
 
     function getCutoff( t ) {
-        var p = t.split( ':' );
-        var d = new Date();
+        var p = t.split( ':' ), d = new Date();
         d.setHours( parseInt( p[0], 10 ) || 14, parseInt( p[1], 10 ) || 0, 0, 0 );
         return d;
     }
@@ -82,12 +71,6 @@
         try {
             return d.toLocaleDateString( undefined, { weekday: 'long', month: 'long', day: 'numeric' } );
         } catch ( e ) { return d.toDateString(); }
-    }
-
-    function esc( s ) {
-        var d = document.createElement( 'div' );
-        d.appendChild( document.createTextNode( s ) );
-        return d.innerHTML;
     }
 
     if ( document.readyState === 'loading' ) {
