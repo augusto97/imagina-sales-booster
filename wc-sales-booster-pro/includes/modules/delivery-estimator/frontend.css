@@ -1,127 +1,225 @@
 /**
  * Delivery Estimator — Frontend Styles
- *
- * Clean block with truck icon, delivery date, and countdown to cutoff.
- * Green accent for fast-delivery feel.
- *
- * @package WSB_Pro
- * @since   1.0.0
  */
 
-/* -------------------------------------------------------
-   Base
-   ------------------------------------------------------- */
-.wsb-delivery-estimator {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    background: var(--wsb-de-bg, #f0fdf4);
-    color: var(--wsb-de-text, #374151);
-    border: 1px solid var(--wsb-de-border, #bbf7d0);
-    border-radius: 8px;
-    padding: 12px 16px;
-    font-size: 14px;
-    line-height: 1.5;
-    margin: 10px 0;
-}
-
-/* -------------------------------------------------------
-   Icon
-   ------------------------------------------------------- */
-.wsb-delivery-estimator__icon {
-    flex-shrink: 0;
-    color: var(--wsb-de-icon, #16a34a);
-    display: flex;
+/* ── Base: single inline element ── */
+.wsb-de {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding-top: 2px;
+    gap: 6px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--wsb-de-text, #374151);
+    margin: 8px 0;
 }
 
-.wsb-delivery-estimator__icon svg {
-    width: 24px;
-    height: 24px;
-    display: block;
+.wsb-de__icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    line-height: 1;
 }
 
-/* -------------------------------------------------------
-   Content
-   ------------------------------------------------------- */
-.wsb-delivery-estimator__content {
-    flex: 1;
-    min-width: 0;
-}
-
-/* -------------------------------------------------------
-   Message (main line with countdown context)
-   ------------------------------------------------------- */
-.wsb-delivery-estimator__message {
-    margin: 0 0 4px;
-    font-size: 13px;
+.wsb-de__text {
     color: var(--wsb-de-text, #374151);
 }
 
-/* -------------------------------------------------------
-   Countdown to cutoff
-   ------------------------------------------------------- */
-.wsb-delivery-estimator__countdown {
-    margin: 0 0 4px;
+.wsb-de__text strong {
+    color: var(--wsb-de-hi, #15803D);
+    font-weight: 700;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: minimal (default)
+   Just text + icon, no background
+   ═══════════════════════════════════════ */
+/* Base styles above */
+
+
+/* ═══════════════════════════════════════
+   STYLE: card
+   Background with border
+   ═══════════════════════════════════════ */
+.wsb-de--card {
+    background: var(--wsb-de-bg, #F0FDF4);
+    border: 1px solid var(--wsb-de-border, #BBF7D0);
+    border-radius: var(--wsb-de-radius, 8px);
+    padding: 10px 14px;
+    display: flex;
+    width: 100%;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: accent
+   Left border highlight
+   ═══════════════════════════════════════ */
+.wsb-de--accent {
+    background: var(--wsb-de-bg, #F0FDF4);
+    border-left: 3px solid var(--wsb-de-icon, #16A34A);
+    border-radius: 0;
+    padding: 8px 12px;
+    display: flex;
+    width: 100%;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: pill
+   Rounded capsule
+   ═══════════════════════════════════════ */
+.wsb-de--pill {
+    background: var(--wsb-de-bg, #F0FDF4);
+    border: 1px solid var(--wsb-de-border, #BBF7D0);
+    border-radius: 20px;
+    padding: 6px 14px;
     font-size: 13px;
-    color: var(--wsb-de-highlight, #15803d);
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: banner
+   Full width, solid green bg, white text
+   ═══════════════════════════════════════ */
+.wsb-de--banner {
+    background: var(--wsb-de-icon, #16A34A);
+    border-radius: var(--wsb-de-radius, 8px);
+    padding: 10px 16px;
+    display: flex;
+    width: 100%;
+    color: #fff;
+    --wsb-de-text: #fff;
+    --wsb-de-hi: #fff;
+}
+
+.wsb-de--banner .wsb-de__icon {
+    opacity: .8;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: Amazon
+   Dark text, "FREE delivery" bold, green countdown,
+   no background, 2-line feel (message + countdown)
+   ═══════════════════════════════════════════════════════ */
+.wsb-de--amazon {
+    --wsb-de-text: #0F1111;
+    --wsb-de-hi: #007600;
+    font-size: 14px;
+    gap: 6px;
+}
+
+.wsb-de--amazon .wsb-de__icon {
+    font-size: 15px;
+    color: #0F1111;
+}
+
+.wsb-de--amazon .wsb-de__text strong {
+    color: #0F1111;
+    font-weight: 700;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: Temu
+   Orange "Free shipping" badge inline, delivery date
+   as normal text, compact, warm feel
+   ═══════════════════════════════════════════════════════ */
+.wsb-de--temu {
+    --wsb-de-text: #222;
+    --wsb-de-hi: #FB7701;
+    font-size: 13px;
+    gap: 8px;
+    align-items: center;
+}
+
+.wsb-de--temu .wsb-de__icon {
+    background: #FB7701;
+    color: #fff;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    line-height: 1.2;
+}
+
+/* Override the truck emoji to text for Temu badge look */
+.wsb-de--temu .wsb-de__icon::after {
+    content: ' Free';
+    font-weight: 700;
+    font-size: 11px;
+    font-style: normal;
+}
+
+.wsb-de--temu .wsb-de__text strong {
+    color: #222;
     font-weight: 600;
 }
 
-.wsb-delivery-estimator__countdown-label {
-    font-weight: 400;
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: AliExpress
+   Green "Free Shipping" text, inside a light bordered
+   card, truck icon, dates in regular text
+   ═══════════════════════════════════════════════════════ */
+.wsb-de--aliexpress {
+    --wsb-de-text: #191919;
+    --wsb-de-hi: #191919;
+    --wsb-de-bg: #FFFFFF;
+    --wsb-de-border: #EFEFEF;
+    background: #FFFFFF;
+    border: 1px solid #EFEFEF;
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    width: 100%;
+    font-size: 13px;
+    gap: 8px;
 }
 
-.wsb-delivery-estimator__countdown-time {
-    font-variant-numeric: tabular-nums;
+.wsb-de--aliexpress .wsb-de__icon {
+    color: #00B578;
+    font-size: 16px;
 }
 
-/* -------------------------------------------------------
-   Delivery date line
-   ------------------------------------------------------- */
-.wsb-delivery-estimator__date {
-    margin: 0;
+.wsb-de--aliexpress .wsb-de__text strong {
+    color: #191919;
+    font-weight: 600;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: MercadoLibre
+   Green truck icon, "Llega gratis" in bold green #00A650,
+   no background, clean 2-line look
+   ═══════════════════════════════════════════════════════ */
+.wsb-de--mercadolibre {
+    --wsb-de-text: #333;
+    --wsb-de-hi: #00A650;
     font-size: 14px;
+    gap: 8px;
 }
 
-.wsb-delivery-estimator__date-label {
-    color: var(--wsb-de-text, #374151);
+.wsb-de--mercadolibre .wsb-de__icon {
+    color: #00A650;
+    font-size: 18px;
 }
 
-.wsb-delivery-estimator__date strong {
-    color: var(--wsb-de-highlight, #15803d);
+.wsb-de--mercadolibre .wsb-de__text {
+    color: #00A650;
+    font-weight: 600;
 }
 
-/* -------------------------------------------------------
-   Responsive — tablet
-   ------------------------------------------------------- */
-@media (max-width: 1024px) {
-    .wsb-delivery-estimator {
-        padding: 10px 14px;
-        gap: 10px;
-        font-size: 13px;
-    }
+.wsb-de--mercadolibre .wsb-de__text strong {
+    color: #00A650;
+    font-weight: 700;
 }
 
-/* -------------------------------------------------------
-   Responsive — mobile
-   ------------------------------------------------------- */
+
+/* ═══════════════════════════════════════
+   Responsive
+   ═══════════════════════════════════════ */
 @media (max-width: 768px) {
-    .wsb-delivery-estimator {
-        padding: 10px 12px;
-        gap: 8px;
-        font-size: 13px;
-        border-radius: 6px;
-    }
-
-    .wsb-delivery-estimator__icon svg {
-        width: 20px;
-        height: 20px;
-    }
-
-    .wsb-delivery-estimator__date {
+    .wsb-de {
         font-size: 13px;
     }
 }

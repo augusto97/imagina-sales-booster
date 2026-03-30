@@ -92,26 +92,64 @@
             } );
     }
 
-    /* ── Load More ── */
+    /* ── Load More (AJAX) ── */
     function setupLoadMore( el ) {
         var btn = el.querySelector( '[data-wsb-recs-load-more]' );
         if ( ! btn ) return;
 
-        var grid    = el.querySelector( '[data-wsb-recs-grid]' );
-        var perLoad = parseInt( grid.dataset.wsbRecsPerLoad, 10 ) || 6;
+        var grid   = el.querySelector( '[data-wsb-recs-grid]' );
+        var config;
+        try { config = JSON.parse( btn.dataset.wsbRecsLmConfig || '{}' ); } catch ( e ) { config = {}; }
+
+        // Track all shown product IDs.
+        var shownIds = config.exclude || [];
+
+        var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl )
+            ? wsbData.ajaxUrl
+            : '/wp-admin/admin-ajax.php';
 
         btn.addEventListener( 'click', function () {
-            var hidden = grid.querySelectorAll( '.wsb-recs__card--hidden' );
-            var toShow = Math.min( perLoad, hidden.length );
+            var originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '...';
 
-            for ( var i = 0; i < toShow; i++ ) {
-                hidden[ i ].classList.remove( 'wsb-recs__card--hidden' );
-            }
+            var fd = new FormData();
+            fd.append( 'action', 'wsb_load_more_recs' );
+            fd.append( 'product_id', config.product_id );
+            fd.append( 'source', config.source || 'mixed' );
+            fd.append( 'fallback', config.fallback || 'popular' );
+            fd.append( 'per_load', config.per_load || 6 );
+            fd.append( 'show_price', config.show_price ? '1' : '' );
+            fd.append( 'show_rating', config.show_rating ? '1' : '' );
+            fd.append( 'show_sold', config.show_sold ? '1' : '' );
+            fd.append( 'sold_text', config.sold_text || '' );
+            fd.append( 'show_shipping', config.show_shipping ? '1' : '' );
+            fd.append( 'shipping_text', config.shipping_text || '' );
+            fd.append( 'show_button', config.show_button ? '1' : '' );
+            fd.append( 'button_text', config.button_text || '' );
+            shownIds.forEach( function ( id ) { fd.append( 'exclude[]', id ); } );
 
-            // Hide button if no more hidden cards.
-            if ( hidden.length <= toShow ) {
-                btn.style.display = 'none';
-            }
+            fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
+                .then( function ( r ) { return r.json(); } )
+                .then( function ( res ) {
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+
+                    if ( res.success && res.data.html ) {
+                        grid.insertAdjacentHTML( 'beforeend', res.data.html );
+                        // Track new IDs.
+                        ( res.data.ids || [] ).forEach( function ( id ) { shownIds.push( id ); } );
+                    }
+
+                    // Hide button if no products returned (nothing left).
+                    if ( ! res.success || ! res.data.html || ( res.data.ids && res.data.ids.length < ( config.per_load || 6 ) ) ) {
+                        btn.style.display = 'none';
+                    }
+                } )
+                .catch( function () {
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                } );
         } );
     }
 

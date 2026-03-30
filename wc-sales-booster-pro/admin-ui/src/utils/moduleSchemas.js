@@ -3268,6 +3268,123 @@ const personalized_recommendations = {
     ],
 };
 
+const delivery_estimator = {
+    positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price'],
+    general: [
+        {
+            key: 'cutoff_time',
+            label: 'Daily Cutoff Time',
+            type: 'select',
+            options: [
+                { value: '10:00', label: '10:00 AM' },
+                { value: '11:00', label: '11:00 AM' },
+                { value: '12:00', label: '12:00 PM' },
+                { value: '13:00', label: '1:00 PM' },
+                { value: '14:00', label: '2:00 PM' },
+                { value: '15:00', label: '3:00 PM' },
+                { value: '16:00', label: '4:00 PM' },
+                { value: '17:00', label: '5:00 PM' },
+                { value: '18:00', label: '6:00 PM' },
+                { value: '20:00', label: '8:00 PM' },
+                { value: '23:59', label: '11:59 PM (end of day)' },
+            ],
+            default: '14:00',
+            hint: 'Orders placed before this time are shipped the same day.',
+        },
+        {
+            key: 'shipping_days',
+            label: 'Delivery Time (business days)',
+            type: 'select',
+            options: [
+                { value: '1', label: '1 day — Next day delivery' },
+                { value: '2', label: '2 days' },
+                { value: '3', label: '3 days' },
+                { value: '5', label: '5 days' },
+                { value: '7', label: '7 days' },
+                { value: '10', label: '10 days' },
+                { value: '15', label: '15 days' },
+            ],
+            default: '2',
+        },
+        {
+            key: 'exclude_weekends',
+            label: 'Skip Weekends',
+            type: 'toggle',
+            default: true,
+            hint: 'Skip Saturday and Sunday when counting delivery days.',
+        },
+        {
+            key: 'non_business_days',
+            label: 'Holidays / Days Off',
+            type: 'textarea',
+            default: '',
+            hint: 'One date per line. Example:\n2026-12-25\n2026-01-01\n2026-12-31\nLeave empty if you don\'t have specific holidays.',
+        },
+        {
+            key: 'date_format',
+            label: 'Date Display Format',
+            type: 'select',
+            options: [
+                { value: 'l, F j', label: 'Monday, March 30' },
+                { value: 'F j', label: 'March 30' },
+                { value: 'l j \\d\\e F', label: 'lunes 30 de marzo (Spanish)' },
+                { value: 'j \\d\\e F', label: '30 de marzo (Spanish short)' },
+                { value: 'd/m/Y', label: '30/03/2026' },
+                { value: 'm/d/Y', label: '03/30/2026' },
+                { value: 'D, M j', label: 'Mon, Mar 30' },
+            ],
+            default: 'l, F j',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Truck Icon',
+            type: 'toggle',
+            default: true,
+        },
+        { key: 'divider_texts', label: 'Texts', type: 'divider' },
+        {
+            key: 'message_before',
+            label: 'Message (Before Cutoff)',
+            type: 'text',
+            default: 'Order in the next {time_remaining} and receive it {delivery_date}',
+            hint: '{time_remaining} = live countdown, {delivery_date} = date. Both shown in bold.',
+        },
+        {
+            key: 'message_after',
+            label: 'Message (After Cutoff)',
+            type: 'text',
+            default: 'Receive it {delivery_date}',
+            hint: 'Shown when the cutoff time has passed for today.',
+        },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'minimal', label: 'Minimal — just icon + text, no background' },
+                { value: 'card', label: 'Card — light background with border' },
+                { value: 'accent', label: 'Accent — left border highlight' },
+                { value: 'pill', label: 'Pill — rounded capsule' },
+                { value: 'banner', label: 'Banner — solid color, white text' },
+                { value: 'amazon', label: 'Amazon — dark text, green countdown, "FREE delivery" style' },
+                { value: 'temu', label: 'Temu — orange "Free shipping" badge + delivery range' },
+                { value: 'aliexpress', label: 'AliExpress — green "Free Shipping" text, date range in card' },
+                { value: 'mercadolibre', label: 'MercadoLibre — green truck + "Llega gratis" bold green' },
+            ],
+            default: 'minimal',
+            hint: 'Platform styles override colors and layout to match the real platform look.',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#F0FDF4' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
+        { key: 'highlight', label: 'Highlight (date + countdown)', type: 'color', default: '#15803D' },
+        { key: 'icon_color', label: 'Icon / Banner Color', type: 'color', default: '#16A34A' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#BBF7D0' },
+        { key: 'border_radius', label: 'Corner Radius (px)', type: 'number', default: 8, min: 0, max: 16 },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3289,6 +3406,7 @@ export const MODULE_SCHEMAS = {
     back_in_stock,
     usp_bar,
     personalized_recommendations,
+    delivery_estimator,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
