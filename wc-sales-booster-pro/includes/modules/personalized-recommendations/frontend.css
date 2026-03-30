@@ -179,11 +179,6 @@
 .wsb-recs__btn:hover { opacity: .9; }
 .wsb-recs__btn--loading { opacity: .6; pointer-events: none; }
 
-/* ── Hidden cards (load more) ── */
-.wsb-recs__card--hidden {
-    display: none;
-}
-
 /* ── Load More Button ── */
 .wsb-recs__load-more-wrap {
     text-align: center;

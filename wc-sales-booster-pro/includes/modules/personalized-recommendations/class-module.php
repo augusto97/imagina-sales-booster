@@ -53,13 +53,9 @@ class WSB_Module_Personalized_Recommendations {
 
         $is_grid       = in_array( $d['style'], array( 'card', 'minimal', 'temu', 'aliexpress' ), true );
         $load_more     = $is_grid && ! empty( $s['show_load_more'] );
-        $visible_count = absint( $s['count'] );
-        $total_count   = $load_more ? $visible_count + ( absint( $s['load_more_count'] ) * 3 ) : $visible_count;
 
-        // Override count to fetch more products for "load more".
-        $fetch_s          = $s;
-        $fetch_s['count'] = $total_count;
-        $products         = $this->get_recommendations( $product, $fetch_s );
+        // Only fetch the visible count — "load more" fetches via AJAX.
+        $products = $this->get_recommendations( $product, $s );
         if ( empty( $products ) ) return;
 
         $style   = sanitize_html_class( $d['style'] );
@@ -104,8 +100,8 @@ class WSB_Module_Personalized_Recommendations {
                     <button class="wsb-recs__arrow wsb-recs__arrow--next" data-wsb-recs-next aria-label="<?php esc_attr_e( 'Next', 'wsb-pro' ); ?>">›</button>
                 <?php endif; ?>
 
-                <div class="wsb-recs__grid" data-wsb-recs-grid data-wsb-recs-visible="<?php echo esc_attr( $visible_count ); ?>" data-wsb-recs-per-load="<?php echo esc_attr( $s['load_more_count'] ); ?>">
-                    <?php $idx = 0; foreach ( $products as $rec ) :
+                <div class="wsb-recs__grid" data-wsb-recs-grid>
+                    <?php foreach ( $products as $rec ) :
                         $sold_count = (int) $rec->get_total_sales();
                         $discount_pct = 0;
                         if ( $rec->is_on_sale() ) {
@@ -115,9 +111,8 @@ class WSB_Module_Personalized_Recommendations {
                                 $discount_pct = round( ( ( $regular - $sale ) / $regular ) * 100 );
                             }
                         }
-                        $hidden = $load_more && $idx >= $visible_count ? ' wsb-recs__card--hidden' : '';
                     ?>
-                        <div class="wsb-recs__card<?php echo $hidden; ?>" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
+                        <div class="wsb-recs__card" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
                             <a href="<?php echo esc_url( $rec->get_permalink() ); ?>" class="wsb-recs__link">
                                 <div class="wsb-recs__img">
                                     <?php echo $rec->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy' ) ); // phpcs:ignore ?>
@@ -148,13 +143,33 @@ class WSB_Module_Personalized_Recommendations {
                                 </button>
                             <?php endif; ?>
                         </div>
-                    <?php $idx++; endforeach; ?>
+                    <?php endforeach; ?>
                 </div>
             </div>
 
-            <?php if ( $load_more && count( $products ) > $visible_count ) : ?>
+            <?php if ( $load_more ) :
+                // Data for AJAX load more: product ID, source, exclude IDs already shown.
+                $shown_ids = array_map( function( $p ) { return $p->get_id(); }, $products );
+                $lm_data = wp_json_encode( array(
+                    'product_id'  => $product->get_id(),
+                    'source'      => $s['source'],
+                    'fallback'    => $s['fallback'],
+                    'exclude'     => $shown_ids,
+                    'per_load'    => absint( $s['load_more_count'] ),
+                    'show_price'  => $s['show_price'],
+                    'show_rating' => $s['show_rating'],
+                    'show_sold'   => $s['show_sold'],
+                    'sold_text'   => $s['sold_text'],
+                    'show_shipping' => $s['show_shipping'],
+                    'shipping_text' => $s['shipping_text'],
+                    'show_button' => $s['show_button'],
+                    'button_text' => $s['button_text'],
+                ) );
+            ?>
                 <div class="wsb-recs__load-more-wrap">
-                    <button class="wsb-recs__load-more" data-wsb-recs-load-more>
+                    <button class="wsb-recs__load-more"
+                            data-wsb-recs-load-more
+                            data-wsb-recs-lm-config="<?php echo esc_attr( $lm_data ); ?>">
                         <?php echo esc_html( $s['load_more_text'] ); ?>
                     </button>
                 </div>
