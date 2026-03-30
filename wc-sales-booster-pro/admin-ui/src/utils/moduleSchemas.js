@@ -3097,17 +3097,20 @@ const geolocation = {
         {
             key: 'info_purpose',
             type: 'info',
-            text: 'This module detects the visitor\'s country using WooCommerce GeoIP. It provides location data to the Rule Engine (for country-based conditions) and optionally shows a visible message on the product page.',
+            text: 'Detects the visitor\'s country automatically. Works without any configuration — tries Cloudflare headers, server headers, WooCommerce GeoIP, and a free API as fallback. Provides location data to the Rule Engine and optionally shows a visible message.',
         },
         {
             key: 'source',
-            label: 'Geolocation Source',
+            label: 'Detection Method',
             type: 'select',
             options: [
-                { value: 'wc_geoip', label: 'WooCommerce GeoIP (MaxMind) — recommended' },
+                { value: 'auto', label: 'Auto-detect (recommended) — tries all sources in order' },
+                { value: 'cloudflare', label: 'Cloudflare only — uses CF-IPCountry header' },
+                { value: 'wc_geoip', label: 'WooCommerce GeoIP only — requires MaxMind configured' },
+                { value: 'free_api', label: 'Free API only — ip-api.com (45 req/min limit)' },
             ],
-            default: 'wc_geoip',
-            hint: 'Uses WooCommerce\'s built-in geolocation. Ensure MaxMind is configured in WooCommerce > Settings > Integration.',
+            default: 'auto',
+            hint: 'Auto tries: Cloudflare → Server headers → WooCommerce GeoIP → Free API. No configuration needed for most hostings.',
         },
         {
             key: 'cache_hours',
