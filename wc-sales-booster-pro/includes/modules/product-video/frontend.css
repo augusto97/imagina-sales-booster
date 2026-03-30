@@ -78,32 +78,46 @@
     pointer-events: none;
 }
 
-/* ── Play: circle (default) ── */
+/* ── Play button — full reset ── */
 .wsb-pv__play {
     position: relative;
     z-index: 2;
-    background: none;
-    border: none;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-appearance: none;
+    appearance: none;
     cursor: pointer;
     padding: 0;
-    transition: transform .2s, opacity .2s;
+    margin: 0;
+    transition: transform .25s ease;
 }
 
-.wsb-pv__play:hover {
-    transform: scale(1.1);
+.wsb-pv__play:hover,
+.wsb-pv__play:focus,
+.wsb-pv__play:active {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    transform: scale(1.08);
 }
 
+/* ── Play: circle ── */
 .wsb-pv__play--circle svg {
-    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.4));
+    display: block;
 }
 
 /* ── Play: rounded label button ── */
 .wsb-pv__play--rounded {
-    background: rgba(0,0,0,0.65);
+    background: rgba(0,0,0,0.6) !important;
     color: #fff;
     border-radius: 8px;
-    padding: 12px 28px;
-    backdrop-filter: blur(4px);
+    padding: 12px 28px !important;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
 }
 
 .wsb-pv__play-label {
@@ -113,13 +127,13 @@
 }
 
 .wsb-pv__play--rounded:hover {
-    background: rgba(0,0,0,0.8);
-    transform: scale(1.02);
+    background: rgba(0,0,0,0.75) !important;
 }
 
-/* ── Play: minimal (just triangle) ── */
+/* ── Play: minimal ── */
 .wsb-pv__play--minimal svg {
-    filter: drop-shadow(0 2px 12px rgba(0,0,0,0.5));
+    filter: drop-shadow(0 4px 16px rgba(0,0,0,0.5));
+    display: block;
 }
 
 

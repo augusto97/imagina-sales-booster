@@ -3553,6 +3553,13 @@ const product_video = {
             default: true,
             hint: 'Required for autoplay. Users can unmute manually.',
         },
+        {
+            key: 'clean_ui',
+            label: 'Clean YouTube Interface',
+            type: 'toggle',
+            default: true,
+            hint: 'Hides YouTube logo, annotations, related videos, and info bar. Makes the video look more like a self-hosted player.',
+        },
         { key: 'divider_overlay', label: 'Overlay', type: 'divider' },
         {
             key: 'show_badge',

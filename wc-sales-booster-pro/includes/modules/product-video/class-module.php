@@ -28,6 +28,7 @@ class WSB_Module_Product_Video {
             'show_badge'    => true,
             'badge_text'    => __( 'Video', 'wsb-pro' ),
             'play_text'     => __( 'Play video', 'wsb-pro' ),
+            'clean_ui'      => true,
             'margin_top'    => 16,
             'margin_bottom' => 16,
         ) );
@@ -156,6 +157,15 @@ class WSB_Module_Product_Video {
             if ( $s['muted'] ) $params['mute'] = '1';
             if ( $s['loop'] ) { $params['loop'] = '1'; $params['playlist'] = $id; }
             $params['rel'] = '0';
+            // Clean UI: hide YouTube branding, info, annotations as much as possible.
+            if ( ! empty( $s['clean_ui'] ) ) {
+                $params['modestbranding'] = '1';
+                $params['showinfo']       = '0';
+                $params['iv_load_policy'] = '3';
+                $params['cc_load_policy'] = '0';
+                $params['fs']             = '1';
+                $params['color']          = 'white';
+            }
             return 'https://www.youtube-nocookie.com/embed/' . $id . '?' . http_build_query( $params );
         }
         if ( 'vimeo' === $source ) {
