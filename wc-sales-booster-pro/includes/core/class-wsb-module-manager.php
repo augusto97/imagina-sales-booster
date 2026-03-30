@@ -258,16 +258,6 @@ class WSB_Module_Manager {
                 'priority' => 15,
                 'phase'    => 1,
             ),
-            'shipping_options'  => array(
-                'name'     => __( 'Shipping Options', 'wsb-pro' ),
-                'category' => 'shipping',
-                'icon'     => 'local_shipping',
-                'desc'     => __( 'Mini-table of shipping options with prices.', 'wsb-pro' ),
-                'class'    => 'shipping-options',
-                'hook'     => 'woocommerce_after_add_to_cart_form',
-                'priority' => 16,
-                'phase'    => 2,
-            ),
             'shipping_origin'   => array(
                 'name'     => __( 'Shipping Origin', 'wsb-pro' ),
                 'category' => 'shipping',

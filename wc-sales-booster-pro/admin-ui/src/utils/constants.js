@@ -117,7 +117,6 @@ export const MODULES = [
 
   // Shipping & Delivery
   { id: 'delivery_estimator', name: 'Delivery Estimator', category: 'shipping', description: 'Show estimated delivery date on product page.' },
-  { id: 'shipping_options', name: 'Shipping Options', category: 'shipping', description: 'Mini-table of available shipping methods.' },
   { id: 'shipping_origin', name: 'Shipping Origin', category: 'shipping', description: 'Local or international shipping badge.' },
 
   // Payments & Financing
