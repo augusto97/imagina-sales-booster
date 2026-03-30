@@ -258,16 +258,6 @@ class WSB_Module_Manager {
                 'priority' => 15,
                 'phase'    => 1,
             ),
-            'shipping_origin'   => array(
-                'name'     => __( 'Shipping Origin', 'wsb-pro' ),
-                'category' => 'shipping',
-                'icon'     => 'warehouse',
-                'desc'     => __( 'Local/international shipping badge.', 'wsb-pro' ),
-                'class'    => 'shipping-origin',
-                'hook'     => 'woocommerce_after_add_to_cart_form',
-                'priority' => 17,
-                'phase'    => 4,
-            ),
             // H: Payments & Financing.
             'installments_display' => array(
                 'name'     => __( 'Installments Display', 'wsb-pro' ),

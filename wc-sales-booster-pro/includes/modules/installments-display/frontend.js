@@ -1,55 +1,48 @@
-(function () {
+/**
+ * Installments Display — Frontend JS
+ * Updates installment price on WooCommerce variation change.
+ */
+( function () {
     'use strict';
 
-    var container = document.querySelector('.wsb-installments');
-    if (!container) return;
+    var el = document.querySelector( '[data-wsb-module="installments_display"]' );
+    if ( ! el ) return;
 
-    var count = parseInt(container.getAttribute('data-wsb-count'), 10) || 4;
-    var symbol = container.getAttribute('data-wsb-currency-symbol') || '$';
-    var decimals = parseInt(container.getAttribute('data-wsb-decimals'), 10) || 2;
-    var thousandSep = container.getAttribute('data-wsb-thousand-sep') || ',';
-    var decimalSep = container.getAttribute('data-wsb-decimal-sep') || '.';
+    var count      = parseInt( el.dataset.wsbCount, 10 ) || 4;
+    var symbol     = el.dataset.wsbCurrencySymbol || '$';
+    var decimals   = parseInt( el.dataset.wsbDecimals, 10 ) || 2;
+    var thousandSep = el.dataset.wsbThousandSep || ',';
+    var decimalSep = el.dataset.wsbDecimalSep || '.';
+    var textEl     = el.querySelector( '[data-wsb-inst-text]' );
 
-    function formatPrice(amount) {
-        var fixed = amount.toFixed(decimals);
-        var parts = fixed.split('.');
-        var intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, thousandSep);
-        return symbol + intPart + (decimals > 0 ? decimalSep + parts[1] : '');
+    function fmtPrice( amount ) {
+        var f = amount.toFixed( decimals ).split( '.' );
+        var intPart = f[0].replace( /\B(?=(\d{3})+(?!\d))/g, thousandSep );
+        return symbol + intPart + ( decimals > 0 ? decimalSep + f[1] : '' );
     }
 
-    function updateInstallment(price) {
-        var installment = price / count;
-        var textEl = container.querySelector('.wsb-installments__text');
-        if (!textEl) return;
+    function update( price ) {
+        if ( ! textEl ) return;
+        if ( ! el.dataset.wsbTemplate ) el.dataset.wsbTemplate = textEl.textContent;
 
-        if (!container.getAttribute('data-wsb-template')) {
-            container.setAttribute('data-wsb-template', textEl.textContent);
-        }
+        var tpl = el.dataset.wsbTemplate;
+        var esc = symbol.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+        var sepE = thousandSep.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+        var decE = decimalSep.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+        var re = new RegExp( esc + '[\\d' + sepE + decE + ']+' );
 
-        var tpl = container.getAttribute('data-wsb-template');
-        var escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        var sepEscaped = thousandSep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        var decEscaped = decimalSep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        var priceRegex = new RegExp(escaped + '[\\d' + sepEscaped + decEscaped + ']+');
-
-        textEl.textContent = tpl.replace(priceRegex, formatPrice(installment));
+        el.classList.add( 'wsb-inst--updating' );
+        textEl.textContent = tpl.replace( re, fmtPrice( price / count ) );
+        setTimeout( function () { el.classList.remove( 'wsb-inst--updating' ); }, 200 );
     }
 
-    // Listen for WooCommerce variation changes.
-    if (window.jQuery) {
-        jQuery(document).on('found_variation', function (e, variation) {
-            if (variation && variation.display_price) {
-                container.classList.add('wsb-installments--updating');
-                updateInstallment(parseFloat(variation.display_price));
-                setTimeout(function () {
-                    container.classList.remove('wsb-installments--updating');
-                }, 200);
-            }
-        });
-
-        jQuery(document).on('reset_data', function () {
-            var origPrice = parseFloat(container.getAttribute('data-wsb-price'));
-            if (origPrice) updateInstallment(origPrice);
-        });
+    if ( window.jQuery ) {
+        jQuery( document ).on( 'found_variation', function ( e, v ) {
+            if ( v && v.display_price ) update( parseFloat( v.display_price ) );
+        } );
+        jQuery( document ).on( 'reset_data', function () {
+            var orig = parseFloat( el.dataset.wsbPrice );
+            if ( orig ) update( orig );
+        } );
     }
-})();
+} )();
