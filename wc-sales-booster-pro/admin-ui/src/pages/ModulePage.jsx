@@ -373,6 +373,38 @@ export default function ModulePage() {
                         {field.type === 'range' && (
                             <input type="range" min={field.min || 0} max={field.max || 100} value={value || field.default || 50} onChange={(e) => setValue(field.key, parseInt(e.target.value, 10))} />
                         )}
+                        {field.type === 'datelist' && (() => {
+                            const dates = (value || '').split('\n').map(d => d.trim()).filter(Boolean);
+                            const addDate = (dateStr) => {
+                                if (!dateStr || dates.includes(dateStr)) return;
+                                setValue(field.key, [...dates, dateStr].join('\n'));
+                            };
+                            const removeDate = (idx) => {
+                                const updated = dates.filter((_, i) => i !== idx);
+                                setValue(field.key, updated.join('\n'));
+                            };
+                            return (
+                                <div>
+                                    {dates.length > 0 && (
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                                            {dates.map((d, i) => (
+                                                <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#F3F4F6', border: '1px solid #E5E7EB', borderRadius: 6, padding: '4px 8px', fontSize: 13 }}>
+                                                    {d}
+                                                    <button type="button" onClick={() => removeDate(i)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF', fontSize: 14, padding: 0, lineHeight: 1 }} title="Remove">×</button>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                        <input type="date" className="wsb-input" id={`wsb-datelist-${field.key}`} style={{ flex: 1 }} />
+                                        <button type="button" style={{ padding: '6px 14px', fontSize: 13, whiteSpace: 'nowrap', background: '#4F46E5', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }} onClick={() => {
+                                            const input = document.getElementById(`wsb-datelist-${field.key}`);
+                                            if (input && input.value) { addDate(input.value); input.value = ''; }
+                                        }}>+ Add</button>
+                                    </div>
+                                </div>
+                            );
+                        })()}
                         {field.hint && field.type !== 'text' && <div style={s.hint}>{field.hint}</div>}
                     </>
                 )}

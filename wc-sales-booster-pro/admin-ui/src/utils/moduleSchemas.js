@@ -3316,9 +3316,9 @@ const delivery_estimator = {
         {
             key: 'non_business_days',
             label: 'Holidays / Days Off',
-            type: 'textarea',
+            type: 'datelist',
             default: '',
-            hint: 'One date per line. Example:\n2026-12-25\n2026-01-01\n2026-12-31\nLeave empty if you don\'t have specific holidays.',
+            hint: 'Add dates when your store doesn\'t ship (holidays, closures). Click the calendar to pick a date, then press "+ Add".',
         },
         {
             key: 'date_format',
