@@ -1,201 +1,133 @@
 /**
  * Personalized Recommendations — Frontend JS
- *
- * Tracks browsing history in a cookie and handles add-to-cart actions.
- * Vanilla ES6, no jQuery.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * Browsing history tracking + carousel arrows + add-to-cart.
  */
-
 ( function () {
     'use strict';
 
-    var COOKIE_NAME = 'wsb_browsing_cats';
-    var MAX_HISTORY = 20;
-    var COOKIE_DAYS = 7;
+    var COOKIE = 'wsb_browsing_cats';
 
-    /**
-     * Get a cookie value by name.
-     *
-     * @param {string} name
-     * @returns {string|null}
-     */
-    function getCookie( name ) {
-        var match = document.cookie.match(
-            new RegExp( '(?:^|;\\s*)' + name.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) + '=([^;]*)' )
-        );
-        return match ? decodeURIComponent( match[ 1 ] ) : null;
+    function getCookie( n ) {
+        var m = document.cookie.match( new RegExp( '(?:^|;\\s*)' + n.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) + '=([^;]*)' ) );
+        return m ? decodeURIComponent( m[1] ) : null;
     }
 
-    /**
-     * Set a cookie.
-     *
-     * @param {string} name
-     * @param {string} value
-     * @param {number} days
-     */
-    function setCookie( name, value, days ) {
-        var expires = new Date( Date.now() + days * 86400000 ).toUTCString();
-        document.cookie = name + '=' + encodeURIComponent( value ) + ';expires=' + expires + ';path=/;SameSite=Lax';
+    function setCookie( n, v, d ) {
+        document.cookie = n + '=' + encodeURIComponent( v ) + ';expires=' + new Date( Date.now() + d * 864e5 ).toUTCString() + ';path=/;SameSite=Lax';
     }
 
-    /**
-     * Track the current product's categories in browsing history cookie.
-     *
-     * @param {HTMLElement} el
-     */
-    function trackBrowsingHistory( el ) {
-        var historyData;
+    /* ── Track browsing history ── */
+    function trackHistory( el ) {
+        var data;
+        try { data = JSON.parse( el.dataset.wsbHistory || '{}' ); } catch ( e ) { return; }
+        var cats = data.categories || [];
+        if ( ! cats.length ) return;
 
-        try {
-            historyData = JSON.parse( el.dataset.wsbHistory || '{}' );
-        } catch ( e ) {
-            return;
-        }
-
-        var categories = historyData.categories || [];
-
-        if ( ! categories.length ) {
-            return;
-        }
-
-        // Get existing history.
         var existing = [];
-        var raw = getCookie( COOKIE_NAME );
+        var raw = getCookie( COOKIE );
+        if ( raw ) { try { existing = JSON.parse( raw ); } catch ( e ) { existing = []; } }
+        if ( ! Array.isArray( existing ) ) existing = [];
 
-        if ( raw ) {
-            try {
-                existing = JSON.parse( raw );
-                if ( ! Array.isArray( existing ) ) {
-                    existing = [];
-                }
-            } catch ( e ) {
-                existing = [];
-            }
-        }
-
-        // Add new categories (avoid duplicates).
-        categories.forEach( function ( catId ) {
-            var id = parseInt( catId, 10 );
-            if ( id && existing.indexOf( id ) === -1 ) {
-                existing.push( id );
-            }
+        cats.forEach( function ( id ) {
+            id = parseInt( id, 10 );
+            if ( id && existing.indexOf( id ) === -1 ) existing.push( id );
         } );
 
-        // Limit to max history.
-        if ( existing.length > MAX_HISTORY ) {
-            existing = existing.slice( existing.length - MAX_HISTORY );
-        }
-
-        setCookie( COOKIE_NAME, JSON.stringify( existing ), COOKIE_DAYS );
+        if ( existing.length > 20 ) existing = existing.slice( existing.length - 20 );
+        setCookie( COOKIE, JSON.stringify( existing ), 7 );
     }
 
-    /**
-     * Handle add-to-cart button click for recommended products.
-     *
-     * @param {Event} e
-     */
-    function handleAddToCart( e ) {
-        var button = e.target.closest( '[data-wsb-add-to-cart]' );
+    /* ── Carousel arrows ── */
+    function setupCarousel( el ) {
+        var grid = el.querySelector( '[data-wsb-recs-grid]' );
+        var prev = el.querySelector( '[data-wsb-recs-prev]' );
+        var next = el.querySelector( '[data-wsb-recs-next]' );
+        if ( ! grid || ( ! prev && ! next ) ) return;
 
-        if ( ! button ) {
-            return;
+        function scrollBy( dir ) {
+            var card = grid.querySelector( '.wsb-recs__card' );
+            if ( ! card ) return;
+            var cardW = card.offsetWidth + 14; // card width + gap
+            var visibleCount = Math.floor( grid.offsetWidth / cardW );
+            var amount = cardW * Math.max( 1, visibleCount - 1 );
+            grid.scrollBy( { left: dir * amount, behavior: 'smooth' } );
         }
 
+        if ( prev ) prev.addEventListener( 'click', function () { scrollBy( -1 ); } );
+        if ( next ) next.addEventListener( 'click', function () { scrollBy( 1 ); } );
+
+        // Hide/show arrows based on scroll position.
+        function updateArrows() {
+            if ( prev ) prev.style.opacity = grid.scrollLeft <= 5 ? '0' : '';
+            if ( next ) next.style.opacity = grid.scrollLeft >= grid.scrollWidth - grid.offsetWidth - 5 ? '0' : '';
+        }
+
+        grid.addEventListener( 'scroll', updateArrows, { passive: true } );
+        updateArrows();
+    }
+
+    /* ── Add to cart ── */
+    function handleAddToCart( e ) {
+        var btn = e.target.closest( '[data-wsb-add-to-cart]' );
+        if ( ! btn ) return;
         e.preventDefault();
 
-        var productId = button.dataset.wsbAddToCart;
+        var pid = btn.dataset.wsbAddToCart;
+        if ( ! pid ) return;
 
-        if ( ! productId ) {
-            return;
-        }
+        var text = btn.textContent;
+        btn.classList.add( 'wsb-recs__btn--loading' );
+        btn.textContent = '...';
 
-        button.classList.add( 'wsb-recommendations__button--loading' );
-        button.textContent = '...';
-
-        var formData = new FormData();
-        formData.append( 'action', 'wsb_dynamic_data' );
-        formData.append( 'data', JSON.stringify( {
-            product_id: productId,
-            modules: [ 'add_to_cart' ]
-        } ) );
-
-        var nonceEl = document.querySelector( '[data-wsb-nonce]' );
-        if ( nonceEl ) {
-            formData.append( 'nonce', nonceEl.dataset.wsbNonce );
-        }
-
-        var ajaxUrl = ( typeof wsbFrontend !== 'undefined' && wsbFrontend.ajaxUrl )
-            ? wsbFrontend.ajaxUrl
-            : '/wp-admin/admin-ajax.php';
-
-        fetch( ajaxUrl, {
-            method: 'POST',
-            body: formData,
-            credentials: 'same-origin'
-        } )
-        .then( function () {
-            button.textContent = '\u2713';
-            button.classList.remove( 'wsb-recommendations__button--loading' );
-
-            setTimeout( function () {
-                button.textContent = button.getAttribute( 'aria-label' ) || 'Add to Cart';
-            }, 2000 );
-        } )
-        .catch( function () {
-            button.textContent = 'Error';
-            button.classList.remove( 'wsb-recommendations__button--loading' );
-        } );
+        fetch( '?add-to-cart=' + pid, { method: 'POST', credentials: 'same-origin' } )
+            .then( function () {
+                btn.textContent = '✓';
+                btn.classList.remove( 'wsb-recs__btn--loading' );
+                if ( window.jQuery ) window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
+                setTimeout( function () { btn.textContent = text; }, 2000 );
+            } )
+            .catch( function () {
+                btn.textContent = text;
+                btn.classList.remove( 'wsb-recs__btn--loading' );
+            } );
     }
 
-    /**
-     * Initialize a single recommendations element.
-     *
-     * @param {HTMLElement} el
-     */
-    function initRecommendations( el ) {
-        // Track browsing history.
-        trackBrowsingHistory( el );
+    /* ── Load More ── */
+    function setupLoadMore( el ) {
+        var btn = el.querySelector( '[data-wsb-recs-load-more]' );
+        if ( ! btn ) return;
 
-        // Show the element.
-        el.classList.add( 'wsb-recommendations--visible' );
-    }
+        var grid    = el.querySelector( '[data-wsb-recs-grid]' );
+        var perLoad = parseInt( grid.dataset.wsbRecsPerLoad, 10 ) || 6;
 
-    /**
-     * Initialize all recommendation elements on the page.
-     */
-    function init() {
-        var elements = document.querySelectorAll( '[data-wsb-recommendations]' );
+        btn.addEventListener( 'click', function () {
+            var hidden = grid.querySelectorAll( '.wsb-recs__card--hidden' );
+            var toShow = Math.min( perLoad, hidden.length );
 
-        if ( ! elements.length ) {
-            return;
-        }
+            for ( var i = 0; i < toShow; i++ ) {
+                hidden[ i ].classList.remove( 'wsb-recs__card--hidden' );
+            }
 
-        // Delegate add-to-cart clicks.
-        document.addEventListener( 'click', handleAddToCart );
-
-        elements.forEach( function ( el ) {
-            if ( 'IntersectionObserver' in window ) {
-                var observer = new IntersectionObserver(
-                    function ( entries ) {
-                        entries.forEach( function ( entry ) {
-                            if ( entry.isIntersecting ) {
-                                observer.unobserve( entry.target );
-                                initRecommendations( entry.target );
-                            }
-                        } );
-                    },
-                    { rootMargin: '200px' }
-                );
-                observer.observe( el );
-            } else {
-                initRecommendations( el );
+            // Hide button if no more hidden cards.
+            if ( hidden.length <= toShow ) {
+                btn.style.display = 'none';
             }
         } );
     }
 
-    // Run on DOM ready.
+    /* ── Init ── */
+    function init() {
+        var els = document.querySelectorAll( '[data-wsb-recommendations]' );
+        if ( ! els.length ) return;
+
+        document.addEventListener( 'click', handleAddToCart );
+        els.forEach( function ( el ) {
+            trackHistory( el );
+            setupCarousel( el );
+            setupLoadMore( el );
+        } );
+    }
+
     if ( document.readyState === 'loading' ) {
         document.addEventListener( 'DOMContentLoaded', init );
     } else {

@@ -318,7 +318,12 @@ export default function ModulePage() {
             const depField = allFields.find(f => f.key === depKey);
             const depDefault = depField?.default;
             const depValue = getValue(depKey, depDefault) ?? getSetting(depKey, depDefault) ?? getDesign(depKey, depDefault);
-            if (depValue !== field.showWhen.value) return null;
+            const expected = field.showWhen.value;
+            if (Array.isArray(expected)) {
+                if (!expected.includes(depValue)) return null;
+            } else {
+                if (depValue !== expected) return null;
+            }
         }
 
         const value = getValue(field.key, field.default);
