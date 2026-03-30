@@ -3,8 +3,9 @@
  * Product Video Module
  *
  * Embeds video from YouTube, Vimeo, or self-hosted MP4.
- * Lazy loads with thumbnail poster + play button (click to load).
- * Auto-detects source from URL. Reads from $config['settings'] and $config['design'].
+ * Per-product videos via WooCommerce product metabox.
+ * Lazy loads with thumbnail poster + play button.
+ * Reads from $config['settings'] and $config['design'].
  *
  * @package WSB
  */
@@ -15,55 +16,97 @@ class WSB_Module_Product_Video {
 
     const MODULE_ID = 'product_video';
 
+    /**
+     * Register the WooCommerce product metabox for per-product video URL.
+     */
+    public static function register_metabox(): void {
+        add_action( 'woocommerce_product_options_general_product_data', array( __CLASS__, 'render_metabox_field' ) );
+        add_action( 'woocommerce_process_product_meta', array( __CLASS__, 'save_metabox_field' ) );
+    }
+
+    public static function render_metabox_field(): void {
+        echo '<div class="options_group">';
+        woocommerce_wp_text_input( array(
+            'id'          => '_wsb_video_url',
+            'label'       => __( '🎬 Product Video URL', 'wsb-pro' ),
+            'desc_tip'    => true,
+            'description' => __( 'Paste a YouTube, Vimeo, or MP4 URL. This video will show on this product page. Leave empty to use the global default.', 'wsb-pro' ),
+            'placeholder' => 'https://www.youtube.com/watch?v=...',
+        ) );
+        echo '</div>';
+    }
+
+    public static function save_metabox_field( $post_id ): void {
+        $url = isset( $_POST['_wsb_video_url'] ) ? esc_url_raw( wp_unslash( $_POST['_wsb_video_url'] ) ) : '';
+        update_post_meta( $post_id, '_wsb_video_url', $url );
+    }
+
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
-            'video_url'   => '',
-            'autoplay'    => false,
-            'loop'        => false,
-            'muted'       => true,
-            'thumbnail'   => '',
-            'aspect'      => '16:9',
-            'title'       => '',
-            'margin_top'  => 16,
+            'video_url'     => '',
+            'autoplay'      => false,
+            'loop'          => false,
+            'muted'         => true,
+            'thumbnail'     => '',
+            'aspect'        => '16:9',
+            'title'         => '',
+            'show_badge'    => true,
+            'badge_text'    => __( 'Video', 'wsb-pro' ),
+            'play_text'     => __( 'Play video', 'wsb-pro' ),
+            'margin_top'    => 16,
             'margin_bottom' => 16,
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
+            'style'         => 'card',
             'border_radius' => '8',
-            'play_color'    => 'rgba(0,0,0,0.6)',
+            'play_style'    => 'circle',
         ) );
 
-        // Product meta override.
-        $meta = get_post_meta( $product->get_id(), '_wsb_video', true );
-        if ( is_array( $meta ) && ! empty( $meta['url'] ) ) {
-            $s['video_url'] = $meta['url'];
-            if ( ! empty( $meta['thumbnail'] ) ) $s['thumbnail'] = $meta['thumbnail'];
+        // Priority: product meta field > legacy _wsb_video > global config.
+        $meta_url = get_post_meta( $product->get_id(), '_wsb_video_url', true );
+        if ( ! empty( $meta_url ) ) {
+            $s['video_url'] = $meta_url;
+        } else {
+            $legacy = get_post_meta( $product->get_id(), '_wsb_video', true );
+            if ( is_array( $legacy ) && ! empty( $legacy['url'] ) ) {
+                $s['video_url'] = $legacy['url'];
+                if ( ! empty( $legacy['thumbnail'] ) ) $s['thumbnail'] = $legacy['thumbnail'];
+            }
         }
 
         if ( empty( $s['video_url'] ) ) return;
 
-        // Auto-detect source from URL.
-        $source = $this->detect_source( $s['video_url'] );
+        $source    = $this->detect_source( $s['video_url'] );
         $embed_url = $this->get_embed_url( $s['video_url'], $source, $s );
         if ( ! $embed_url ) return;
 
         $aspect_pad = $this->get_aspect_padding( $s['aspect'] );
 
-        // Thumbnail: custom > YouTube auto > none.
+        // Thumbnail: custom > YouTube auto > product image.
         $thumb = $s['thumbnail'];
         if ( empty( $thumb ) && 'youtube' === $source ) {
             $vid = $this->get_youtube_id( $s['video_url'] );
-            if ( $vid ) $thumb = 'https://img.youtube.com/vi/' . $vid . '/hqdefault.jpg';
+            if ( $vid ) $thumb = 'https://img.youtube.com/vi/' . $vid . '/maxresdefault.jpg';
+        }
+        if ( empty( $thumb ) ) {
+            $img_id = $product->get_image_id();
+            if ( $img_id ) {
+                $src = wp_get_attachment_image_src( $img_id, 'woocommerce_single' );
+                if ( $src ) $thumb = $src[0];
+            }
         }
 
-        $lazy = ! empty( $thumb ) && ! $s['autoplay'];
+        $lazy   = ! empty( $thumb ) && ! $s['autoplay'];
         $is_mp4 = 'mp4' === $source;
+        $style  = sanitize_html_class( $d['style'] );
+        $play   = sanitize_html_class( $d['play_style'] );
 
-        $css = sprintf( 'margin-top:%dpx;margin-bottom:%dpx;', (int) $s['margin_top'], (int) $s['margin_bottom'] );
-        $wrapper_css = sprintf( 'padding-bottom:%s%%;border-radius:%spx;', esc_attr( $aspect_pad ), (int) $d['border_radius'] );
+        $css = sprintf( '--wsb-pv-radius:%spx;margin-top:%dpx;margin-bottom:%dpx;',
+            (int) $d['border_radius'], (int) $s['margin_top'], (int) $s['margin_bottom'] );
 
         ?>
-        <div class="wsb-pv"
+        <div class="wsb-pv wsb-pv--<?php echo esc_attr( $style ); ?>"
              data-wsb-module="product_video"
              data-wsb-pv-source="<?php echo esc_attr( $source ); ?>"
              data-wsb-pv-embed="<?php echo esc_attr( $embed_url ); ?>"
@@ -76,12 +119,23 @@ class WSB_Module_Product_Video {
                 <h3 class="wsb-pv__title"><?php echo esc_html( $s['title'] ); ?></h3>
             <?php endif; ?>
 
-            <div class="wsb-pv__wrapper" style="<?php echo $wrapper_css; ?>">
+            <div class="wsb-pv__wrapper" style="padding-bottom:<?php echo esc_attr( $aspect_pad ); ?>%;">
                 <?php if ( $lazy ) : ?>
                     <div class="wsb-pv__poster" data-wsb-pv-poster>
-                        <img class="wsb-pv__thumb" src="<?php echo esc_url( $thumb ); ?>" alt="<?php esc_attr_e( 'Play video', 'wsb-pro' ); ?>" loading="lazy">
-                        <button class="wsb-pv__play" data-wsb-pv-play aria-label="<?php esc_attr_e( 'Play video', 'wsb-pro' ); ?>">
-                            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="32" fill="<?php echo esc_attr( $d['play_color'] ); ?>"/><path d="M26 20v24l20-12z" fill="#fff"/></svg>
+                        <img class="wsb-pv__thumb" src="<?php echo esc_url( $thumb ); ?>" alt="<?php echo esc_attr( $s['play_text'] ); ?>" loading="lazy">
+
+                        <?php if ( $s['show_badge'] ) : ?>
+                            <span class="wsb-pv__badge">🎬 <?php echo esc_html( $s['badge_text'] ); ?></span>
+                        <?php endif; ?>
+
+                        <button class="wsb-pv__play wsb-pv__play--<?php echo esc_attr( $play ); ?>" data-wsb-pv-play aria-label="<?php echo esc_attr( $s['play_text'] ); ?>">
+                            <?php if ( 'circle' === $play ) : ?>
+                                <svg width="68" height="68" viewBox="0 0 68 68" fill="none"><circle cx="34" cy="34" r="34" fill="rgba(0,0,0,0.55)"/><path d="M28 21v26l22-13z" fill="#fff"/></svg>
+                            <?php elseif ( 'rounded' === $play ) : ?>
+                                <span class="wsb-pv__play-label">▶ <?php echo esc_html( $s['play_text'] ); ?></span>
+                            <?php elseif ( 'minimal' === $play ) : ?>
+                                <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><path d="M18 12v24l20-12z" fill="#fff" fill-opacity="0.9"/></svg>
+                            <?php endif; ?>
                         </button>
                     </div>
                 <?php elseif ( $is_mp4 ) : ?>

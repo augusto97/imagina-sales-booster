@@ -63,6 +63,9 @@ class WSB_Loader {
         if ( is_admin() ) {
             $admin = new WSB_Admin();
             $admin->init();
+
+            // Product Video: per-product video URL metabox.
+            WSB_Module_Product_Video::register_metabox();
         }
 
         // Cron hooks.
