@@ -1,127 +1,218 @@
 /**
  * Delivery Estimator — Frontend Styles
- *
- * Clean block with truck icon, delivery date, and countdown to cutoff.
- * Green accent for fast-delivery feel.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * BEM: .wsb-de__element--modifier
  */
 
-/* -------------------------------------------------------
-   Base
-   ------------------------------------------------------- */
-.wsb-delivery-estimator {
+/* ── Base ── */
+.wsb-de {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
-    background: var(--wsb-de-bg, #f0fdf4);
+    gap: 10px;
+    background: var(--wsb-de-bg, #F0FDF4);
     color: var(--wsb-de-text, #374151);
-    border: 1px solid var(--wsb-de-border, #bbf7d0);
-    border-radius: 8px;
+    border: 1px solid var(--wsb-de-border, #BBF7D0);
+    border-radius: var(--wsb-de-radius, 8px);
     padding: 12px 16px;
     font-size: 14px;
     line-height: 1.5;
     margin: 10px 0;
 }
 
-/* -------------------------------------------------------
-   Icon
-   ------------------------------------------------------- */
-.wsb-delivery-estimator__icon {
+/* ── Icon ── */
+.wsb-de__icon {
     flex-shrink: 0;
-    color: var(--wsb-de-icon, #16a34a);
+    color: var(--wsb-de-icon, #16A34A);
     display: flex;
     align-items: center;
-    justify-content: center;
-    padding-top: 2px;
+    padding-top: 1px;
 }
 
-.wsb-delivery-estimator__icon svg {
-    width: 24px;
-    height: 24px;
+.wsb-de__icon svg {
+    width: 22px;
+    height: 22px;
     display: block;
 }
 
-/* -------------------------------------------------------
-   Content
-   ------------------------------------------------------- */
-.wsb-delivery-estimator__content {
+/* ── Content ── */
+.wsb-de__content {
     flex: 1;
     min-width: 0;
 }
 
-/* -------------------------------------------------------
-   Message (main line with countdown context)
-   ------------------------------------------------------- */
-.wsb-delivery-estimator__message {
-    margin: 0 0 4px;
+.wsb-de__message {
+    margin: 0 0 2px;
     font-size: 13px;
     color: var(--wsb-de-text, #374151);
 }
 
-/* -------------------------------------------------------
-   Countdown to cutoff
-   ------------------------------------------------------- */
-.wsb-delivery-estimator__countdown {
-    margin: 0 0 4px;
+/* ── Countdown ── */
+.wsb-de__countdown {
+    margin: 0 0 2px;
     font-size: 13px;
-    color: var(--wsb-de-highlight, #15803d);
+    color: var(--wsb-de-hi, #15803D);
     font-weight: 600;
 }
 
-.wsb-delivery-estimator__countdown-label {
+.wsb-de__countdown-label {
     font-weight: 400;
 }
 
-.wsb-delivery-estimator__countdown-time {
+.wsb-de__countdown-time {
     font-variant-numeric: tabular-nums;
 }
 
-/* -------------------------------------------------------
-   Delivery date line
-   ------------------------------------------------------- */
-.wsb-delivery-estimator__date {
+/* ── Date line ── */
+.wsb-de__date {
     margin: 0;
     font-size: 14px;
 }
 
-.wsb-delivery-estimator__date-label {
+.wsb-de__date-label {
     color: var(--wsb-de-text, #374151);
 }
 
-.wsb-delivery-estimator__date strong {
-    color: var(--wsb-de-highlight, #15803d);
+.wsb-de__date strong {
+    color: var(--wsb-de-hi, #15803D);
 }
 
-/* -------------------------------------------------------
-   Responsive — tablet
-   ------------------------------------------------------- */
-@media (max-width: 1024px) {
-    .wsb-delivery-estimator {
-        padding: 10px 14px;
-        gap: 10px;
-        font-size: 13px;
-    }
+
+/* ── Sizes ── */
+.wsb-de--size-small {
+    font-size: 12px;
+    padding: 8px 12px;
+    gap: 8px;
 }
 
-/* -------------------------------------------------------
-   Responsive — mobile
-   ------------------------------------------------------- */
+.wsb-de--size-small .wsb-de__icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.wsb-de--size-small .wsb-de__message,
+.wsb-de--size-small .wsb-de__countdown {
+    font-size: 11px;
+}
+
+.wsb-de--size-small .wsb-de__date {
+    font-size: 12px;
+}
+
+.wsb-de--size-large {
+    font-size: 15px;
+    padding: 14px 20px;
+}
+
+.wsb-de--size-large .wsb-de__icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.wsb-de--size-large .wsb-de__date {
+    font-size: 16px;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: card (default)
+   Background + border
+   ═══════════════════════════════════════ */
+/* Base styles above */
+
+
+/* ═══════════════════════════════════════
+   STYLE: minimal
+   No background, no border
+   ═══════════════════════════════════════ */
+.wsb-de--minimal {
+    background: transparent;
+    border: none;
+    padding: 8px 0;
+    border-radius: 0;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: accent
+   Left border only
+   ═══════════════════════════════════════ */
+.wsb-de--accent {
+    border: none;
+    border-left: 3px solid var(--wsb-de-icon, #16A34A);
+    border-radius: 0 var(--wsb-de-radius, 8px) var(--wsb-de-radius, 8px) 0;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: inline
+   Single line, no background, compact
+   ═══════════════════════════════════════ */
+.wsb-de--inline {
+    background: transparent;
+    border: none;
+    padding: 4px 0;
+    border-radius: 0;
+    align-items: center;
+}
+
+.wsb-de--inline .wsb-de__content {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.wsb-de--inline .wsb-de__message,
+.wsb-de--inline .wsb-de__countdown,
+.wsb-de--inline .wsb-de__date {
+    margin: 0;
+    font-size: 13px;
+}
+
+.wsb-de--inline .wsb-de__icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: banner
+   Full-width green strip
+   ═══════════════════════════════════════ */
+.wsb-de--banner {
+    background: var(--wsb-de-icon, #16A34A);
+    border: none;
+    border-radius: 0;
+    color: #fff;
+    --wsb-de-text: #fff;
+    --wsb-de-hi: #fff;
+    padding: 10px 16px;
+}
+
+.wsb-de--banner .wsb-de__icon {
+    color: rgba(255,255,255,.8);
+}
+
+.wsb-de--banner .wsb-de__date strong {
+    color: #fff;
+}
+
+
+/* ═══════════════════════════════════════
+   Responsive
+   ═══════════════════════════════════════ */
 @media (max-width: 768px) {
-    .wsb-delivery-estimator {
+    .wsb-de {
         padding: 10px 12px;
         gap: 8px;
         font-size: 13px;
-        border-radius: 6px;
     }
 
-    .wsb-delivery-estimator__icon svg {
+    .wsb-de__icon svg {
         width: 20px;
         height: 20px;
     }
 
-    .wsb-delivery-estimator__date {
+    .wsb-de__date {
         font-size: 13px;
     }
 }

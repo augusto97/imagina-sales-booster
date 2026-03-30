@@ -3268,6 +3268,131 @@ const personalized_recommendations = {
     ],
 };
 
+const delivery_estimator = {
+    positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price'],
+    general: [
+        {
+            key: 'cutoff_time',
+            label: 'Daily Cutoff Time',
+            type: 'text',
+            default: '14:00',
+            hint: 'Orders placed before this time ship the same day. Format: HH:MM (24h). Example: "14:00" = 2:00 PM',
+        },
+        {
+            key: 'shipping_days',
+            label: 'Shipping Days',
+            type: 'number',
+            default: 2,
+            min: 1,
+            max: 30,
+            hint: 'Number of business days for delivery after shipping.',
+        },
+        {
+            key: 'exclude_weekends',
+            label: 'Exclude Weekends',
+            type: 'toggle',
+            default: true,
+            hint: 'Skip Saturday and Sunday when counting delivery days.',
+        },
+        {
+            key: 'non_business_days',
+            label: 'Non-Business Days',
+            type: 'text',
+            default: '',
+            hint: 'Comma-separated dates to skip. Format: YYYY-MM-DD. Example: "2026-12-25, 2026-01-01"',
+        },
+        {
+            key: 'date_format',
+            label: 'Date Format (PHP)',
+            type: 'text',
+            default: 'l, F j',
+            hint: 'PHP date format for the delivery date. "l, F j" = "Monday, March 30". "d/m/Y" = "30/03/2026"',
+        },
+        { key: 'divider_display', label: 'Display', type: 'divider' },
+        {
+            key: 'show_icon',
+            label: 'Show Truck Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'show_countdown',
+            label: 'Show Live Countdown',
+            type: 'toggle',
+            default: true,
+            hint: 'Shows "Order within Xh Ym" countdown to cutoff. Updates every minute.',
+        },
+        {
+            key: 'show_date_line',
+            label: 'Show Delivery Date Line',
+            type: 'toggle',
+            default: true,
+            hint: 'Shows "Estimated delivery: Monday, March 30" as a separate line.',
+        },
+        { key: 'divider_texts', label: 'Texts', type: 'divider' },
+        {
+            key: 'message_before',
+            label: 'Message (Before Cutoff)',
+            type: 'text',
+            default: 'Order within {time_remaining} to receive it by {delivery_date}',
+            hint: 'Merge tags: {time_remaining}, {delivery_date}. Example: "Ordena en las próximas {time_remaining} y recíbelo el {delivery_date}"',
+        },
+        {
+            key: 'message_after',
+            label: 'Message (After Cutoff)',
+            type: 'text',
+            default: 'Estimated delivery: {delivery_date}',
+            hint: 'Shown after the cutoff time has passed. Use {delivery_date}.',
+        },
+        {
+            key: 'countdown_label',
+            label: 'Countdown Label',
+            type: 'text',
+            default: 'Order within',
+            hint: 'Text before the countdown. Example: "Ordena en las próximas"',
+        },
+        {
+            key: 'delivery_label',
+            label: 'Delivery Date Label',
+            type: 'text',
+            default: 'Estimated delivery',
+            hint: 'Example: "Entrega estimada", "Fecha de entrega"',
+        },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — green background with border' },
+                { value: 'minimal', label: 'Minimal — no background, no border' },
+                { value: 'accent', label: 'Accent — left border only' },
+                { value: 'inline', label: 'Inline — single line, compact' },
+                { value: 'banner', label: 'Banner — full-width green strip' },
+            ],
+            default: 'card',
+        },
+        {
+            key: 'size',
+            label: 'Size',
+            type: 'select',
+            options: [
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' },
+            ],
+            default: 'medium',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#F0FDF4' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#374151' },
+        { key: 'highlight', label: 'Highlight Color (date, countdown)', type: 'color', default: '#15803D' },
+        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#16A34A' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#BBF7D0' },
+        { key: 'border_radius', label: 'Corner Radius (px)', type: 'number', default: 8, min: 0, max: 16 },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3289,6 +3414,7 @@ export const MODULE_SCHEMAS = {
     back_in_stock,
     usp_bar,
     personalized_recommendations,
+    delivery_estimator,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
