@@ -20,15 +20,16 @@ class WSB_Module_Comparison_Table {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'title'              => __( 'Compare Products', 'wsb-pro' ),
             'max_products'       => 4,
-            'source'             => 'auto',
             'show_price'         => true,
             'show_rating'        => true,
             'show_button'        => true,
             'highlight_current'  => true,
+            'label_product'      => __( 'Product', 'wsb-pro' ),
+            'label_price'        => __( 'Price', 'wsb-pro' ),
+            'label_rating'       => __( 'Rating', 'wsb-pro' ),
             'this_item_text'     => __( 'This item', 'wsb-pro' ),
             'button_text'        => __( 'Add to Cart', 'wsb-pro' ),
             'view_text'          => __( 'View Product', 'wsb-pro' ),
-            'attributes'         => '',
             'margin_top'         => 24,
             'margin_bottom'      => 24,
         ) );
@@ -48,8 +49,8 @@ class WSB_Module_Comparison_Table {
         $products = $this->get_products( $product, $s );
         if ( count( $products ) < 2 ) return;
 
-        // Resolve attributes to compare.
-        $attr_slugs = $this->resolve_attributes( $products, $s['attributes'] );
+        // Auto-detect shared attributes.
+        $attr_slugs = $this->detect_shared_attributes( $products );
 
         $style = sanitize_html_class( $d['style'] );
         $css = sprintf(
@@ -91,7 +92,7 @@ class WSB_Module_Comparison_Table {
                     <tbody>
                         <?php // Name row ?>
                         <tr>
-                            <th class="wsb-ct__label"><?php esc_html_e( 'Product', 'wsb-pro' ); ?></th>
+                            <th class="wsb-ct__label"><?php echo esc_html( $s['label_product'] ); ?></th>
                             <?php foreach ( $products as $p ) :
                                 $cur = $p->get_id() === $pid;
                                 $cls = $hl && $cur ? ' wsb-ct__cell--hl' : '';
@@ -107,7 +108,7 @@ class WSB_Module_Comparison_Table {
 
                         <?php if ( $s['show_price'] ) : ?>
                         <tr>
-                            <th class="wsb-ct__label"><?php esc_html_e( 'Price', 'wsb-pro' ); ?></th>
+                            <th class="wsb-ct__label"><?php echo esc_html( $s['label_price'] ); ?></th>
                             <?php foreach ( $products as $p ) :
                                 $cls = $hl && $p->get_id() === $pid ? ' wsb-ct__cell--hl' : '';
                             ?>
@@ -118,7 +119,7 @@ class WSB_Module_Comparison_Table {
 
                         <?php if ( $s['show_rating'] ) : ?>
                         <tr>
-                            <th class="wsb-ct__label"><?php esc_html_e( 'Rating', 'wsb-pro' ); ?></th>
+                            <th class="wsb-ct__label"><?php echo esc_html( $s['label_rating'] ); ?></th>
                             <?php foreach ( $products as $p ) :
                                 $cls = $hl && $p->get_id() === $pid ? ' wsb-ct__cell--hl' : '';
                                 $avg = $p->get_average_rating();
@@ -207,18 +208,10 @@ class WSB_Module_Comparison_Table {
         return $products;
     }
 
-    private function resolve_attributes( $products, $configured ) {
-        // If admin specified attributes, use those.
-        if ( ! empty( $configured ) ) {
-            $slugs = array_map( 'trim', explode( ',', $configured ) );
-            return array_filter( $slugs );
-        }
-
-        // Auto-detect: find attributes shared by at least 2 products.
+    private function detect_shared_attributes( $products ) {
         $attr_counts = array();
         foreach ( $products as $p ) {
-            $attrs = $p->get_attributes();
-            foreach ( $attrs as $slug => $attr ) {
+            foreach ( $p->get_attributes() as $slug => $attr ) {
                 if ( ! isset( $attr_counts[ $slug ] ) ) $attr_counts[ $slug ] = 0;
                 $attr_counts[ $slug ]++;
             }
@@ -229,6 +222,6 @@ class WSB_Module_Comparison_Table {
             if ( $count >= 2 ) $shared[] = $slug;
         }
 
-        return array_slice( $shared, 0, 5 );
+        return array_slice( $shared, 0, 6 );
     }
 }
