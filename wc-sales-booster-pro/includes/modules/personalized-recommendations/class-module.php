@@ -2,10 +2,9 @@
 /**
  * Personalized Recommendations Module
  *
- * Shows "For You" product recommendations based on browsing history
- * (categories stored in cookies), same category, or similar tags.
- * Falls back to popular or recent products.
- * Reads from $config['settings'] and $config['design'].
+ * Shows product recommendations based on browsing history, same category,
+ * similar tags, or mixed (category + tags). Falls back to popular/recent.
+ * Platform styles: Amazon carousel, Temu grid, AliExpress grid, MercadoLibre carousel.
  *
  * @package WSB
  */
@@ -19,27 +18,33 @@ class WSB_Module_Personalized_Recommendations {
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'title'          => __( 'Recommended for You', 'wsb-pro' ),
-            'count'          => 4,
+            'count'          => 6,
             'columns'        => 4,
-            'source'         => 'browsing_history',
+            'source'         => 'mixed',
             'fallback'       => 'popular',
             'show_price'     => true,
             'show_button'    => true,
-            'button_text'    => __( 'Add to Cart', 'wsb-pro' ),
             'show_rating'    => false,
+            'show_sold'      => false,
+            'show_shipping'  => false,
+            'button_text'    => __( 'Add to Cart', 'wsb-pro' ),
+            'shipping_text'  => __( 'Free shipping', 'wsb-pro' ),
+            'sold_text'      => __( '{count} sold', 'wsb-pro' ),
+            'see_all_text'   => '',
+            'see_all_url'    => '',
             'margin_top'     => 24,
             'margin_bottom'  => 24,
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
-            'style'        => 'card',
-            'bg_color'     => '#FFFFFF',
-            'title_color'  => '#111827',
-            'card_bg'      => '#FFFFFF',
-            'card_border'  => '#E5E7EB',
-            'price_color'  => '#111827',
-            'button_bg'    => '#4F46E5',
-            'button_text'  => '#FFFFFF',
+            'style'         => 'card',
+            'bg_color'      => '#FFFFFF',
+            'title_color'   => '#111827',
+            'card_bg'       => '#FFFFFF',
+            'card_border'   => '#E5E7EB',
+            'price_color'   => '#111827',
+            'button_bg'     => '#4F46E5',
+            'button_text'   => '#FFFFFF',
             'border_radius' => '8',
         ) );
 
@@ -51,23 +56,19 @@ class WSB_Module_Personalized_Recommendations {
 
         $css = sprintf(
             '--wsb-pr-title:%s;--wsb-pr-bg:%s;--wsb-pr-card-bg:%s;--wsb-pr-card-border:%s;--wsb-pr-price:%s;--wsb-pr-btn-bg:%s;--wsb-pr-btn-text:%s;--wsb-pr-columns:%d;--wsb-pr-radius:%spx;margin-top:%dpx;margin-bottom:%dpx;',
-            esc_attr( $d['title_color'] ),
-            esc_attr( $d['bg_color'] ),
-            esc_attr( $d['card_bg'] ),
-            esc_attr( $d['card_border'] ),
-            esc_attr( $d['price_color'] ),
-            esc_attr( $d['button_bg'] ),
-            esc_attr( $d['button_text'] ),
-            $columns,
-            (int) $d['border_radius'],
-            (int) $s['margin_top'],
-            (int) $s['margin_bottom']
+            esc_attr( $d['title_color'] ), esc_attr( $d['bg_color'] ),
+            esc_attr( $d['card_bg'] ), esc_attr( $d['card_border'] ),
+            esc_attr( $d['price_color'] ), esc_attr( $d['button_bg'] ),
+            esc_attr( $d['button_text'] ), $columns,
+            (int) $d['border_radius'], (int) $s['margin_top'], (int) $s['margin_bottom']
         );
 
         $history_data = wp_json_encode( array(
             'productId'  => $product->get_id(),
             'categories' => $product->get_category_ids(),
         ) );
+
+        $is_carousel = in_array( $style, array( 'amazon', 'mercadolibre', 'carousel' ), true );
 
         ?>
         <div class="wsb-recs wsb-recs--<?php echo esc_attr( $style ); ?>"
@@ -77,36 +78,67 @@ class WSB_Module_Personalized_Recommendations {
              data-wsb-history="<?php echo esc_attr( $history_data ); ?>"
              style="<?php echo $css; ?>">
 
-            <?php if ( ! empty( $s['title'] ) ) : ?>
-                <h3 class="wsb-recs__title"><?php echo esc_html( $s['title'] ); ?></h3>
-            <?php endif; ?>
+            <div class="wsb-recs__header">
+                <?php if ( ! empty( $s['title'] ) ) : ?>
+                    <h3 class="wsb-recs__title"><?php echo esc_html( $s['title'] ); ?></h3>
+                <?php endif; ?>
+                <?php if ( ! empty( $s['see_all_text'] ) && ! empty( $s['see_all_url'] ) ) : ?>
+                    <a href="<?php echo esc_url( $s['see_all_url'] ); ?>" class="wsb-recs__see-all"><?php echo esc_html( $s['see_all_text'] ); ?></a>
+                <?php endif; ?>
+            </div>
 
-            <div class="wsb-recs__grid">
-                <?php foreach ( $products as $rec ) : ?>
-                    <div class="wsb-recs__card" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
-                        <a href="<?php echo esc_url( $rec->get_permalink() ); ?>" class="wsb-recs__link">
-                            <div class="wsb-recs__img">
-                                <?php echo $rec->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy' ) ); // phpcs:ignore ?>
-                            </div>
-                            <div class="wsb-recs__info">
-                                <h4 class="wsb-recs__name"><?php echo esc_html( $rec->get_name() ); ?></h4>
-                                <?php if ( $s['show_rating'] && $rec->get_review_count() > 0 ) : ?>
-                                    <span class="wsb-recs__rating">⭐ <?php echo esc_html( number_format( (float) $rec->get_average_rating(), 1 ) ); ?></span>
-                                <?php endif; ?>
-                                <?php if ( $s['show_price'] ) : ?>
-                                    <span class="wsb-recs__price"><?php echo $rec->get_price_html(); // phpcs:ignore ?></span>
-                                <?php endif; ?>
-                            </div>
-                        </a>
-                        <?php if ( $s['show_button'] && $rec->is_purchasable() && $rec->is_in_stock() ) : ?>
-                            <button class="wsb-recs__btn"
-                                    data-wsb-add-to-cart="<?php echo esc_attr( $rec->get_id() ); ?>"
-                                    aria-label="<?php echo esc_attr( sprintf( __( 'Add %s to cart', 'wsb-pro' ), $rec->get_name() ) ); ?>">
-                                <?php echo esc_html( $s['button_text'] ); ?>
-                            </button>
-                        <?php endif; ?>
-                    </div>
-                <?php endforeach; ?>
+            <div class="wsb-recs__track">
+                <?php if ( $is_carousel ) : ?>
+                    <button class="wsb-recs__arrow wsb-recs__arrow--prev" data-wsb-recs-prev aria-label="<?php esc_attr_e( 'Previous', 'wsb-pro' ); ?>">‹</button>
+                    <button class="wsb-recs__arrow wsb-recs__arrow--next" data-wsb-recs-next aria-label="<?php esc_attr_e( 'Next', 'wsb-pro' ); ?>">›</button>
+                <?php endif; ?>
+
+                <div class="wsb-recs__grid" data-wsb-recs-grid>
+                    <?php foreach ( $products as $rec ) :
+                        $sold_count = (int) $rec->get_total_sales();
+                        $is_on_sale = $rec->is_on_sale();
+                        $discount_pct = 0;
+                        if ( $is_on_sale ) {
+                            $regular = (float) $rec->get_regular_price();
+                            $sale    = (float) $rec->get_sale_price();
+                            if ( $regular > 0 && $sale > 0 ) {
+                                $discount_pct = round( ( ( $regular - $sale ) / $regular ) * 100 );
+                            }
+                        }
+                    ?>
+                        <div class="wsb-recs__card" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
+                            <a href="<?php echo esc_url( $rec->get_permalink() ); ?>" class="wsb-recs__link">
+                                <div class="wsb-recs__img">
+                                    <?php echo $rec->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy' ) ); // phpcs:ignore ?>
+                                    <?php if ( $discount_pct > 0 ) : ?>
+                                        <span class="wsb-recs__badge">-<?php echo $discount_pct; ?>%</span>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="wsb-recs__info">
+                                    <h4 class="wsb-recs__name"><?php echo esc_html( $rec->get_name() ); ?></h4>
+                                    <?php if ( $s['show_rating'] && $rec->get_review_count() > 0 ) : ?>
+                                        <span class="wsb-recs__rating">⭐ <?php echo esc_html( number_format( (float) $rec->get_average_rating(), 1 ) ); ?> <span class="wsb-recs__rating-count">(<?php echo $rec->get_review_count(); ?>)</span></span>
+                                    <?php endif; ?>
+                                    <?php if ( $s['show_price'] ) : ?>
+                                        <span class="wsb-recs__price"><?php echo $rec->get_price_html(); // phpcs:ignore ?></span>
+                                    <?php endif; ?>
+                                    <?php if ( $s['show_sold'] && $sold_count > 0 ) : ?>
+                                        <span class="wsb-recs__sold"><?php echo esc_html( str_replace( '{count}', number_format( $sold_count ), $s['sold_text'] ) ); ?></span>
+                                    <?php endif; ?>
+                                    <?php if ( $s['show_shipping'] ) : ?>
+                                        <span class="wsb-recs__shipping"><?php echo esc_html( $s['shipping_text'] ); ?></span>
+                                    <?php endif; ?>
+                                </div>
+                            </a>
+                            <?php if ( $s['show_button'] && $rec->is_purchasable() && $rec->is_in_stock() ) : ?>
+                                <button class="wsb-recs__btn"
+                                        data-wsb-add-to-cart="<?php echo esc_attr( $rec->get_id() ); ?>">
+                                    <?php echo esc_html( $s['button_text'] ); ?>
+                                </button>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
             </div>
         </div>
         <?php
@@ -123,63 +155,51 @@ class WSB_Module_Personalized_Recommendations {
     private function get_recommendations( $product, $s ) {
         $count      = absint( $s['count'] );
         $exclude_id = $product->get_id();
+        $products   = array();
 
-        $products = array();
         switch ( $s['source'] ) {
             case 'browsing_history':
-                $products = $this->get_from_browsing_history( $exclude_id, $count );
+                $products = $this->query_products( $exclude_id, $count, $this->get_browsing_categories(), array() );
                 break;
             case 'same_category':
-                $products = $this->get_from_same_category( $product, $count );
+                $products = $this->query_products( $exclude_id, $count, $product->get_category_ids(), array() );
                 break;
             case 'similar_tags':
-                $products = $this->get_from_similar_tags( $product, $count );
+                $products = $this->query_products( $exclude_id, $count, array(), $product->get_tag_ids() );
+                break;
+            case 'mixed':
+                $products = $this->query_products( $exclude_id, $count, $product->get_category_ids(), $product->get_tag_ids() );
                 break;
         }
 
-        // Fallback if not enough.
         if ( count( $products ) < $count ) {
             $ids = array( $exclude_id );
             foreach ( $products as $p ) $ids[] = $p->get_id();
-            $products = array_merge( $products, $this->get_fallback( $s['fallback'], $ids, $count - count( $products ) ) );
+            $remaining = $count - count( $products );
+            $products = array_merge( $products, wc_get_products( array(
+                'status' => 'publish', 'limit' => $remaining, 'exclude' => $ids,
+                'orderby' => 'popular' === $s['fallback'] ? 'popularity' : 'date', 'order' => 'DESC',
+            ) ) );
         }
 
         return array_slice( $products, 0, $count );
     }
 
-    private function get_from_browsing_history( $exclude_id, $count ) {
-        $cats = $this->get_browsing_categories();
-        if ( empty( $cats ) ) return array();
-        return wc_get_products( array(
-            'status' => 'publish', 'limit' => $count, 'exclude' => array( $exclude_id ),
-            'category' => $cats, 'orderby' => 'popularity', 'order' => 'DESC',
-        ) );
-    }
+    private function query_products( $exclude_id, $count, $cat_ids, $tag_ids ) {
+        if ( empty( $cat_ids ) && empty( $tag_ids ) ) return array();
 
-    private function get_from_same_category( $product, $count ) {
-        $cats = $product->get_category_ids();
-        if ( empty( $cats ) ) return array();
-        return wc_get_products( array(
-            'status' => 'publish', 'limit' => $count, 'exclude' => array( $product->get_id() ),
-            'category' => $cats, 'orderby' => 'popularity', 'order' => 'DESC',
-        ) );
-    }
+        $args = array(
+            'status'  => 'publish',
+            'limit'   => $count,
+            'exclude' => array( $exclude_id ),
+            'orderby' => 'popularity',
+            'order'   => 'DESC',
+        );
 
-    private function get_from_similar_tags( $product, $count ) {
-        $tags = $product->get_tag_ids();
-        if ( empty( $tags ) ) return array();
-        return wc_get_products( array(
-            'status' => 'publish', 'limit' => $count, 'exclude' => array( $product->get_id() ),
-            'tag' => $tags, 'orderby' => 'popularity', 'order' => 'DESC',
-        ) );
-    }
+        if ( ! empty( $cat_ids ) ) $args['category'] = $cat_ids;
+        if ( ! empty( $tag_ids ) ) $args['tag'] = $tag_ids;
 
-    private function get_fallback( $type, $exclude_ids, $count ) {
-        if ( $count <= 0 ) return array();
-        return wc_get_products( array(
-            'status' => 'publish', 'limit' => $count, 'exclude' => $exclude_ids,
-            'orderby' => 'popular' === $type ? 'popularity' : 'date', 'order' => 'DESC',
-        ) );
+        return wc_get_products( $args );
     }
 
     private function get_browsing_categories() {
