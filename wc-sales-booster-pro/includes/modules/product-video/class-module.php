@@ -2,281 +2,147 @@
 /**
  * Product Video Module
  *
- * Embeds video in the product page from YouTube, Vimeo,
- * or self-hosted MP4. Supports lazy loading with a click-to-play
- * thumbnail overlay.
+ * Embeds video from YouTube, Vimeo, or self-hosted MP4.
+ * Lazy loads with thumbnail poster + play button (click to load).
+ * Auto-detects source from URL. Reads from $config['settings'] and $config['design'].
  *
- * @package WSB_Pro
- * @since   1.0.0
+ * @package WSB
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-    exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Product_Video {
 
-    /**
-     * Module ID.
-     *
-     * @var string
-     */
     const MODULE_ID = 'product_video';
 
-    /**
-     * Default configuration.
-     *
-     * @var array
-     */
-    private $defaults = array(
-        'source'    => 'youtube', // youtube | vimeo | mp4
-        'video_url' => '',
-        'autoplay'  => false,
-        'loop'      => false,
-        'muted'     => true,
-        'thumbnail' => '',
-        'position'  => 'after_gallery', // after_gallery | below_description | tab
-        'aspect'    => '16:9',
-    );
+    public function render( $product, array $config ): void {
+        $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'video_url'   => '',
+            'autoplay'    => false,
+            'loop'        => false,
+            'muted'       => true,
+            'thumbnail'   => '',
+            'aspect'      => '16:9',
+            'title'       => '',
+            'margin_top'  => 16,
+            'margin_bottom' => 16,
+        ) );
 
-    /**
-     * Extract YouTube video ID from URL.
-     *
-     * @param string $url YouTube URL.
-     * @return string|false Video ID or false.
-     */
-    private function get_youtube_id( $url ) {
-        $pattern = '/(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/';
-        if ( preg_match( $pattern, $url, $matches ) ) {
-            return $matches[1];
-        }
-        return false;
-    }
+        $d = wp_parse_args( $config['design'] ?? array(), array(
+            'border_radius' => '8',
+            'play_color'    => 'rgba(0,0,0,0.6)',
+        ) );
 
-    /**
-     * Extract Vimeo video ID from URL.
-     *
-     * @param string $url Vimeo URL.
-     * @return string|false Video ID or false.
-     */
-    private function get_vimeo_id( $url ) {
-        $pattern = '/vimeo\.com\/(?:video\/)?(\d+)/';
-        if ( preg_match( $pattern, $url, $matches ) ) {
-            return $matches[1];
-        }
-        return false;
-    }
-
-    /**
-     * Build the embed URL for the video.
-     *
-     * @param array $config Module configuration.
-     * @return string|false Embed URL or false.
-     */
-    private function get_embed_url( $config ) {
-        $url    = $config['video_url'];
-        $source = $config['source'];
-
-        $params = array();
-
-        if ( 'youtube' === $source ) {
-            $video_id = $this->get_youtube_id( $url );
-            if ( ! $video_id ) {
-                return false;
-            }
-
-            if ( $config['autoplay'] ) {
-                $params['autoplay'] = '1';
-            }
-            if ( $config['muted'] ) {
-                $params['mute'] = '1';
-            }
-            if ( $config['loop'] ) {
-                $params['loop']     = '1';
-                $params['playlist'] = $video_id;
-            }
-            $params['rel'] = '0';
-
-            return 'https://www.youtube-nocookie.com/embed/' . $video_id . '?' . http_build_query( $params );
+        // Product meta override.
+        $meta = get_post_meta( $product->get_id(), '_wsb_video', true );
+        if ( is_array( $meta ) && ! empty( $meta['url'] ) ) {
+            $s['video_url'] = $meta['url'];
+            if ( ! empty( $meta['thumbnail'] ) ) $s['thumbnail'] = $meta['thumbnail'];
         }
 
-        if ( 'vimeo' === $source ) {
-            $video_id = $this->get_vimeo_id( $url );
-            if ( ! $video_id ) {
-                return false;
-            }
+        if ( empty( $s['video_url'] ) ) return;
 
-            if ( $config['autoplay'] ) {
-                $params['autoplay'] = '1';
-            }
-            if ( $config['muted'] ) {
-                $params['muted'] = '1';
-            }
-            if ( $config['loop'] ) {
-                $params['loop'] = '1';
-            }
+        // Auto-detect source from URL.
+        $source = $this->detect_source( $s['video_url'] );
+        $embed_url = $this->get_embed_url( $s['video_url'], $source, $s );
+        if ( ! $embed_url ) return;
 
-            return 'https://player.vimeo.com/video/' . $video_id . '?' . http_build_query( $params );
+        $aspect_pad = $this->get_aspect_padding( $s['aspect'] );
+
+        // Thumbnail: custom > YouTube auto > none.
+        $thumb = $s['thumbnail'];
+        if ( empty( $thumb ) && 'youtube' === $source ) {
+            $vid = $this->get_youtube_id( $s['video_url'] );
+            if ( $vid ) $thumb = 'https://img.youtube.com/vi/' . $vid . '/hqdefault.jpg';
         }
 
-        if ( 'mp4' === $source ) {
-            return esc_url( $url );
-        }
+        $lazy = ! empty( $thumb ) && ! $s['autoplay'];
+        $is_mp4 = 'mp4' === $source;
 
-        return false;
-    }
-
-    /**
-     * Get a YouTube thumbnail URL for lazy loading.
-     *
-     * @param string $url YouTube URL.
-     * @return string Thumbnail URL.
-     */
-    private function get_youtube_thumbnail( $url ) {
-        $video_id = $this->get_youtube_id( $url );
-        if ( $video_id ) {
-            return 'https://img.youtube.com/vi/' . $video_id . '/hqdefault.jpg';
-        }
-        return '';
-    }
-
-    /**
-     * Get the aspect ratio as a padding percentage.
-     *
-     * @param string $aspect Aspect ratio (e.g. '16:9').
-     * @return float Padding percentage.
-     */
-    private function get_aspect_padding( $aspect ) {
-        $parts = explode( ':', $aspect );
-        if ( count( $parts ) === 2 && floatval( $parts[0] ) > 0 ) {
-            return ( floatval( $parts[1] ) / floatval( $parts[0] ) ) * 100;
-        }
-        return 56.25; // Default 16:9.
-    }
-
-    /**
-     * Get the product video URL.
-     *
-     * Checks product meta first, then config.
-     *
-     * @param WC_Product $product The product.
-     * @param array      $config  Module configuration.
-     * @return array Config with resolved video_url and source.
-     */
-    private function resolve_video_config( $product, $config ) {
-        $product_video = get_post_meta( $product->get_id(), '_wsb_video', true );
-        if ( ! empty( $product_video ) && is_array( $product_video ) ) {
-            if ( ! empty( $product_video['url'] ) ) {
-                $config['video_url'] = $product_video['url'];
-            }
-            if ( ! empty( $product_video['source'] ) ) {
-                $config['source'] = $product_video['source'];
-            }
-            if ( ! empty( $product_video['thumbnail'] ) ) {
-                $config['thumbnail'] = $product_video['thumbnail'];
-            }
-        }
-        return $config;
-    }
-
-    /**
-     * Render the product video on the frontend.
-     *
-     * @param WC_Product $product The current product.
-     * @param array      $config  Module configuration merged with defaults.
-     */
-    public function render( $product, $config ) {
-        $config = wp_parse_args( $config, $this->defaults );
-        $config = $this->resolve_video_config( $product, $config );
-
-        if ( empty( $config['video_url'] ) ) {
-            return;
-        }
-
-        $embed_url = $this->get_embed_url( $config );
-        if ( ! $embed_url ) {
-            return;
-        }
-
-        $source       = $config['source'];
-        $is_mp4       = ( 'mp4' === $source );
-        $aspect_pad   = $this->get_aspect_padding( $config['aspect'] );
-
-        // Resolve thumbnail: custom > YouTube auto > none.
-        $thumbnail = '';
-        if ( ! empty( $config['thumbnail'] ) ) {
-            $thumbnail = $config['thumbnail'];
-        } elseif ( 'youtube' === $source ) {
-            $thumbnail = $this->get_youtube_thumbnail( $config['video_url'] );
-        }
-
-        $lazy_load = ! empty( $thumbnail ) && ! $config['autoplay'];
+        $css = sprintf( 'margin-top:%dpx;margin-bottom:%dpx;', (int) $s['margin_top'], (int) $s['margin_bottom'] );
+        $wrapper_css = sprintf( 'padding-bottom:%s%%;border-radius:%spx;', esc_attr( $aspect_pad ), (int) $d['border_radius'] );
 
         ?>
-        <div class="wsb-product-video"
+        <div class="wsb-pv"
              data-wsb-module="product_video"
              data-wsb-pv-source="<?php echo esc_attr( $source ); ?>"
              data-wsb-pv-embed="<?php echo esc_attr( $embed_url ); ?>"
-             data-wsb-pv-autoplay="<?php echo esc_attr( $config['autoplay'] ? '1' : '0' ); ?>"
-             data-wsb-pv-loop="<?php echo esc_attr( $config['loop'] ? '1' : '0' ); ?>"
-             data-wsb-pv-muted="<?php echo esc_attr( $config['muted'] ? '1' : '0' ); ?>">
+             data-wsb-pv-autoplay="<?php echo $s['autoplay'] ? '1' : '0'; ?>"
+             data-wsb-pv-loop="<?php echo $s['loop'] ? '1' : '0'; ?>"
+             data-wsb-pv-muted="<?php echo $s['muted'] ? '1' : '0'; ?>"
+             style="<?php echo $css; ?>">
 
-            <div class="wsb-product-video__wrapper" style="padding-bottom:<?php echo esc_attr( $aspect_pad ); ?>%;">
+            <?php if ( ! empty( $s['title'] ) ) : ?>
+                <h3 class="wsb-pv__title"><?php echo esc_html( $s['title'] ); ?></h3>
+            <?php endif; ?>
 
-                <?php if ( $lazy_load ) : ?>
-                    <!-- Lazy load: show thumbnail, embed on click -->
-                    <div class="wsb-product-video__poster" data-wsb-pv-poster>
-                        <img class="wsb-product-video__thumb" src="<?php echo esc_url( $thumbnail ); ?>" alt="<?php esc_attr_e( 'Play video', 'wsb-pro' ); ?>" loading="lazy">
-                        <button class="wsb-product-video__play" aria-label="<?php esc_attr_e( 'Play video', 'wsb-pro' ); ?>" data-wsb-pv-play>
-                            <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                                <circle cx="32" cy="32" r="32" fill="rgba(0,0,0,0.6)"/>
-                                <path d="M26 20v24l20-12z" fill="#ffffff"/>
-                            </svg>
+            <div class="wsb-pv__wrapper" style="<?php echo $wrapper_css; ?>">
+                <?php if ( $lazy ) : ?>
+                    <div class="wsb-pv__poster" data-wsb-pv-poster>
+                        <img class="wsb-pv__thumb" src="<?php echo esc_url( $thumb ); ?>" alt="<?php esc_attr_e( 'Play video', 'wsb-pro' ); ?>" loading="lazy">
+                        <button class="wsb-pv__play" data-wsb-pv-play aria-label="<?php esc_attr_e( 'Play video', 'wsb-pro' ); ?>">
+                            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="32" fill="<?php echo esc_attr( $d['play_color'] ); ?>"/><path d="M26 20v24l20-12z" fill="#fff"/></svg>
                         </button>
                     </div>
+                <?php elseif ( $is_mp4 ) : ?>
+                    <video class="wsb-pv__video" src="<?php echo esc_url( $embed_url ); ?>"
+                        <?php echo $s['autoplay'] ? 'autoplay' : ''; ?>
+                        <?php echo $s['loop'] ? 'loop' : ''; ?>
+                        <?php echo $s['muted'] ? 'muted' : ''; ?>
+                        playsinline controls></video>
                 <?php else : ?>
-                    <!-- Immediate embed -->
-                    <?php if ( $is_mp4 ) : ?>
-                        <video class="wsb-product-video__video"
-                               src="<?php echo esc_url( $embed_url ); ?>"
-                               <?php if ( $config['autoplay'] ) : ?>autoplay<?php endif; ?>
-                               <?php if ( $config['loop'] ) : ?>loop<?php endif; ?>
-                               <?php if ( $config['muted'] ) : ?>muted<?php endif; ?>
-                               playsinline
-                               controls>
-                        </video>
-                    <?php else : ?>
-                        <iframe class="wsb-product-video__iframe"
-                                src="<?php echo esc_url( $embed_url ); ?>"
-                                frameborder="0"
-                                allow="autoplay; fullscreen; picture-in-picture"
-                                allowfullscreen
-                                loading="lazy">
-                        </iframe>
-                    <?php endif; ?>
+                    <iframe class="wsb-pv__iframe" src="<?php echo esc_url( $embed_url ); ?>"
+                        frameborder="0" allow="autoplay; fullscreen; picture-in-picture"
+                        allowfullscreen loading="lazy"></iframe>
                 <?php endif; ?>
-
             </div>
         </div>
         <?php
     }
 
-    /**
-     * Get dynamic AJAX data for this module.
-     *
-     * @param WC_Product $product The current product.
-     * @return array
-     */
-    public function get_ajax_data( $product ) {
-        return array();
+    public function get_ajax_data( $product ) { return array(); }
+    public function is_critical() { return false; }
+
+    private function detect_source( $url ) {
+        if ( preg_match( '/youtu\.?be/i', $url ) ) return 'youtube';
+        if ( preg_match( '/vimeo/i', $url ) ) return 'vimeo';
+        if ( preg_match( '/\.mp4(\?|$)/i', $url ) ) return 'mp4';
+        return 'youtube';
     }
 
-    /**
-     * Whether this module's CSS is critical (above the fold).
-     *
-     * @return bool
-     */
-    public function is_critical() {
+    private function get_youtube_id( $url ) {
+        return preg_match( '/(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/', $url, $m ) ? $m[1] : false;
+    }
+
+    private function get_vimeo_id( $url ) {
+        return preg_match( '/vimeo\.com\/(?:video\/)?(\d+)/', $url, $m ) ? $m[1] : false;
+    }
+
+    private function get_embed_url( $url, $source, $s ) {
+        $params = array();
+        if ( 'youtube' === $source ) {
+            $id = $this->get_youtube_id( $url );
+            if ( ! $id ) return false;
+            if ( $s['autoplay'] ) $params['autoplay'] = '1';
+            if ( $s['muted'] ) $params['mute'] = '1';
+            if ( $s['loop'] ) { $params['loop'] = '1'; $params['playlist'] = $id; }
+            $params['rel'] = '0';
+            return 'https://www.youtube-nocookie.com/embed/' . $id . '?' . http_build_query( $params );
+        }
+        if ( 'vimeo' === $source ) {
+            $id = $this->get_vimeo_id( $url );
+            if ( ! $id ) return false;
+            if ( $s['autoplay'] ) $params['autoplay'] = '1';
+            if ( $s['muted'] ) $params['muted'] = '1';
+            if ( $s['loop'] ) $params['loop'] = '1';
+            return 'https://player.vimeo.com/video/' . $id . '?' . http_build_query( $params );
+        }
+        if ( 'mp4' === $source ) return esc_url( $url );
         return false;
+    }
+
+    private function get_aspect_padding( $aspect ) {
+        $p = explode( ':', $aspect );
+        return ( count( $p ) === 2 && floatval( $p[0] ) > 0 ) ? ( floatval( $p[1] ) / floatval( $p[0] ) ) * 100 : 56.25;
     }
 }

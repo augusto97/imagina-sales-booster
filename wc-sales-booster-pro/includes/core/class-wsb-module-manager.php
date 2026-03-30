@@ -261,16 +261,6 @@ class WSB_Module_Manager {
             // H: Payments & Financing.
             // Payment Methods merged into Trust Badges (C2).
             // I: Rich Content.
-            'aplus_content'     => array(
-                'name'     => __( 'A+ Content', 'wsb-pro' ),
-                'category' => 'content',
-                'icon'     => 'article',
-                'desc'     => __( 'Visual section builder like Amazon A+ Content.', 'wsb-pro' ),
-                'class'    => 'aplus-content',
-                'hook'     => 'woocommerce_after_single_product_summary',
-                'priority' => 20,
-                'phase'    => 3,
-            ),
             'comparison_table'  => array(
                 'name'     => __( 'Comparison Table', 'wsb-pro' ),
                 'category' => 'content',
@@ -290,16 +280,6 @@ class WSB_Module_Manager {
                 'hook'     => 'woocommerce_product_thumbnails',
                 'priority' => 10,
                 'phase'    => 3,
-            ),
-            'product_hotspots'  => array(
-                'name'     => __( 'Product Hotspots', 'wsb-pro' ),
-                'category' => 'content',
-                'icon'     => 'touch_app',
-                'desc'     => __( 'Interactive clickable points on product images.', 'wsb-pro' ),
-                'class'    => 'product-hotspots',
-                'hook'     => 'woocommerce_product_thumbnails',
-                'priority' => 20,
-                'phase'    => 4,
             ),
             // J: Reviews.
             'ai_review_summary' => array(

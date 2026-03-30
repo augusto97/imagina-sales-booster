@@ -34,7 +34,12 @@ class WSB_Rule_Engine {
      * @return bool Whether the module should display.
      */
     public function evaluate( array $rule, $product ): bool {
-        if ( empty( $rule ) || ( isset( $rule['status'] ) && 'active' !== $rule['status'] ) ) {
+        // No rules = always show (default behavior).
+        if ( empty( $rule ) ) {
+            return true;
+        }
+
+        if ( isset( $rule['status'] ) && 'active' !== $rule['status'] ) {
             return false;
         }
 
