@@ -16,31 +16,6 @@ class WSB_Module_Product_Video {
 
     const MODULE_ID = 'product_video';
 
-    /**
-     * Register the WooCommerce product metabox for per-product video URL.
-     */
-    public static function register_metabox(): void {
-        add_action( 'woocommerce_product_options_general_product_data', array( __CLASS__, 'render_metabox_field' ) );
-        add_action( 'woocommerce_process_product_meta', array( __CLASS__, 'save_metabox_field' ) );
-    }
-
-    public static function render_metabox_field(): void {
-        echo '<div class="options_group">';
-        woocommerce_wp_text_input( array(
-            'id'          => '_wsb_video_url',
-            'label'       => __( '🎬 Product Video URL', 'wsb-pro' ),
-            'desc_tip'    => true,
-            'description' => __( 'Paste a YouTube, Vimeo, or MP4 URL. This video will show on this product page. Leave empty to use the global default.', 'wsb-pro' ),
-            'placeholder' => 'https://www.youtube.com/watch?v=...',
-        ) );
-        echo '</div>';
-    }
-
-    public static function save_metabox_field( $post_id ): void {
-        $url = isset( $_POST['_wsb_video_url'] ) ? esc_url_raw( wp_unslash( $_POST['_wsb_video_url'] ) ) : '';
-        update_post_meta( $post_id, '_wsb_video_url', $url );
-    }
-
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'video_url'     => '',
@@ -53,6 +28,8 @@ class WSB_Module_Product_Video {
             'show_badge'    => true,
             'badge_text'    => __( 'Video', 'wsb-pro' ),
             'play_text'     => __( 'Play video', 'wsb-pro' ),
+            'clean_ui'      => true,
+            'hide_controls' => true,
             'margin_top'    => 16,
             'margin_bottom' => 16,
         ) );
@@ -121,8 +98,7 @@ class WSB_Module_Product_Video {
 
             <div class="wsb-pv__wrapper" style="padding-bottom:<?php echo esc_attr( $aspect_pad ); ?>%;">
                 <?php if ( $lazy ) : ?>
-                    <div class="wsb-pv__poster" data-wsb-pv-poster>
-                        <img class="wsb-pv__thumb" src="<?php echo esc_url( $thumb ); ?>" alt="<?php echo esc_attr( $s['play_text'] ); ?>" loading="lazy">
+                    <div class="wsb-pv__poster" data-wsb-pv-poster data-wsb-pv-thumb="<?php echo esc_attr( $thumb ); ?>">
 
                         <?php if ( $s['show_badge'] ) : ?>
                             <span class="wsb-pv__badge">🎬 <?php echo esc_html( $s['badge_text'] ); ?></span>
@@ -181,6 +157,20 @@ class WSB_Module_Product_Video {
             if ( $s['muted'] ) $params['mute'] = '1';
             if ( $s['loop'] ) { $params['loop'] = '1'; $params['playlist'] = $id; }
             $params['rel'] = '0';
+            // Clean UI: hide YouTube branding, annotations.
+            if ( ! empty( $s['clean_ui'] ) ) {
+                $params['modestbranding'] = '1';
+                $params['iv_load_policy'] = '3';
+                $params['cc_load_policy'] = '0';
+                $params['color']          = 'white';
+                $params['playsinline']    = '1';
+            }
+            // Hide controls entirely (play/pause, progress, volume, fullscreen).
+            if ( ! empty( $s['hide_controls'] ) ) {
+                $params['controls']       = '0';
+                $params['showinfo']       = '0';
+                $params['modestbranding'] = '1';
+            }
             return 'https://www.youtube-nocookie.com/embed/' . $id . '?' . http_build_query( $params );
         }
         if ( 'vimeo' === $source ) {

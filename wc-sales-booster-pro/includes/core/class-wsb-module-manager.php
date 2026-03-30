@@ -282,16 +282,6 @@ class WSB_Module_Manager {
                 'phase'    => 3,
             ),
             // J: Reviews.
-            'ai_review_summary' => array(
-                'name'     => __( 'AI Review Summary', 'wsb-pro' ),
-                'category' => 'reviews',
-                'icon'     => 'auto_awesome',
-                'desc'     => __( 'AI-generated summary of product reviews.', 'wsb-pro' ),
-                'class'    => 'ai-review-summary',
-                'hook'     => 'woocommerce_after_single_product_summary',
-                'priority' => 18,
-                'phase'    => 4,
-            ),
             'size_guide'        => array(
                 'name'     => __( 'Size Guide', 'wsb-pro' ),
                 'category' => 'reviews',

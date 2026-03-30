@@ -1,69 +1,51 @@
 /**
- * Size Guide – Frontend Styles
- *
- * BEM: .wsb-size-guide, .wsb-size-guide__element--modifier
- * Supports modal and expandable display modes.
- * Mobile-first responsive design.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * Size Guide — Frontend Styles
+ * BEM: .wsb-sg__element--modifier
  */
 
-/* === Base Container === */
-
-.wsb-size-guide {
-    --_link: var(--wsb-sg-link, #6366f1);
-    --_bg: var(--wsb-sg-bg, #ffffff);
-    --_border: var(--wsb-sg-border, #e2e8f0);
-    --_text: var(--wsb-sg-text, #1e293b);
-    --_header-bg: var(--wsb-sg-header-bg, #f8fafc);
-
+/* ── Base ── */
+.wsb-sg {
     margin: 8px 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.4;
 }
 
-/* === Trigger Link === */
-
-.wsb-size-guide__link {
+/* ── Trigger Link ── */
+.wsb-sg__link {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    color: var(--_link);
+    gap: 5px;
+    color: var(--wsb-sg-link, #6366F1);
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
-    transition: opacity 0.2s ease;
+    transition: opacity .2s;
 }
 
-.wsb-size-guide__link:hover {
-    opacity: 0.8;
+.wsb-sg__link:hover {
+    opacity: .75;
     text-decoration: underline;
 }
 
-.wsb-size-guide__link-icon {
-    flex-shrink: 0;
+.wsb-sg__link-icon {
+    font-size: 14px;
+    line-height: 1;
 }
 
-/* === Content (hidden by default) === */
-
-.wsb-size-guide__content {
+/* ── Content (hidden) ── */
+.wsb-sg__content {
     display: none;
 }
 
-.wsb-size-guide__content--open {
+.wsb-sg__content--open {
     display: block;
 }
 
-/* === Modal Display === */
-
-.wsb-size-guide--modal .wsb-size-guide__content--open {
+/* ── Modal ── */
+.wsb-sg--modal .wsb-sg__content--open {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
     z-index: 99999;
     display: flex;
     align-items: center;
@@ -72,21 +54,18 @@
     box-sizing: border-box;
 }
 
-.wsb-size-guide__overlay {
+.wsb-sg__overlay {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.5);
+    inset: 0;
+    background: rgba(0,0,0,0.5);
 }
 
-.wsb-size-guide--modal .wsb-size-guide__panel {
+.wsb-sg--modal .wsb-sg__panel {
     position: relative;
     z-index: 1;
-    background: var(--_bg);
+    background: var(--wsb-sg-bg, #fff);
     border-radius: 12px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
     max-width: 700px;
     width: 100%;
     max-height: 85vh;
@@ -95,94 +74,88 @@
     overflow: hidden;
 }
 
-/* === Expandable Display === */
-
-.wsb-size-guide--expandable .wsb-size-guide__content--open {
+/* ── Expandable ── */
+.wsb-sg--expandable .wsb-sg__content--open {
     margin-top: 12px;
 }
 
-.wsb-size-guide--expandable .wsb-size-guide__panel {
-    background: var(--_bg);
-    border: 1px solid var(--_border);
+.wsb-sg--expandable .wsb-sg__panel {
+    background: var(--wsb-sg-bg, #fff);
+    border: 1px solid var(--wsb-sg-border, #E2E8F0);
     border-radius: 8px;
     overflow: hidden;
 }
 
-/* === Header === */
-
-.wsb-size-guide__header {
+/* ── Header ── */
+.wsb-sg__header {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--_border);
-    background: var(--_header-bg);
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--wsb-sg-border, #E2E8F0);
+    background: var(--wsb-sg-header, #F8FAFC);
 }
 
-.wsb-size-guide__title {
+.wsb-sg__title {
     font-size: 16px;
     font-weight: 700;
-    color: var(--_text);
+    color: var(--wsb-sg-text, #1E293B);
     margin: 0;
     flex: 1;
 }
 
-/* === Unit Toggle === */
-
-.wsb-size-guide__units {
+/* ── Unit Toggle ── */
+.wsb-sg__units {
     display: flex;
-    border: 1px solid var(--_border);
+    border: 1px solid var(--wsb-sg-border, #E2E8F0);
     border-radius: 6px;
     overflow: hidden;
 }
 
-.wsb-size-guide__unit-btn {
+.wsb-sg__unit {
     padding: 4px 12px;
     border: none;
-    background: var(--_bg);
-    color: var(--_text);
+    background: var(--wsb-sg-bg, #fff);
+    color: var(--wsb-sg-text, #1E293B);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
+    transition: background .2s, color .2s;
 }
 
-.wsb-size-guide__unit-btn--active {
-    background: var(--_link);
-    color: #ffffff;
+.wsb-sg__unit--active {
+    background: var(--wsb-sg-link, #6366F1);
+    color: #fff;
 }
 
-/* === Close Button === */
-
-.wsb-size-guide__close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border: none;
-    background: transparent;
-    color: var(--_text);
+/* ── Close ── */
+.wsb-sg__close {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: var(--wsb-sg-text, #1E293B);
     cursor: pointer;
-    border-radius: 6px;
-    transition: background 0.2s ease;
+    font-size: 18px;
+    padding: 4px;
+    line-height: 1;
+    border-radius: 4px;
+    transition: background .2s;
 }
 
-.wsb-size-guide__close:hover {
-    background: var(--_border);
+.wsb-sg__close:hover {
+    background: var(--wsb-sg-border, #E2E8F0) !important;
 }
 
-/* === Body === */
-
-.wsb-size-guide__body {
+/* ── Body ── */
+.wsb-sg__body {
     padding: 20px;
     overflow-y: auto;
-    max-height: calc(85vh - 80px);
+    max-height: calc(85vh - 70px);
 }
 
-/* === Image === */
-
-.wsb-size-guide__image {
+/* ── Image ── */
+.wsb-sg__image {
     max-width: 100%;
     height: auto;
     border-radius: 6px;
@@ -190,88 +163,83 @@
     display: block;
 }
 
-/* === Table === */
-
-.wsb-size-guide__table-wrap {
+/* ── Table ── */
+.wsb-sg__table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     margin-bottom: 16px;
 }
 
-.wsb-size-guide__table {
+.wsb-sg__table {
     width: 100%;
     border-collapse: collapse;
     font-size: 13px;
-    min-width: 300px;
+    min-width: 280px;
 }
 
-.wsb-size-guide__th {
-    background: var(--_header-bg);
-    color: var(--_text);
+.wsb-sg__th {
+    background: var(--wsb-sg-header, #F8FAFC);
+    color: var(--wsb-sg-text, #1E293B);
     font-weight: 600;
     text-align: left;
     padding: 8px 12px;
-    border-bottom: 2px solid var(--_border);
+    border-bottom: 2px solid var(--wsb-sg-border, #E2E8F0);
     white-space: nowrap;
 }
 
-.wsb-size-guide__td {
+.wsb-sg__td {
     padding: 8px 12px;
-    color: var(--_text);
-    border-bottom: 1px solid var(--_border);
+    color: var(--wsb-sg-text, #1E293B);
+    border-bottom: 1px solid var(--wsb-sg-border, #E2E8F0);
 }
 
-.wsb-size-guide__tr:nth-child(even) .wsb-size-guide__td {
-    background: var(--_header-bg);
+.wsb-sg__table tbody tr:nth-child(even) .wsb-sg__td {
+    background: var(--wsb-sg-header, #F8FAFC);
 }
 
-.wsb-size-guide__tr:last-child .wsb-size-guide__td {
+.wsb-sg__table tbody tr:last-child .wsb-sg__td {
     border-bottom: none;
 }
 
-/* === Subtitle === */
-
-.wsb-size-guide__subtitle {
+/* ── Subtitle ── */
+.wsb-sg__subtitle {
     font-size: 14px;
     font-weight: 700;
-    color: var(--_text);
+    color: var(--wsb-sg-text, #1E293B);
     margin: 20px 0 10px;
 }
 
-/* === Fit Notes === */
-
-.wsb-size-guide__fit-notes {
+/* ── Fit Notes ── */
+.wsb-sg__notes {
     margin-top: 16px;
     padding: 12px 16px;
-    background: var(--_header-bg);
+    background: var(--wsb-sg-header, #F8FAFC);
     border-radius: 6px;
     font-size: 13px;
-    color: var(--_text);
 }
 
-.wsb-size-guide__fit-notes p {
+.wsb-sg__notes p {
     margin: 6px 0 0;
-    opacity: 0.85;
+    opacity: .85;
 }
 
-/* === Responsive === */
-
+/* ── Responsive ── */
 @media (max-width: 600px) {
-    .wsb-size-guide--modal .wsb-size-guide__content--open {
+    .wsb-sg--modal .wsb-sg__content--open {
         padding: 12px;
     }
 
-    .wsb-size-guide__header {
+    .wsb-sg__header {
         flex-wrap: wrap;
         padding: 12px 16px;
     }
 
-    .wsb-size-guide__body {
+    .wsb-sg__body {
         padding: 16px;
     }
 
-    .wsb-size-guide__th,
-    .wsb-size-guide__td {
+    .wsb-sg__th,
+    .wsb-sg__td {
         padding: 6px 8px;
         font-size: 12px;
     }
