@@ -3480,6 +3480,8 @@ const comparison_table = {
                 { value: 'default', label: 'Default — bordered table with header background' },
                 { value: 'minimal', label: 'Minimal — no outer border, clean' },
                 { value: 'striped', label: 'Striped — alternating row colors' },
+                { value: 'amazon', label: 'Amazon — yellow highlight, teal links, gold pill buttons, alternating rows' },
+                { value: 'mercadolibre', label: 'MercadoLibre — blue highlight, blue links+buttons, clean white' },
             ],
             default: 'default',
         },

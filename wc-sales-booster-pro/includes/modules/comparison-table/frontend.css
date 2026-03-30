@@ -206,3 +206,194 @@
         font-size: 12px;
     }
 }
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: Amazon
+   ═══════════════════════════════════════════════════════
+   "Compare with similar items" style:
+   - Yellow highlight on current product column
+   - Amazon gold buttons (pill)
+   - Teal product name links (#007185)
+   - Orange star rating
+   - Alternating row backgrounds
+   - Clean border style
+   ═══════════════════════════════════════════════════════ */
+.wsb-ct--amazon {
+    --wsb-ct-bg: #FFFFFF;
+    --wsb-ct-border: #E3E6E6;
+    --wsb-ct-text: #0F1111;
+    --wsb-ct-header: #F0F2F2;
+    --wsb-ct-hl-bg: #FEF9E7;
+    --wsb-ct-hl-border: #FFC107;
+    --wsb-ct-btn-bg: #FFD814;
+    --wsb-ct-btn-text: #0F1111;
+    border: 1px solid #D5D9D9;
+    border-radius: 4px;
+}
+
+.wsb-ct--amazon .wsb-ct__title {
+    font-size: 21px;
+    font-weight: 700;
+    color: #0F1111;
+    border-bottom: 1px solid #E3E6E6;
+}
+
+/* Amazon: teal product links */
+.wsb-ct--amazon .wsb-ct__link {
+    color: #007185;
+    font-weight: 400;
+    font-size: 13px;
+}
+
+.wsb-ct--amazon .wsb-ct__link:hover {
+    color: #C7511F;
+    text-decoration: underline;
+}
+
+/* Amazon: "This item" badge in bold dark */
+.wsb-ct--amazon .wsb-ct__badge {
+    color: #0F1111;
+    font-weight: 700;
+    font-size: 12px;
+}
+
+/* Amazon: alternating rows */
+.wsb-ct--amazon .wsb-ct__table tbody tr:nth-child(even) .wsb-ct__cell {
+    background: #F7FAFA;
+}
+.wsb-ct--amazon .wsb-ct__table tbody tr:nth-child(even) .wsb-ct__cell--hl {
+    background: var(--wsb-ct-hl-bg);
+}
+
+/* Amazon: pill buttons */
+.wsb-ct--amazon .wsb-ct__btn {
+    background: #FFD814;
+    color: #0F1111;
+    border: 1px solid #FCD200;
+    border-radius: 20px;
+    font-weight: 400;
+    font-size: 13px;
+    padding: 6px 16px;
+}
+
+.wsb-ct--amazon .wsb-ct__btn:hover {
+    background: #F7CA00;
+    opacity: 1;
+}
+
+.wsb-ct--amazon .wsb-ct__btn--outline {
+    background: #fff;
+    color: #0F1111;
+    border: 1px solid #D5D9D9;
+    border-radius: 20px;
+}
+
+.wsb-ct--amazon .wsb-ct__btn--outline:hover {
+    background: #F7FAFA;
+    color: #0F1111;
+}
+
+/* Amazon: price styling */
+.wsb-ct--amazon .wsb-ct__cell--price {
+    font-size: 15px;
+    font-weight: 400;
+    color: #0F1111;
+}
+
+/* Amazon: header cells */
+.wsb-ct--amazon .wsb-ct__label {
+    background: #F0F2F2;
+    font-size: 13px;
+    color: #565959;
+    font-weight: 600;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: MercadoLibre
+   ═══════════════════════════════════════════════════════
+   - Blue highlight border on current product (#3483FA)
+   - Blue product links
+   - Blue CTA buttons (rectangular, 6px radius)
+   - Clean white, no alternating rows
+   - "Este producto" badge in blue
+   ═══════════════════════════════════════════════════════ */
+.wsb-ct--mercadolibre {
+    --wsb-ct-bg: #FFFFFF;
+    --wsb-ct-border: #EEEEEE;
+    --wsb-ct-text: #333333;
+    --wsb-ct-header: #F5F5F5;
+    --wsb-ct-hl-bg: #F0F7FF;
+    --wsb-ct-hl-border: #3483FA;
+    --wsb-ct-btn-bg: #3483FA;
+    --wsb-ct-btn-text: #FFFFFF;
+    border: 1px solid #EEEEEE;
+    border-radius: 6px;
+}
+
+.wsb-ct--mercadolibre .wsb-ct__title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #333;
+}
+
+/* ML: blue product links */
+.wsb-ct--mercadolibre .wsb-ct__link {
+    color: #3483FA;
+    font-weight: 400;
+    font-size: 14px;
+}
+
+.wsb-ct--mercadolibre .wsb-ct__link:hover {
+    color: #2968C8;
+}
+
+/* ML: blue badge */
+.wsb-ct--mercadolibre .wsb-ct__badge {
+    color: #3483FA;
+    font-weight: 600;
+}
+
+/* ML: price large, thin */
+.wsb-ct--mercadolibre .wsb-ct__cell--price {
+    font-size: 18px;
+    font-weight: 400;
+    color: #333;
+}
+
+/* ML: blue rectangular buttons */
+.wsb-ct--mercadolibre .wsb-ct__btn {
+    background: #3483FA;
+    color: #fff;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 10px 20px;
+}
+
+.wsb-ct--mercadolibre .wsb-ct__btn:hover {
+    background: #2968C8;
+    opacity: 1;
+}
+
+.wsb-ct--mercadolibre .wsb-ct__btn--outline {
+    background: rgba(52,131,250,0.1);
+    color: #3483FA;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.wsb-ct--mercadolibre .wsb-ct__btn--outline:hover {
+    background: rgba(52,131,250,0.15);
+    color: #3483FA;
+}
+
+/* ML: header cells */
+.wsb-ct--mercadolibre .wsb-ct__label {
+    background: #F5F5F5;
+    color: #666;
+    font-weight: 400;
+    font-size: 14px;
+}
