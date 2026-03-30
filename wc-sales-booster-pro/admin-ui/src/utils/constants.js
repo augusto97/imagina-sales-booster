@@ -126,7 +126,6 @@ export const MODULES = [
   { id: 'product_video', name: 'Product Video', category: 'content', description: 'Embed video in product page.' },
 
   // Reviews
-  { id: 'ai_review_summary', name: 'AI Review Summary', category: 'reviews', description: 'Auto-generated summary of product reviews.' },
   { id: 'size_guide', name: 'Size Guide', category: 'reviews', description: 'Size guide and measurement tables.' },
   { id: 'review_filters', name: 'Review Filters', category: 'reviews', description: 'Filter reviews by stars, topics, and more.' },
 
