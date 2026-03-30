@@ -16,31 +16,6 @@ class WSB_Module_Product_Video {
 
     const MODULE_ID = 'product_video';
 
-    /**
-     * Register the WooCommerce product metabox for per-product video URL.
-     */
-    public static function register_metabox(): void {
-        add_action( 'woocommerce_product_options_general_product_data', array( __CLASS__, 'render_metabox_field' ) );
-        add_action( 'woocommerce_process_product_meta', array( __CLASS__, 'save_metabox_field' ) );
-    }
-
-    public static function render_metabox_field(): void {
-        echo '<div class="options_group">';
-        woocommerce_wp_text_input( array(
-            'id'          => '_wsb_video_url',
-            'label'       => __( '🎬 Product Video URL', 'wsb-pro' ),
-            'desc_tip'    => true,
-            'description' => __( 'Paste a YouTube, Vimeo, or MP4 URL. This video will show on this product page. Leave empty to use the global default.', 'wsb-pro' ),
-            'placeholder' => 'https://www.youtube.com/watch?v=...',
-        ) );
-        echo '</div>';
-    }
-
-    public static function save_metabox_field( $post_id ): void {
-        $url = isset( $_POST['_wsb_video_url'] ) ? esc_url_raw( wp_unslash( $_POST['_wsb_video_url'] ) ) : '';
-        update_post_meta( $post_id, '_wsb_video_url', $url );
-    }
-
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'video_url'     => '',
