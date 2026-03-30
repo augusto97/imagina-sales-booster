@@ -3091,101 +3091,6 @@ const usp_bar = {
     ],
 };
 
-const geolocation = {
-    positions: ['after_title', 'after_price', 'before_add_to_cart', 'after_add_to_cart'],
-    general: [
-        {
-            key: 'info_purpose',
-            type: 'info',
-            text: 'Detects the visitor\'s country automatically. Works without any configuration — tries Cloudflare headers, server headers, WooCommerce GeoIP, and a free API as fallback. Provides location data to the Rule Engine and optionally shows a visible message.',
-        },
-        {
-            key: 'source',
-            label: 'Detection Method',
-            type: 'select',
-            options: [
-                { value: 'auto', label: 'Auto-detect (recommended) — tries all sources in order' },
-                { value: 'cloudflare', label: 'Cloudflare only — uses CF-IPCountry header' },
-                { value: 'wc_geoip', label: 'WooCommerce GeoIP only — requires MaxMind configured' },
-                { value: 'free_api', label: 'Free API only — ip-api.com (45 req/min limit)' },
-            ],
-            default: 'auto',
-            hint: 'Auto tries: Cloudflare → Server headers → WooCommerce GeoIP → Free API. No configuration needed for most hostings.',
-        },
-        {
-            key: 'cache_hours',
-            label: 'Cache Duration (hours)',
-            type: 'number',
-            default: 24,
-            min: 1,
-            max: 168,
-            hint: 'Location data is cached in a cookie to avoid repeated lookups.',
-        },
-        { key: 'divider_message', label: 'Visible Message', type: 'divider' },
-        {
-            key: 'show_message',
-            label: 'Show Location Message',
-            type: 'toggle',
-            default: true,
-            hint: 'When OFF, the module only provides data to the Rule Engine (no visible output on the page).',
-        },
-        {
-            key: 'show_icon',
-            label: 'Show Location Pin Icon',
-            type: 'toggle',
-            default: true,
-            showWhen: { key: 'show_message', value: true },
-        },
-        {
-            key: 'message',
-            label: 'Message Template',
-            type: 'text',
-            default: 'Shipping to {country} available {flag}',
-            hint: 'Merge tags: {country}, {country_code}, {state}, {city}, {flag}. Example: "Envío a {country} disponible {flag}"',
-            showWhen: { key: 'show_message', value: true },
-        },
-        {
-            key: 'message_alt',
-            label: 'Fallback Message (no location detected)',
-            type: 'text',
-            default: 'We ship worldwide 🌎',
-            hint: 'Shown when geolocation fails or is unavailable. Example: "Enviamos a todo el mundo 🌎"',
-            showWhen: { key: 'show_message', value: true },
-        },
-    ],
-    design: [
-        {
-            key: 'style',
-            label: 'Style',
-            type: 'select',
-            options: [
-                { value: 'card', label: 'Card — background with border' },
-                { value: 'accent', label: 'Accent — left border highlight' },
-                { value: 'minimal', label: 'Minimal — no background, no border' },
-                { value: 'pill', label: 'Pill — rounded capsule shape' },
-                { value: 'flag', label: 'Flag — transparent, muted text, flag-focused' },
-            ],
-            default: 'card',
-        },
-        {
-            key: 'size',
-            label: 'Size',
-            type: 'select',
-            options: [
-                { value: 'small', label: 'Small' },
-                { value: 'medium', label: 'Medium' },
-                { value: 'large', label: 'Large' },
-            ],
-            default: 'medium',
-        },
-        { key: 'bg_color', label: 'Background', type: 'color', default: '#EFF6FF' },
-        { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E40AF' },
-        { key: 'icon_color', label: 'Icon Color', type: 'color', default: '#3B82F6' },
-        { key: 'border_color', label: 'Border Color', type: 'color', default: '#3B82F6' },
-        { key: 'border_radius', label: 'Corner Radius (px)', type: 'number', default: 6, min: 0, max: 20 },
-    ],
-};
-
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3206,7 +3111,6 @@ export const MODULE_SCHEMAS = {
     added_to_cart_popup,
     back_in_stock,
     usp_bar,
-    geolocation,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

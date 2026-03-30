@@ -237,16 +237,6 @@ class WSB_Module_Manager {
                 'phase'    => 1,
             ),
             // F: Personalization.
-            'geolocation'       => array(
-                'name'     => __( 'Geolocation', 'wsb-pro' ),
-                'category' => 'personalization',
-                'icon'     => 'location_on',
-                'desc'     => __( 'Detects visitor location for personalized content.', 'wsb-pro' ),
-                'class'    => 'geolocation',
-                'hook'     => '',
-                'priority' => 0,
-                'phase'    => 4,
-            ),
             'role_based_content' => array(
                 'name'     => __( 'Role-Based Content', 'wsb-pro' ),
                 'category' => 'personalization',

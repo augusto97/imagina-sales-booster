@@ -205,6 +205,12 @@ class WSB_Rule_Engine {
             'referrer'      => wp_get_referer() ?: '',
         );
 
+        // Geolocation data (auto-detect: cookie → Cloudflare → server headers → WC GeoIP).
+        $geo = $this->detect_geo();
+        $this->context['visitor_country'] = $geo['country_code'];
+        $this->context['visitor_state']   = $geo['state'];
+        $this->context['visitor_city']    = $geo['city'];
+
         // Cart data (only if cart exists).
         if ( function_exists( 'WC' ) && WC()->cart ) {
             $this->context['cart_total']      = (float) WC()->cart->get_cart_contents_total();
@@ -721,6 +727,28 @@ class WSB_Rule_Engine {
             $match = false !== strpos( $url, $value );
             return 'not_contains' === $op ? ! $match : $match;
         };
+
+        // Visitor country (geolocation).
+        $this->evaluators['visitor_country'] = static function ( $product, $op, $value, $ctx ) {
+            $code  = strtoupper( $ctx['visitor_country'] ?? '' );
+            $codes = array_map( 'strtoupper', (array) $value );
+            $match = in_array( $code, $codes, true );
+            return 'is_not' === $op ? ! $match : $match;
+        };
+
+        // Visitor state.
+        $this->evaluators['visitor_state'] = static function ( $product, $op, $value, $ctx ) {
+            $state = strtolower( $ctx['visitor_state'] ?? '' );
+            $match = false !== strpos( $state, strtolower( $value ) );
+            return 'is_not' === $op ? ! $match : $match;
+        };
+
+        // Visitor city.
+        $this->evaluators['visitor_city'] = static function ( $product, $op, $value, $ctx ) {
+            $city  = strtolower( $ctx['visitor_city'] ?? '' );
+            $match = false !== strpos( $city, strtolower( $value ) );
+            return 'is_not' === $op ? ! $match : $match;
+        };
     }
 
     /**
@@ -731,6 +759,68 @@ class WSB_Rule_Engine {
      * @param mixed       $value    Expected value(s).
      * @return bool
      */
+    /**
+     * Detect visitor geolocation.
+     *
+     * Tries sources in order: cookie cache → Cloudflare → server headers → WC GeoIP.
+     * Does NOT call external APIs during page load (would add latency).
+     *
+     * @return array {country_code, state, city}
+     */
+    private function detect_geo(): array {
+        $data = array( 'country_code' => '', 'state' => '', 'city' => '' );
+
+        // 1. Cookie cache.
+        if ( isset( $_COOKIE['wsb_geo'] ) ) {
+            $cached = json_decode( sanitize_text_field( wp_unslash( $_COOKIE['wsb_geo'] ) ), true );
+            if ( is_array( $cached ) && ! empty( $cached['country_code'] ) ) {
+                return array(
+                    'country_code' => sanitize_text_field( $cached['country_code'] ),
+                    'state'        => sanitize_text_field( $cached['state'] ?? '' ),
+                    'city'         => sanitize_text_field( $cached['city'] ?? '' ),
+                );
+            }
+        }
+
+        // 2. Cloudflare CF-IPCountry header.
+        if ( isset( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) {
+            $code = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_IPCOUNTRY'] ) );
+            if ( $code && 'XX' !== $code && 'T1' !== $code ) {
+                $data['country_code'] = strtoupper( $code );
+                return $data;
+            }
+        }
+
+        // 3. Server GeoIP headers (Cloudways, Kinsta, etc.).
+        foreach ( array( 'GEOIP_COUNTRY_CODE', 'HTTP_X_COUNTRY_CODE', 'HTTP_X_GEO_COUNTRY' ) as $h ) {
+            if ( ! empty( $_SERVER[ $h ] ) ) {
+                $code = sanitize_text_field( wp_unslash( $_SERVER[ $h ] ) );
+                if ( strlen( $code ) === 2 ) {
+                    $data['country_code'] = strtoupper( $code );
+                    if ( ! empty( $_SERVER['GEOIP_REGION'] ) ) {
+                        $data['state'] = sanitize_text_field( wp_unslash( $_SERVER['GEOIP_REGION'] ) );
+                    }
+                    if ( ! empty( $_SERVER['GEOIP_CITY'] ) ) {
+                        $data['city'] = sanitize_text_field( wp_unslash( $_SERVER['GEOIP_CITY'] ) );
+                    }
+                    return $data;
+                }
+            }
+        }
+
+        // 4. WooCommerce GeoIP / MaxMind.
+        if ( class_exists( 'WC_Geolocation' ) ) {
+            $geo = WC_Geolocation::geolocate_ip();
+            if ( ! empty( $geo['country'] ) ) {
+                $data['country_code'] = sanitize_text_field( $geo['country'] );
+                $data['state']        = sanitize_text_field( $geo['state'] ?? '' );
+                return $data;
+            }
+        }
+
+        return $data;
+    }
+
     private static function compare_number( float $actual, string $operator, $value ): bool {
         if ( 'between' === $operator ) {
             $min = is_array( $value ) ? (float) ( $value['min'] ?? $value[0] ?? 0 ) : 0;

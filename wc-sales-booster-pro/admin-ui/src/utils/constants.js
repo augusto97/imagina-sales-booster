@@ -113,7 +113,6 @@ export const MODULES = [
   { id: 'usp_bar', name: 'USP Bar', category: 'engagement', description: 'Horizontal strip of product benefits.' },
 
   // Personalization
-  { id: 'geolocation', name: 'Geolocation', category: 'personalization', description: 'Detect visitor location for personalized content.' },
   { id: 'role_based_content', name: 'Role-Based Content', category: 'personalization', description: 'Different content blocks per user role.' },
   { id: 'personalized_recommendations', name: 'Recommendations', category: 'personalization', description: 'Personalized product recommendations.' },
 
