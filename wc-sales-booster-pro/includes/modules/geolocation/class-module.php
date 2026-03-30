@@ -50,7 +50,15 @@ class WSB_Module_Geolocation {
             ? $this->build_message( $s['message'], $geo )
             : $s['message_alt'];
 
-        if ( ! $s['show_message'] && ! $has_geo ) {
+        if ( ! $s['show_message'] ) {
+            // Data-only mode: output hidden div with data attributes for Rule Engine.
+            if ( $has_geo ) {
+                printf(
+                    '<div data-wsb-module="geolocation" data-wsb-geolocation data-country="%s" data-country-code="%s" data-state="%s" data-city="%s" style="display:none"></div>',
+                    esc_attr( $geo['country'] ), esc_attr( $geo['country_code'] ),
+                    esc_attr( $geo['state'] ), esc_attr( $geo['city'] )
+                );
+            }
             return;
         }
 

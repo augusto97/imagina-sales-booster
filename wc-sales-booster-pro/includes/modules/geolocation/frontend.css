@@ -18,14 +18,6 @@
     font-size: 13px;
     line-height: 1.4;
     max-width: 100%;
-    opacity: 0;
-    transform: translateY(4px);
-    transition: opacity .3s ease, transform .3s ease;
-}
-
-.wsb-geo--visible {
-    opacity: 1;
-    transform: translateY(0);
 }
 
 /* Hidden mode: provides data to Rule Engine only */

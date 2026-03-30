@@ -43,9 +43,6 @@
                 city: el.dataset.city || '',
             },
         } ) );
-
-        // Show with animation.
-        el.classList.add( 'wsb-geo--visible' );
     }
 
     function init() {
