@@ -281,16 +281,6 @@ class WSB_Module_Manager {
                 'priority' => 10,
                 'phase'    => 3,
             ),
-            'product_hotspots'  => array(
-                'name'     => __( 'Product Hotspots', 'wsb-pro' ),
-                'category' => 'content',
-                'icon'     => 'touch_app',
-                'desc'     => __( 'Interactive clickable points on product images.', 'wsb-pro' ),
-                'class'    => 'product-hotspots',
-                'hook'     => 'woocommerce_product_thumbnails',
-                'priority' => 20,
-                'phase'    => 4,
-            ),
             // J: Reviews.
             'ai_review_summary' => array(
                 'name'     => __( 'AI Review Summary', 'wsb-pro' ),

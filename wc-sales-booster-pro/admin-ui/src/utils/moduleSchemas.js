@@ -3496,6 +3496,85 @@ const comparison_table = {
     ],
 };
 
+const product_video = {
+    positions: ['after_product_summary', 'after_add_to_cart'],
+    general: [
+        {
+            key: 'video_url',
+            label: 'Video URL',
+            type: 'text',
+            default: '',
+            hint: 'Paste a YouTube, Vimeo, or MP4 URL. The source is auto-detected. Example: https://www.youtube.com/watch?v=xxxxx',
+        },
+        {
+            key: 'thumbnail',
+            label: 'Custom Thumbnail URL',
+            type: 'text',
+            default: '',
+            hint: 'Optional. For YouTube, a thumbnail is auto-generated. For Vimeo/MP4, paste an image URL.',
+        },
+        {
+            key: 'title',
+            label: 'Section Title',
+            type: 'text',
+            default: '',
+            hint: 'Title above the video. Leave empty to hide. Example: "Product Video", "Ver video"',
+        },
+        {
+            key: 'aspect',
+            label: 'Aspect Ratio',
+            type: 'select',
+            options: [
+                { value: '16:9', label: '16:9 (widescreen)' },
+                { value: '4:3', label: '4:3 (standard)' },
+                { value: '1:1', label: '1:1 (square)' },
+                { value: '9:16', label: '9:16 (vertical/mobile)' },
+            ],
+            default: '16:9',
+        },
+        { key: 'divider_playback', label: 'Playback', type: 'divider' },
+        {
+            key: 'autoplay',
+            label: 'Autoplay',
+            type: 'toggle',
+            default: false,
+            hint: 'Video starts automatically (muted required by browsers for autoplay).',
+        },
+        {
+            key: 'loop',
+            label: 'Loop',
+            type: 'toggle',
+            default: false,
+        },
+        {
+            key: 'muted',
+            label: 'Start Muted',
+            type: 'toggle',
+            default: true,
+            hint: 'Required for autoplay. Users can unmute manually.',
+        },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 16, min: 0, max: 60 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 16, min: 0, max: 60 },
+    ],
+    design: [
+        {
+            key: 'border_radius',
+            label: 'Corner Radius (px)',
+            type: 'number',
+            default: 8,
+            min: 0,
+            max: 20,
+        },
+        {
+            key: 'play_color',
+            label: 'Play Button Color',
+            type: 'color',
+            default: 'rgba(0,0,0,0.6)',
+            hint: 'Background color of the circular play button on the thumbnail.',
+        },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3519,6 +3598,7 @@ export const MODULE_SCHEMAS = {
     personalized_recommendations,
     delivery_estimator,
     comparison_table,
+    product_video,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
