@@ -33,6 +33,10 @@
     border-bottom: none;
 }
 
+.wsb-aplus--no-dividers .wsb-aplus__section {
+    border-bottom: none;
+}
+
 /* === Hero Text === */
 
 .wsb-aplus__section--hero-text {

@@ -3385,6 +3385,39 @@ const delivery_estimator = {
     ],
 };
 
+const aplus_content = {
+    positions: ['after_product_summary'],
+    general: [
+        {
+            key: 'info_aplus',
+            type: 'info',
+            text: 'A+ Content sections are created and managed in the "A+ Content" page in the sidebar. Here you link a template to this module and configure the display.',
+        },
+        {
+            key: 'template_id',
+            label: 'A+ Template',
+            type: 'number',
+            default: 0,
+            hint: 'Enter the ID of the A+ Template to display. Templates are created in the A+ Content manager (sidebar menu). Products can also have a template set via the product meta field "_wsb_aplus_id" which takes priority.',
+        },
+        {
+            key: 'show_dividers',
+            label: 'Show Section Dividers',
+            type: 'toggle',
+            default: true,
+            hint: 'Shows a subtle line between each content section.',
+        },
+        { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 32, min: 0, max: 80 },
+        { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 32, min: 0, max: 80 },
+    ],
+    design: [
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#FFFFFF' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },
+        { key: 'accent_color', label: 'Accent Color (buttons, links)', type: 'color', default: '#6366F1' },
+        { key: 'border_color', label: 'Divider / Border Color', type: 'color', default: '#E2E8F0' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3407,6 +3440,7 @@ export const MODULE_SCHEMAS = {
     usp_bar,
     personalized_recommendations,
     delivery_estimator,
+    aplus_content,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
