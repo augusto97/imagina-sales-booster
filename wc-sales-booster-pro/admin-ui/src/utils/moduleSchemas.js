@@ -3628,6 +3628,92 @@ const product_video = {
     ],
 };
 
+const size_guide = {
+    positions: ['before_add_to_cart', 'after_price', 'after_add_to_cart'],
+    general: [
+        {
+            key: 'info_modes',
+            type: 'info',
+            text: 'Two ways to add size guides:\n• Simple: Go to Products > Edit Product > General tab and paste a CSV table in the "📏 Size Guide Table" field.\n• Advanced: Create a full guide (with images, conversion table, fit notes) in the Size Guides Manager (sidebar) and assign it per product or category.\nPriority: Product table → Product guide ID → Category → Global fallback.',
+        },
+        {
+            key: 'display',
+            label: 'Display Mode',
+            type: 'select',
+            options: [
+                { value: 'modal', label: 'Modal — opens as a popup overlay' },
+                { value: 'expandable', label: 'Expandable — expands inline below the link' },
+            ],
+            default: 'modal',
+        },
+        {
+            key: 'guide_id',
+            label: 'Global Fallback Guide ID',
+            type: 'number',
+            default: 0,
+            hint: 'ID of a Size Guide from the Size Guides manager. Used for products that don\'t have their own. 0 = no global fallback.',
+        },
+        { key: 'divider_display', label: 'Display Options', type: 'divider' },
+        { key: 'show_icon', label: 'Show Ruler Icon', type: 'toggle', default: true },
+        {
+            key: 'show_units',
+            label: 'Show cm/inches Toggle',
+            type: 'toggle',
+            default: true,
+            hint: 'Lets the visitor switch between centimeters and inches.',
+        },
+        { key: 'divider_texts', label: 'Texts', type: 'divider' },
+        {
+            key: 'link_text',
+            label: 'Link Text',
+            type: 'text',
+            default: '📏 Size Guide',
+            hint: 'The clickable text on the product page. Example: "📏 Guía de tallas"',
+        },
+        {
+            key: 'title',
+            label: 'Modal/Panel Title',
+            type: 'text',
+            default: 'Size Guide',
+            hint: 'Example: "Guía de tallas"',
+        },
+        {
+            key: 'unit_cm_label',
+            label: '"cm" Button Label',
+            type: 'text',
+            default: 'cm',
+        },
+        {
+            key: 'unit_in_label',
+            label: '"inches" Button Label',
+            type: 'text',
+            default: 'inches',
+            hint: 'Example: "pulgadas"',
+        },
+        {
+            key: 'intl_title',
+            label: 'International Sizes Title',
+            type: 'text',
+            default: 'International Sizes',
+            hint: 'Title above the conversion table (advanced guides). Example: "Tallas internacionales"',
+        },
+        {
+            key: 'fit_title',
+            label: 'Fit Notes Title',
+            type: 'text',
+            default: 'Fit Notes',
+            hint: 'Example: "Notas de ajuste"',
+        },
+    ],
+    design: [
+        { key: 'link_color', label: 'Link Color', type: 'color', default: '#6366F1' },
+        { key: 'bg_color', label: 'Panel Background', type: 'color', default: '#FFFFFF' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#E2E8F0' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },
+        { key: 'header_bg', label: 'Header Background', type: 'color', default: '#F8FAFC' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3652,6 +3738,7 @@ export const MODULE_SCHEMAS = {
     delivery_estimator,
     comparison_table,
     product_video,
+    size_guide,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

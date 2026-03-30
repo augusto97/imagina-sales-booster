@@ -2,246 +2,146 @@
 /**
  * Size Guide Module
  *
- * Displays a "Size Guide" link that opens a measurement table
- * in a modal or expandable section. Supports multi-level inheritance:
- * Product > Category > Brand > Global. Includes unit toggle (cm/inches).
+ * Two modes:
+ * - Simple: table data from product/category meta textarea (CSV format)
+ * - Advanced: full guide from wsb_size_guide CPT (image, conversion, fit notes)
  *
- * @package WSB_Pro
- * @since   1.0.0
+ * Inheritance: Product meta → Category meta → Global config.
+ * Reads from $config['settings'] and $config['design'].
+ *
+ * @package WSB
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-    exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Size_Guide {
 
-    /**
-     * Module ID.
-     *
-     * @var string
-     */
     const MODULE_ID = 'size_guide';
 
     /**
-     * Default configuration.
-     *
-     * @var array
+     * Register WooCommerce product metabox for simple size guide.
      */
-    private $defaults = array(
-        'guide_id'       => 0,
-        'display'        => 'modal', // modal | expandable
-        'show_link_text' => '',
-        'show_icon'      => true,
-        'colors'         => array(
-            'link'       => '#6366f1',
-            'background' => '#ffffff',
-            'border'     => '#e2e8f0',
-            'text'       => '#1e293b',
-            'header_bg'  => '#f8fafc',
-        ),
-    );
+    public static function register_product_fields(): void {
+        // Product edit: simple size table textarea.
+        add_action( 'woocommerce_product_options_general_product_data', function () {
+            echo '<div class="options_group">';
+            woocommerce_wp_textarea_input( array(
+                'id'          => '_wsb_size_table',
+                'label'       => __( '📏 Size Guide Table', 'wsb-pro' ),
+                'desc_tip'    => true,
+                'description' => __( 'Simple CSV format. First line = headers. Example:
+Size, Chest (cm), Waist (cm)
+S, 86-91, 71-76
+M, 91-97, 76-81
+L, 97-102, 81-86', 'wsb-pro' ),
+                'placeholder' => "Size, Chest (cm), Waist (cm)\nS, 86-91, 71-76\nM, 91-97, 76-81\nL, 97-102, 81-86",
+                'rows'        => 6,
+            ) );
+            woocommerce_wp_text_input( array(
+                'id'          => '_wsb_size_guide_id',
+                'label'       => __( '📏 Or Size Guide ID (advanced)', 'wsb-pro' ),
+                'desc_tip'    => true,
+                'description' => __( 'ID of a Size Guide from the Size Guides manager. Leave empty to use the table above.', 'wsb-pro' ),
+                'type'        => 'number',
+            ) );
+            echo '</div>';
+        } );
 
-    /**
-     * Resolve the size guide ID using multi-level inheritance.
-     *
-     * Priority: Product meta > Category assignment > Global config.
-     *
-     * @param WC_Product $product The current product.
-     * @param array      $config  Module configuration.
-     * @return int Guide post ID or 0.
-     */
-    private function resolve_guide_id( $product, $config ) {
-        // Level 1: Product-specific.
-        $product_guide = get_post_meta( $product->get_id(), '_wsb_size_guide_id', true );
-        if ( $product_guide ) {
-            return absint( $product_guide );
-        }
-
-        // Level 2: Category-based (find the first category with an assigned guide).
-        $category_ids = $product->get_category_ids();
-        foreach ( $category_ids as $cat_id ) {
-            $cat_guide = get_term_meta( $cat_id, '_wsb_size_guide_id', true );
-            if ( $cat_guide ) {
-                return absint( $cat_guide );
+        add_action( 'woocommerce_process_product_meta', function ( $post_id ) {
+            if ( isset( $_POST['_wsb_size_table'] ) ) {
+                update_post_meta( $post_id, '_wsb_size_table', sanitize_textarea_field( wp_unslash( $_POST['_wsb_size_table'] ) ) );
             }
-        }
-
-        // Level 3: Config default (global).
-        if ( ! empty( $config['guide_id'] ) ) {
-            return absint( $config['guide_id'] );
-        }
-
-        return 0;
+            if ( isset( $_POST['_wsb_size_guide_id'] ) ) {
+                update_post_meta( $post_id, '_wsb_size_guide_id', absint( $_POST['_wsb_size_guide_id'] ) );
+            }
+        } );
     }
 
-    /**
-     * Load the size guide data from the CPT.
-     *
-     * @param int $guide_id The size guide post ID.
-     * @return array|null Guide data or null.
-     */
-    private function load_guide( $guide_id ) {
-        $post = get_post( $guide_id );
-        if ( ! $post || 'wsb_size_guide' !== $post->post_type || 'publish' !== $post->post_status ) {
-            return null;
-        }
+    public function render( $product, array $config ): void {
+        $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'guide_id'      => 0,
+            'display'       => 'modal',
+            'link_text'     => __( '📏 Size Guide', 'wsb-pro' ),
+            'title'         => __( 'Size Guide', 'wsb-pro' ),
+            'show_icon'     => true,
+            'show_units'    => true,
+            'unit_cm_label' => __( 'cm', 'wsb-pro' ),
+            'unit_in_label' => __( 'inches', 'wsb-pro' ),
+            'intl_title'    => __( 'International Sizes', 'wsb-pro' ),
+            'fit_title'     => __( 'Fit Notes', 'wsb-pro' ),
+        ) );
 
-        $table           = get_post_meta( $guide_id, '_wsb_sg_table', true );
-        $image_url       = get_post_meta( $guide_id, '_wsb_sg_image', true );
-        $fit_notes       = get_post_meta( $guide_id, '_wsb_sg_fit_notes', true );
-        $conversion_data = get_post_meta( $guide_id, '_wsb_sg_conversion', true );
+        $d = wp_parse_args( $config['design'] ?? array(), array(
+            'link_color'    => '#6366F1',
+            'bg_color'      => '#FFFFFF',
+            'border_color'  => '#E2E8F0',
+            'text_color'    => '#1E293B',
+            'header_bg'     => '#F8FAFC',
+        ) );
 
-        return array(
-            'title'      => $post->post_title,
-            'table'      => is_array( $table ) ? $table : array(),
-            'image'      => $image_url ? $image_url : '',
-            'fit_notes'  => $fit_notes ? $fit_notes : '',
-            'conversion' => is_array( $conversion_data ) ? $conversion_data : array(),
-        );
-    }
+        // Resolve guide data with inheritance.
+        $guide = $this->resolve_guide( $product, $s );
+        if ( ! $guide || empty( $guide['table'] ) ) return;
 
-    /**
-     * Render the measurement table HTML.
-     *
-     * @param array $table Table data with 'headers' and 'rows'.
-     */
-    private function render_table( $table ) {
-        if ( empty( $table['headers'] ) || empty( $table['rows'] ) ) {
-            return;
-        }
-        ?>
-        <div class="wsb-size-guide__table-wrap">
-            <table class="wsb-size-guide__table">
-                <thead>
-                    <tr>
-                        <?php foreach ( $table['headers'] as $header ) : ?>
-                            <th class="wsb-size-guide__th"><?php echo esc_html( $header ); ?></th>
-                        <?php endforeach; ?>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ( $table['rows'] as $row ) : ?>
-                        <tr class="wsb-size-guide__tr">
-                            <?php foreach ( $row as $cell ) : ?>
-                                <td class="wsb-size-guide__td"><?php echo esc_html( $cell ); ?></td>
-                            <?php endforeach; ?>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-        <?php
-    }
+        $display  = in_array( $s['display'], array( 'modal', 'expandable' ), true ) ? $s['display'] : 'modal';
+        $modal_id = 'wsb-sg-' . $product->get_id();
 
-    /**
-     * Render the size guide link and content on the frontend.
-     *
-     * @param WC_Product $product The current product.
-     * @param array      $config  Module configuration merged with defaults.
-     */
-    public function render( $product, $config ) {
-        $config = wp_parse_args( $config, $this->defaults );
-
-        $guide_id = $this->resolve_guide_id( $product, $config );
-        if ( ! $guide_id ) {
-            return;
-        }
-
-        $guide = $this->load_guide( $guide_id );
-        if ( ! $guide || empty( $guide['table'] ) ) {
-            return;
-        }
-
-        $colors = wp_parse_args(
-            isset( $config['colors'] ) ? $config['colors'] : array(),
-            $this->defaults['colors']
-        );
-
-        $display   = esc_attr( $config['display'] );
-        $link_text = ! empty( $config['show_link_text'] )
-            ? $config['show_link_text']
-            : __( 'Size Guide', 'wsb-pro' );
-        $show_icon = (bool) $config['show_icon'];
-
-        $modal_id = 'wsb-sg-modal-' . absint( $product->get_id() );
-
-        $inline_style = sprintf(
-            '--wsb-sg-link:%s;--wsb-sg-bg:%s;--wsb-sg-border:%s;--wsb-sg-text:%s;--wsb-sg-header-bg:%s;',
-            esc_attr( $colors['link'] ),
-            esc_attr( $colors['background'] ),
-            esc_attr( $colors['border'] ),
-            esc_attr( $colors['text'] ),
-            esc_attr( $colors['header_bg'] )
+        $css = sprintf(
+            '--wsb-sg-link:%s;--wsb-sg-bg:%s;--wsb-sg-border:%s;--wsb-sg-text:%s;--wsb-sg-header:%s;',
+            esc_attr( $d['link_color'] ), esc_attr( $d['bg_color'] ),
+            esc_attr( $d['border_color'] ), esc_attr( $d['text_color'] ),
+            esc_attr( $d['header_bg'] )
         );
 
         ?>
-        <div class="wsb-size-guide wsb-size-guide--<?php echo $display; ?>"
+        <div class="wsb-sg wsb-sg--<?php echo esc_attr( $display ); ?>"
              data-wsb-module="size_guide"
-             data-wsb-sg-display="<?php echo $display; ?>"
-             style="<?php echo $inline_style; ?>">
+             data-wsb-sg-display="<?php echo esc_attr( $display ); ?>"
+             style="<?php echo $css; ?>">
 
-            <!-- Trigger Link -->
-            <a href="#<?php echo esc_attr( $modal_id ); ?>"
-               class="wsb-size-guide__link"
-               data-wsb-sg-trigger
-               aria-expanded="false"
-               role="button">
-                <?php if ( $show_icon ) : ?>
-                    <svg class="wsb-size-guide__link-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H3V8h2v4h2V8h2v4h2V8h2v4h2V8h2v4h2V8h2v4h1v2z"/>
-                    </svg>
+            <a href="#<?php echo esc_attr( $modal_id ); ?>" class="wsb-sg__link" data-wsb-sg-trigger role="button" aria-expanded="false">
+                <?php if ( $s['show_icon'] ) : ?>
+                    <span class="wsb-sg__link-icon">📏</span>
                 <?php endif; ?>
-                <?php echo esc_html( $link_text ); ?>
+                <?php echo esc_html( $s['link_text'] ); ?>
             </a>
 
-            <!-- Guide Content -->
-            <div class="wsb-size-guide__content" id="<?php echo esc_attr( $modal_id ); ?>" data-wsb-sg-content aria-hidden="true">
-
+            <div class="wsb-sg__content" id="<?php echo esc_attr( $modal_id ); ?>" data-wsb-sg-content aria-hidden="true">
                 <?php if ( 'modal' === $display ) : ?>
-                <div class="wsb-size-guide__overlay" data-wsb-sg-overlay></div>
+                    <div class="wsb-sg__overlay" data-wsb-sg-overlay></div>
                 <?php endif; ?>
 
-                <div class="wsb-size-guide__panel">
-                    <div class="wsb-size-guide__header">
-                        <h3 class="wsb-size-guide__title">
-                            <?php echo esc_html( $guide['title'] ); ?>
-                        </h3>
+                <div class="wsb-sg__panel">
+                    <div class="wsb-sg__header">
+                        <h3 class="wsb-sg__title"><?php echo esc_html( $guide['title'] ?: $s['title'] ); ?></h3>
 
-                        <!-- Unit Toggle -->
-                        <div class="wsb-size-guide__units" data-wsb-sg-units>
-                            <button type="button" class="wsb-size-guide__unit-btn wsb-size-guide__unit-btn--active" data-wsb-sg-unit="cm">
-                                <?php esc_html_e( 'cm', 'wsb-pro' ); ?>
-                            </button>
-                            <button type="button" class="wsb-size-guide__unit-btn" data-wsb-sg-unit="in">
-                                <?php esc_html_e( 'inches', 'wsb-pro' ); ?>
-                            </button>
-                        </div>
+                        <?php if ( $s['show_units'] ) : ?>
+                            <div class="wsb-sg__units" data-wsb-sg-units>
+                                <button type="button" class="wsb-sg__unit wsb-sg__unit--active" data-wsb-sg-unit="cm"><?php echo esc_html( $s['unit_cm_label'] ); ?></button>
+                                <button type="button" class="wsb-sg__unit" data-wsb-sg-unit="in"><?php echo esc_html( $s['unit_in_label'] ); ?></button>
+                            </div>
+                        <?php endif; ?>
 
                         <?php if ( 'modal' === $display ) : ?>
-                        <button type="button" class="wsb-size-guide__close" data-wsb-sg-close aria-label="<?php esc_attr_e( 'Close', 'wsb-pro' ); ?>">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
-                            </svg>
-                        </button>
+                            <button type="button" class="wsb-sg__close" data-wsb-sg-close aria-label="<?php esc_attr_e( 'Close', 'wsb-pro' ); ?>">✕</button>
                         <?php endif; ?>
                     </div>
 
-                    <div class="wsb-size-guide__body">
+                    <div class="wsb-sg__body">
                         <?php if ( ! empty( $guide['image'] ) ) : ?>
-                            <img class="wsb-size-guide__image" src="<?php echo esc_url( $guide['image'] ); ?>" alt="<?php esc_attr_e( 'How to measure', 'wsb-pro' ); ?>" loading="lazy">
+                            <img class="wsb-sg__image" src="<?php echo esc_url( $guide['image'] ); ?>" alt="<?php esc_attr_e( 'How to measure', 'wsb-pro' ); ?>" loading="lazy">
                         <?php endif; ?>
 
                         <?php $this->render_table( $guide['table'] ); ?>
 
-                        <?php if ( ! empty( $guide['conversion'] ) ) : ?>
-                            <h4 class="wsb-size-guide__subtitle"><?php esc_html_e( 'International Sizes', 'wsb-pro' ); ?></h4>
+                        <?php if ( ! empty( $guide['conversion']['headers'] ) ) : ?>
+                            <h4 class="wsb-sg__subtitle"><?php echo esc_html( $s['intl_title'] ); ?></h4>
                             <?php $this->render_table( $guide['conversion'] ); ?>
                         <?php endif; ?>
 
                         <?php if ( ! empty( $guide['fit_notes'] ) ) : ?>
-                            <div class="wsb-size-guide__fit-notes">
-                                <h4 class="wsb-size-guide__subtitle"><?php esc_html_e( 'Fit Notes', 'wsb-pro' ); ?></h4>
+                            <div class="wsb-sg__notes">
+                                <h4 class="wsb-sg__subtitle"><?php echo esc_html( $s['fit_title'] ); ?></h4>
                                 <p><?php echo esc_html( $guide['fit_notes'] ); ?></p>
                             </div>
                         <?php endif; ?>
@@ -252,22 +152,118 @@ class WSB_Module_Size_Guide {
         <?php
     }
 
+    public function get_ajax_data( $product ) { return array(); }
+    public function is_critical() { return false; }
+
     /**
-     * Get dynamic AJAX data for this module.
-     *
-     * @param WC_Product $product The current product.
-     * @return array
+     * Resolve guide data: product meta (simple CSV or CPT ID) → category → global.
      */
-    public function get_ajax_data( $product ) {
-        return array();
+    private function resolve_guide( $product, $s ) {
+        // Level 1: Product — simple CSV table.
+        $csv = get_post_meta( $product->get_id(), '_wsb_size_table', true );
+        if ( ! empty( $csv ) ) {
+            return array(
+                'title'      => '',
+                'table'      => $this->parse_csv_table( $csv ),
+                'image'      => '',
+                'conversion' => array(),
+                'fit_notes'  => '',
+            );
+        }
+
+        // Level 1b: Product — CPT guide ID.
+        $guide_id = get_post_meta( $product->get_id(), '_wsb_size_guide_id', true );
+        if ( $guide_id ) {
+            $guide = $this->load_cpt_guide( absint( $guide_id ) );
+            if ( $guide ) return $guide;
+        }
+
+        // Level 2: Category — check each category for a guide.
+        foreach ( $product->get_category_ids() as $cat_id ) {
+            // Category simple CSV.
+            $cat_csv = get_term_meta( $cat_id, '_wsb_size_table', true );
+            if ( ! empty( $cat_csv ) ) {
+                return array(
+                    'title' => '', 'table' => $this->parse_csv_table( $cat_csv ),
+                    'image' => '', 'conversion' => array(), 'fit_notes' => '',
+                );
+            }
+            // Category CPT guide.
+            $cat_guide_id = get_term_meta( $cat_id, '_wsb_size_guide_id', true );
+            if ( $cat_guide_id ) {
+                $guide = $this->load_cpt_guide( absint( $cat_guide_id ) );
+                if ( $guide ) return $guide;
+            }
+        }
+
+        // Level 3: Global config — CPT guide ID.
+        if ( ! empty( $s['guide_id'] ) ) {
+            return $this->load_cpt_guide( absint( $s['guide_id'] ) );
+        }
+
+        return null;
     }
 
     /**
-     * Whether this module's CSS is critical (above the fold).
-     *
-     * @return bool
+     * Parse CSV text into table array with headers and rows.
      */
-    public function is_critical() {
-        return false;
+    private function parse_csv_table( $csv ) {
+        $lines = array_filter( array_map( 'trim', explode( "\n", str_replace( "\r", "", $csv ) ) ) );
+        if ( count( $lines ) < 2 ) return array();
+
+        $headers = array_map( 'trim', explode( ',', array_shift( $lines ) ) );
+        $rows = array();
+        foreach ( $lines as $line ) {
+            $rows[] = array_map( 'trim', explode( ',', $line ) );
+        }
+
+        return array( 'headers' => $headers, 'rows' => $rows );
+    }
+
+    /**
+     * Load a full guide from the wsb_size_guide CPT.
+     */
+    private function load_cpt_guide( $guide_id ) {
+        $post = get_post( $guide_id );
+        if ( ! $post || 'wsb_size_guide' !== $post->post_type || 'publish' !== $post->post_status ) return null;
+
+        $table      = get_post_meta( $guide_id, '_wsb_sg_table', true );
+        $image      = get_post_meta( $guide_id, '_wsb_sg_image', true );
+        $fit_notes  = get_post_meta( $guide_id, '_wsb_sg_fit_notes', true );
+        $conversion = get_post_meta( $guide_id, '_wsb_sg_conversion', true );
+
+        if ( ! is_array( $table ) || empty( $table ) ) return null;
+
+        return array(
+            'title'      => $post->post_title,
+            'table'      => $table,
+            'image'      => $image ?: '',
+            'fit_notes'  => $fit_notes ?: '',
+            'conversion' => is_array( $conversion ) ? $conversion : array(),
+        );
+    }
+
+    private function render_table( $table ) {
+        if ( empty( $table['headers'] ) || empty( $table['rows'] ) ) return;
+        ?>
+        <div class="wsb-sg__table-wrap">
+            <table class="wsb-sg__table">
+                <thead><tr>
+                    <?php foreach ( $table['headers'] as $h ) : ?>
+                        <th class="wsb-sg__th"><?php echo esc_html( $h ); ?></th>
+                    <?php endforeach; ?>
+                </tr></thead>
+                <tbody>
+                    <?php foreach ( $table['rows'] as $row ) : ?>
+                        <tr>
+                            <?php foreach ( $row as $cell ) : ?>
+                                <td class="wsb-sg__td"><?php echo esc_html( $cell ); ?></td>
+                            <?php endforeach; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php
     }
 }

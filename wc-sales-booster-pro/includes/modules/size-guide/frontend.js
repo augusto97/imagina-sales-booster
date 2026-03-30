@@ -1,185 +1,84 @@
 /**
- * Size Guide – Frontend JavaScript
- *
- * Handles modal/expandable open/close, unit toggle (cm/inches),
- * and keyboard accessibility.
- * Vanilla ES6+, no jQuery.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * Size Guide — Frontend JS
+ * Modal/expandable open/close + unit toggle (cm/inches).
  */
-
 ( function () {
     'use strict';
 
-    var CM_TO_INCH = 0.393701;
-    var INCH_TO_CM = 2.54;
+    var CM_TO_IN = 0.393701;
 
-    /**
-     * Open the size guide content.
-     *
-     * @param {HTMLElement} container The size guide container.
-     */
-    function openGuide( container ) {
-        var content = container.querySelector( '[data-wsb-sg-content]' );
-        var trigger = container.querySelector( '[data-wsb-sg-trigger]' );
-        if ( ! content ) {
-            return;
-        }
-
-        content.classList.add( 'wsb-size-guide__content--open' );
+    function openGuide( el ) {
+        var content = el.querySelector( '[data-wsb-sg-content]' );
+        var trigger = el.querySelector( '[data-wsb-sg-trigger]' );
+        if ( ! content ) return;
+        content.classList.add( 'wsb-sg__content--open' );
         content.setAttribute( 'aria-hidden', 'false' );
-        if ( trigger ) {
-            trigger.setAttribute( 'aria-expanded', 'true' );
-        }
-
-        // Trap focus in modal.
-        var display = container.getAttribute( 'data-wsb-sg-display' );
-        if ( display === 'modal' ) {
+        if ( trigger ) trigger.setAttribute( 'aria-expanded', 'true' );
+        if ( el.dataset.wsbSgDisplay === 'modal' ) {
             document.body.style.overflow = 'hidden';
-
-            var closeBtn = content.querySelector( '[data-wsb-sg-close]' );
-            if ( closeBtn ) {
-                closeBtn.focus();
-            }
+            var close = content.querySelector( '[data-wsb-sg-close]' );
+            if ( close ) close.focus();
         }
     }
 
-    /**
-     * Close the size guide content.
-     *
-     * @param {HTMLElement} container The size guide container.
-     */
-    function closeGuide( container ) {
-        var content = container.querySelector( '[data-wsb-sg-content]' );
-        var trigger = container.querySelector( '[data-wsb-sg-trigger]' );
-        if ( ! content ) {
-            return;
-        }
-
-        content.classList.remove( 'wsb-size-guide__content--open' );
+    function closeGuide( el ) {
+        var content = el.querySelector( '[data-wsb-sg-content]' );
+        var trigger = el.querySelector( '[data-wsb-sg-trigger]' );
+        if ( ! content ) return;
+        content.classList.remove( 'wsb-sg__content--open' );
         content.setAttribute( 'aria-hidden', 'true' );
-        if ( trigger ) {
-            trigger.setAttribute( 'aria-expanded', 'false' );
-            trigger.focus();
-        }
-
+        if ( trigger ) { trigger.setAttribute( 'aria-expanded', 'false' ); trigger.focus(); }
         document.body.style.overflow = '';
     }
 
-    /**
-     * Convert table cell values between cm and inches.
-     *
-     * @param {HTMLElement} container The size guide container.
-     * @param {string}      unit      Target unit: 'cm' or 'in'.
-     */
-    function convertUnits( container, unit ) {
-        var cells = container.querySelectorAll( '.wsb-size-guide__td' );
-
-        cells.forEach( function ( cell ) {
-            var original = cell.getAttribute( 'data-wsb-sg-original' );
-            if ( original === null ) {
-                // Store original value on first conversion.
-                cell.setAttribute( 'data-wsb-sg-original', cell.textContent.trim() );
-                original = cell.textContent.trim();
-            }
-
-            var num = parseFloat( original );
-            if ( isNaN( num ) ) {
-                return;
-            }
-
-            if ( unit === 'in' ) {
-                cell.textContent = ( num * CM_TO_INCH ).toFixed( 1 );
-            } else {
-                cell.textContent = original;
-            }
+    function convertUnits( el, unit ) {
+        el.querySelectorAll( '.wsb-sg__td' ).forEach( function ( cell ) {
+            var orig = cell.getAttribute( 'data-orig' );
+            if ( orig === null ) { cell.setAttribute( 'data-orig', cell.textContent.trim() ); orig = cell.textContent.trim(); }
+            var num = parseFloat( orig );
+            if ( isNaN( num ) ) return;
+            cell.textContent = unit === 'in' ? ( num * CM_TO_IN ).toFixed( 1 ) : orig;
         } );
-
-        // Update active button.
-        var buttons = container.querySelectorAll( '[data-wsb-sg-unit]' );
-        buttons.forEach( function ( btn ) {
-            btn.classList.toggle(
-                'wsb-size-guide__unit-btn--active',
-                btn.getAttribute( 'data-wsb-sg-unit' ) === unit
-            );
+        el.querySelectorAll( '[data-wsb-sg-unit]' ).forEach( function ( btn ) {
+            btn.classList.toggle( 'wsb-sg__unit--active', btn.dataset.wsbSgUnit === unit );
         } );
     }
 
-    /**
-     * Initialize all size guide instances.
-     */
     function init() {
-        // Open trigger.
         document.addEventListener( 'click', function ( e ) {
             var trigger = e.target.closest( '[data-wsb-sg-trigger]' );
             if ( trigger ) {
                 e.preventDefault();
-                var container = trigger.closest( '[data-wsb-module="size_guide"]' );
-                if ( container ) {
-                    var content = container.querySelector( '[data-wsb-sg-content]' );
-                    var isOpen  = content && content.classList.contains( 'wsb-size-guide__content--open' );
-                    if ( isOpen ) {
-                        closeGuide( container );
-                    } else {
-                        openGuide( container );
-                    }
-                }
-            }
-        } );
-
-        // Close button.
-        document.addEventListener( 'click', function ( e ) {
-            var closeBtn = e.target.closest( '[data-wsb-sg-close]' );
-            if ( closeBtn ) {
-                var container = closeBtn.closest( '[data-wsb-module="size_guide"]' );
-                if ( container ) {
-                    closeGuide( container );
-                }
-            }
-        } );
-
-        // Overlay click to close.
-        document.addEventListener( 'click', function ( e ) {
-            var overlay = e.target.closest( '[data-wsb-sg-overlay]' );
-            if ( overlay ) {
-                var container = overlay.closest( '[data-wsb-module="size_guide"]' );
-                if ( container ) {
-                    closeGuide( container );
-                }
-            }
-        } );
-
-        // Escape key to close.
-        document.addEventListener( 'keydown', function ( e ) {
-            if ( e.key !== 'Escape' ) {
+                var el = trigger.closest( '[data-wsb-module="size_guide"]' );
+                if ( ! el ) return;
+                var open = el.querySelector( '.wsb-sg__content--open' );
+                open ? closeGuide( el ) : openGuide( el );
                 return;
             }
-            var openContent = document.querySelector( '.wsb-size-guide__content--open' );
-            if ( openContent ) {
-                var container = openContent.closest( '[data-wsb-module="size_guide"]' );
-                if ( container ) {
-                    closeGuide( container );
-                }
+
+            var close = e.target.closest( '[data-wsb-sg-close]' ) || e.target.closest( '[data-wsb-sg-overlay]' );
+            if ( close ) {
+                var el2 = close.closest( '[data-wsb-module="size_guide"]' );
+                if ( el2 ) closeGuide( el2 );
+                return;
+            }
+
+            var unitBtn = e.target.closest( '[data-wsb-sg-unit]' );
+            if ( unitBtn ) {
+                var el3 = unitBtn.closest( '[data-wsb-module="size_guide"]' );
+                if ( el3 ) convertUnits( el3, unitBtn.dataset.wsbSgUnit );
             }
         } );
 
-        // Unit toggle.
-        document.addEventListener( 'click', function ( e ) {
-            var unitBtn = e.target.closest( '[data-wsb-sg-unit]' );
-            if ( unitBtn ) {
-                var unit      = unitBtn.getAttribute( 'data-wsb-sg-unit' );
-                var container = unitBtn.closest( '[data-wsb-module="size_guide"]' );
-                if ( container && unit ) {
-                    convertUnits( container, unit );
-                }
+        document.addEventListener( 'keydown', function ( e ) {
+            if ( e.key === 'Escape' ) {
+                var open = document.querySelector( '.wsb-sg__content--open' );
+                if ( open ) closeGuide( open.closest( '[data-wsb-module="size_guide"]' ) );
             }
         } );
     }
 
     if ( document.readyState === 'loading' ) {
         document.addEventListener( 'DOMContentLoaded', init );
-    } else {
-        init();
-    }
+    } else { init(); }
 } )();

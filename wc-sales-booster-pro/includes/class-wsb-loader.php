@@ -80,6 +80,25 @@ class WSB_Loader {
                 $url = isset( $_POST['_wsb_video_url'] ) ? esc_url_raw( wp_unslash( $_POST['_wsb_video_url'] ) ) : '';
                 update_post_meta( $post_id, '_wsb_video_url', $url );
             } );
+
+            // Size Guide: per-product simple table + guide ID fields.
+            add_action( 'woocommerce_product_options_general_product_data', function () {
+                echo '<div class="options_group">';
+                woocommerce_wp_textarea_input( array(
+                    'id'          => '_wsb_size_table',
+                    'label'       => __( '📏 Size Guide Table', 'wsb-pro' ),
+                    'desc_tip'    => true,
+                    'description' => __( 'CSV format. First line = headers. Example: Size, Chest, Waist / S, 86-91, 71-76 / M, 91-97, 76-81', 'wsb-pro' ),
+                    'placeholder' => "Size, Chest (cm), Waist (cm)\nS, 86-91, 71-76\nM, 91-97, 76-81\nL, 97-102, 81-86",
+                    'rows'        => 5,
+                ) );
+                echo '</div>';
+            } );
+            add_action( 'woocommerce_process_product_meta', function ( $post_id ) {
+                if ( isset( $_POST['_wsb_size_table'] ) ) {
+                    update_post_meta( $post_id, '_wsb_size_table', sanitize_textarea_field( wp_unslash( $_POST['_wsb_size_table'] ) ) );
+                }
+            } );
         }
 
         // Cron hooks.
