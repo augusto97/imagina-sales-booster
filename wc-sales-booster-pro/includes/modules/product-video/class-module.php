@@ -29,6 +29,7 @@ class WSB_Module_Product_Video {
             'badge_text'    => __( 'Video', 'wsb-pro' ),
             'play_text'     => __( 'Play video', 'wsb-pro' ),
             'clean_ui'      => true,
+            'hide_controls' => true,
             'margin_top'    => 16,
             'margin_bottom' => 16,
         ) );
@@ -97,8 +98,7 @@ class WSB_Module_Product_Video {
 
             <div class="wsb-pv__wrapper" style="padding-bottom:<?php echo esc_attr( $aspect_pad ); ?>%;">
                 <?php if ( $lazy ) : ?>
-                    <div class="wsb-pv__poster" data-wsb-pv-poster>
-                        <img class="wsb-pv__thumb" src="<?php echo esc_url( $thumb ); ?>" alt="<?php echo esc_attr( $s['play_text'] ); ?>" loading="lazy">
+                    <div class="wsb-pv__poster" data-wsb-pv-poster data-wsb-pv-thumb="<?php echo esc_attr( $thumb ); ?>">
 
                         <?php if ( $s['show_badge'] ) : ?>
                             <span class="wsb-pv__badge">🎬 <?php echo esc_html( $s['badge_text'] ); ?></span>
@@ -157,14 +157,19 @@ class WSB_Module_Product_Video {
             if ( $s['muted'] ) $params['mute'] = '1';
             if ( $s['loop'] ) { $params['loop'] = '1'; $params['playlist'] = $id; }
             $params['rel'] = '0';
-            // Clean UI: hide YouTube branding, info, annotations as much as possible.
+            // Clean UI: hide YouTube branding, annotations.
             if ( ! empty( $s['clean_ui'] ) ) {
                 $params['modestbranding'] = '1';
-                $params['showinfo']       = '0';
                 $params['iv_load_policy'] = '3';
                 $params['cc_load_policy'] = '0';
-                $params['fs']             = '1';
                 $params['color']          = 'white';
+                $params['playsinline']    = '1';
+            }
+            // Hide controls entirely (play/pause, progress, volume, fullscreen).
+            if ( ! empty( $s['hide_controls'] ) ) {
+                $params['controls']       = '0';
+                $params['showinfo']       = '0';
+                $params['modestbranding'] = '1';
             }
             return 'https://www.youtube-nocookie.com/embed/' . $id . '?' . http_build_query( $params );
         }

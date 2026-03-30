@@ -3555,10 +3555,17 @@ const product_video = {
         },
         {
             key: 'clean_ui',
-            label: 'Clean YouTube Interface',
+            label: 'Minimal YouTube Branding',
             type: 'toggle',
             default: true,
-            hint: 'Hides YouTube logo, annotations, related videos, and info bar. Makes the video look more like a self-hosted player.',
+            hint: 'Reduces YouTube logo, hides annotations, uses white progress bar.',
+        },
+        {
+            key: 'hide_controls',
+            label: 'Hide YouTube Controls',
+            type: 'toggle',
+            default: true,
+            hint: 'Removes the entire YouTube control bar (play, progress, volume, fullscreen). Video looks like a self-hosted player. Users click the video to pause/play.',
         },
         { key: 'divider_overlay', label: 'Overlay', type: 'divider' },
         {
