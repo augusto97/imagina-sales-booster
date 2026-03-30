@@ -557,7 +557,16 @@ class WSB_Rest_API {
 
         if ( ! empty( $data['meta'] ) && is_array( $data['meta'] ) ) {
             foreach ( $data['meta'] as $key => $value ) {
-                update_post_meta( $post_id, sanitize_key( $key ), $value );
+                $key = sanitize_key( $key );
+                // If value is a JSON string for table data, decode and re-encode to ensure valid JSON.
+                if ( '_wsb_sg_table' === $key && is_string( $value ) ) {
+                    $decoded = json_decode( $value, true );
+                    if ( is_array( $decoded ) ) {
+                        update_post_meta( $post_id, $key, $decoded );
+                        continue;
+                    }
+                }
+                update_post_meta( $post_id, $key, $value );
             }
         }
 
@@ -582,7 +591,15 @@ class WSB_Rest_API {
 
         if ( ! empty( $data['meta'] ) && is_array( $data['meta'] ) ) {
             foreach ( $data['meta'] as $key => $value ) {
-                update_post_meta( $post_id, sanitize_key( $key ), $value );
+                $key = sanitize_key( $key );
+                if ( '_wsb_sg_table' === $key && is_string( $value ) ) {
+                    $decoded = json_decode( $value, true );
+                    if ( is_array( $decoded ) ) {
+                        update_post_meta( $post_id, $key, $decoded );
+                        continue;
+                    }
+                }
+                update_post_meta( $post_id, $key, $value );
             }
         }
 
