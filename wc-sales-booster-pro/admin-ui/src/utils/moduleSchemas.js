@@ -3895,6 +3895,131 @@ const return_policy = {
     ],
 };
 
+const chat_button = {
+    positions: [],
+    general: [
+        {
+            key: 'channel',
+            label: 'Channel',
+            type: 'select',
+            options: [
+                { value: 'whatsapp', label: 'WhatsApp' },
+                { value: 'email', label: 'Email' },
+                { value: 'link', label: 'Custom link (live chat, contact page, etc.)' },
+            ],
+            default: 'whatsapp',
+        },
+        {
+            key: 'whatsapp_number',
+            label: 'WhatsApp Number',
+            type: 'text',
+            default: '',
+            hint: 'Full number with country code, no spaces or dashes. Example: 584121234567',
+            showWhen: { key: 'channel', value: 'whatsapp' },
+        },
+        {
+            key: 'email_address',
+            label: 'Email Address',
+            type: 'text',
+            default: '',
+            showWhen: { key: 'channel', value: 'email' },
+        },
+        {
+            key: 'link_url',
+            label: 'Link URL',
+            type: 'text',
+            default: '',
+            hint: 'URL to your live chat widget, contact page, Tidio, Crisp, etc.',
+            showWhen: { key: 'channel', value: 'link' },
+        },
+        { key: 'divider_button', label: 'Button', type: 'divider' },
+        {
+            key: 'button_text',
+            label: 'Button Text',
+            type: 'text',
+            default: 'Ask about this product',
+            hint: 'Example: "Preguntar sobre este producto", "Chat with us"',
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'whatsapp', label: 'WhatsApp logo' },
+                { value: 'chat', label: 'Chat bubble' },
+                { value: 'email', label: 'Email envelope' },
+            ],
+            default: 'whatsapp',
+        },
+        {
+            key: 'display',
+            label: 'Display Mode',
+            type: 'select',
+            options: [
+                { value: 'inline', label: 'Inline — shows in the product page flow' },
+                { value: 'floating', label: 'Floating — fixed button at bottom-right' },
+            ],
+            default: 'inline',
+        },
+        { key: 'divider_message', label: 'Pre-filled Message', type: 'divider' },
+        {
+            key: 'message',
+            label: 'Message Template',
+            type: 'textarea',
+            default: 'Hi, I have a question about {product_name} ({product_url})',
+            hint: 'Merge tags: {product_name}, {product_url}, {product_sku}, {product_price}. Example: "Hola, tengo una pregunta sobre {product_name}"',
+        },
+        { key: 'divider_extra', label: 'Extra', type: 'divider' },
+        {
+            key: 'response_time',
+            label: 'Response Time Text',
+            type: 'text',
+            default: '',
+            hint: 'Small text below the button. Example: "Usually responds within 1 hour", "Responde en menos de 1 hora". Leave empty to hide.',
+        },
+        {
+            key: 'show_availability',
+            label: 'Show Online/Offline Indicator',
+            type: 'toggle',
+            default: false,
+            hint: 'Shows a green/gray dot based on business hours.',
+        },
+        {
+            key: 'avail_from',
+            label: 'Available From',
+            type: 'select',
+            options: [
+                { value: '07:00', label: '7:00 AM' },
+                { value: '08:00', label: '8:00 AM' },
+                { value: '09:00', label: '9:00 AM' },
+                { value: '10:00', label: '10:00 AM' },
+            ],
+            default: '09:00',
+            showWhen: { key: 'show_availability', value: true },
+        },
+        {
+            key: 'avail_to',
+            label: 'Available Until',
+            type: 'select',
+            options: [
+                { value: '17:00', label: '5:00 PM' },
+                { value: '18:00', label: '6:00 PM' },
+                { value: '19:00', label: '7:00 PM' },
+                { value: '20:00', label: '8:00 PM' },
+                { value: '22:00', label: '10:00 PM' },
+                { value: '23:59', label: '11:59 PM' },
+            ],
+            default: '18:00',
+            showWhen: { key: 'show_availability', value: true },
+        },
+    ],
+    design: [
+        { key: 'bg_color', label: 'Button Background', type: 'color', default: '#25D366' },
+        { key: 'text_color', label: 'Button Text', type: 'color', default: '#FFFFFF' },
+        { key: 'hover_color', label: 'Hover Color', type: 'color', default: '#1DA851' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3922,6 +4047,7 @@ export const MODULE_SCHEMAS = {
     size_guide,
     clip_coupon,
     return_policy,
+    chat_button,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
