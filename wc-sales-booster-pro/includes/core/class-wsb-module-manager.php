@@ -292,16 +292,6 @@ class WSB_Module_Manager {
                 'priority' => 10,
                 'phase'    => 3,
             ),
-            'review_filters'    => array(
-                'name'     => __( 'Review Filters', 'wsb-pro' ),
-                'category' => 'reviews',
-                'icon'     => 'filter_list',
-                'desc'     => __( 'Review filters by star, verified purchase, variation.', 'wsb-pro' ),
-                'class'    => 'review-filters',
-                'hook'     => 'woocommerce_after_single_product_summary',
-                'priority' => 19,
-                'phase'    => 4,
-            ),
             // K: Gamification.
             'clip_coupon'       => array(
                 'name'     => __( 'Clip Coupon', 'wsb-pro' ),
