@@ -1,8 +1,7 @@
 /**
  * Clip Coupon — Frontend JS
- * Applies WooCommerce coupon via AJAX. When a coupon is applied
- * successfully, resets all OTHER coupon checkboxes on the page
- * (handles "cannot be used with other coupons" case).
+ * Applies WooCommerce coupon via AJAX. After applying, syncs ALL
+ * coupon checkboxes on the page with the actual cart state.
  */
 ( function () {
     'use strict';
@@ -41,14 +40,9 @@
                 .then( function ( r ) { return r.json(); } )
                 .then( function ( res ) {
                     if ( res.success ) {
-                        // Reset ALL other coupon elements on the page first.
-                        resetOtherCoupons( el );
-
-                        // Mark this one as clipped.
-                        el.classList.add( 'wsb-cc--clipped' );
-                        check.checked = true;
-                        check.disabled = true;
-                        if ( textEl ) textEl.textContent = textOk;
+                        // Sync ALL coupons on the page with actual cart state.
+                        var activeCoupons = ( res.data && res.data.applied_coupons ) || [ code ];
+                        syncAllCoupons( activeCoupons );
 
                         if ( window.jQuery ) window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
                     } else {
@@ -68,32 +62,40 @@
     }
 
     /**
-     * Reset all OTHER coupon elements back to unclipped state.
-     * This handles the case where WooCommerce removes previous coupons
-     * because the new one cannot be combined with others.
+     * Sync all coupon elements on the page with the actual cart state.
+     * Coupons in the activeCoupons list → mark as clipped.
+     * Coupons NOT in the list → reset to available.
      */
-    function resetOtherCoupons( currentEl ) {
+    function syncAllCoupons( activeCoupons ) {
+        var activeList = activeCoupons.map( function ( c ) { return c.toLowerCase(); } );
+
         document.querySelectorAll( '[data-wsb-cc]' ).forEach( function ( el ) {
-            if ( el === currentEl ) return;
-            if ( ! el.classList.contains( 'wsb-cc--clipped' ) ) return;
-
-            el.classList.remove( 'wsb-cc--clipped' );
-
+            var code   = ( el.dataset.code || '' ).toLowerCase();
             var check  = el.querySelector( '[data-wsb-cc-check]' );
             var textEl = el.querySelector( '[data-wsb-cc-text]' );
+            var isActive = activeList.indexOf( code ) !== -1;
 
-            if ( check ) {
-                check.checked = false;
-                check.disabled = false;
+            if ( isActive ) {
+                // This coupon IS in the cart — mark as clipped.
+                el.classList.add( 'wsb-cc--clipped' );
+                if ( check ) { check.checked = true; check.disabled = true; }
+                if ( textEl ) {
+                    textEl.textContent = el.dataset.textDone || '';
+                    textEl.style.color = '';
+                }
+            } else {
+                // This coupon is NOT in the cart — reset to available.
+                if ( ! el.classList.contains( 'wsb-cc--clipped' ) ) return;
+
+                el.classList.remove( 'wsb-cc--clipped' );
+                if ( check ) { check.checked = false; check.disabled = false; }
+                if ( textEl ) {
+                    textEl.textContent = el.dataset.textClip || '';
+                    textEl.style.color = '';
+                }
+                // Re-setup event listener for this reset element.
+                setup( el );
             }
-
-            if ( textEl ) {
-                textEl.textContent = el.dataset.textClip || '';
-                textEl.style.color = '';
-            }
-
-            // Re-attach event listener since we need to re-setup.
-            setup( el );
         } );
     }
 

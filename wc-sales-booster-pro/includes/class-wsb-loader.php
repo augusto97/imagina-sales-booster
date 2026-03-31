@@ -56,7 +56,10 @@ class WSB_Loader {
             if ( ! WC()->cart ) { WC()->initialize_session(); WC()->initialize_cart(); }
             $result = WC()->cart->apply_coupon( $code );
             if ( $result ) {
-                wp_send_json_success();
+                // Return the list of ALL currently applied coupons so JS can sync UI.
+                wp_send_json_success( array(
+                    'applied_coupons' => WC()->cart->get_applied_coupons(),
+                ) );
             } else {
                 $notices = wc_get_notices( 'error' );
                 $msg = ! empty( $notices ) ? wp_strip_all_tags( $notices[0]['notice'] ?? '' ) : 'Could not apply coupon.';
