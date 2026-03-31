@@ -1,7 +1,7 @@
 /**
  * Clip Coupon — Frontend JS
- * Applies WooCommerce coupon via AJAX. After applying, syncs ALL
- * coupon checkboxes on the page with the actual cart state.
+ * Applies WooCommerce coupon via AJAX. After every attempt, syncs
+ * ALL checkboxes with the actual cart state returned by the server.
  */
 ( function () {
     'use strict';
@@ -25,6 +25,10 @@
 
         if ( ! check || ! code ) return;
 
+        // Prevent duplicate listeners.
+        if ( el.dataset.wsbBound ) return;
+        el.dataset.wsbBound = '1';
+
         check.addEventListener( 'change', function () {
             if ( ! check.checked ) return;
 
@@ -39,18 +43,16 @@
             fetch( ajax, { method: 'POST', credentials: 'same-origin', body: fd } )
                 .then( function ( r ) { return r.json(); } )
                 .then( function ( res ) {
-                    if ( res.success ) {
-                        // Sync ALL coupons on the page with actual cart state.
-                        var activeCoupons = ( res.data && res.data.applied_coupons ) || [ code ];
-                        syncAllCoupons( activeCoupons );
+                    // Both success and error responses include applied_coupons.
+                    var activeCoupons = ( res.data && res.data.applied_coupons ) || [];
 
-                        if ( window.jQuery ) window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
-                    } else {
-                        check.checked = false;
-                        showError( textEl, res.data?.message || textErr, textClip );
-                    }
+                    // Sync ALL coupons on the page with actual cart state.
+                    syncAllCoupons( activeCoupons );
+
+                    if ( window.jQuery ) window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
                 } )
                 .catch( function () {
+                    // Network error — revert this checkbox only.
                     check.checked = false;
                     showError( textEl, textErr, textClip );
                 } )
@@ -62,9 +64,7 @@
     }
 
     /**
-     * Sync all coupon elements on the page with the actual cart state.
-     * Coupons in the activeCoupons list → mark as clipped.
-     * Coupons NOT in the list → reset to available.
+     * Sync all coupon elements with the actual cart state.
      */
     function syncAllCoupons( activeCoupons ) {
         var activeList = activeCoupons.map( function ( c ) { return c.toLowerCase(); } );
@@ -76,25 +76,20 @@
             var isActive = activeList.indexOf( code ) !== -1;
 
             if ( isActive ) {
-                // This coupon IS in the cart — mark as clipped.
                 el.classList.add( 'wsb-cc--clipped' );
                 if ( check ) { check.checked = true; check.disabled = true; }
-                if ( textEl ) {
-                    textEl.textContent = el.dataset.textDone || '';
-                    textEl.style.color = '';
-                }
-            } else {
-                // This coupon is NOT in the cart — reset to available.
-                if ( ! el.classList.contains( 'wsb-cc--clipped' ) ) return;
-
+                if ( textEl ) { textEl.textContent = el.dataset.textDone || ''; textEl.style.color = ''; }
+            } else if ( el.classList.contains( 'wsb-cc--clipped' ) ) {
+                // Was clipped but no longer in cart — reset.
                 el.classList.remove( 'wsb-cc--clipped' );
                 if ( check ) { check.checked = false; check.disabled = false; }
-                if ( textEl ) {
-                    textEl.textContent = el.dataset.textClip || '';
-                    textEl.style.color = '';
-                }
-                // Re-setup event listener for this reset element.
+                if ( textEl ) { textEl.textContent = el.dataset.textClip || ''; textEl.style.color = ''; }
+                // Remove bound flag so setup() can re-attach.
+                delete el.dataset.wsbBound;
                 setup( el );
+            } else {
+                // Was never clipped and not in cart — just ensure unchecked.
+                if ( check ) check.checked = false;
             }
         } );
     }
