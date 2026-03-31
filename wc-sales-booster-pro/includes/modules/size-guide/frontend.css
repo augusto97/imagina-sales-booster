@@ -244,3 +244,278 @@
         font-size: 12px;
     }
 }
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: Amazon
+   Teal link, full grid table, gray header, utilitarian
+   ═══════════════════════════════════════════════════════ */
+.wsb-sg--amazon .wsb-sg__link {
+    color: #007185 !important;
+    font-weight: 400;
+    font-size: 13px;
+}
+
+.wsb-sg--amazon .wsb-sg__link:hover {
+    color: #C7511F !important;
+}
+
+.wsb-sg--amazon .wsb-sg__header {
+    background: #F0F2F2;
+    border-color: #D5D9D9;
+}
+
+.wsb-sg--amazon .wsb-sg__title {
+    color: #0F1111;
+    font-size: 18px;
+}
+
+.wsb-sg--amazon .wsb-sg__th {
+    background: #F0F2F2;
+    border-bottom: 1px solid #D5D9D9;
+    border-right: 1px solid #E3E6E6;
+    font-size: 13px;
+    color: #0F1111;
+}
+
+.wsb-sg--amazon .wsb-sg__td {
+    border-bottom: 1px solid #E3E6E6;
+    border-right: 1px solid #E3E6E6;
+    font-size: 13px;
+    color: #0F1111;
+    text-align: center;
+}
+
+.wsb-sg--amazon .wsb-sg__table tbody tr:nth-child(even) .wsb-sg__td {
+    background: transparent;
+}
+
+.wsb-sg--amazon .wsb-sg__unit--active {
+    background: #007185;
+}
+
+.wsb-sg--amazon .wsb-sg__close,
+.wsb-sg--amazon .wsb-sg__close:hover {
+    color: #0F1111 !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: Temu
+   Clean, minimal borders (horizontal only), rounded,
+   mobile-first feel, orange unit toggle
+   ═══════════════════════════════════════════════════════ */
+.wsb-sg--temu .wsb-sg__link {
+    color: #222 !important;
+    font-weight: 500;
+    font-size: 13px;
+    background: #F5F5F5;
+    padding: 6px 14px;
+    border-radius: 16px;
+    display: inline-flex;
+}
+
+.wsb-sg--temu .wsb-sg__link:hover {
+    background: #EBEBEB;
+    color: #222 !important;
+}
+
+.wsb-sg--temu.wsb-sg--modal .wsb-sg__panel {
+    border-radius: 16px;
+}
+
+.wsb-sg--temu .wsb-sg__header {
+    background: #fff;
+    border-color: #F0F0F0;
+    padding: 16px 20px;
+}
+
+.wsb-sg--temu .wsb-sg__title {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.wsb-sg--temu .wsb-sg__th {
+    background: #FAFAFA;
+    border-bottom: 1px solid #F0F0F0;
+    border-right: none;
+    font-size: 12px;
+    color: #999;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+}
+
+.wsb-sg--temu .wsb-sg__td {
+    border-bottom: 1px solid #F5F5F5;
+    border-right: none;
+    font-size: 13px;
+    text-align: center;
+}
+
+.wsb-sg--temu .wsb-sg__table tbody tr:nth-child(even) .wsb-sg__td {
+    background: #FAFAFA;
+}
+
+.wsb-sg--temu .wsb-sg__units {
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.wsb-sg--temu .wsb-sg__unit {
+    border-radius: 0;
+    font-size: 11px;
+    padding: 5px 14px;
+}
+
+.wsb-sg--temu .wsb-sg__unit--active {
+    background: #FB7701;
+    color: #fff;
+}
+
+.wsb-sg--temu .wsb-sg__notes {
+    border-radius: 12px;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: AliExpress
+   Full grid borders, compact, red accents, dense
+   ═══════════════════════════════════════════════════════ */
+.wsb-sg--aliexpress .wsb-sg__link {
+    color: #191919 !important;
+    font-weight: 400;
+    font-size: 13px;
+}
+
+.wsb-sg--aliexpress .wsb-sg__link:hover {
+    color: #E62E04 !important;
+}
+
+.wsb-sg--aliexpress .wsb-sg__header {
+    background: #fff;
+    border-color: #EFEFEF;
+}
+
+.wsb-sg--aliexpress .wsb-sg__title {
+    font-size: 16px;
+    color: #191919;
+}
+
+.wsb-sg--aliexpress .wsb-sg__th {
+    background: #F5F5F5;
+    border: 1px solid #E5E5E5;
+    font-size: 12px;
+    color: #666;
+    font-weight: 600;
+    text-align: center;
+}
+
+.wsb-sg--aliexpress .wsb-sg__td {
+    border: 1px solid #E5E5E5;
+    font-size: 12px;
+    text-align: center;
+    color: #191919;
+}
+
+.wsb-sg--aliexpress .wsb-sg__table tbody tr:nth-child(even) .wsb-sg__td {
+    background: transparent;
+}
+
+.wsb-sg--aliexpress .wsb-sg__unit--active {
+    background: #E62E04;
+    color: #fff;
+}
+
+.wsb-sg--aliexpress .wsb-sg__notes {
+    background: #FFF8F5;
+    border: 1px solid #FFE0D0;
+    font-size: 12px;
+    color: #666;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   PLATFORM: MercadoLibre
+   Blue link, horizontal dividers only, clean white,
+   spacious, institutional feel
+   ═══════════════════════════════════════════════════════ */
+.wsb-sg--mercadolibre .wsb-sg__link {
+    color: #3483FA !important;
+    font-weight: 400;
+    font-size: 14px;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__link:hover {
+    color: #2968C8 !important;
+}
+
+.wsb-sg--mercadolibre.wsb-sg--modal .wsb-sg__panel {
+    border-radius: 8px;
+    max-width: 640px;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__header {
+    background: #fff;
+    border-color: #EEE;
+    padding: 18px 24px;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #333;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__body {
+    padding: 24px;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__th {
+    background: transparent;
+    border-bottom: 2px solid #EEE;
+    border-right: none;
+    font-size: 14px;
+    color: #666;
+    font-weight: 600;
+    padding: 10px 14px;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__td {
+    border-bottom: 1px solid #EEE;
+    border-right: none;
+    font-size: 14px;
+    color: #333;
+    padding: 10px 14px;
+    text-align: center;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__table tbody tr:nth-child(even) .wsb-sg__td {
+    background: #FAFAFA;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__units {
+    border-color: #3483FA;
+    border-radius: 6px;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__unit--active {
+    background: #3483FA;
+    color: #fff;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__subtitle {
+    font-size: 16px;
+    color: #333;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__notes {
+    background: #F5F5F5;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.wsb-sg--mercadolibre .wsb-sg__image {
+    border-radius: 8px;
+    border: 1px solid #EEE;
+}

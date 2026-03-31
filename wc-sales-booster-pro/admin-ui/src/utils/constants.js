@@ -127,7 +127,6 @@ export const MODULES = [
 
   // Reviews
   { id: 'size_guide', name: 'Size Guide', category: 'reviews', description: 'Size guide and measurement tables.' },
-  { id: 'review_filters', name: 'Review Filters', category: 'reviews', description: 'Filter reviews by stars, topics, and more.' },
 
   // Gamification
   { id: 'clip_coupon', name: 'Clip Coupon', category: 'gamification', description: 'Amazon-style clip coupon on product page.' },

@@ -1,161 +1,115 @@
 /**
  * Clip Coupon — Frontend JS
- *
- * Handles coupon clipping via WooCommerce AJAX, tracks clips,
- * and updates the UI state. Vanilla ES6, no jQuery.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * Applies WooCommerce coupon via AJAX. After applying, syncs ALL
+ * coupon checkboxes on the page with the actual cart state.
  */
-
 ( function () {
     'use strict';
 
-    /**
-     * Initialize a single clip coupon instance.
-     *
-     * @param {HTMLElement} container The clip coupon container.
-     */
-    function initClipCoupon( container ) {
-        var checkbox    = container.querySelector( '[data-wsb-cc-checkbox]' );
-        var textEl      = container.querySelector( '[data-wsb-cc-text]' );
-        var spinner     = container.querySelector( '[data-wsb-cc-spinner]' );
-        var couponCode  = container.getAttribute( 'data-coupon-code' );
-        var productId   = container.getAttribute( 'data-product-id' );
-        var nonce       = container.getAttribute( 'data-nonce' );
-        var ajaxUrl     = container.getAttribute( 'data-ajax-url' );
-        var textClip    = container.getAttribute( 'data-text-clip' );
-        var textClipped = container.getAttribute( 'data-text-clipped' );
+    function init() {
+        document.querySelectorAll( '[data-wsb-cc]' ).forEach( setup );
+    }
 
-        if ( ! checkbox || ! couponCode ) {
-            return;
-        }
+    function setup( el ) {
+        if ( el.classList.contains( 'wsb-cc--clipped' ) ) return;
 
-        // Already clipped — no interaction needed.
-        if ( container.classList.contains( 'wsb-clip-coupon--clipped' ) ) {
-            return;
-        }
+        var check    = el.querySelector( '[data-wsb-cc-check]' );
+        var textEl   = el.querySelector( '[data-wsb-cc-text]' );
+        var spinner  = el.querySelector( '[data-wsb-cc-spin]' );
+        var code     = el.dataset.code;
+        var ajax     = el.dataset.ajax;
+        var nonce    = el.dataset.nonce;
+        var textOk   = el.dataset.textDone;
+        var textErr  = el.dataset.textError;
+        var textClip = el.dataset.textClip;
 
-        checkbox.addEventListener( 'change', function () {
-            if ( ! checkbox.checked ) {
-                return;
-            }
+        if ( ! check || ! code ) return;
 
-            applyCoupon();
-        } );
+        check.addEventListener( 'change', function () {
+            if ( ! check.checked ) return;
 
-        /**
-         * Apply the coupon via WooCommerce AJAX.
-         */
-        function applyCoupon() {
-            container.classList.add( 'wsb-clip-coupon--loading' );
-            spinner.style.display = '';
+            el.classList.add( 'wsb-cc--loading' );
+            if ( spinner ) spinner.style.display = '';
 
-            // Build form data for WooCommerce apply coupon action.
-            var formData = new FormData();
-            formData.append( 'action', 'wsb_clip_coupon' );
-            formData.append( 'coupon_code', couponCode );
-            formData.append( 'product_id', productId );
-            formData.append( 'nonce', nonce );
+            var fd = new FormData();
+            fd.append( 'action', 'wsb_clip_coupon' );
+            fd.append( 'coupon_code', code );
+            fd.append( 'nonce', nonce );
 
-            fetch( ajaxUrl, {
-                method: 'POST',
-                credentials: 'same-origin',
-                body: formData
-            } )
-                .then( function ( response ) {
-                    return response.json();
-                } )
-                .then( function ( data ) {
-                    if ( data.success ) {
-                        setClippedState();
-                        trackClip();
+            fetch( ajax, { method: 'POST', credentials: 'same-origin', body: fd } )
+                .then( function ( r ) { return r.json(); } )
+                .then( function ( res ) {
+                    if ( res.success ) {
+                        // Sync ALL coupons on the page with actual cart state.
+                        var activeCoupons = ( res.data && res.data.applied_coupons ) || [ code ];
+                        syncAllCoupons( activeCoupons );
+
+                        if ( window.jQuery ) window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
                     } else {
-                        setErrorState( data.data && data.data.message ? data.data.message : 'Could not apply coupon' );
+                        check.checked = false;
+                        showError( textEl, res.data?.message || textErr, textClip );
                     }
                 } )
                 .catch( function () {
-                    setErrorState( 'Network error. Please try again.' );
+                    check.checked = false;
+                    showError( textEl, textErr, textClip );
                 } )
                 .finally( function () {
-                    container.classList.remove( 'wsb-clip-coupon--loading' );
-                    spinner.style.display = 'none';
+                    el.classList.remove( 'wsb-cc--loading' );
+                    if ( spinner ) spinner.style.display = 'none';
                 } );
-        }
-
-        /**
-         * Update UI to clipped state.
-         */
-        function setClippedState() {
-            container.classList.add( 'wsb-clip-coupon--clipped' );
-            checkbox.checked  = true;
-            checkbox.disabled = true;
-
-            if ( textEl ) {
-                textEl.textContent = textClipped;
-            }
-        }
-
-        /**
-         * Show error state and revert checkbox.
-         *
-         * @param {string} message Error message.
-         */
-        function setErrorState( message ) {
-            checkbox.checked = false;
-
-            if ( textEl ) {
-                var original = textEl.textContent;
-                textEl.textContent = message;
-                textEl.style.color = '#DC2626';
-
-                setTimeout( function () {
-                    textEl.textContent = textClip;
-                    textEl.style.color = '';
-                }, 3000 );
-            }
-        }
-
-        /**
-         * Track the coupon clip in the analytics table.
-         */
-        function trackClip() {
-            var formData = new FormData();
-            formData.append( 'action', 'wsb_dynamic_data' );
-            formData.append( 'data', JSON.stringify( {
-                product_id: productId,
-                modules: [ 'clip_coupon_track' ],
-                coupon_code: couponCode
-            } ) );
-
-            fetch( ajaxUrl, {
-                method: 'POST',
-                credentials: 'same-origin',
-                body: formData
-            } ).catch( function () {
-                // Silent fail for analytics tracking.
-            } );
-        }
+        } );
     }
 
     /**
-     * Initialize all clip coupon instances.
+     * Sync all coupon elements on the page with the actual cart state.
+     * Coupons in the activeCoupons list → mark as clipped.
+     * Coupons NOT in the list → reset to available.
      */
-    function init() {
-        var containers = document.querySelectorAll( '[data-wsb-clip-coupon]' );
+    function syncAllCoupons( activeCoupons ) {
+        var activeList = activeCoupons.map( function ( c ) { return c.toLowerCase(); } );
 
-        if ( ! containers.length ) {
-            return;
-        }
+        document.querySelectorAll( '[data-wsb-cc]' ).forEach( function ( el ) {
+            var code   = ( el.dataset.code || '' ).toLowerCase();
+            var check  = el.querySelector( '[data-wsb-cc-check]' );
+            var textEl = el.querySelector( '[data-wsb-cc-text]' );
+            var isActive = activeList.indexOf( code ) !== -1;
 
-        containers.forEach( function ( el ) {
-            initClipCoupon( el );
+            if ( isActive ) {
+                // This coupon IS in the cart — mark as clipped.
+                el.classList.add( 'wsb-cc--clipped' );
+                if ( check ) { check.checked = true; check.disabled = true; }
+                if ( textEl ) {
+                    textEl.textContent = el.dataset.textDone || '';
+                    textEl.style.color = '';
+                }
+            } else {
+                // This coupon is NOT in the cart — reset to available.
+                if ( ! el.classList.contains( 'wsb-cc--clipped' ) ) return;
+
+                el.classList.remove( 'wsb-cc--clipped' );
+                if ( check ) { check.checked = false; check.disabled = false; }
+                if ( textEl ) {
+                    textEl.textContent = el.dataset.textClip || '';
+                    textEl.style.color = '';
+                }
+                // Re-setup event listener for this reset element.
+                setup( el );
+            }
         } );
+    }
+
+    function showError( textEl, msg, restoreText ) {
+        if ( ! textEl ) return;
+        textEl.textContent = msg;
+        textEl.style.color = '#DC2626';
+        setTimeout( function () {
+            textEl.textContent = restoreText;
+            textEl.style.color = '';
+        }, 3000 );
     }
 
     if ( document.readyState === 'loading' ) {
         document.addEventListener( 'DOMContentLoaded', init );
-    } else {
-        init();
-    }
+    } else { init(); }
 } )();

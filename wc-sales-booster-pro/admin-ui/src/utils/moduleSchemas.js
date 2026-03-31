@@ -3706,11 +3706,77 @@ const size_guide = {
         },
     ],
     design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'default', label: 'Default — clean with indigo accents' },
+                { value: 'amazon', label: 'Amazon — teal link, full grid table, gray header, utilitarian' },
+                { value: 'temu', label: 'Temu — pill link, minimal borders, rounded, orange toggle' },
+                { value: 'aliexpress', label: 'AliExpress — full grid borders, compact, red accents' },
+                { value: 'mercadolibre', label: 'MercadoLibre — blue link, horizontal dividers, spacious, clean' },
+            ],
+            default: 'default',
+            hint: 'Platform styles override colors and table design to match the real platform look.',
+        },
         { key: 'link_color', label: 'Link Color', type: 'color', default: '#6366F1' },
         { key: 'bg_color', label: 'Panel Background', type: 'color', default: '#FFFFFF' },
         { key: 'border_color', label: 'Border Color', type: 'color', default: '#E2E8F0' },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },
         { key: 'header_bg', label: 'Header Background', type: 'color', default: '#F8FAFC' },
+    ],
+};
+
+const clip_coupon = {
+    positions: ['after_price', 'before_add_to_cart'],
+    general: [
+        {
+            key: 'info_setup',
+            type: 'info',
+            text: 'To use this module: Go to Marketing > Coupons > Edit a coupon > check "✂️ Show as Clip Coupon". That coupon will appear as a clippable checkbox on product pages where it\'s valid.',
+        },
+        { key: 'divider_texts', label: 'Texts', type: 'divider' },
+        {
+            key: 'text_available',
+            label: 'Available Text',
+            type: 'text',
+            default: 'Coupon available: Save {amount}',
+            hint: '{amount} = discount value (e.g. "$5.00" or "10%"). Example: "Cupón disponible: Ahorra {amount}"',
+        },
+        {
+            key: 'text_applied',
+            label: 'Applied Text',
+            type: 'text',
+            default: 'Coupon applied!',
+            hint: 'Shown after the user clips the coupon. Example: "¡Cupón aplicado!"',
+        },
+        {
+            key: 'text_error',
+            label: 'Error Text',
+            type: 'text',
+            default: 'Could not apply coupon',
+            hint: 'Shown if the coupon fails to apply. Example: "No se pudo aplicar el cupón"',
+        },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'default', label: 'Default — green dashed border, Amazon coupon feel' },
+                { value: 'amazon', label: 'Amazon — gold/orange coupon, warm tones' },
+                { value: 'temu', label: 'Temu — orange accent, rounded, modern' },
+                { value: 'mercadolibre', label: 'MercadoLibre — blue accent, clean, solid border' },
+                { value: 'minimal', label: 'Minimal — no background, just checkbox + text' },
+            ],
+            default: 'default',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#F0FDF4' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#86EFAC' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#166534' },
+        { key: 'check_color', label: 'Checkbox Color', type: 'color', default: '#16A34A' },
     ],
 };
 
@@ -3739,6 +3805,7 @@ export const MODULE_SCHEMAS = {
     comparison_table,
     product_video,
     size_guide,
+    clip_coupon,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

@@ -1,191 +1,388 @@
 /**
  * Clip Coupon — Frontend Styles
- *
- * Amazon-style clip coupon checkbox with clipped/unclipped states.
- * BEM naming: .wsb-clip-coupon__element--modifier
- * Mobile-first responsive
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * Each platform style has different structure, not just colors.
  */
 
-/* ==========================================================================
-   CSS Custom Properties
-   ========================================================================== */
-
-.wsb-clip-coupon {
-    --wsb-cc-bg: #F0FDF4;
-    --wsb-cc-border: #86EFAC;
-    --wsb-cc-text: #166534;
-    --wsb-cc-clipped-bg: #DCFCE7;
-    --wsb-cc-clipped-text: #15803D;
-    --wsb-cc-checkbox: #16A34A;
-    --wsb-cc-radius: 8px;
-    --wsb-cc-font: inherit;
-}
-
-/* ==========================================================================
-   Base
-   ========================================================================== */
-
-.wsb-clip-coupon {
-    font-family: var(--wsb-cc-font);
-    background: var(--wsb-cc-bg);
-    border: 2px dashed var(--wsb-cc-border);
-    border-radius: var(--wsb-cc-radius);
-    padding: 12px 16px;
-    margin: 12px 0;
+/* ── Base / Default — green dashed, compact ── */
+.wsb-cc {
+    background: var(--wsb-cc-bg, #F0FDF4);
+    border: 2px dashed var(--wsb-cc-border, #86EFAC);
+    border-radius: 6px;
+    padding: 8px 14px;
+    margin: 8px 0;
     position: relative;
-    box-sizing: border-box;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background .2s, border-color .2s;
+    display: inline-block;
 }
 
-.wsb-clip-coupon *,
-.wsb-clip-coupon *::before,
-.wsb-clip-coupon *::after {
-    box-sizing: border-box;
-}
+.wsb-cc:hover { border-color: var(--wsb-cc-check, #16A34A); }
 
-.wsb-clip-coupon:hover {
-    border-color: var(--wsb-cc-checkbox);
-}
-
-/* ==========================================================================
-   Clipped State
-   ========================================================================== */
-
-.wsb-clip-coupon--clipped {
-    background: var(--wsb-cc-clipped-bg);
+.wsb-cc--clipped {
+    background: #DCFCE7;
     border-style: solid;
-    border-color: var(--wsb-cc-checkbox);
+    border-color: var(--wsb-cc-check, #16A34A);
 }
 
-/* ==========================================================================
-   Label / Checkbox
-   ========================================================================== */
-
-.wsb-clip-coupon__label {
+.wsb-cc__label {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     cursor: pointer;
     user-select: none;
     margin: 0;
     padding: 0;
 }
 
-.wsb-clip-coupon--clipped .wsb-clip-coupon__label {
-    cursor: default;
-}
+.wsb-cc--clipped .wsb-cc__label { cursor: default; }
 
-.wsb-clip-coupon__checkbox-wrap {
+/* ── Checkbox ── */
+.wsb-cc__box {
     position: relative;
     flex-shrink: 0;
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
 }
 
-.wsb-clip-coupon__checkbox {
+.wsb-cc__input {
     position: absolute;
     opacity: 0;
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     margin: 0;
     cursor: pointer;
     z-index: 1;
 }
 
-.wsb-clip-coupon__checkmark {
+.wsb-cc__tick {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
-    border: 2px solid var(--wsb-cc-border);
-    border-radius: 4px;
-    background: #ffffff;
-    color: #ffffff;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--wsb-cc-border, #86EFAC);
+    border-radius: 3px;
+    background: #fff;
+    color: #fff;
+    transition: background .15s, border-color .15s;
 }
 
-.wsb-clip-coupon__checkbox:checked + .wsb-clip-coupon__checkmark {
-    background: var(--wsb-cc-checkbox);
-    border-color: var(--wsb-cc-checkbox);
+.wsb-cc__input:checked + .wsb-cc__tick {
+    background: var(--wsb-cc-check, #16A34A);
+    border-color: var(--wsb-cc-check, #16A34A);
 }
 
-.wsb-clip-coupon__checkmark svg {
+.wsb-cc__tick svg {
     opacity: 0;
-    transform: scale(0.5);
-    transition: opacity 0.15s ease, transform 0.15s ease;
+    transform: scale(.5);
+    transition: opacity .15s, transform .15s;
+    width: 10px;
+    height: 10px;
 }
 
-.wsb-clip-coupon__checkbox:checked + .wsb-clip-coupon__checkmark svg {
+.wsb-cc__input:checked + .wsb-cc__tick svg {
     opacity: 1;
     transform: scale(1);
 }
 
-.wsb-clip-coupon__checkbox:focus-visible + .wsb-clip-coupon__checkmark {
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
-}
-
-/* ==========================================================================
-   Text
-   ========================================================================== */
-
-.wsb-clip-coupon__text {
-    font-size: 14px;
+/* ── Text ── */
+.wsb-cc__text {
+    font-size: 13px;
     font-weight: 600;
-    line-height: 1.4;
-    color: var(--wsb-cc-text);
+    color: var(--wsb-cc-text, #166534);
+    line-height: 1.3;
 }
 
-.wsb-clip-coupon--clipped .wsb-clip-coupon__text {
-    color: var(--wsb-cc-clipped-text);
-}
+.wsb-cc--clipped .wsb-cc__text { color: #15803D; }
 
-/* ==========================================================================
-   Spinner
-   ========================================================================== */
-
-.wsb-clip-coupon__spinner {
+/* ── Spinner ── */
+.wsb-cc__spinner {
     display: inline-block;
-    width: 16px;
-    height: 16px;
-    border: 2px solid var(--wsb-cc-border);
-    border-top-color: var(--wsb-cc-checkbox);
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--wsb-cc-border, #86EFAC);
+    border-top-color: var(--wsb-cc-check, #16A34A);
     border-radius: 50%;
-    animation: wsb-cc-spin 0.6s linear infinite;
+    animation: wsb-cc-spin .6s linear infinite;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+@keyframes wsb-cc-spin { to { transform: rotate(360deg); } }
+.wsb-cc--loading { opacity: .7; pointer-events: none; }
+
+
+/* ═══════════════════════════════════════════════════════
+   AMAZON
+   Compact green dashed coupon inline with price.
+   Green checkbox, small text, "Coupon" label badge.
+   Very tight padding, dashed border is signature.
+   ═══════════════════════════════════════════════════════ */
+.wsb-cc--amazon {
+    --wsb-cc-bg: #F0FDF4;
+    --wsb-cc-border: #067D62;
+    --wsb-cc-text: #067D62;
+    --wsb-cc-check: #067D62;
+    border: 1px dashed #067D62;
+    border-radius: 4px;
+    padding: 6px 10px;
+    background: #F0FDF4;
+}
+
+.wsb-cc--amazon::before {
+    content: 'Coupon';
     position: absolute;
-    right: 16px;
-    top: 50%;
-    margin-top: -8px;
+    top: -8px;
+    left: 10px;
+    background: #067D62;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 2px;
+    line-height: 1.4;
 }
 
-@keyframes wsb-cc-spin {
-    to {
-        transform: rotate(360deg);
-    }
+.wsb-cc--amazon .wsb-cc__box { width: 16px; height: 16px; }
+.wsb-cc--amazon .wsb-cc__input { width: 16px; height: 16px; }
+.wsb-cc--amazon .wsb-cc__tick { width: 16px; height: 16px; border-color: #067D62; border-radius: 2px; }
+.wsb-cc--amazon .wsb-cc__input:checked + .wsb-cc__tick { background: #067D62; border-color: #067D62; }
+
+.wsb-cc--amazon .wsb-cc__text {
+    font-size: 13px;
+    font-weight: 400;
+    color: #0F1111;
 }
 
-/* ==========================================================================
-   Loading State
-   ========================================================================== */
-
-.wsb-clip-coupon--loading {
-    opacity: 0.7;
-    pointer-events: none;
+.wsb-cc--amazon .wsb-cc__text strong,
+.wsb-cc--amazon .wsb-cc__text b {
+    color: #067D62;
 }
 
-/* ==========================================================================
+.wsb-cc--amazon:hover { border-color: #04553F; }
+
+.wsb-cc--amazon.wsb-cc--clipped {
+    background: #E6F7F2;
+    border-style: solid;
+    border-color: #067D62;
+}
+
+.wsb-cc--amazon.wsb-cc--clipped::before {
+    content: 'Applied';
+    background: #15803D;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   TEMU
+   Badge/tag style — NO visible checkbox.
+   Orange pill tag, whole area is clickable.
+   Looks like a coupon tag, not a form element.
+   ═══════════════════════════════════════════════════════ */
+.wsb-cc--temu {
+    --wsb-cc-bg: #FB7701;
+    --wsb-cc-border: transparent;
+    --wsb-cc-text: #fff;
+    --wsb-cc-check: #fff;
+    background: linear-gradient(135deg, #FB7701 0%, #FF9A3E 100%);
+    border: none;
+    border-radius: 20px;
+    padding: 8px 18px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.wsb-cc--temu:hover {
+    filter: brightness(1.05);
+    border-color: transparent;
+}
+
+/* Temu: HIDE the checkbox, show scissors emoji */
+.wsb-cc--temu .wsb-cc__box { display: none; }
+
+.wsb-cc--temu .wsb-cc__label { gap: 6px; }
+
+.wsb-cc--temu .wsb-cc__label::before {
+    content: '✂️';
+    font-size: 14px;
+}
+
+.wsb-cc--temu .wsb-cc__text {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+}
+
+.wsb-cc--temu.wsb-cc--clipped {
+    background: #15803D;
+    border: none;
+}
+
+.wsb-cc--temu.wsb-cc--clipped .wsb-cc__label::before {
+    content: '✅';
+}
+
+.wsb-cc--temu .wsb-cc__spinner {
+    border-color: rgba(255,255,255,.3);
+    border-top-color: #fff;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   ALIEXPRESS
+   Mini coupon card — red dotted border, "Collect" button feel.
+   Checkbox hidden, the whole thing acts as a collect button.
+   Red accent, compact card with scissors cut effect.
+   ═══════════════════════════════════════════════════════ */
+.wsb-cc--aliexpress {
+    --wsb-cc-bg: #FFF5F2;
+    --wsb-cc-border: #E62E04;
+    --wsb-cc-text: #E62E04;
+    --wsb-cc-check: #E62E04;
+    background: #FFF5F2;
+    border: 1px dashed #FFBDAD;
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* AliExpress: notch cut effect on left edge */
+.wsb-cc--aliexpress::before,
+.wsb-cc--aliexpress::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: var(--wsb-bg-page, #F9FAFB);
+    border-radius: 50%;
+    left: -7px;
+}
+
+.wsb-cc--aliexpress::before { top: -1px; }
+.wsb-cc--aliexpress::after { bottom: -1px; }
+
+/* AliExpress: hide checkbox, show as "collect" style */
+.wsb-cc--aliexpress .wsb-cc__box { display: none; }
+
+.wsb-cc--aliexpress .wsb-cc__label { gap: 8px; }
+
+.wsb-cc--aliexpress .wsb-cc__text {
+    color: #E62E04;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* "Collect" badge after text */
+.wsb-cc--aliexpress .wsb-cc__label::after {
+    content: 'Clip';
+    background: #E62E04;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 12px;
+    margin-left: 4px;
+}
+
+.wsb-cc--aliexpress:hover { border-color: #E62E04; }
+
+.wsb-cc--aliexpress.wsb-cc--clipped {
+    background: #FFF0EC;
+    border-style: solid;
+    border-color: #E62E04;
+}
+
+.wsb-cc--aliexpress.wsb-cc--clipped .wsb-cc__label::after {
+    content: '✓';
+    background: #15803D;
+}
+
+.wsb-cc--aliexpress .wsb-cc__spinner {
+    border-color: #FFBDAD;
+    border-top-color: #E62E04;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   MERCADOLIBRE
+   Clean inline — blue text, very subtle, no box.
+   Small blue tag/pill with discount, checkbox hidden.
+   Institutional and clean like ML's interface.
+   ═══════════════════════════════════════════════════════ */
+.wsb-cc--mercadolibre {
+    --wsb-cc-bg: transparent;
+    --wsb-cc-border: transparent;
+    --wsb-cc-text: #3483FA;
+    --wsb-cc-check: #3483FA;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 4px 0;
+    display: inline-flex;
+}
+
+.wsb-cc--mercadolibre:hover { border-color: transparent; }
+
+/* ML: show checkbox but styled as blue pill toggle */
+.wsb-cc--mercadolibre .wsb-cc__box { display: none; }
+
+.wsb-cc--mercadolibre .wsb-cc__label { gap: 6px; }
+
+.wsb-cc--mercadolibre .wsb-cc__label::before {
+    content: '🏷️';
+    font-size: 14px;
+}
+
+.wsb-cc--mercadolibre .wsb-cc__text {
+    color: #3483FA;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: rgba(52,131,250,.3);
+    text-underline-offset: 2px;
+}
+
+.wsb-cc--mercadolibre .wsb-cc__text:hover {
+    text-decoration-color: #3483FA;
+}
+
+.wsb-cc--mercadolibre.wsb-cc--clipped {
+    background: transparent;
+    border: none;
+}
+
+.wsb-cc--mercadolibre.wsb-cc--clipped .wsb-cc__label::before {
+    content: '✅';
+}
+
+.wsb-cc--mercadolibre.wsb-cc--clipped .wsb-cc__text {
+    color: #00A650;
+    text-decoration: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   MINIMAL
+   Just checkbox + text, no decoration
+   ═══════════════════════════════════════════════════════ */
+.wsb-cc--minimal {
+    background: transparent;
+    border: none;
+    padding: 4px 0;
+    display: inline-flex;
+}
+
+.wsb-cc--minimal:hover { border-color: transparent; }
+.wsb-cc--minimal.wsb-cc--clipped { background: transparent; border: none; }
+
+
+/* ═══════════════════════════════════════
    Responsive
-   ========================================================================== */
-
-@media (min-width: 480px) {
-    .wsb-clip-coupon {
-        padding: 14px 20px;
-    }
-
-    .wsb-clip-coupon__text {
-        font-size: 15px;
-    }
+   ═══════════════════════════════════════ */
+@media (max-width: 480px) {
+    .wsb-cc { padding: 6px 10px; }
+    .wsb-cc__text { font-size: 12px; }
+    .wsb-cc--temu { padding: 6px 14px; }
 }
