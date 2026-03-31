@@ -51,18 +51,27 @@ class WSB_Loader {
         // Clip Coupon: AJAX handler for applying coupons.
         $clip_coupon_handler = function () {
             check_ajax_referer( 'wsb_clip_coupon', 'nonce' );
-            $code = isset( $_POST['coupon_code'] ) ? sanitize_text_field( wp_unslash( $_POST['coupon_code'] ) ) : '';
+            $code = isset( $_POST['coupon_code'] ) ? wc_format_coupon_code( wp_unslash( $_POST['coupon_code'] ) ) : '';
             if ( empty( $code ) ) wp_send_json_error( array( 'message' => 'No coupon code.' ) );
-            if ( ! WC()->cart ) { WC()->initialize_session(); WC()->initialize_cart(); }
-            $result = WC()->cart->apply_coupon( $code );
-            if ( $result ) {
-                // Return the list of ALL currently applied coupons so JS can sync UI.
+
+            // Clear any stale notices before applying.
+            wc_clear_notices();
+
+            $applied = WC()->cart->apply_coupon( $code );
+
+            // Check if coupon is now in the cart (handles edge cases).
+            $in_cart = in_array( $code, WC()->cart->get_applied_coupons(), true );
+
+            if ( $applied || $in_cart ) {
+                wc_clear_notices();
                 wp_send_json_success( array(
                     'applied_coupons' => WC()->cart->get_applied_coupons(),
                 ) );
             } else {
                 $notices = wc_get_notices( 'error' );
-                $msg = ! empty( $notices ) ? wp_strip_all_tags( $notices[0]['notice'] ?? '' ) : 'Could not apply coupon.';
+                $msg = ! empty( $notices )
+                    ? html_entity_decode( wp_strip_all_tags( $notices[0]['notice'] ?? '' ), ENT_QUOTES, 'UTF-8' )
+                    : __( 'Could not apply coupon.', 'wsb-pro' );
                 wc_clear_notices();
                 wp_send_json_error( array( 'message' => $msg ) );
             }
