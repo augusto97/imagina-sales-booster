@@ -1,187 +1,161 @@
 /**
  * Return Policy — Frontend Styles
- *
- * Compact block with icon, text, and expandable detail section.
- * BEM naming: .wsb-return-policy__element--modifier
- * Mobile-first responsive.
- *
- * @package WSB_Pro
- * @since   1.0.0
  */
 
-/* ==========================================================================
-   CSS Custom Properties (overridable via inline style or theme)
-   ========================================================================== */
-
-.wsb-return-policy {
-    --_bg: var(--wsb-rp-bg, #f0fdf4);
-    --_text: var(--wsb-rp-text, #1e293b);
-    --_accent: var(--wsb-rp-accent, #10b981);
-    --_icon: var(--wsb-rp-icon, #10b981);
-    --_border: var(--wsb-rp-border, #d1fae5);
-}
-
-/* ==========================================================================
-   Base Container
-   ========================================================================== */
-
-.wsb-return-policy {
-    background: var(--_bg);
-    border: 1px solid var(--_border);
+/* ── Base ── */
+.wsb-rp {
+    background: var(--wsb-rp-bg, #F0FDF4);
+    border: 1px solid var(--wsb-rp-border, #D1FAE5);
     border-radius: 8px;
-    padding: 12px 16px;
-    margin: 10px 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    padding: 10px 14px;
+    margin: 8px 0;
     line-height: 1.5;
-    box-sizing: border-box;
 }
 
-.wsb-return-policy *,
-.wsb-return-policy *::before,
-.wsb-return-policy *::after {
-    box-sizing: border-box;
-}
-
-/* ==========================================================================
-   Header: Icon + Text + Toggle
-   ========================================================================== */
-
-.wsb-return-policy__header {
+.wsb-rp__header {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
-.wsb-return-policy__icon {
+.wsb-rp__icon {
     display: flex;
     align-items: center;
-    justify-content: center;
     flex-shrink: 0;
-    color: var(--_icon);
-    line-height: 1;
+    color: var(--wsb-rp-icon, #10B981);
 }
 
-.wsb-return-policy__icon svg {
-    width: 20px;
-    height: 20px;
-    display: block;
-}
+.wsb-rp__icon svg { width: 18px; height: 18px; display: block; }
 
-.wsb-return-policy__text {
+.wsb-rp__text {
     flex: 1;
     font-size: 13px;
     font-weight: 600;
-    color: var(--_text);
+    color: var(--wsb-rp-text, #1E293B);
 }
 
-/* ==========================================================================
-   Toggle Button
-   ========================================================================== */
-
-.wsb-return-policy__toggle {
+/* ── Toggle ── */
+.wsb-rp__toggle {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     padding: 0;
-    border: none;
-    background: transparent;
-    color: var(--_accent);
+    border: none !important;
+    background: transparent !important;
+    color: var(--wsb-rp-icon, #10B981);
     cursor: pointer;
     border-radius: 4px;
-    transition: background 0.2s ease, transform 0.3s ease;
+    transition: transform .3s;
+    outline: none !important;
+    box-shadow: none !important;
 }
 
-.wsb-return-policy__toggle:hover {
-    background: rgba(16, 185, 129, 0.1);
-}
+.wsb-rp__toggle:hover { background: rgba(16,185,129,0.1) !important; }
+.wsb-rp__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 
-.wsb-return-policy__toggle:focus-visible {
-    outline: 2px solid var(--_accent);
-    outline-offset: 2px;
-}
-
-.wsb-return-policy__toggle svg {
-    transition: transform 0.3s ease;
-}
-
-.wsb-return-policy__toggle[aria-expanded="true"] svg {
-    transform: rotate(180deg);
-}
-
-/* ==========================================================================
-   Expandable Detail
-   ========================================================================== */
-
-.wsb-return-policy__detail {
+/* ── Detail ── */
+.wsb-rp__detail {
     max-height: 0;
     overflow: hidden;
     opacity: 0;
-    transition: max-height 0.35s ease, opacity 0.25s ease, margin-top 0.35s ease;
+    transition: max-height .3s ease, opacity .25s ease, margin-top .3s ease;
     margin-top: 0;
 }
 
-.wsb-return-policy__detail--open {
+.wsb-rp__detail--open {
     max-height: 300px;
     opacity: 1;
-    margin-top: 10px;
+    margin-top: 8px;
 }
 
-.wsb-return-policy__detail-text {
-    margin: 0 0 8px;
+.wsb-rp__detail-text {
+    margin: 0 0 6px;
     font-size: 13px;
-    color: var(--_text);
-    line-height: 1.6;
-    padding-left: 30px;
+    color: var(--wsb-rp-text, #1E293B);
+    opacity: .85;
+    padding-left: 26px;
 }
 
-/* ==========================================================================
-   Link
-   ========================================================================== */
-
-.wsb-return-policy__link {
+.wsb-rp__link {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     font-size: 12px;
     font-weight: 500;
-    color: var(--_accent);
-    text-decoration: none;
-    padding-left: 30px;
-    transition: opacity 0.2s ease;
+    color: var(--wsb-rp-icon, #10B981) !important;
+    text-decoration: none !important;
+    padding-left: 26px;
 }
 
-.wsb-return-policy__link:hover {
-    opacity: 0.8;
-    text-decoration: underline;
+.wsb-rp__link:hover { text-decoration: underline !important; }
+
+
+/* ═══════════════════════════════════════
+   STYLE: card (default)
+   ═══════════════════════════════════════ */
+/* Base styles above */
+
+
+/* ═══════════════════════════════════════
+   STYLE: minimal — no background
+   ═══════════════════════════════════════ */
+.wsb-rp--minimal {
+    background: transparent;
+    border: none;
+    padding: 6px 0;
+    border-radius: 0;
 }
 
-.wsb-return-policy__link svg {
-    flex-shrink: 0;
+
+/* ═══════════════════════════════════════
+   STYLE: accent — left border
+   ═══════════════════════════════════════ */
+.wsb-rp--accent {
+    border: none;
+    border-left: 3px solid var(--wsb-rp-icon, #10B981);
+    border-radius: 0 8px 8px 0;
 }
 
-/* ==========================================================================
+
+/* ═══════════════════════════════════════
+   STYLE: inline — single line, no box
+   ═══════════════════════════════════════ */
+.wsb-rp--inline {
+    background: transparent;
+    border: none;
+    padding: 4px 0;
+    border-radius: 0;
+    display: inline-flex;
+}
+
+.wsb-rp--inline .wsb-rp__header { gap: 6px; }
+.wsb-rp--inline .wsb-rp__text { font-size: 13px; }
+.wsb-rp--inline .wsb-rp__icon svg { width: 16px; height: 16px; }
+
+
+/* ═══════════════════════════════════════
+   STYLE: banner — solid color strip
+   ═══════════════════════════════════════ */
+.wsb-rp--banner {
+    background: var(--wsb-rp-icon, #10B981);
+    border: none;
+    border-radius: 6px;
+    --wsb-rp-text: #fff;
+}
+
+.wsb-rp--banner .wsb-rp__icon { color: rgba(255,255,255,.8); }
+.wsb-rp--banner .wsb-rp__text { color: #fff; }
+.wsb-rp--banner .wsb-rp__toggle { color: rgba(255,255,255,.7); }
+.wsb-rp--banner .wsb-rp__detail-text { color: rgba(255,255,255,.85); }
+.wsb-rp--banner .wsb-rp__link { color: #fff !important; }
+
+
+/* ═══════════════════════════════════════
    Responsive
-   ========================================================================== */
-
+   ═══════════════════════════════════════ */
 @media (max-width: 600px) {
-    .wsb-return-policy {
-        padding: 10px 12px;
-        border-radius: 6px;
-    }
-
-    .wsb-return-policy__header {
-        gap: 8px;
-    }
-
-    .wsb-return-policy__text {
-        font-size: 12px;
-    }
-
-    .wsb-return-policy__detail-text,
-    .wsb-return-policy__link {
-        padding-left: 28px;
-    }
+    .wsb-rp { padding: 8px 12px; }
+    .wsb-rp__text { font-size: 12px; }
 }

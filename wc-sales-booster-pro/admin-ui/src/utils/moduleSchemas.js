@@ -3802,6 +3802,99 @@ const clip_coupon = {
     ],
 };
 
+const return_policy = {
+    positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price'],
+    general: [
+        {
+            key: 'main_text',
+            label: 'Main Text',
+            type: 'text',
+            default: 'Free returns within {days} days — no questions asked',
+            hint: 'Use {days} for the number. Example: "Devoluciones gratis dentro de {days} días"',
+        },
+        {
+            key: 'days',
+            label: 'Return Days',
+            type: 'select',
+            options: [
+                { value: '7', label: '7 days' },
+                { value: '14', label: '14 days' },
+                { value: '15', label: '15 days' },
+                { value: '30', label: '30 days' },
+                { value: '45', label: '45 days' },
+                { value: '60', label: '60 days' },
+                { value: '90', label: '90 days' },
+                { value: '365', label: '365 days (1 year)' },
+            ],
+            default: '30',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'refresh', label: '🔄 Return arrows' },
+                { value: 'shield', label: '🛡️ Shield check' },
+                { value: 'box', label: '📦 Package' },
+            ],
+            default: 'refresh',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        { key: 'divider_detail', label: 'Expandable Detail (optional)', type: 'divider' },
+        {
+            key: 'detail_text',
+            label: 'Detail Text',
+            type: 'textarea',
+            default: '',
+            hint: 'Expanded text shown when the user clicks. Leave empty to disable expand. Example: "Devuelve cualquier artículo sin usar dentro de los primeros {days} días para un reembolso completo."',
+        },
+        {
+            key: 'link_url',
+            label: 'Full Policy Link URL',
+            type: 'text',
+            default: '',
+            hint: 'Link to full return policy page. Leave empty to hide link.',
+        },
+        {
+            key: 'link_text',
+            label: 'Full Policy Link Text',
+            type: 'text',
+            default: 'Full policy',
+            hint: 'Example: "Ver política completa"',
+        },
+        {
+            key: 'info_override',
+            type: 'info',
+            text: 'Per-category overrides: use the term meta "_wsb_return_policy" on product categories to set different days/text per category (e.g. electronics = 15 days, clothing = 45 days).',
+        },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — green background with border' },
+                { value: 'minimal', label: 'Minimal — no background, no border' },
+                { value: 'accent', label: 'Accent — left border highlight' },
+                { value: 'inline', label: 'Inline — just icon + text, compact' },
+                { value: 'banner', label: 'Banner — solid green, white text' },
+            ],
+            default: 'card',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#F0FDF4' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },
+        { key: 'icon_color', label: 'Icon / Accent Color', type: 'color', default: '#10B981' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#D1FAE5' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3828,6 +3921,7 @@ export const MODULE_SCHEMAS = {
     product_video,
     size_guide,
     clip_coupon,
+    return_policy,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
