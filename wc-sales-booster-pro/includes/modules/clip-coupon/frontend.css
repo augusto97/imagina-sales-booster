@@ -1,70 +1,29 @@
 /**
  * Clip Coupon — Frontend Styles
- *
- * Amazon-style clip coupon checkbox with clipped/unclipped states.
- * BEM naming: .wsb-clip-coupon__element--modifier
- * Mobile-first responsive
- *
- * @package WSB_Pro
- * @since   1.0.0
  */
 
-/* ==========================================================================
-   CSS Custom Properties
-   ========================================================================== */
-
-.wsb-clip-coupon {
-    --wsb-cc-bg: #F0FDF4;
-    --wsb-cc-border: #86EFAC;
-    --wsb-cc-text: #166534;
-    --wsb-cc-clipped-bg: #DCFCE7;
-    --wsb-cc-clipped-text: #15803D;
-    --wsb-cc-checkbox: #16A34A;
-    --wsb-cc-radius: 8px;
-    --wsb-cc-font: inherit;
-}
-
-/* ==========================================================================
-   Base
-   ========================================================================== */
-
-.wsb-clip-coupon {
-    font-family: var(--wsb-cc-font);
-    background: var(--wsb-cc-bg);
-    border: 2px dashed var(--wsb-cc-border);
-    border-radius: var(--wsb-cc-radius);
-    padding: 12px 16px;
-    margin: 12px 0;
+/* ── Base ── */
+.wsb-cc {
+    background: var(--wsb-cc-bg, #F0FDF4);
+    border: 2px dashed var(--wsb-cc-border, #86EFAC);
+    border-radius: 8px;
+    padding: 10px 16px;
+    margin: 10px 0;
     position: relative;
-    box-sizing: border-box;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background .2s, border-color .2s;
 }
 
-.wsb-clip-coupon *,
-.wsb-clip-coupon *::before,
-.wsb-clip-coupon *::after {
-    box-sizing: border-box;
-}
+.wsb-cc:hover { border-color: var(--wsb-cc-check, #16A34A); }
 
-.wsb-clip-coupon:hover {
-    border-color: var(--wsb-cc-checkbox);
-}
-
-/* ==========================================================================
-   Clipped State
-   ========================================================================== */
-
-.wsb-clip-coupon--clipped {
-    background: var(--wsb-cc-clipped-bg);
+/* ── Clipped state ── */
+.wsb-cc--clipped {
+    background: #DCFCE7;
     border-style: solid;
-    border-color: var(--wsb-cc-checkbox);
+    border-color: var(--wsb-cc-check, #16A34A);
 }
 
-/* ==========================================================================
-   Label / Checkbox
-   ========================================================================== */
-
-.wsb-clip-coupon__label {
+/* ── Label ── */
+.wsb-cc__label {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -74,18 +33,17 @@
     padding: 0;
 }
 
-.wsb-clip-coupon--clipped .wsb-clip-coupon__label {
-    cursor: default;
-}
+.wsb-cc--clipped .wsb-cc__label { cursor: default; }
 
-.wsb-clip-coupon__checkbox-wrap {
+/* ── Checkbox ── */
+.wsb-cc__box {
     position: relative;
     flex-shrink: 0;
     width: 22px;
     height: 22px;
 }
 
-.wsb-clip-coupon__checkbox {
+.wsb-cc__input {
     position: absolute;
     opacity: 0;
     width: 22px;
@@ -95,97 +53,206 @@
     z-index: 1;
 }
 
-.wsb-clip-coupon__checkmark {
+.wsb-cc__tick {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 22px;
     height: 22px;
-    border: 2px solid var(--wsb-cc-border);
+    border: 2px solid var(--wsb-cc-border, #86EFAC);
     border-radius: 4px;
-    background: #ffffff;
-    color: #ffffff;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    background: #fff;
+    color: #fff;
+    transition: background .15s, border-color .15s;
 }
 
-.wsb-clip-coupon__checkbox:checked + .wsb-clip-coupon__checkmark {
-    background: var(--wsb-cc-checkbox);
-    border-color: var(--wsb-cc-checkbox);
+.wsb-cc__input:checked + .wsb-cc__tick {
+    background: var(--wsb-cc-check, #16A34A);
+    border-color: var(--wsb-cc-check, #16A34A);
 }
 
-.wsb-clip-coupon__checkmark svg {
+.wsb-cc__tick svg {
     opacity: 0;
-    transform: scale(0.5);
-    transition: opacity 0.15s ease, transform 0.15s ease;
+    transform: scale(.5);
+    transition: opacity .15s, transform .15s;
 }
 
-.wsb-clip-coupon__checkbox:checked + .wsb-clip-coupon__checkmark svg {
+.wsb-cc__input:checked + .wsb-cc__tick svg {
     opacity: 1;
     transform: scale(1);
 }
 
-.wsb-clip-coupon__checkbox:focus-visible + .wsb-clip-coupon__checkmark {
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
-}
-
-/* ==========================================================================
-   Text
-   ========================================================================== */
-
-.wsb-clip-coupon__text {
+/* ── Text ── */
+.wsb-cc__text {
     font-size: 14px;
     font-weight: 600;
+    color: var(--wsb-cc-text, #166534);
     line-height: 1.4;
-    color: var(--wsb-cc-text);
 }
 
-.wsb-clip-coupon--clipped .wsb-clip-coupon__text {
-    color: var(--wsb-cc-clipped-text);
-}
+.wsb-cc--clipped .wsb-cc__text { color: #15803D; }
 
-/* ==========================================================================
-   Spinner
-   ========================================================================== */
-
-.wsb-clip-coupon__spinner {
+/* ── Spinner ── */
+.wsb-cc__spinner {
     display: inline-block;
     width: 16px;
     height: 16px;
-    border: 2px solid var(--wsb-cc-border);
-    border-top-color: var(--wsb-cc-checkbox);
+    border: 2px solid var(--wsb-cc-border, #86EFAC);
+    border-top-color: var(--wsb-cc-check, #16A34A);
     border-radius: 50%;
-    animation: wsb-cc-spin 0.6s linear infinite;
+    animation: wsb-cc-spin .6s linear infinite;
     position: absolute;
     right: 16px;
     top: 50%;
     margin-top: -8px;
 }
 
-@keyframes wsb-cc-spin {
-    to {
-        transform: rotate(360deg);
-    }
+@keyframes wsb-cc-spin { to { transform: rotate(360deg); } }
+
+.wsb-cc--loading { opacity: .7; pointer-events: none; }
+
+
+/* ═══════════════════════════════════════
+   STYLE: default
+   Green dashed border, Amazon-inspired
+   ═══════════════════════════════════════ */
+/* Base styles above */
+
+
+/* ═══════════════════════════════════════
+   STYLE: amazon
+   Orange/gold coupon feel, scissors icon vibe
+   ═══════════════════════════════════════ */
+.wsb-cc--amazon {
+    --wsb-cc-bg: #FFF8E1;
+    --wsb-cc-border: #FFB300;
+    --wsb-cc-text: #5D4037;
+    --wsb-cc-check: #FF8F00;
+    border-color: #FFB300;
 }
 
-/* ==========================================================================
-   Loading State
-   ========================================================================== */
+.wsb-cc--amazon:hover { border-color: #FF8F00; }
 
-.wsb-clip-coupon--loading {
-    opacity: 0.7;
-    pointer-events: none;
+.wsb-cc--amazon.wsb-cc--clipped {
+    background: #FFF3D0;
+    border-color: #FF8F00;
 }
 
-/* ==========================================================================
+.wsb-cc--amazon .wsb-cc__text {
+    color: #5D4037;
+}
+
+.wsb-cc--amazon .wsb-cc__tick {
+    border-color: #FFB300;
+}
+
+.wsb-cc--amazon .wsb-cc__input:checked + .wsb-cc__tick {
+    background: #FF8F00;
+    border-color: #FF8F00;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: temu
+   Orange accent, rounded, modern
+   ═══════════════════════════════════════ */
+.wsb-cc--temu {
+    --wsb-cc-bg: #FFF5ED;
+    --wsb-cc-border: #FFD0A8;
+    --wsb-cc-text: #222;
+    --wsb-cc-check: #FB7701;
+    border-radius: 12px;
+    border-width: 1px;
+    border-style: solid;
+}
+
+.wsb-cc--temu:hover { border-color: #FB7701; }
+
+.wsb-cc--temu.wsb-cc--clipped {
+    background: #FFF0E0;
+    border-color: #FB7701;
+}
+
+.wsb-cc--temu .wsb-cc__text {
+    font-size: 13px;
+}
+
+.wsb-cc--temu .wsb-cc__tick {
+    border-radius: 50%;
+    border-color: #FFD0A8;
+}
+
+.wsb-cc--temu .wsb-cc__input:checked + .wsb-cc__tick {
+    background: #FB7701;
+    border-color: #FB7701;
+    border-radius: 50%;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: mercadolibre
+   Blue accent, clean, solid border
+   ═══════════════════════════════════════ */
+.wsb-cc--mercadolibre {
+    --wsb-cc-bg: #F0F7FF;
+    --wsb-cc-border: #B8D4FA;
+    --wsb-cc-text: #333;
+    --wsb-cc-check: #3483FA;
+    border-style: solid;
+    border-width: 1px;
+    border-radius: 6px;
+}
+
+.wsb-cc--mercadolibre:hover { border-color: #3483FA; }
+
+.wsb-cc--mercadolibre.wsb-cc--clipped {
+    background: #E8F2FF;
+    border-color: #3483FA;
+}
+
+.wsb-cc--mercadolibre .wsb-cc__text {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.wsb-cc--mercadolibre .wsb-cc__tick {
+    border-color: #B8D4FA;
+    border-radius: 4px;
+}
+
+.wsb-cc--mercadolibre .wsb-cc__input:checked + .wsb-cc__tick {
+    background: #3483FA;
+    border-color: #3483FA;
+}
+
+
+/* ═══════════════════════════════════════
+   STYLE: minimal
+   No background, just text + checkbox
+   ═══════════════════════════════════════ */
+.wsb-cc--minimal {
+    background: transparent;
+    border: none;
+    padding: 6px 0;
+}
+
+.wsb-cc--minimal:hover { border-color: transparent; }
+
+.wsb-cc--minimal.wsb-cc--clipped {
+    background: transparent;
+    border: none;
+}
+
+
+/* ═══════════════════════════════════════
    Responsive
-   ========================================================================== */
-
-@media (min-width: 480px) {
-    .wsb-clip-coupon {
-        padding: 14px 20px;
+   ═══════════════════════════════════════ */
+@media (max-width: 480px) {
+    .wsb-cc {
+        padding: 8px 12px;
     }
 
-    .wsb-clip-coupon__text {
-        font-size: 15px;
+    .wsb-cc__text {
+        font-size: 13px;
     }
 }

@@ -48,6 +48,25 @@ class WSB_Loader {
         // Register custom cron schedules.
         add_filter( 'cron_schedules', array( $this, 'add_cron_schedules' ) );
 
+        // Clip Coupon: AJAX handler for applying coupons.
+        $clip_coupon_handler = function () {
+            check_ajax_referer( 'wsb_clip_coupon', 'nonce' );
+            $code = isset( $_POST['coupon_code'] ) ? sanitize_text_field( wp_unslash( $_POST['coupon_code'] ) ) : '';
+            if ( empty( $code ) ) wp_send_json_error( array( 'message' => 'No coupon code.' ) );
+            if ( ! WC()->cart ) { WC()->initialize_session(); WC()->initialize_cart(); }
+            $result = WC()->cart->apply_coupon( $code );
+            if ( $result ) {
+                wp_send_json_success();
+            } else {
+                $notices = wc_get_notices( 'error' );
+                $msg = ! empty( $notices ) ? wp_strip_all_tags( $notices[0]['notice'] ?? '' ) : 'Could not apply coupon.';
+                wc_clear_notices();
+                wp_send_json_error( array( 'message' => $msg ) );
+            }
+        };
+        add_action( 'wp_ajax_wsb_clip_coupon', $clip_coupon_handler );
+        add_action( 'wp_ajax_nopriv_wsb_clip_coupon', $clip_coupon_handler );
+
         // Initialize frontend hooks.
         if ( ! is_admin() || wp_doing_ajax() ) {
             $this->module_manager->init_frontend();
@@ -98,6 +117,20 @@ class WSB_Loader {
                 if ( isset( $_POST['_wsb_size_table'] ) ) {
                     update_post_meta( $post_id, '_wsb_size_table', sanitize_textarea_field( wp_unslash( $_POST['_wsb_size_table'] ) ) );
                 }
+            } );
+
+            // Clip Coupon: add "Show as Clip Coupon" checkbox to WC coupon editor.
+            add_action( 'woocommerce_coupon_options', function ( $coupon_id ) {
+                woocommerce_wp_checkbox( array(
+                    'id'          => '_wsb_clip_coupon',
+                    'label'       => __( '✂️ Show as Clip Coupon', 'wsb-pro' ),
+                    'description' => __( 'Display this coupon as a clippable checkbox on the product page (Amazon-style).', 'wsb-pro' ),
+                    'value'       => get_post_meta( $coupon_id, '_wsb_clip_coupon', true ),
+                ) );
+            } );
+            add_action( 'woocommerce_coupon_options_save', function ( $post_id ) {
+                $val = isset( $_POST['_wsb_clip_coupon'] ) ? 'yes' : '';
+                update_post_meta( $post_id, '_wsb_clip_coupon', $val );
             } );
         }
 

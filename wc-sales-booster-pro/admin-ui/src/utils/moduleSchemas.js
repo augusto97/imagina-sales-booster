@@ -3728,6 +3728,58 @@ const size_guide = {
     ],
 };
 
+const clip_coupon = {
+    positions: ['after_price', 'before_add_to_cart'],
+    general: [
+        {
+            key: 'info_setup',
+            type: 'info',
+            text: 'To use this module: Go to Marketing > Coupons > Edit a coupon > check "✂️ Show as Clip Coupon". That coupon will appear as a clippable checkbox on product pages where it\'s valid.',
+        },
+        { key: 'divider_texts', label: 'Texts', type: 'divider' },
+        {
+            key: 'text_available',
+            label: 'Available Text',
+            type: 'text',
+            default: 'Coupon available: Save {amount}',
+            hint: '{amount} = discount value (e.g. "$5.00" or "10%"). Example: "Cupón disponible: Ahorra {amount}"',
+        },
+        {
+            key: 'text_applied',
+            label: 'Applied Text',
+            type: 'text',
+            default: 'Coupon applied!',
+            hint: 'Shown after the user clips the coupon. Example: "¡Cupón aplicado!"',
+        },
+        {
+            key: 'text_error',
+            label: 'Error Text',
+            type: 'text',
+            default: 'Could not apply coupon',
+            hint: 'Shown if the coupon fails to apply. Example: "No se pudo aplicar el cupón"',
+        },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'default', label: 'Default — green dashed border, Amazon coupon feel' },
+                { value: 'amazon', label: 'Amazon — gold/orange coupon, warm tones' },
+                { value: 'temu', label: 'Temu — orange accent, rounded, modern' },
+                { value: 'mercadolibre', label: 'MercadoLibre — blue accent, clean, solid border' },
+                { value: 'minimal', label: 'Minimal — no background, just checkbox + text' },
+            ],
+            default: 'default',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#F0FDF4' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#86EFAC' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#166534' },
+        { key: 'check_color', label: 'Checkbox Color', type: 'color', default: '#16A34A' },
+    ],
+};
+
 export const MODULE_SCHEMAS = {
     countdown_timer,
     stock_indicator,
@@ -3753,6 +3805,7 @@ export const MODULE_SCHEMAS = {
     comparison_table,
     product_video,
     size_guide,
+    clip_coupon,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
