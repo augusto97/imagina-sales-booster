@@ -129,7 +129,7 @@
 }
 
 .wsb-cc--amazon::before {
-    content: 'Coupon';
+    content: attr(data-badge);
     position: absolute;
     top: -8px;
     left: 10px;
@@ -167,7 +167,7 @@
 }
 
 .wsb-cc--amazon.wsb-cc--clipped::before {
-    content: 'Applied';
+    content: attr(data-badge-done);
     background: #15803D;
 }
 
@@ -276,7 +276,7 @@
 
 /* "Collect" badge after text */
 .wsb-cc--aliexpress .wsb-cc__label::after {
-    content: 'Clip';
+    content: attr(data-clip-label);
     background: #E62E04;
     color: #fff;
     font-size: 11px;

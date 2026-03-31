@@ -3758,6 +3758,28 @@ const clip_coupon = {
             default: 'Could not apply coupon',
             hint: 'Shown if the coupon fails to apply. Example: "No se pudo aplicar el cupón"',
         },
+        { key: 'divider_style_texts', label: 'Style-specific Texts', type: 'divider' },
+        {
+            key: 'badge_label',
+            label: 'Badge Label (Amazon style)',
+            type: 'text',
+            default: 'Coupon',
+            hint: 'Floating badge on Amazon style. Example: "Cupón"',
+        },
+        {
+            key: 'badge_applied',
+            label: 'Badge Applied (Amazon style)',
+            type: 'text',
+            default: 'Applied',
+            hint: 'Badge after clipping on Amazon style. Example: "Aplicado"',
+        },
+        {
+            key: 'clip_label',
+            label: '"Clip" Button Text (AliExpress style)',
+            type: 'text',
+            default: 'Clip',
+            hint: 'Small button on AliExpress style. Example: "Usar", "Recortar"',
+        },
     ],
     design: [
         {
