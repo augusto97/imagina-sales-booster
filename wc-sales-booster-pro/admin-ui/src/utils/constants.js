@@ -1,6 +1,8 @@
 /**
- * Module categories with labels and SVG icon paths.
+ * Module categories and module list.
+ * Reorganized into 5 balanced categories (5-6 modules each).
  */
+
 export const MODULE_CATEGORIES = {
   urgency: {
     id: 'urgency',
@@ -16,78 +18,36 @@ export const MODULE_CATEGORIES = {
   },
   trust: {
     id: 'trust',
-    label: 'Trust & Objection Reduction',
+    label: 'Trust & Policies',
     icon: 'shield',
-    description: 'Reduce buyer hesitation and build confidence',
+    description: 'Build confidence, reduce objections, and communicate policies',
   },
   value: {
     id: 'value',
-    label: 'Value & Savings',
+    label: 'Value & Shipping',
     icon: 'tag',
-    description: 'Highlight deals and savings opportunities',
+    description: 'Highlight savings, shipping info, and product benefits',
   },
-  engagement: {
-    id: 'engagement',
-    label: 'Engagement & Conversion',
+  conversion: {
+    id: 'conversion',
+    label: 'Conversion & Content',
     icon: 'zap',
-    description: 'Drive direct conversion actions',
-  },
-  personalization: {
-    id: 'personalization',
-    label: 'Personalization',
-    icon: 'user',
-    description: 'Deliver tailored experiences per visitor',
-  },
-  shipping: {
-    id: 'shipping',
-    label: 'Shipping & Delivery',
-    icon: 'truck',
-    description: 'Shipping information and delivery estimates',
-  },
-  payments: {
-    id: 'payments',
-    label: 'Payments & Financing',
-    icon: 'credit-card',
-    description: 'Payment options and installment displays',
-  },
-  content: {
-    id: 'content',
-    label: 'A+ Rich Content',
-    icon: 'layout',
-    description: 'Enhanced product content and media',
-  },
-  reviews: {
-    id: 'reviews',
-    label: 'Reviews & Social Proof',
-    icon: 'star',
-    description: 'Advanced review features and summaries',
-  },
-  gamification: {
-    id: 'gamification',
-    label: 'Gamification',
-    icon: 'gift',
-    description: 'Coupons, points, and engagement mechanics',
-  },
-  friction: {
-    id: 'friction',
-    label: 'Friction Reduction',
-    icon: 'minimize',
-    description: 'Remove barriers to purchase',
+    description: 'Drive purchase actions and enrich product pages',
   },
 };
 
 /**
- * All 47 modules with metadata.
+ * All 27 modules organized in 5 categories.
  */
 export const MODULES = [
-  // Urgency & Scarcity
+  // ── Urgency & Scarcity (5) ──
   { id: 'countdown_timer', name: 'Countdown Timer', category: 'urgency', description: 'Show countdown to sale end with multiple timer types.' },
   { id: 'stock_indicator', name: 'Smart Stock Indicator', category: 'urgency', description: 'Visual progress bar showing remaining stock.' },
   { id: 'offer_bar', name: 'Sticky Offer Bar', category: 'urgency', description: 'Fixed bar promoting an offer at top or bottom.' },
   { id: 'flash_sale_scheduler', name: 'Flash Sale Scheduler', category: 'urgency', description: 'Schedule automatic sale price changes.' },
   { id: 'urgency_escalator', name: 'Urgency Escalator', category: 'urgency', description: 'Messages that intensify as time runs out.' },
 
-  // Social Proof
+  // ── Social Proof (6) ──
   { id: 'recent_purchases', name: 'Recent Purchases', category: 'social', description: 'Popup notifications of real recent purchases.' },
   { id: 'visitors_counter', name: 'Visitors Counter', category: 'social', description: 'Real-time visitors viewing this product.' },
   { id: 'sales_counter', name: 'Sales Counter', category: 'social', description: 'Total number of purchases display.' },
@@ -95,45 +55,27 @@ export const MODULES = [
   { id: 'satisfaction_rate', name: 'Satisfaction Rate', category: 'social', description: 'Transform star ratings into satisfaction percentage.' },
   { id: 'bought_together', name: 'Bought Together', category: 'social', description: 'Frequently bought together product suggestions.' },
 
-  // Trust & Objection Reduction
+  // ── Trust & Policies (5) ──
   { id: 'guarantee_box', name: 'Guarantee Box', category: 'trust', description: 'Visual block with icons showing store guarantees.' },
   { id: 'trust_badges', name: 'Trust Badges', category: 'trust', description: 'Payment trust badges and security seals.' },
-  // Policy Express merged into Guarantee Box.
-  // Product FAQ removed — use a dedicated FAQ plugin.
-  // Verified Badge removed — designed for marketplaces.
+  { id: 'return_policy', name: 'Return Policy', category: 'trust', description: 'Express return policy display with expandable detail.' },
+  { id: 'chat_button', name: 'Chat / Contact Button', category: 'trust', description: 'WhatsApp, email, or live chat button with pre-filled message.' },
+  { id: 'clip_coupon', name: 'Clip Coupon', category: 'trust', description: 'Amazon-style clip coupon checkbox on product page.' },
 
-  // Value & Savings
+  // ── Value & Shipping (5) ──
   { id: 'savings_calculator', name: 'Savings Calculator', category: 'value', description: 'Show savings amount and percentage on sale items.' },
   { id: 'free_shipping_bar', name: 'Free Shipping Bar', category: 'value', description: 'Progress bar toward free shipping threshold.' },
+  { id: 'delivery_estimator', name: 'Delivery Estimator', category: 'value', description: 'Estimated delivery date with live countdown.' },
+  { id: 'usp_bar', name: 'USP Bar', category: 'value', description: 'Horizontal strip of product benefits with icons.' },
+  { id: 'size_guide', name: 'Size Guide', category: 'value', description: 'Size guide and measurement tables (simple or advanced).' },
 
-  // Engagement & Conversion
-  { id: 'sticky_add_to_cart', name: 'Sticky Add to Cart', category: 'engagement', description: 'Fixed bar with add to cart on scroll.' },
-  { id: 'added_to_cart_popup', name: 'Added to Cart Popup', category: 'engagement', description: 'Modal after adding product to cart.' },
-  { id: 'back_in_stock', name: 'Back in Stock', category: 'engagement', description: 'Email notification for out-of-stock products.' },
-  { id: 'usp_bar', name: 'USP Bar', category: 'engagement', description: 'Horizontal strip of product benefits.' },
-
-  // Personalization
-  { id: 'personalized_recommendations', name: 'Recommendations', category: 'personalization', description: 'Personalized product recommendations.' },
-
-  // Shipping & Delivery
-  { id: 'delivery_estimator', name: 'Delivery Estimator', category: 'shipping', description: 'Show estimated delivery date on product page.' },
-
-  // Payments & Financing
-  // Payment Methods merged into Trust Badges (C2).
-
-  // A+ Rich Content
-  { id: 'comparison_table', name: 'Comparison Table', category: 'content', description: 'Compare products side by side.' },
-  { id: 'product_video', name: 'Product Video', category: 'content', description: 'Embed video in product page.' },
-
-  // Reviews
-  { id: 'size_guide', name: 'Size Guide', category: 'reviews', description: 'Size guide and measurement tables.' },
-
-  // Gamification
-  { id: 'clip_coupon', name: 'Clip Coupon', category: 'gamification', description: 'Amazon-style clip coupon on product page.' },
-
-  // Friction Reduction
-  { id: 'return_policy', name: 'Return Policy', category: 'friction', description: 'Express return policy display.' },
-  { id: 'chat_button', name: 'Chat Button', category: 'friction', description: 'Contact or chat button with pre-filled message.' },
+  // ── Conversion & Content (6) ──
+  { id: 'sticky_add_to_cart', name: 'Sticky Add to Cart', category: 'conversion', description: 'Fixed bar with add to cart on scroll.' },
+  { id: 'added_to_cart_popup', name: 'Added to Cart Popup', category: 'conversion', description: 'Modal/drawer after adding product to cart.' },
+  { id: 'back_in_stock', name: 'Back in Stock', category: 'conversion', description: 'Email notification form for out-of-stock products.' },
+  { id: 'personalized_recommendations', name: 'Recommendations', category: 'conversion', description: 'Personalized product recommendations with load more.' },
+  { id: 'comparison_table', name: 'Comparison Table', category: 'conversion', description: 'Compare products side by side in a table.' },
+  { id: 'product_video', name: 'Product Video', category: 'conversion', description: 'Embed YouTube, Vimeo, or MP4 video.' },
 ];
 
 /**

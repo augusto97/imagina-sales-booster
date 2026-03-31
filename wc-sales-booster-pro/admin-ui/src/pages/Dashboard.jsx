@@ -7,9 +7,7 @@ import { useToast } from '../hooks/useToast';
 import { MODULE_CATEGORIES } from '../utils/constants';
 
 const categoryOrder = [
-  'urgency', 'social', 'trust', 'value', 'engagement',
-  'personalization', 'shipping', 'content',
-  'reviews', 'gamification', 'friction',
+  'urgency', 'social', 'trust', 'value', 'conversion',
 ];
 
 const styles = {
