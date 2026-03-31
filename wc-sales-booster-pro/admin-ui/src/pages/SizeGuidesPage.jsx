@@ -26,6 +26,14 @@ export default function SizeGuidesPage() {
   const [editModal, setEditModal] = useState(false);
   const [editGuide, setEditGuide] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [categories, setCategories] = useState([]);
+
+  const fetchCategories = async () => {
+    try {
+      const data = await apiFetch('categories');
+      setCategories(Array.isArray(data) ? data : []);
+    } catch { setCategories([]); }
+  };
 
   const fetchGuides = async () => {
     setLoading(true);
@@ -42,29 +50,21 @@ export default function SizeGuidesPage() {
   };
 
   const normalizeGuide = (g) => {
-    // API returns title, meta as raw WP format. Normalize it.
     const meta = g.meta || {};
-    const getMeta = (key) => {
-      const val = meta[key];
-      if (Array.isArray(val) && val.length > 0) {
-        try { return JSON.parse(val[0]); } catch { return val[0]; }
-      }
-      return val || '';
-    };
-
-    const table = getMeta('_wsb_sg_table');
+    // Meta values are now clean (not wrapped in arrays) thanks to format_cpt_post fix.
+    const table = meta._wsb_sg_table || {};
     return {
       id: g.id,
       name: g.title || '',
-      columns: table?.headers || ['Size'],
-      rows: table?.rows || [],
-      image_url: getMeta('_wsb_sg_image') || '',
-      fit_notes: getMeta('_wsb_sg_fit_notes') || '',
-      assign_categories: getMeta('_wsb_sg_categories') || '',
+      columns: table.headers || ['Size'],
+      rows: table.rows || [],
+      image_url: meta._wsb_sg_image || '',
+      fit_notes: meta._wsb_sg_fit_notes || '',
+      assign_categories: meta._wsb_sg_categories || '',
     };
   };
 
-  useEffect(() => { fetchGuides(); }, []);
+  useEffect(() => { fetchGuides(); fetchCategories(); }, []);
 
   const openCreate = () => {
     setEditGuide({ ...emptyGuide, rows: emptyGuide.rows.map(r => [...r]) });
@@ -324,14 +324,30 @@ export default function SizeGuidesPage() {
               </div>
 
               <div style={s.section}>
-                <label style={s.label}>Assign to Category IDs (optional)</label>
-                <input
-                  className="wsb-input"
-                  value={editGuide.assign_categories || ''}
-                  onChange={(e) => setEditGuide((prev) => ({ ...prev, assign_categories: e.target.value }))}
-                  placeholder="e.g. 15, 23, 45"
-                />
-                <div style={s.hint}>Comma-separated category IDs. All products in these categories will use this guide. Leave empty to assign per-product only.</div>
+                <label style={s.label}>Assign to Categories (optional)</label>
+                {categories.length > 0 ? (
+                  <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #E5E7EB', borderRadius: 8, padding: 8, background: '#FAFAFA' }}>
+                    {categories.map((cat) => {
+                      const selectedIds = (editGuide.assign_categories || '').split(',').map(s => s.trim()).filter(Boolean);
+                      const isChecked = selectedIds.includes(String(cat.id));
+                      return (
+                        <label key={cat.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px', fontSize: 13, cursor: 'pointer', borderRadius: 4 }}>
+                          <input type="checkbox" checked={isChecked} onChange={() => {
+                            const updated = isChecked
+                              ? selectedIds.filter(id => id !== String(cat.id))
+                              : [...selectedIds, String(cat.id)];
+                            setEditGuide(prev => ({ ...prev, assign_categories: updated.join(', ') }));
+                          }} />
+                          <span>{cat.name}</span>
+                          <span style={{ color: '#9CA3AF', fontSize: 11 }}>({cat.count || 0} products)</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 13, color: '#9CA3AF' }}>No categories found. Create product categories first.</div>
+                )}
+                <div style={s.hint}>All products in the selected categories will use this size guide.</div>
               </div>
 
               {editGuide.id && (
