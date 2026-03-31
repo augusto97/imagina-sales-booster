@@ -100,21 +100,18 @@ const styles = {
   },
 };
 
-export default function Dashboard({ searchQuery = '' }) {
+export default function Dashboard() {
   const { modules, loading, error, toggleModule } = useModules();
   const { addToast } = useToast();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [collapsedSections, setCollapsedSections] = useState({});
 
-  // Merge TopBar search with local search.
-  const effectiveSearch = searchQuery || search;
-
   const filteredModules = useMemo(() => {
     let result = modules;
 
-    if (effectiveSearch) {
-      const q = effectiveSearch.toLowerCase();
+    if (search) {
+      const q = search.toLowerCase();
       result = result.filter(
         (m) => m.name.toLowerCase().includes(q) || m.description.toLowerCase().includes(q)
       );

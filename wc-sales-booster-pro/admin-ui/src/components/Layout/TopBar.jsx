@@ -1,27 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
-export default function TopBar({ onSearch, onMenuToggle }) {
-  const [query, setQuery] = useState('');
+export default function TopBar({ onMenuToggle }) {
   const navigate = useNavigate();
-
-  const handleSearch = (e) => {
-    const val = e.target.value;
-    setQuery(val);
-    if (onSearch) onSearch(val);
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      setQuery('');
-      if (onSearch) onSearch('');
-    }
-  };
-
-  const clearSearch = () => {
-    setQuery('');
-    if (onSearch) onSearch('');
-  };
 
   return (
     <div className="wsb-topbar">
@@ -32,28 +13,13 @@ export default function TopBar({ onSearch, onMenuToggle }) {
         </svg>
       </button>
 
-      {/* Search */}
-      <div className="wsb-topbar__search">
-        <span className="wsb-topbar__search-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        </span>
-        <input
-          className="wsb-topbar__search-input"
-          type="text"
-          placeholder="Search modules..."
-          value={query}
-          onChange={handleSearch}
-          onKeyDown={handleKeyDown}
-        />
-        {query && (
-          <button className="wsb-topbar__search-clear" onClick={clearSearch} aria-label="Clear search">✕</button>
-        )}
-      </div>
+      {/* Plugin name / breadcrumb */}
+      <span className="wsb-topbar__title">Sales Booster Pro</span>
 
       {/* Actions */}
       <div className="wsb-topbar__actions">
         <a
-          className="wsb-topbar__btn wsb-topbar__btn--wp"
+          className="wsb-topbar__wp-link"
           href={window.wsbAdmin?.adminUrl || '/wp-admin/'}
           title="Back to WordPress"
         >
