@@ -130,7 +130,6 @@ export const MODULES = [
 
   // Gamification
   { id: 'clip_coupon', name: 'Clip Coupon', category: 'gamification', description: 'Amazon-style clip coupon on product page.' },
-  { id: 'points_display', name: 'Points Display', category: 'gamification', description: 'Show loyalty points earned with purchase.' },
 
   // Friction Reduction
   { id: 'return_policy', name: 'Return Policy', category: 'friction', description: 'Express return policy display.' },
