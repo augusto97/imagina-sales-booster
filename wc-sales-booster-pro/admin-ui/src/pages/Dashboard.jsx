@@ -8,7 +8,7 @@ import { MODULE_CATEGORIES } from '../utils/constants';
 
 const categoryOrder = [
   'urgency', 'social', 'trust', 'value', 'engagement',
-  'personalization', 'shipping', 'payments', 'content',
+  'personalization', 'shipping', 'content',
   'reviews', 'gamification', 'friction',
 ];
 

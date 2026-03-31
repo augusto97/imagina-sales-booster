@@ -557,9 +557,21 @@ class WSB_Rest_API {
 
         if ( ! empty( $data['meta'] ) && is_array( $data['meta'] ) ) {
             foreach ( $data['meta'] as $key => $value ) {
-                update_post_meta( $post_id, sanitize_key( $key ), $value );
+                $key = sanitize_key( $key );
+                // If value is a JSON string for table data, decode and re-encode to ensure valid JSON.
+                if ( '_wsb_sg_table' === $key && is_string( $value ) ) {
+                    $decoded = json_decode( $value, true );
+                    if ( is_array( $decoded ) ) {
+                        update_post_meta( $post_id, $key, $decoded );
+                        continue;
+                    }
+                }
+                update_post_meta( $post_id, $key, $value );
             }
         }
+
+        // Auto-assign this guide to categories if specified.
+        $this->assign_guide_to_categories( $post_id, $data['meta']['_wsb_sg_categories'] ?? '' );
 
         return new WP_REST_Response( $this->format_cpt_post( get_post( $post_id ) ), 201 );
     }
@@ -582,11 +594,32 @@ class WSB_Rest_API {
 
         if ( ! empty( $data['meta'] ) && is_array( $data['meta'] ) ) {
             foreach ( $data['meta'] as $key => $value ) {
-                update_post_meta( $post_id, sanitize_key( $key ), $value );
+                $key = sanitize_key( $key );
+                if ( '_wsb_sg_table' === $key && is_string( $value ) ) {
+                    $decoded = json_decode( $value, true );
+                    if ( is_array( $decoded ) ) {
+                        update_post_meta( $post_id, $key, $decoded );
+                        continue;
+                    }
+                }
+                update_post_meta( $post_id, $key, $value );
             }
         }
 
+        $this->assign_guide_to_categories( $post_id, $data['meta']['_wsb_sg_categories'] ?? '' );
+
         return new WP_REST_Response( $this->format_cpt_post( get_post( $post_id ) ), 200 );
+    }
+
+    /**
+     * Assign a size guide to product categories via term meta.
+     */
+    private function assign_guide_to_categories( int $guide_id, string $cat_string ): void {
+        if ( empty( $cat_string ) ) return;
+        $cat_ids = array_filter( array_map( 'absint', explode( ',', $cat_string ) ) );
+        foreach ( $cat_ids as $cat_id ) {
+            update_term_meta( $cat_id, '_wsb_size_guide_id', $guide_id );
+        }
     }
 
     private function delete_cpt( WP_REST_Request $request, string $post_type ): WP_REST_Response {
@@ -603,6 +636,23 @@ class WSB_Rest_API {
     }
 
     private function format_cpt_post( WP_Post $post ): array {
+        // Build clean meta — get_post_meta with 3rd param = true returns single values
+        // and properly unserializes PHP serialized data.
+        $meta_keys = array(
+            '_wsb_sg_table', '_wsb_sg_image', '_wsb_sg_fit_notes',
+            '_wsb_sg_conversion', '_wsb_sg_categories',
+            '_wsb_fs_status', '_wsb_fs_product_ids', '_wsb_fs_sale_price',
+            '_wsb_fs_start', '_wsb_fs_end', '_wsb_fs_recurring',
+        );
+
+        $meta = array();
+        foreach ( $meta_keys as $key ) {
+            $val = get_post_meta( $post->ID, $key, true );
+            if ( '' !== $val && false !== $val ) {
+                $meta[ $key ] = $val;
+            }
+        }
+
         return array(
             'id'       => $post->ID,
             'title'    => $post->post_title,
@@ -610,7 +660,7 @@ class WSB_Rest_API {
             'status'   => $post->post_status,
             'created'  => $post->post_date,
             'modified' => $post->post_modified,
-            'meta'     => get_post_meta( $post->ID ),
+            'meta'     => $meta,
         );
     }
 
