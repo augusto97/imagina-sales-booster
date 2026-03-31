@@ -54,30 +54,29 @@ class WSB_Loader {
             $code = isset( $_POST['coupon_code'] ) ? wc_format_coupon_code( wp_unslash( $_POST['coupon_code'] ) ) : '';
             if ( empty( $code ) ) wp_send_json_error( array( 'message' => 'No coupon code.' ) );
 
+            // Validate coupon exists first.
+            $coupon = new WC_Coupon( $code );
+            if ( ! $coupon->get_id() ) {
+                wp_send_json_error( array( 'message' => __( 'Invalid coupon.', 'wsb-pro' ) ) );
+            }
+
             // Clear stale notices.
             wc_clear_notices();
 
-            // Try to apply. We don't trust the return value — WC can return
-            // false even when the coupon gets applied (e.g. individual_use
-            // coupons that replace others).
+            // Apply coupon (ignore return value — unreliable for individual_use coupons).
             WC()->cart->apply_coupon( $code );
 
-            // Check what's ACTUALLY in the cart now.
-            $applied = WC()->cart->get_applied_coupons();
-            $in_cart = in_array( $code, $applied, true );
+            // Force cart to recalculate and save session.
+            WC()->cart->calculate_totals();
 
-            // Clear all WC notices to prevent them from showing on next page load.
+            // Read actual cart state AFTER recalculation.
+            $applied = WC()->cart->get_applied_coupons();
+
+            // Clear all notices to prevent ghost messages.
             wc_clear_notices();
 
-            if ( $in_cart ) {
-                wp_send_json_success( array( 'applied_coupons' => $applied ) );
-            } else {
-                // Coupon truly failed — it's not in the cart.
-                wp_send_json_error( array(
-                    'message'         => __( 'This coupon could not be applied.', 'wsb-pro' ),
-                    'applied_coupons' => $applied,
-                ) );
-            }
+            // Always return the real cart state.
+            wp_send_json_success( array( 'applied_coupons' => $applied ) );
         };
         add_action( 'wp_ajax_wsb_clip_coupon', $clip_coupon_handler );
         add_action( 'wp_ajax_nopriv_wsb_clip_coupon', $clip_coupon_handler );
