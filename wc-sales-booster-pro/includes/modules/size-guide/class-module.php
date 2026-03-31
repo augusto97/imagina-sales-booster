@@ -72,6 +72,7 @@ L, 97-102, 81-86', 'wsb-pro' ),
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
+            'style'         => 'default',
             'link_color'    => '#6366F1',
             'bg_color'      => '#FFFFFF',
             'border_color'  => '#E2E8F0',
@@ -94,7 +95,8 @@ L, 97-102, 81-86', 'wsb-pro' ),
         );
 
         ?>
-        <div class="wsb-sg wsb-sg--<?php echo esc_attr( $display ); ?>"
+        <?php $style_class = 'default' !== $d['style'] ? ' wsb-sg--' . sanitize_html_class( $d['style'] ) : ''; ?>
+        <div class="wsb-sg wsb-sg--<?php echo esc_attr( $display ); ?><?php echo esc_attr( $style_class ); ?>"
              data-wsb-module="size_guide"
              data-wsb-sg-display="<?php echo esc_attr( $display ); ?>"
              style="<?php echo $css; ?>">

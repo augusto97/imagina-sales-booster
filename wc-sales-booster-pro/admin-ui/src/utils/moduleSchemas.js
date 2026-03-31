@@ -3706,6 +3706,20 @@ const size_guide = {
         },
     ],
     design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'default', label: 'Default — clean with indigo accents' },
+                { value: 'amazon', label: 'Amazon — teal link, full grid table, gray header, utilitarian' },
+                { value: 'temu', label: 'Temu — pill link, minimal borders, rounded, orange toggle' },
+                { value: 'aliexpress', label: 'AliExpress — full grid borders, compact, red accents' },
+                { value: 'mercadolibre', label: 'MercadoLibre — blue link, horizontal dividers, spacious, clean' },
+            ],
+            default: 'default',
+            hint: 'Platform styles override colors and table design to match the real platform look.',
+        },
         { key: 'link_color', label: 'Link Color', type: 'color', default: '#6366F1' },
         { key: 'bg_color', label: 'Panel Background', type: 'color', default: '#FFFFFF' },
         { key: 'border_color', label: 'Border Color', type: 'color', default: '#E2E8F0' },
