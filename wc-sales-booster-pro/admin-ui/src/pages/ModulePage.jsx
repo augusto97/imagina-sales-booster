@@ -535,9 +535,9 @@ export default function ModulePage() {
                             ];
                             const ROLE_OPTIONS = ['administrator', 'editor', 'shop_manager', 'customer', 'subscriber'];
 
-                            const updateRule = (gi, ri, field, val) => {
+                            const updateRule = (gi, ri, updates) => {
                                 const groups = JSON.parse(JSON.stringify(config.rules?.conditions?.groups || []));
-                                groups[gi].rules[ri] = { ...groups[gi].rules[ri], [field]: val };
+                                groups[gi].rules[ri] = { ...groups[gi].rules[ri], ...updates };
                                 setConfig(prev => ({ ...prev, rules: { ...prev.rules, status: 'active', logic: 'show_when', conditions: { relation: 'OR', groups } } }));
                             };
                             const removeRule = (gi, ri) => {
@@ -564,12 +564,12 @@ export default function ModulePage() {
 
                             const renderValueInput = (rule, gi, ri) => {
                                 const ct = CONDITION_TYPES.find(c => c.id === rule.type);
-                                if (!ct) return <input className="wsb-input" value={rule.value ?? ''} placeholder="Value..." style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)} />;
+                                if (!ct) return <input className="wsb-input" value={rule.value ?? ''} placeholder="Value..." style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value })} />;
 
                                 const vt = ct.valueType;
                                 if (vt === 'boolean') {
                                     return (
-                                        <select className="wsb-select" value={String(rule.value ?? true)} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value === 'true')}>
+                                        <select className="wsb-select" value={String(rule.value ?? true)} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value === 'true' })}>
                                             <option value="true">Yes</option>
                                             <option value="false">No</option>
                                         </select>
@@ -577,18 +577,18 @@ export default function ModulePage() {
                                 }
                                 if (vt === 'select') {
                                     return (
-                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)}>
+                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value })}>
                                             <option value="">Select...</option>
                                             {(ct.options || []).map(opt => <option key={opt} value={opt}>{opt}</option>)}
                                         </select>
                                     );
                                 }
                                 if (vt === 'number') {
-                                    return <input className="wsb-input" type="number" value={rule.value ?? ''} placeholder="0" style={{ flex: 1, maxWidth: 120 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)} />;
+                                    return <input className="wsb-input" type="number" value={rule.value ?? ''} placeholder="0" style={{ flex: 1, maxWidth: 120 }} onChange={e => updateRule(gi, ri, { value: e.target.value })} />;
                                 }
                                 if (vt === 'category_picker') {
                                     return (
-                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)}>
+                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value })}>
                                             <option value="">Select category...</option>
                                             {ruleCategories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
                                         </select>
@@ -596,7 +596,7 @@ export default function ModulePage() {
                                 }
                                 if (vt === 'role_select') {
                                     return (
-                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)}>
+                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value })}>
                                             <option value="">Select role...</option>
                                             {ROLE_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
                                         </select>
@@ -604,7 +604,7 @@ export default function ModulePage() {
                                 }
                                 if (vt === 'day_select') {
                                     return (
-                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', parseInt(e.target.value, 10))}>
+                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: parseInt(e.target.value, 10) })}>
                                             <option value="">Select day...</option>
                                             {DAY_OPTIONS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
                                         </select>
@@ -614,9 +614,9 @@ export default function ModulePage() {
                                     const val = typeof rule.value === 'object' ? rule.value : { start: '', end: '' };
                                     return (
                                         <div style={{ display: 'flex', gap: 4, flex: 1 }}>
-                                            <input className="wsb-input" type="date" value={val.start || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', { ...val, start: e.target.value })} />
+                                            <input className="wsb-input" type="date" value={val.start || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: { ...val, start: e.target.value } })} />
                                             <span style={{ alignSelf: 'center', fontSize: 12, color: '#9CA3AF' }}>to</span>
-                                            <input className="wsb-input" type="date" value={val.end || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', { ...val, end: e.target.value })} />
+                                            <input className="wsb-input" type="date" value={val.end || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: { ...val, end: e.target.value } })} />
                                         </div>
                                     );
                                 }
@@ -624,14 +624,14 @@ export default function ModulePage() {
                                     const val = typeof rule.value === 'object' ? rule.value : { from: '', to: '' };
                                     return (
                                         <div style={{ display: 'flex', gap: 4, flex: 1 }}>
-                                            <input className="wsb-input" type="time" value={val.from || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', { ...val, from: e.target.value })} />
+                                            <input className="wsb-input" type="time" value={val.from || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: { ...val, from: e.target.value } })} />
                                             <span style={{ alignSelf: 'center', fontSize: 12, color: '#9CA3AF' }}>to</span>
-                                            <input className="wsb-input" type="time" value={val.to || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', { ...val, to: e.target.value })} />
+                                            <input className="wsb-input" type="time" value={val.to || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: { ...val, to: e.target.value } })} />
                                         </div>
                                     );
                                 }
                                 // Default: text input.
-                                return <input className="wsb-input" value={typeof rule.value === 'object' ? JSON.stringify(rule.value) : rule.value ?? ''} placeholder="Value..." style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)} />;
+                                return <input className="wsb-input" value={typeof rule.value === 'object' ? JSON.stringify(rule.value) : rule.value ?? ''} placeholder="Value..." style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value })} />;
                             };
 
                             return (
@@ -662,7 +662,7 @@ export default function ModulePage() {
                                                     <div key={ri} style={s.ruleRow}>
                                                         {/* Condition type selector */}
                                                         <select className="wsb-select" value={rule.type} style={{ flex: '0 0 170px' }}
-                                                            onChange={e => { updateRule(gi, ri, 'type', e.target.value); updateRule(gi, ri, 'value', ''); }}>
+                                                            onChange={e => updateRule(gi, ri, { type: e.target.value, value: '', operator: 'is' })}>
                                                             <option value="">Select condition...</option>
                                                             {Object.entries(CONDITION_CATEGORIES).map(([catId, catLabel]) => (
                                                                 <optgroup key={catId} label={catLabel}>
@@ -674,7 +674,7 @@ export default function ModulePage() {
                                                         </select>
                                                         {/* Operator — dynamic per condition type */}
                                                         <select className="wsb-select" value={rule.operator} style={{ flex: '0 0 110px' }}
-                                                            onChange={e => updateRule(gi, ri, 'operator', e.target.value)}>
+                                                            onChange={e => updateRule(gi, ri, { operator: e.target.value })}>
                                                             {operators.map(op => <option key={op} value={op}>{OPERATOR_LABELS[op] || op}</option>)}
                                                         </select>
                                                         {/* Value — dynamic input per valueType */}
