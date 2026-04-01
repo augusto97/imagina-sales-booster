@@ -639,7 +639,7 @@ export default function ModulePage() {
                                 <div style={s.card}>
                                     <div style={s.cardTitle}>Display Rules</div>
                                     <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 16 }}>
-                                        Configure when this module is shown. Without rules, it shows on all products.
+                                        Configure when this module is shown. Within a group, ALL conditions must match (AND). Between groups, ANY group matching is enough (OR). Without rules, it shows on all products.
                                     </p>
 
                                     {(config.rules?.conditions?.groups || []).length === 0 ? (
@@ -648,49 +648,59 @@ export default function ModulePage() {
                                         </div>
                                     ) : (
                                         config.rules.conditions.groups.map((group, gi) => (
-                                            <div key={gi} style={s.ruleGroup}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                                                    <span style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                                        {gi > 0 ? 'OR — ' : ''}Group {gi + 1} <span style={{ fontWeight: 400, textTransform: 'none' }}>(all conditions must match)</span>
-                                                    </span>
-                                                    <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#EF4444', fontSize: 11 }} onClick={() => removeGroup(gi)}>Remove group</button>
-                                                </div>
-                                                {group.rules.map((rule, ri) => {
-                                                    const ct = CONDITION_TYPES.find(c => c.id === rule.type);
-                                                    const operators = ct ? ct.operators : ['is', 'is_not'];
-                                                    return (
-                                                    <div key={ri} style={s.ruleRow}>
-                                                        {/* Condition type selector */}
-                                                        <select className="wsb-select" value={rule.type} style={{ flex: '0 0 170px' }}
-                                                            onChange={e => updateRule(gi, ri, { type: e.target.value, value: '', operator: 'is' })}>
-                                                            <option value="">Select condition...</option>
-                                                            {Object.entries(CONDITION_CATEGORIES).map(([catId, catLabel]) => (
-                                                                <optgroup key={catId} label={catLabel}>
-                                                                    {CONDITION_TYPES.filter(c => c.category === catId).map(c => (
-                                                                        <option key={c.id} value={c.id}>{c.label}</option>
-                                                                    ))}
-                                                                </optgroup>
-                                                            ))}
-                                                        </select>
-                                                        {/* Operator — dynamic per condition type */}
-                                                        <select className="wsb-select" value={rule.operator} style={{ flex: '0 0 110px' }}
-                                                            onChange={e => updateRule(gi, ri, { operator: e.target.value })}>
-                                                            {operators.map(op => <option key={op} value={op}>{OPERATOR_LABELS[op] || op}</option>)}
-                                                        </select>
-                                                        {/* Value — dynamic input per valueType */}
-                                                        {renderValueInput(rule, gi, ri)}
-                                                        {/* Remove button */}
-                                                        <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" title="Remove" onClick={() => removeRule(gi, ri)} style={{ flexShrink: 0 }}>&times;</button>
+                                            <React.Fragment key={gi}>
+                                                {gi > 0 && (
+                                                    <div style={{ textAlign: 'center', padding: '8px 0' }}>
+                                                        <span style={{ display: 'inline-block', background: '#FEF3C7', color: '#92400E', fontSize: 11, fontWeight: 700, padding: '3px 14px', borderRadius: 10, letterSpacing: '0.05em' }}>OR</span>
                                                     </div>
-                                                    );
-                                                })}
-                                                <button className="wsb-btn wsb-btn--sm" style={{ marginTop: 4, fontSize: 12 }} onClick={() => addRule(gi)}>+ Add condition</button>
-                                            </div>
+                                                )}
+                                                <div style={s.ruleGroup}>
+                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                                                        <span style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>
+                                                            Show when ALL of these match:
+                                                        </span>
+                                                        <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#EF4444', fontSize: 11 }} onClick={() => removeGroup(gi)}>Remove</button>
+                                                    </div>
+                                                    {group.rules.map((rule, ri) => {
+                                                        const ct = CONDITION_TYPES.find(c => c.id === rule.type);
+                                                        const operators = ct ? ct.operators : ['is', 'is_not'];
+                                                        return (
+                                                        <React.Fragment key={ri}>
+                                                            {ri > 0 && (
+                                                                <div style={{ textAlign: 'center', padding: '2px 0' }}>
+                                                                    <span style={{ fontSize: 10, fontWeight: 600, color: '#9CA3AF', letterSpacing: '0.05em' }}>AND</span>
+                                                                </div>
+                                                            )}
+                                                            <div style={s.ruleRow}>
+                                                                <select className="wsb-select" value={rule.type} style={{ flex: '0 0 170px' }}
+                                                                    onChange={e => updateRule(gi, ri, { type: e.target.value, value: '', operator: 'is' })}>
+                                                                    <option value="">Select condition...</option>
+                                                                    {Object.entries(CONDITION_CATEGORIES).map(([catId, catLabel]) => (
+                                                                        <optgroup key={catId} label={catLabel}>
+                                                                            {CONDITION_TYPES.filter(c => c.category === catId).map(c => (
+                                                                                <option key={c.id} value={c.id}>{c.label}</option>
+                                                                            ))}
+                                                                        </optgroup>
+                                                                    ))}
+                                                                </select>
+                                                                <select className="wsb-select" value={rule.operator} style={{ flex: '0 0 110px' }}
+                                                                    onChange={e => updateRule(gi, ri, { operator: e.target.value })}>
+                                                                    {operators.map(op => <option key={op} value={op}>{OPERATOR_LABELS[op] || op}</option>)}
+                                                                </select>
+                                                                {renderValueInput(rule, gi, ri)}
+                                                                <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" title="Remove" onClick={() => removeRule(gi, ri)} style={{ flexShrink: 0 }}>&times;</button>
+                                                            </div>
+                                                        </React.Fragment>
+                                                        );
+                                                    })}
+                                                    <button className="wsb-btn wsb-btn--sm" style={{ marginTop: 6, fontSize: 12 }} onClick={() => addRule(gi)}>+ AND condition</button>
+                                                </div>
+                                            </React.Fragment>
                                         ))
                                     )}
 
                                     <div style={{ marginTop: 12 }}>
-                                        <button className="wsb-btn wsb-btn--sm" onClick={addGroup}>+ Add Rule Group</button>
+                                        <button className="wsb-btn wsb-btn--sm" onClick={addGroup}>+ Add OR group</button>
                                     </div>
                                 </div>
 
