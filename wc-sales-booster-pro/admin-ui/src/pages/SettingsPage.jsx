@@ -18,10 +18,6 @@ const s = {
 };
 
 const defaultSettings = {
-  debug_mode: false,
-  lazy_load: true,
-  defer_js: true,
-  inline_critical_css: true,
   enable_svg_upload: false,
 };
 
@@ -76,69 +72,35 @@ export default function SettingsPage() {
                 <span style={s.infoValue}>{pluginVersion}</span>
               </div>
               <div style={s.infoRow}>
-                <span style={s.infoLabel}>WordPress Admin</span>
-                <a href={wpUrl} style={{ ...s.infoValue, color: '#4F46E5', textDecoration: 'none' }}>{wpUrl}</a>
+                <span style={s.infoLabel}>Active Modules</span>
+                <span style={s.infoValue}>27 available</span>
               </div>
               <div style={s.infoRow}>
-                <span style={s.infoLabel}>WooCommerce</span>
+                <span style={s.infoLabel}>WordPress Admin</span>
+                <a href={wpUrl} style={{ ...s.infoValue, color: '#4F46E5', textDecoration: 'none' }}>Open WP Admin →</a>
+              </div>
+              <div style={s.infoRow}>
+                <span style={s.infoLabel}>WooCommerce Settings</span>
                 <a href={wpUrl + 'admin.php?page=wc-settings'} style={{ ...s.infoValue, color: '#4F46E5', textDecoration: 'none' }}>WC Settings →</a>
-              </div>
-            </div>
-
-            {/* Performance */}
-            <div style={s.section}>
-              <div style={s.title}>Performance</div>
-              <div style={s.row}>
-                <div>
-                  <div style={s.label}>Lazy Load Modules</div>
-                  <div style={s.hint}>Use IntersectionObserver to lazy-initialize below-fold modules</div>
-                </div>
-                <Toggle checked={settings.lazy_load} onChange={(v) => update('lazy_load', v)} />
-              </div>
-              <div style={s.row}>
-                <div>
-                  <div style={s.label}>Defer JavaScript</div>
-                  <div style={s.hint}>Load all frontend JS with defer attribute for faster page load</div>
-                </div>
-                <Toggle checked={settings.defer_js} onChange={(v) => update('defer_js', v)} />
-              </div>
-              <div style={s.row}>
-                <div>
-                  <div style={s.label}>Inline Critical CSS</div>
-                  <div style={s.hint}>Inline CSS for above-the-fold modules to prevent render-blocking</div>
-                </div>
-                <Toggle checked={settings.inline_critical_css} onChange={(v) => update('inline_critical_css', v)} />
               </div>
             </div>
 
             {/* Media */}
             <div style={s.section}>
               <div style={s.title}>Media</div>
-              <div style={s.row}>
+              <div style={{ ...s.row, borderBottom: 'none' }}>
                 <div>
                   <div style={s.label}>Enable SVG Uploads</div>
-                  <div style={s.hint}>Allow SVG files in WordPress Media Library (sanitized on upload)</div>
+                  <div style={s.hint}>Allow SVG files in WordPress Media Library. Files are sanitized on upload to remove unsafe content.</div>
                 </div>
                 <Toggle checked={settings.enable_svg_upload} onChange={(v) => update('enable_svg_upload', v)} />
-              </div>
-            </div>
-
-            {/* Developer */}
-            <div style={s.section}>
-              <div style={s.title}>Developer</div>
-              <div style={s.row}>
-                <div>
-                  <div style={s.label}>Debug Mode</div>
-                  <div style={s.hint}>Log rule evaluations and module rendering to browser console</div>
-                </div>
-                <Toggle checked={settings.debug_mode} onChange={(v) => update('debug_mode', v)} />
               </div>
             </div>
 
             {/* Import / Export */}
             <div style={s.section}>
               <div style={s.title}>Import / Export</div>
-              <div style={s.hint}>Export all module configurations to a JSON file, or import from a previous export.</div>
+              <div style={s.hint}>Export all module configurations to a JSON file, or import from a previous export. Useful for migrating settings between sites.</div>
               <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                 <button className="wsb-btn" onClick={async () => {
                   try {
