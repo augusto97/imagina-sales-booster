@@ -6,7 +6,7 @@ import Tabs from '../components/Tabs';
 import Toggle from '../components/Toggle';
 import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
-import { MODULES } from '../utils/constants';
+import { MODULES, CONDITION_TYPES, CONDITION_CATEGORIES } from '../utils/constants';
 import { MODULE_SCHEMAS, POSITION_OPTIONS_MAP } from '../utils/moduleSchemas';
 import ProductSearch from '../components/ProductSearch';
 
@@ -238,9 +238,15 @@ export default function ModulePage() {
     const [config, setConfig] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [ruleCategories, setRuleCategories] = useState([]);
 
     const moduleInfo = MODULES.find((m) => m.id === id);
     const schema = MODULE_SCHEMAS[id] || null;
+
+    // Load categories for rule builder.
+    useEffect(() => {
+        apiFetch('categories').then(data => setRuleCategories(Array.isArray(data) ? data : [])).catch(() => {});
+    }, []);
 
     const fetchConfig = useCallback(async () => {
         setLoading(true);
@@ -521,7 +527,114 @@ export default function ModulePage() {
                         )}
 
                         {/* ── RULES TAB ───────────────────────── */}
-                        {activeTab === 'rules' && (
+                        {activeTab === 'rules' && (() => {
+                            const OPERATOR_LABELS = { is: 'is', is_not: 'is not', gt: '>', lt: '<', between: 'between', eq: '=', contains: 'contains' };
+                            const DAY_OPTIONS = [
+                                { value: 1, label: 'Monday' }, { value: 2, label: 'Tuesday' }, { value: 3, label: 'Wednesday' },
+                                { value: 4, label: 'Thursday' }, { value: 5, label: 'Friday' }, { value: 6, label: 'Saturday' }, { value: 7, label: 'Sunday' },
+                            ];
+                            const ROLE_OPTIONS = ['administrator', 'editor', 'shop_manager', 'customer', 'subscriber'];
+
+                            const updateRule = (gi, ri, field, val) => {
+                                const groups = JSON.parse(JSON.stringify(config.rules?.conditions?.groups || []));
+                                groups[gi].rules[ri] = { ...groups[gi].rules[ri], [field]: val };
+                                setConfig(prev => ({ ...prev, rules: { ...prev.rules, status: 'active', logic: 'show_when', conditions: { relation: 'OR', groups } } }));
+                            };
+                            const removeRule = (gi, ri) => {
+                                const groups = JSON.parse(JSON.stringify(config.rules?.conditions?.groups || []));
+                                groups[gi].rules = groups[gi].rules.filter((_, i) => i !== ri);
+                                if (groups[gi].rules.length === 0) groups.splice(gi, 1);
+                                setConfig(prev => ({ ...prev, rules: { ...prev.rules, conditions: { relation: 'OR', groups } } }));
+                            };
+                            const addRule = (gi) => {
+                                const groups = JSON.parse(JSON.stringify(config.rules?.conditions?.groups || []));
+                                groups[gi].rules.push({ type: '', operator: 'is', value: '' });
+                                setConfig(prev => ({ ...prev, rules: { ...prev.rules, conditions: { relation: 'OR', groups } } }));
+                            };
+                            const addGroup = () => {
+                                const groups = JSON.parse(JSON.stringify(config.rules?.conditions?.groups || []));
+                                groups.push({ relation: 'AND', rules: [{ type: '', operator: 'is', value: '' }] });
+                                setConfig(prev => ({ ...prev, rules: { ...prev.rules, status: 'active', logic: 'show_when', conditions: { relation: 'OR', groups } } }));
+                            };
+                            const removeGroup = (gi) => {
+                                const groups = JSON.parse(JSON.stringify(config.rules?.conditions?.groups || []));
+                                groups.splice(gi, 1);
+                                setConfig(prev => ({ ...prev, rules: { ...prev.rules, conditions: { relation: 'OR', groups } } }));
+                            };
+
+                            const renderValueInput = (rule, gi, ri) => {
+                                const ct = CONDITION_TYPES.find(c => c.id === rule.type);
+                                if (!ct) return <input className="wsb-input" value={rule.value ?? ''} placeholder="Value..." style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)} />;
+
+                                const vt = ct.valueType;
+                                if (vt === 'boolean') {
+                                    return (
+                                        <select className="wsb-select" value={String(rule.value ?? true)} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value === 'true')}>
+                                            <option value="true">Yes</option>
+                                            <option value="false">No</option>
+                                        </select>
+                                    );
+                                }
+                                if (vt === 'select') {
+                                    return (
+                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)}>
+                                            <option value="">Select...</option>
+                                            {(ct.options || []).map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                                        </select>
+                                    );
+                                }
+                                if (vt === 'number') {
+                                    return <input className="wsb-input" type="number" value={rule.value ?? ''} placeholder="0" style={{ flex: 1, maxWidth: 120 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)} />;
+                                }
+                                if (vt === 'category_picker') {
+                                    return (
+                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)}>
+                                            <option value="">Select category...</option>
+                                            {ruleCategories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+                                        </select>
+                                    );
+                                }
+                                if (vt === 'role_select') {
+                                    return (
+                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)}>
+                                            <option value="">Select role...</option>
+                                            {ROLE_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
+                                        </select>
+                                    );
+                                }
+                                if (vt === 'day_select') {
+                                    return (
+                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', parseInt(e.target.value, 10))}>
+                                            <option value="">Select day...</option>
+                                            {DAY_OPTIONS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+                                        </select>
+                                    );
+                                }
+                                if (vt === 'date_range') {
+                                    const val = typeof rule.value === 'object' ? rule.value : { start: '', end: '' };
+                                    return (
+                                        <div style={{ display: 'flex', gap: 4, flex: 1 }}>
+                                            <input className="wsb-input" type="date" value={val.start || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', { ...val, start: e.target.value })} />
+                                            <span style={{ alignSelf: 'center', fontSize: 12, color: '#9CA3AF' }}>to</span>
+                                            <input className="wsb-input" type="date" value={val.end || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', { ...val, end: e.target.value })} />
+                                        </div>
+                                    );
+                                }
+                                if (vt === 'time_range') {
+                                    const val = typeof rule.value === 'object' ? rule.value : { from: '', to: '' };
+                                    return (
+                                        <div style={{ display: 'flex', gap: 4, flex: 1 }}>
+                                            <input className="wsb-input" type="time" value={val.from || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', { ...val, from: e.target.value })} />
+                                            <span style={{ alignSelf: 'center', fontSize: 12, color: '#9CA3AF' }}>to</span>
+                                            <input className="wsb-input" type="time" value={val.to || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', { ...val, to: e.target.value })} />
+                                        </div>
+                                    );
+                                }
+                                // Default: text input.
+                                return <input className="wsb-input" value={typeof rule.value === 'object' ? JSON.stringify(rule.value) : rule.value ?? ''} placeholder="Value..." style={{ flex: 1 }} onChange={e => updateRule(gi, ri, 'value', e.target.value)} />;
+                            };
+
+                            return (
                             <>
                                 <div style={s.card}>
                                     <div style={s.cardTitle}>Display Rules</div>
@@ -536,122 +649,76 @@ export default function ModulePage() {
                                     ) : (
                                         config.rules.conditions.groups.map((group, gi) => (
                                             <div key={gi} style={s.ruleGroup}>
-                                                <div style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                                    {gi > 0 ? 'OR ' : ''}Group {gi + 1} (AND)
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                                                    <span style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                                        {gi > 0 ? 'OR — ' : ''}Group {gi + 1} <span style={{ fontWeight: 400, textTransform: 'none' }}>(all conditions must match)</span>
+                                                    </span>
+                                                    <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#EF4444', fontSize: 11 }} onClick={() => removeGroup(gi)}>Remove group</button>
                                                 </div>
-                                                {group.rules.map((rule, ri) => (
+                                                {group.rules.map((rule, ri) => {
+                                                    const ct = CONDITION_TYPES.find(c => c.id === rule.type);
+                                                    const operators = ct ? ct.operators : ['is', 'is_not'];
+                                                    return (
                                                     <div key={ri} style={s.ruleRow}>
-                                                        <select className="wsb-select" value={rule.type} style={{ flex: '0 0 160px' }}
-                                                            onChange={(e) => {
-                                                                const groups = [...config.rules.conditions.groups];
-                                                                groups[gi].rules[ri] = { ...rule, type: e.target.value };
-                                                                setConfig((prev) => ({ ...prev, rules: { ...prev.rules, conditions: { ...prev.rules.conditions, groups } } }));
-                                                            }}>
-                                                            <option value="">Select...</option>
-                                                            <optgroup label="Product">
-                                                                <option value="on_sale">On Sale</option>
-                                                                <option value="category">Category</option>
-                                                                <option value="product_specific">Specific Product</option>
-                                                                <option value="product_type">Product Type</option>
-                                                                <option value="price">Price</option>
-                                                                <option value="stock_status">Stock Status</option>
-                                                                <option value="stock_quantity">Stock Quantity</option>
-                                                                <option value="is_featured">Is Featured</option>
-                                                            </optgroup>
-                                                            <optgroup label="User">
-                                                                <option value="user_logged_in">User Logged In</option>
-                                                                <option value="user_role">User Role</option>
-                                                                <option value="device_type">Device Type</option>
-                                                            </optgroup>
-                                                            <optgroup label="Cart">
-                                                                <option value="cart_total">Cart Total</option>
-                                                                <option value="cart_item_count">Cart Items</option>
-                                                            </optgroup>
+                                                        {/* Condition type selector */}
+                                                        <select className="wsb-select" value={rule.type} style={{ flex: '0 0 170px' }}
+                                                            onChange={e => { updateRule(gi, ri, 'type', e.target.value); updateRule(gi, ri, 'value', ''); }}>
+                                                            <option value="">Select condition...</option>
+                                                            {Object.entries(CONDITION_CATEGORIES).map(([catId, catLabel]) => (
+                                                                <optgroup key={catId} label={catLabel}>
+                                                                    {CONDITION_TYPES.filter(c => c.category === catId).map(c => (
+                                                                        <option key={c.id} value={c.id}>{c.label}</option>
+                                                                    ))}
+                                                                </optgroup>
+                                                            ))}
                                                         </select>
-                                                        <select className="wsb-select" value={rule.operator} style={{ flex: '0 0 100px' }}
-                                                            onChange={(e) => {
-                                                                const groups = [...config.rules.conditions.groups];
-                                                                groups[gi].rules[ri] = { ...rule, operator: e.target.value };
-                                                                setConfig((prev) => ({ ...prev, rules: { ...prev.rules, conditions: { ...prev.rules.conditions, groups } } }));
-                                                            }}>
-                                                            <option value="is">is</option>
-                                                            <option value="is_not">is not</option>
-                                                            <option value="gt">greater than</option>
-                                                            <option value="lt">less than</option>
-                                                            <option value="contains">contains</option>
+                                                        {/* Operator — dynamic per condition type */}
+                                                        <select className="wsb-select" value={rule.operator} style={{ flex: '0 0 110px' }}
+                                                            onChange={e => updateRule(gi, ri, 'operator', e.target.value)}>
+                                                            {operators.map(op => <option key={op} value={op}>{OPERATOR_LABELS[op] || op}</option>)}
                                                         </select>
-                                                        <input className="wsb-input" value={typeof rule.value === 'object' ? JSON.stringify(rule.value) : rule.value ?? ''} style={{ flex: 1 }}
-                                                            onChange={(e) => {
-                                                                const groups = [...config.rules.conditions.groups];
-                                                                let val = e.target.value;
-                                                                if (val === 'true') val = true;
-                                                                else if (val === 'false') val = false;
-                                                                groups[gi].rules[ri] = { ...rule, value: val };
-                                                                setConfig((prev) => ({ ...prev, rules: { ...prev.rules, conditions: { ...prev.rules.conditions, groups } } }));
-                                                            }}
-                                                        />
-                                                        <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" title="Remove rule"
-                                                            onClick={() => {
-                                                                const groups = [...config.rules.conditions.groups];
-                                                                groups[gi].rules = groups[gi].rules.filter((_, i) => i !== ri);
-                                                                if (groups[gi].rules.length === 0) groups.splice(gi, 1);
-                                                                setConfig((prev) => ({ ...prev, rules: { ...prev.rules, conditions: { ...prev.rules.conditions, groups } } }));
-                                                            }}>
-                                                            &times;
-                                                        </button>
+                                                        {/* Value — dynamic input per valueType */}
+                                                        {renderValueInput(rule, gi, ri)}
+                                                        {/* Remove button */}
+                                                        <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" title="Remove" onClick={() => removeRule(gi, ri)} style={{ flexShrink: 0 }}>&times;</button>
                                                     </div>
-                                                ))}
-                                                <button className="wsb-btn wsb-btn--text wsb-btn--sm"
-                                                    onClick={() => {
-                                                        const groups = [...config.rules.conditions.groups];
-                                                        groups[gi].rules.push({ type: '', operator: 'is', value: '' });
-                                                        setConfig((prev) => ({ ...prev, rules: { ...prev.rules, conditions: { ...prev.rules.conditions, groups } } }));
-                                                    }}>
-                                                    + Add condition to this group
-                                                </button>
+                                                    );
+                                                })}
+                                                <button className="wsb-btn wsb-btn--sm" style={{ marginTop: 4, fontSize: 12 }} onClick={() => addRule(gi)}>+ Add condition</button>
                                             </div>
                                         ))
                                     )}
 
-                                    <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
-                                        <button className="wsb-btn wsb-btn--sm"
-                                            onClick={() => {
-                                                const groups = [...(config.rules?.conditions?.groups || [])];
-                                                groups.push({ relation: 'AND', rules: [{ type: '', operator: 'is', value: '' }] });
-                                                setConfig((prev) => ({
-                                                    ...prev,
-                                                    rules: {
-                                                        ...prev.rules,
-                                                        status: 'active',
-                                                        logic: 'show_when',
-                                                        conditions: { relation: 'OR', groups },
-                                                    },
-                                                }));
-                                            }}>
-                                            + Add Rule Group
-                                        </button>
+                                    <div style={{ marginTop: 12 }}>
+                                        <button className="wsb-btn wsb-btn--sm" onClick={addGroup}>+ Add Rule Group</button>
                                     </div>
                                 </div>
 
                                 <div style={s.card}>
-                                    <div style={s.cardTitle}>Schedule</div>
-                                    <div style={s.field}>
-                                        <label style={s.label}>Start Date</label>
-                                        <input className="wsb-input" type="datetime-local"
-                                            value={config.rules?.schedule?.start || ''}
-                                            onChange={(e) => setConfig((prev) => ({ ...prev, rules: { ...prev.rules, schedule: { ...prev.rules?.schedule, start: e.target.value } } }))}
-                                        />
-                                    </div>
-                                    <div style={s.field}>
-                                        <label style={s.label}>End Date</label>
-                                        <input className="wsb-input" type="datetime-local"
-                                            value={config.rules?.schedule?.end || ''}
-                                            onChange={(e) => setConfig((prev) => ({ ...prev, rules: { ...prev.rules, schedule: { ...prev.rules?.schedule, end: e.target.value } } }))}
-                                        />
+                                    <div style={s.cardTitle}>Schedule (optional)</div>
+                                    <p style={{ fontSize: 12, color: '#9CA3AF', marginBottom: 12 }}>
+                                        Only show this module during a specific date range. Leave empty for no schedule.
+                                    </p>
+                                    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                                        <div style={s.field}>
+                                            <label style={s.label}>Start</label>
+                                            <input className="wsb-input" type="datetime-local"
+                                                value={config.rules?.schedule?.start || ''}
+                                                onChange={e => setConfig(prev => ({ ...prev, rules: { ...prev.rules, schedule: { ...prev.rules?.schedule, start: e.target.value } } }))}
+                                            />
+                                        </div>
+                                        <div style={s.field}>
+                                            <label style={s.label}>End</label>
+                                            <input className="wsb-input" type="datetime-local"
+                                                value={config.rules?.schedule?.end || ''}
+                                                onChange={e => setConfig(prev => ({ ...prev, rules: { ...prev.rules, schedule: { ...prev.rules?.schedule, end: e.target.value } } }))}
+                                            />
+                                        </div>
                                     </div>
                                 </div>
                             </>
-                        )}
+                            );
+                        })()}
                     </div>
                 )}
             </ContentArea>

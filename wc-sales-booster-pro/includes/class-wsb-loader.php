@@ -52,31 +52,15 @@ class WSB_Loader {
         $clip_coupon_handler = function () {
             check_ajax_referer( 'wsb_clip_coupon', 'nonce' );
             $code = isset( $_POST['coupon_code'] ) ? wc_format_coupon_code( wp_unslash( $_POST['coupon_code'] ) ) : '';
-            if ( empty( $code ) ) wp_send_json_error( array( 'message' => 'No coupon code.' ) );
+            if ( empty( $code ) ) wp_send_json_error();
 
-            // Validate coupon exists first.
-            $coupon = new WC_Coupon( $code );
-            if ( ! $coupon->get_id() ) {
-                wp_send_json_error( array( 'message' => __( 'Invalid coupon.', 'wsb-pro' ) ) );
-            }
-
-            // Clear stale notices.
             wc_clear_notices();
-
-            // Apply coupon (ignore return value — unreliable for individual_use coupons).
             WC()->cart->apply_coupon( $code );
-
-            // Force cart to recalculate and save session.
-            WC()->cart->calculate_totals();
-
-            // Read actual cart state AFTER recalculation.
-            $applied = WC()->cart->get_applied_coupons();
-
-            // Clear all notices to prevent ghost messages.
             wc_clear_notices();
 
-            // Always return the real cart state.
-            wp_send_json_success( array( 'applied_coupons' => $applied ) );
+            // Don't try to read cart state — it's unreliable in AJAX.
+            // JS will reload the page to get the real state.
+            wp_send_json_success();
         };
         add_action( 'wp_ajax_wsb_clip_coupon', $clip_coupon_handler );
         add_action( 'wp_ajax_nopriv_wsb_clip_coupon', $clip_coupon_handler );

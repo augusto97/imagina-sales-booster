@@ -3758,6 +3758,28 @@ const clip_coupon = {
             default: 'Could not apply coupon',
             hint: 'Shown if the coupon fails to apply. Example: "No se pudo aplicar el cupón"',
         },
+        { key: 'divider_style_texts', label: 'Style-specific Texts', type: 'divider' },
+        {
+            key: 'badge_label',
+            label: 'Badge Label (Amazon style)',
+            type: 'text',
+            default: 'Coupon',
+            hint: 'Floating badge on Amazon style. Example: "Cupón"',
+        },
+        {
+            key: 'badge_applied',
+            label: 'Badge Applied (Amazon style)',
+            type: 'text',
+            default: 'Applied',
+            hint: 'Badge after clipping on Amazon style. Example: "Aplicado"',
+        },
+        {
+            key: 'clip_label',
+            label: '"Clip" Button Text (AliExpress style)',
+            type: 'text',
+            default: 'Clip',
+            hint: 'Small button on AliExpress style. Example: "Usar", "Recortar"',
+        },
     ],
     design: [
         {
@@ -3777,6 +3799,224 @@ const clip_coupon = {
         { key: 'border_color', label: 'Border Color', type: 'color', default: '#86EFAC' },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#166534' },
         { key: 'check_color', label: 'Checkbox Color', type: 'color', default: '#16A34A' },
+    ],
+};
+
+const return_policy = {
+    positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price'],
+    general: [
+        {
+            key: 'main_text',
+            label: 'Main Text',
+            type: 'text',
+            default: 'Free returns within {days} days — no questions asked',
+            hint: 'Use {days} for the number. Example: "Devoluciones gratis dentro de {days} días"',
+        },
+        {
+            key: 'days',
+            label: 'Return Days',
+            type: 'select',
+            options: [
+                { value: '7', label: '7 days' },
+                { value: '14', label: '14 days' },
+                { value: '15', label: '15 days' },
+                { value: '30', label: '30 days' },
+                { value: '45', label: '45 days' },
+                { value: '60', label: '60 days' },
+                { value: '90', label: '90 days' },
+                { value: '365', label: '365 days (1 year)' },
+            ],
+            default: '30',
+        },
+        {
+            key: 'show_icon',
+            label: 'Show Icon',
+            type: 'toggle',
+            default: true,
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'refresh', label: '🔄 Return arrows' },
+                { value: 'shield', label: '🛡️ Shield check' },
+                { value: 'box', label: '📦 Package' },
+            ],
+            default: 'refresh',
+            showWhen: { key: 'show_icon', value: true },
+        },
+        { key: 'divider_detail', label: 'Expandable Detail (optional)', type: 'divider' },
+        {
+            key: 'detail_text',
+            label: 'Detail Text',
+            type: 'textarea',
+            default: '',
+            hint: 'Expanded text shown when the user clicks. Leave empty to disable expand. Example: "Devuelve cualquier artículo sin usar dentro de los primeros {days} días para un reembolso completo."',
+        },
+        {
+            key: 'link_url',
+            label: 'Full Policy Link URL',
+            type: 'text',
+            default: '',
+            hint: 'Link to full return policy page. Leave empty to hide link.',
+        },
+        {
+            key: 'link_text',
+            label: 'Full Policy Link Text',
+            type: 'text',
+            default: 'Full policy',
+            hint: 'Example: "Ver política completa"',
+        },
+        {
+            key: 'info_override',
+            type: 'info',
+            text: 'Per-category overrides: use the term meta "_wsb_return_policy" on product categories to set different days/text per category (e.g. electronics = 15 days, clothing = 45 days).',
+        },
+    ],
+    design: [
+        {
+            key: 'style',
+            label: 'Style',
+            type: 'select',
+            options: [
+                { value: 'card', label: 'Card — green background with border' },
+                { value: 'minimal', label: 'Minimal — no background, no border' },
+                { value: 'accent', label: 'Accent — left border highlight' },
+                { value: 'inline', label: 'Inline — just icon + text, compact' },
+                { value: 'banner', label: 'Banner — solid green, white text' },
+            ],
+            default: 'card',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#F0FDF4' },
+        { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },
+        { key: 'icon_color', label: 'Icon / Accent Color', type: 'color', default: '#10B981' },
+        { key: 'border_color', label: 'Border Color', type: 'color', default: '#D1FAE5' },
+    ],
+};
+
+const chat_button = {
+    positions: [],
+    general: [
+        {
+            key: 'channel',
+            label: 'Channel',
+            type: 'select',
+            options: [
+                { value: 'whatsapp', label: 'WhatsApp' },
+                { value: 'email', label: 'Email' },
+                { value: 'link', label: 'Custom link (live chat, contact page, etc.)' },
+            ],
+            default: 'whatsapp',
+        },
+        {
+            key: 'whatsapp_number',
+            label: 'WhatsApp Number',
+            type: 'text',
+            default: '',
+            hint: 'Full number with country code, no spaces or dashes. Example: 584121234567',
+            showWhen: { key: 'channel', value: 'whatsapp' },
+        },
+        {
+            key: 'email_address',
+            label: 'Email Address',
+            type: 'text',
+            default: '',
+            showWhen: { key: 'channel', value: 'email' },
+        },
+        {
+            key: 'link_url',
+            label: 'Link URL',
+            type: 'text',
+            default: '',
+            hint: 'URL to your live chat widget, contact page, Tidio, Crisp, etc.',
+            showWhen: { key: 'channel', value: 'link' },
+        },
+        { key: 'divider_button', label: 'Button', type: 'divider' },
+        {
+            key: 'button_text',
+            label: 'Button Text',
+            type: 'text',
+            default: 'Ask about this product',
+            hint: 'Example: "Preguntar sobre este producto", "Chat with us"',
+        },
+        {
+            key: 'icon',
+            label: 'Icon',
+            type: 'select',
+            options: [
+                { value: 'whatsapp', label: 'WhatsApp logo' },
+                { value: 'chat', label: 'Chat bubble' },
+                { value: 'email', label: 'Email envelope' },
+            ],
+            default: 'whatsapp',
+        },
+        {
+            key: 'display',
+            label: 'Display Mode',
+            type: 'select',
+            options: [
+                { value: 'inline', label: 'Inline — shows in the product page flow' },
+                { value: 'floating', label: 'Floating — fixed button at bottom-right' },
+            ],
+            default: 'inline',
+        },
+        { key: 'divider_message', label: 'Pre-filled Message', type: 'divider' },
+        {
+            key: 'message',
+            label: 'Message Template',
+            type: 'textarea',
+            default: 'Hi, I have a question about {product_name} ({product_url})',
+            hint: 'Merge tags: {product_name}, {product_url}, {product_sku}, {product_price}. Example: "Hola, tengo una pregunta sobre {product_name}"',
+        },
+        { key: 'divider_extra', label: 'Extra', type: 'divider' },
+        {
+            key: 'response_time',
+            label: 'Response Time Text',
+            type: 'text',
+            default: '',
+            hint: 'Small text below the button. Example: "Usually responds within 1 hour", "Responde en menos de 1 hora". Leave empty to hide.',
+        },
+        {
+            key: 'show_availability',
+            label: 'Show Online/Offline Indicator',
+            type: 'toggle',
+            default: false,
+            hint: 'Shows a green/gray dot based on business hours.',
+        },
+        {
+            key: 'avail_from',
+            label: 'Available From',
+            type: 'select',
+            options: [
+                { value: '07:00', label: '7:00 AM' },
+                { value: '08:00', label: '8:00 AM' },
+                { value: '09:00', label: '9:00 AM' },
+                { value: '10:00', label: '10:00 AM' },
+            ],
+            default: '09:00',
+            showWhen: { key: 'show_availability', value: true },
+        },
+        {
+            key: 'avail_to',
+            label: 'Available Until',
+            type: 'select',
+            options: [
+                { value: '17:00', label: '5:00 PM' },
+                { value: '18:00', label: '6:00 PM' },
+                { value: '19:00', label: '7:00 PM' },
+                { value: '20:00', label: '8:00 PM' },
+                { value: '22:00', label: '10:00 PM' },
+                { value: '23:59', label: '11:59 PM' },
+            ],
+            default: '18:00',
+            showWhen: { key: 'show_availability', value: true },
+        },
+    ],
+    design: [
+        { key: 'bg_color', label: 'Button Background', type: 'color', default: '#25D366' },
+        { key: 'text_color', label: 'Button Text', type: 'color', default: '#FFFFFF' },
+        { key: 'hover_color', label: 'Hover Color', type: 'color', default: '#1DA851' },
     ],
 };
 
@@ -3806,6 +4046,8 @@ export const MODULE_SCHEMAS = {
     product_video,
     size_guide,
     clip_coupon,
+    return_policy,
+    chat_button,
 };
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

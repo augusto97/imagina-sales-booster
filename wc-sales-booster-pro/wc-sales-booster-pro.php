@@ -3,7 +3,7 @@
  * Plugin Name: WooCommerce Sales Booster Pro
  * Plugin URI: https://example.com/wc-sales-booster-pro
  * Description: 47 conversion-optimized modules for WooCommerce product pages with a powerful conditional rule engine.
- * Version: 3.4.3
+ * Version: 3.5.7
  * Author: Imagina
  * Author URI: https://example.com
  * License: GPLv2 or later
@@ -21,7 +21,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Plugin constants.
-define( 'WSB_VERSION', '3.4.3' );
+define( 'WSB_VERSION', '3.5.7' );
 define( 'WSB_PLUGIN_FILE', __FILE__ );
 define( 'WSB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WSB_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -77,6 +77,10 @@ add_action( 'before_woocommerce_init', static function () {
  * Activation hook.
  */
 function wsb_activate(): void {
+    // Don't create tables if WooCommerce isn't active.
+    if ( ! class_exists( 'WooCommerce' ) ) {
+        return;
+    }
     require_once WSB_PLUGIN_DIR . 'includes/class-wsb-activator.php';
     WSB_Activator::activate();
 }
@@ -94,6 +98,7 @@ register_deactivation_hook( __FILE__, 'wsb_deactivate' );
 /**
  * Initialize the plugin after plugins are loaded.
  */
+// Priority 20 ensures WooCommerce (priority 10) is loaded first.
 add_action( 'plugins_loaded', static function () {
     if ( ! wsb_check_requirements() ) {
         return;

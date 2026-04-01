@@ -303,16 +303,6 @@ class WSB_Module_Manager {
                 'priority' => 14,
                 'phase'    => 4,
             ),
-            'points_display'    => array(
-                'name'     => __( 'Points Display', 'wsb-pro' ),
-                'category' => 'gamification',
-                'icon'     => 'emoji_events',
-                'desc'     => __( 'Loyalty points earned with purchase.', 'wsb-pro' ),
-                'class'    => 'points-display',
-                'hook'     => 'woocommerce_single_product_summary',
-                'priority' => 16,
-                'phase'    => 4,
-            ),
             // L: Friction Reduction.
             'return_policy'     => array(
                 'name'     => __( 'Return Policy', 'wsb-pro' ),

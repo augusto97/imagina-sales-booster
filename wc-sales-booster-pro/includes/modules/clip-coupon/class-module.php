@@ -21,6 +21,9 @@ class WSB_Module_Clip_Coupon {
             'text_available'  => __( 'Coupon available: Save {amount}', 'wsb-pro' ),
             'text_applied'    => __( 'Coupon applied!', 'wsb-pro' ),
             'text_error'      => __( 'Could not apply coupon', 'wsb-pro' ),
+            'badge_label'     => __( 'Coupon', 'wsb-pro' ),
+            'badge_applied'   => __( 'Applied', 'wsb-pro' ),
+            'clip_label'      => __( 'Clip', 'wsb-pro' ),
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -60,9 +63,12 @@ class WSB_Module_Clip_Coupon {
                  data-text-clip="<?php echo esc_attr( $text ); ?>"
                  data-text-done="<?php echo esc_attr( $s['text_applied'] ); ?>"
                  data-text-error="<?php echo esc_attr( $s['text_error'] ); ?>"
+                 data-badge="<?php echo esc_attr( $s['badge_label'] ); ?>"
+                 data-badge-done="<?php echo esc_attr( $s['badge_applied'] ); ?>"
+                 data-clip-label="<?php echo esc_attr( $s['clip_label'] ); ?>"
                  style="<?php echo $css; ?>">
 
-                <label class="wsb-cc__label">
+                <label class="wsb-cc__label" data-clip-label="<?php echo esc_attr( $s['clip_label'] ); ?>">
                     <span class="wsb-cc__box">
                         <input class="wsb-cc__input" type="checkbox" data-wsb-cc-check
                             <?php checked( $applied ); ?> <?php disabled( $applied ); ?> />
