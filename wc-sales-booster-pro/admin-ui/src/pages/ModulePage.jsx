@@ -613,10 +613,10 @@ export default function ModulePage() {
                                 if (vt === 'date_range') {
                                     const val = typeof rule.value === 'object' ? rule.value : { start: '', end: '' };
                                     return (
-                                        <div style={{ display: 'flex', gap: 4, flex: 1 }}>
-                                            <input className="wsb-input" type="date" value={val.start || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: { ...val, start: e.target.value } })} />
+                                        <div style={{ display: 'flex', gap: 4, flex: 1, flexWrap: 'wrap' }}>
+                                            <input className="wsb-input" type="datetime-local" value={val.start || ''} style={{ flex: 1, minWidth: 160 }} onChange={e => updateRule(gi, ri, { value: { ...val, start: e.target.value } })} />
                                             <span style={{ alignSelf: 'center', fontSize: 12, color: '#9CA3AF' }}>to</span>
-                                            <input className="wsb-input" type="date" value={val.end || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: { ...val, end: e.target.value } })} />
+                                            <input className="wsb-input" type="datetime-local" value={val.end || ''} style={{ flex: 1, minWidth: 160 }} onChange={e => updateRule(gi, ri, { value: { ...val, end: e.target.value } })} />
                                         </div>
                                     );
                                 }
