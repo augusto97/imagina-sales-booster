@@ -239,13 +239,15 @@ export default function ModulePage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [ruleCategories, setRuleCategories] = useState([]);
+    const [ruleTags, setRuleTags] = useState([]);
 
     const moduleInfo = MODULES.find((m) => m.id === id);
     const schema = MODULE_SCHEMAS[id] || null;
 
-    // Load categories for rule builder.
+    // Load categories and tags for rule builder.
     useEffect(() => {
         apiFetch('categories').then(data => setRuleCategories(Array.isArray(data) ? data : [])).catch(() => {});
+        apiFetch('tags').then(data => setRuleTags(Array.isArray(data) ? data : [])).catch(() => {});
     }, []);
 
     const fetchConfig = useCallback(async () => {
@@ -601,6 +603,30 @@ export default function ModulePage() {
                                             {ROLE_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
                                         </select>
                                     );
+                                }
+                                if (vt === 'tag_select') {
+                                    return (
+                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value })}>
+                                            <option value="">Select tag...</option>
+                                            {ruleTags.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                                        </select>
+                                    );
+                                }
+                                if (vt === 'country_select') {
+                                    const COUNTRIES = [
+                                        'AF','AL','DZ','AR','AU','AT','BE','BO','BR','CA','CL','CN','CO','CR','CU','CZ','DK','DO','EC','EG','SV','FI','FR','DE',
+                                        'GR','GT','HN','HK','HU','IN','ID','IR','IQ','IE','IL','IT','JM','JP','KE','KR','KW','MX','MA','NL','NZ','NI','NG','NO',
+                                        'PK','PA','PY','PE','PH','PL','PT','PR','QA','RO','RU','SA','SG','ZA','ES','SE','CH','TW','TH','TR','AE','GB','US','UY','VE','VN',
+                                    ];
+                                    return (
+                                        <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value })}>
+                                            <option value="">Select country...</option>
+                                            {COUNTRIES.map(c => <option key={c} value={c}>{c}</option>)}
+                                        </select>
+                                    );
+                                }
+                                if (vt === 'product_search') {
+                                    return <input className="wsb-input" type="number" value={rule.value ?? ''} placeholder="Product ID" style={{ flex: 1, maxWidth: 140 }} onChange={e => updateRule(gi, ri, { value: parseInt(e.target.value, 10) || '' })} />;
                                 }
                                 if (vt === 'day_select') {
                                     return (
