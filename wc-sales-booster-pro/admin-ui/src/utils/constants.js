@@ -103,7 +103,7 @@ export const CONDITION_TYPES = [
   { id: 'user_role', label: 'User Role', category: 'user', operators: ['is', 'is_not'], valueType: 'role_select' },
   { id: 'device_type', label: 'Device Type', category: 'user', operators: ['is'], valueType: 'select', options: ['desktop', 'tablet', 'mobile'] },
   { id: 'visitor_country', label: 'Visitor Country', category: 'user', operators: ['is', 'is_not'], valueType: 'country_select' },
-  { id: 'date_range', label: 'Date Range', category: 'time', operators: ['between'], valueType: 'date_range' },
+  { id: 'date_range', label: 'Date & Time Range', category: 'time', operators: ['between'], valueType: 'date_range' },
   { id: 'day_of_week', label: 'Day of Week', category: 'time', operators: ['is', 'is_not'], valueType: 'day_select' },
   { id: 'time_of_day', label: 'Time of Day', category: 'time', operators: ['between'], valueType: 'time_range' },
   { id: 'cart_total', label: 'Cart Total', category: 'cart', operators: ['gt', 'lt', 'between'], valueType: 'number' },
