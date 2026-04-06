@@ -144,16 +144,33 @@
     /* ── Detect if product was just added (WC adds a notice on page reload) ── */
 
     function checkJustAdded() {
-        // WooCommerce adds a .woocommerce-message after successful add to cart.
-        var notice = document.querySelector( '.woocommerce-message' );
-        if ( notice && notice.textContent && notice.textContent.indexOf( config.productName || '' ) !== -1 ) {
-            showPopup();
-        }
-        // Also check URL param (some themes use ?added-to-cart=ID).
+        // Check URL param (most reliable — WC redirects with this after add).
         var urlParams = new URLSearchParams( window.location.search );
-        if ( urlParams.has( 'added-to-cart' ) || urlParams.has( 'add-to-cart' ) ) {
+        if ( urlParams.has( 'added-to-cart' ) ) {
+            showPopup();
+            return;
+        }
+        // Also check for WC notice in the DOM.
+        var notice = document.querySelector( '.woocommerce-message' );
+        if ( notice ) {
             showPopup();
         }
+    }
+
+    /* ── Add loading state to Add to Cart button while WC processes ── */
+
+    function addLoadingFeedback() {
+        var form = document.querySelector( 'form.cart' );
+        if ( ! form ) return;
+
+        form.addEventListener( 'submit', function () {
+            var btn = form.querySelector( '.single_add_to_cart_button' );
+            if ( btn && ! btn.classList.contains( 'disabled' ) ) {
+                btn.classList.add( 'loading' );
+                btn.style.opacity = '0.7';
+                btn.style.pointerEvents = 'none';
+            }
+        } );
     }
 
     /* ── Refresh WooCommerce cart fragments (mini-cart, count, etc.) ── */
@@ -256,6 +273,9 @@
 
         // Check if a product was just added (page reload after WC form submit).
         checkJustAdded();
+
+        // Add loading feedback to Add to Cart button.
+        addLoadingFeedback();
 
         // Floating cart button click.
         var floatBtn = document.querySelector( '[data-wsb-atc-float-btn]' );
