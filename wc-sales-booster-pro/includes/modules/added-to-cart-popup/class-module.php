@@ -34,6 +34,8 @@ class WSB_Module_Added_To_Cart_Popup {
             'cross_sell_title'   => __( 'You might also like', 'wsb-pro' ),
             'show_view_cart'     => false,
             'checkout_dest'      => 'checkout',
+            'show_floating_cart' => false,
+            'floating_cart_text' => '',
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -215,6 +217,24 @@ class WSB_Module_Added_To_Cart_Popup {
                 </div>
             </div>
         </div>
+
+        <?php if ( $s['show_floating_cart'] ) :
+            $cart_count = WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
+            $cart_url   = wc_get_cart_url();
+        ?>
+        <div class="wsb-atc-float" data-wsb-atc-float>
+            <a href="<?php echo esc_url( $cart_url ); ?>" class="wsb-atc-float__btn" data-wsb-atc-float-btn aria-label="<?php esc_attr_e( 'View cart', 'wsb-pro' ); ?>">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+                </svg>
+                <span class="wsb-atc-float__count" data-wsb-atc-float-count><?php echo esc_html( $cart_count ); ?></span>
+                <?php if ( ! empty( $s['floating_cart_text'] ) ) : ?>
+                    <span class="wsb-atc-float__text"><?php echo esc_html( $s['floating_cart_text'] ); ?></span>
+                <?php endif; ?>
+            </a>
+        </div>
+        <?php endif; ?>
+
         <?php
     }
 

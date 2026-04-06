@@ -1175,3 +1175,81 @@
 .wsb-atc-popup--shopify .wsb-atc-popup__cross-sell {
     border-radius: 0;
 }
+
+
+/* ═══════════════════════════════════════════
+   Floating Cart Button
+   ═══════════════════════════════════════════ */
+.wsb-atc-float {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    z-index: 9989;
+}
+
+.wsb-atc-float__btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #111827;
+    color: #fff !important;
+    text-decoration: none !important;
+    padding: 12px 16px;
+    border-radius: 50px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    font-size: 14px;
+    font-weight: 600;
+    transition: transform .2s, box-shadow .2s;
+    cursor: pointer;
+    position: relative;
+}
+
+.wsb-atc-float__btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    color: #fff !important;
+}
+
+.wsb-atc-float__count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: #EF4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    line-height: 1;
+}
+
+.wsb-atc-float__count:empty,
+.wsb-atc-float__count[data-count="0"] {
+    display: none;
+}
+
+.wsb-atc-float__text {
+    white-space: nowrap;
+}
+
+/* Hide text on mobile, keep icon only */
+@media (max-width: 600px) {
+    .wsb-atc-float { bottom: 16px; left: 16px; }
+    .wsb-atc-float__text { display: none; }
+    .wsb-atc-float__btn { padding: 14px; border-radius: 50%; }
+}
+
+/* Bounce animation when item added */
+@keyframes wsb-cart-bounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+}
+
+.wsb-atc-float--bounce .wsb-atc-float__btn {
+    animation: wsb-cart-bounce .4s ease;
+}

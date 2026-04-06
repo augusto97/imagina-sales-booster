@@ -32,6 +32,7 @@
     /* ── Show / Hide ── */
 
     function showPopup() {
+        updateFloatingCart();
         if ( ! popup ) return;
 
         previousFocus = document.activeElement;
@@ -302,6 +303,35 @@
             window.jQuery( document.body ).on( 'added_to_cart', function () {
                 showPopup();
             } );
+        }
+    }
+
+    /* ── Floating Cart Button ── */
+
+    function updateFloatingCart() {
+        var floatEl = document.querySelector( '[data-wsb-atc-float]' );
+        if ( ! floatEl ) return;
+
+        // Bounce animation.
+        floatEl.classList.add( 'wsb-atc-float--bounce' );
+        setTimeout( function () { floatEl.classList.remove( 'wsb-atc-float--bounce' ); }, 500 );
+
+        // Update count via AJAX.
+        if ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) {
+            var fd = new FormData();
+            fd.append( 'action', 'wsb_dynamic_data' );
+            fd.append( 'nonce', wsbData.nonce || '' );
+            fd.append( 'data', JSON.stringify( { product_id: config.productId || 0, modules: [ 'added_to_cart_popup' ] } ) );
+
+            fetch( wsbData.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
+                .then( function ( r ) { return r.json(); } )
+                .then( function ( res ) {
+                    if ( res && res.success && res.data && res.data.added_to_cart_popup ) {
+                        var countEl = floatEl.querySelector( '[data-wsb-atc-float-count]' );
+                        if ( countEl ) countEl.textContent = res.data.added_to_cart_popup.cart_item_count || '0';
+                    }
+                } )
+                .catch( function () {} );
         }
     }
 

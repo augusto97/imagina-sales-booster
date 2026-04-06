@@ -2592,6 +2592,22 @@ const sticky_add_to_cart = {
             type: 'toggle',
             default: false,
         },
+        { key: 'divider_mobile_buy', label: 'Mobile "Buy Now" Button', type: 'divider' },
+        {
+            key: 'mobile_buy_now',
+            label: 'Show "Buy Now" on Mobile',
+            type: 'toggle',
+            default: false,
+            hint: 'Adds a full-width "Buy Now" button below the sticky bar on mobile. Goes directly to checkout.',
+        },
+        {
+            key: 'mobile_buy_now_text',
+            label: '"Buy Now" Text',
+            type: 'text',
+            default: 'Buy Now',
+            hint: 'Example: "Comprar ahora"',
+            showWhen: { key: 'mobile_buy_now', value: true },
+        },
     ],
     design: [
         {
@@ -2780,6 +2796,22 @@ const added_to_cart_popup = {
                 { value: 'cart', label: 'Cart page' },
             ],
             default: 'checkout',
+        },
+        { key: 'divider_float', label: 'Floating Cart Button', type: 'divider' },
+        {
+            key: 'show_floating_cart',
+            label: 'Show Floating Cart Button',
+            type: 'toggle',
+            default: false,
+            hint: 'Shows a fixed cart icon at the bottom-left of the screen with item count badge. Bounces when an item is added.',
+        },
+        {
+            key: 'floating_cart_text',
+            label: 'Button Text (optional)',
+            type: 'text',
+            default: '',
+            hint: 'Text next to the cart icon. Example: "Cart", "Carrito". Leave empty for icon only.',
+            showWhen: { key: 'show_floating_cart', value: true },
         },
     ],
     design: [
