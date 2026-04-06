@@ -31,6 +31,15 @@ class WSB_Loader {
      * Initialize the plugin.
      */
     public function init(): void {
+        // Ensure WC redirects back to product page after add-to-cart
+        // so our popup can detect ?added-to-cart=ID parameter.
+        add_filter( 'woocommerce_add_to_cart_redirect', function ( $url ) {
+            if ( ! empty( $_POST['add-to-cart'] ) && wp_get_referer() ) {
+                return add_query_arg( 'added-to-cart', absint( $_POST['add-to-cart'] ), wp_get_referer() );
+            }
+            return $url;
+        } );
+
         // Core services.
         $this->cache_manager  = new WSB_Cache_Manager();
         $this->rule_engine    = new WSB_Rule_Engine( $this->cache_manager );
