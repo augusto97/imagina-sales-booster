@@ -48,6 +48,37 @@ class WSB_Loader {
         // Register custom cron schedules.
         add_filter( 'cron_schedules', array( $this, 'add_cron_schedules' ) );
 
+        // Mini Cart: AJAX handler to get all cart items as HTML.
+        $mini_cart_handler = function () {
+            if ( ! WC()->cart ) wp_send_json_error();
+
+            $cart  = WC()->cart;
+            $items = array();
+
+            foreach ( $cart->get_cart() as $key => $item ) {
+                $product = $item['data'];
+                if ( ! $product ) continue;
+                $items[] = array(
+                    'name'     => $product->get_name(),
+                    'price'    => wp_strip_all_tags( wc_price( $product->get_price() ) ),
+                    'qty'      => $item['quantity'],
+                    'image'    => wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_gallery_thumbnail' ) ?: '',
+                    'subtotal' => wp_strip_all_tags( wc_price( $item['line_total'] ) ),
+                    'url'      => $product->get_permalink(),
+                );
+            }
+
+            wp_send_json_success( array(
+                'items'     => $items,
+                'subtotal'  => wp_strip_all_tags( wc_price( $cart->get_subtotal() ) ),
+                'count'     => $cart->get_cart_contents_count(),
+                'cart_url'  => wc_get_cart_url(),
+                'checkout_url' => wc_get_checkout_url(),
+            ) );
+        };
+        add_action( 'wp_ajax_wsb_mini_cart', $mini_cart_handler );
+        add_action( 'wp_ajax_nopriv_wsb_mini_cart', $mini_cart_handler );
+
         // Clip Coupon: AJAX handler for applying coupons.
         $clip_coupon_handler = function () {
             check_ajax_referer( 'wsb_clip_coupon', 'nonce' );

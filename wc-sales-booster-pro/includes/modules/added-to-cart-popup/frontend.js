@@ -152,23 +152,26 @@
 
             var btn = form.querySelector( '.single_add_to_cart_button' );
             if ( ! btn ) return;
-
-            // Don't intercept if button is disabled or is a link.
             if ( btn.classList.contains( 'disabled' ) || btn.hasAttribute( 'disabled' ) ) return;
 
-            // Show loading state.
             var originalText = btn.textContent;
             btn.classList.add( 'loading' );
 
             var fd = new FormData( form );
 
-            fetch( window.location.href, {
+            // Use WooCommerce's own add-to-cart AJAX URL for reliable cart saving.
+            var ajaxUrl = ( typeof wc_add_to_cart_params !== 'undefined' && wc_add_to_cart_params.wc_ajax_url )
+                ? wc_add_to_cart_params.wc_ajax_url.toString().replace( '%%endpoint%%', 'add_to_cart' )
+                : '/?wc-ajax=add_to_cart';
+
+            // For simple products, use WC AJAX. For others, POST to the page URL.
+            var productType = form.querySelector( '[name="product_id"]' ) ? 'variable' : 'simple';
+            var url = productType === 'simple' ? ajaxUrl : window.location.href;
+
+            fetch( url, {
                 method: 'POST',
                 body: fd,
                 credentials: 'same-origin',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
             } )
             .then( function ( response ) {
                 if ( ! response.ok ) throw new Error( 'Request failed' );
@@ -178,19 +181,16 @@
                 btn.classList.remove( 'loading' );
                 btn.classList.add( 'added' );
 
-                // Trigger WooCommerce cart fragment refresh.
                 refreshCartFragments();
-
                 showPopup();
 
-                // Reset button after a moment.
                 setTimeout( function () {
                     btn.classList.remove( 'added' );
                 }, 2000 );
             } )
             .catch( function () {
                 btn.classList.remove( 'loading' );
-                // On error, fall back to normal submit.
+                // Fallback: normal form submit.
                 form.submit();
             } );
         } );
@@ -297,6 +297,23 @@
         // Intercept form.cart submit for single product page AJAX.
         interceptFormSubmit();
 
+        // Floating cart button click.
+        var floatBtn = document.querySelector( '[data-wsb-atc-float-btn]' );
+        if ( floatBtn ) {
+            floatBtn.addEventListener( 'click', function ( e ) {
+                e.preventDefault();
+                var floatEl = floatBtn.closest( '[data-wsb-atc-float]' );
+                var action  = floatEl ? floatEl.dataset.wsbFloatAction : 'open_popup';
+                var cartUrl = floatEl ? floatEl.dataset.wsbCartUrl : '';
+
+                if ( action === 'open_popup' ) {
+                    loadAndShowMiniCart();
+                } else if ( action === 'cart_page' && cartUrl ) {
+                    window.location.href = cartUrl;
+                }
+            } );
+        }
+
         // Also listen for WooCommerce jQuery 'added_to_cart' event
         // (fires on archive pages with native AJAX add-to-cart).
         if ( window.jQuery ) {
@@ -306,33 +323,89 @@
         }
     }
 
+    /* ── Mini Cart (load all items from AJAX) ── */
+
+    function loadAndShowMiniCart() {
+        if ( ! popup ) return;
+
+        var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl )
+            ? wsbData.ajaxUrl
+            : '/wp-admin/admin-ajax.php';
+
+        var fd = new FormData();
+        fd.append( 'action', 'wsb_mini_cart' );
+
+        fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
+            .then( function ( r ) { return r.json(); } )
+            .then( function ( res ) {
+                if ( ! res.success || ! res.data ) return;
+                var d = res.data;
+
+                // Update header text.
+                var headerText = popup.querySelector( '.wsb-atc-popup__success-text' );
+                if ( headerText ) headerText.textContent = 'Your Cart (' + ( d.count || 0 ) + ')';
+
+                // Replace product section with all cart items.
+                var productEl = popup.querySelector( '.wsb-atc-popup__product' );
+                if ( productEl && d.items && d.items.length > 0 ) {
+                    var html = '';
+                    d.items.forEach( function ( item ) {
+                        html += '<div class="wsb-atc-popup__product" style="border-bottom:1px solid #E5E7EB;">';
+                        if ( item.image ) html += '<div class="wsb-atc-popup__image"><img class="wsb-atc-popup__img" src="' + item.image + '" alt=""></div>';
+                        html += '<div class="wsb-atc-popup__details">';
+                        html += '<h4 class="wsb-atc-popup__name">' + item.name + '</h4>';
+                        html += '<span class="wsb-atc-popup__price">' + item.price + ' × ' + item.qty + '</span>';
+                        html += '</div></div>';
+                    } );
+                    // Replace the single product section and insert all items.
+                    productEl.outerHTML = html;
+                }
+
+                // Update subtotal.
+                var subtotalEl = popup.querySelector( '[data-wsb-atc-subtotal]' );
+                if ( subtotalEl ) subtotalEl.textContent = d.subtotal || '';
+
+                var countEl = popup.querySelector( '[data-wsb-atc-count]' );
+                if ( countEl ) countEl.textContent = '(' + ( d.count || 0 ) + ' items)';
+
+
+                showPopup();
+            } )
+            .catch( function () {
+                // Fallback: just show the popup as-is.
+                showPopup();
+            } );
+    }
+
     /* ── Floating Cart Button ── */
 
     function updateFloatingCart() {
         var floatEl = document.querySelector( '[data-wsb-atc-float]' );
         if ( ! floatEl ) return;
 
+        // Show the button (was hidden if cart was empty).
+        floatEl.classList.remove( 'wsb-atc-float--hidden' );
+
         // Bounce animation.
         floatEl.classList.add( 'wsb-atc-float--bounce' );
         setTimeout( function () { floatEl.classList.remove( 'wsb-atc-float--bounce' ); }, 500 );
 
-        // Update count via AJAX.
-        if ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) {
-            var fd = new FormData();
-            fd.append( 'action', 'wsb_dynamic_data' );
-            fd.append( 'nonce', wsbData.nonce || '' );
-            fd.append( 'data', JSON.stringify( { product_id: config.productId || 0, modules: [ 'added_to_cart_popup' ] } ) );
+        // Update count.
+        var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) ? wsbData.ajaxUrl : '/wp-admin/admin-ajax.php';
+        var fd = new FormData();
+        fd.append( 'action', 'wsb_mini_cart' );
 
-            fetch( wsbData.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
-                .then( function ( r ) { return r.json(); } )
-                .then( function ( res ) {
-                    if ( res && res.success && res.data && res.data.added_to_cart_popup ) {
-                        var countEl = floatEl.querySelector( '[data-wsb-atc-float-count]' );
-                        if ( countEl ) countEl.textContent = res.data.added_to_cart_popup.cart_item_count || '0';
-                    }
-                } )
-                .catch( function () {} );
-        }
+        fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
+            .then( function ( r ) { return r.json(); } )
+            .then( function ( res ) {
+                if ( res && res.success && res.data ) {
+                    var countEl = floatEl.querySelector( '[data-wsb-atc-float-count]' );
+                    if ( countEl ) countEl.textContent = res.data.count || '0';
+                    // Hide again if cart became empty.
+                    if ( ( res.data.count || 0 ) <= 0 ) floatEl.classList.add( 'wsb-atc-float--hidden' );
+                }
+            } )
+            .catch( function () {} );
     }
 
     /* ── Init ── */
