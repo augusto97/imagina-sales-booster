@@ -2787,7 +2787,18 @@ const added_to_cart_popup = {
             label: 'Show Floating Cart Button',
             type: 'toggle',
             default: false,
-            hint: 'Shows a fixed cart icon at the bottom-left of the screen with item count badge. Bounces when an item is added.',
+            hint: 'Shows a fixed cart icon with item count badge. Bounces when an item is added.',
+        },
+        {
+            key: 'floating_action',
+            label: 'On Click Action',
+            type: 'select',
+            options: [
+                { value: 'open_popup', label: 'Open the Added to Cart Popup / Drawer' },
+                { value: 'cart_page', label: 'Go to Cart page' },
+            ],
+            default: 'open_popup',
+            showWhen: { key: 'show_floating_cart', value: true },
         },
         {
             key: 'floating_position',

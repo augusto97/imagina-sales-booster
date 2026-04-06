@@ -1196,14 +1196,19 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    background: #111827;
+    background: #111827 !important;
     color: #fff !important;
     text-decoration: none !important;
+    border: none !important;
+    outline: none !important;
     border-radius: 50%;
     box-shadow: 0 3px 12px rgba(0,0,0,0.2);
     transition: transform .2s, box-shadow .2s;
     cursor: pointer;
     position: relative;
+    padding: 0;
+    -webkit-appearance: none;
+    appearance: none;
 }
 
 .wsb-atc-float__btn:hover {

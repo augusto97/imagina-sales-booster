@@ -297,6 +297,23 @@
         // Intercept form.cart submit for single product page AJAX.
         interceptFormSubmit();
 
+        // Floating cart button click.
+        var floatBtn = document.querySelector( '[data-wsb-atc-float-btn]' );
+        if ( floatBtn ) {
+            floatBtn.addEventListener( 'click', function ( e ) {
+                e.preventDefault();
+                var floatEl = floatBtn.closest( '[data-wsb-atc-float]' );
+                var action  = floatEl ? floatEl.dataset.wsbFloatAction : 'open_popup';
+                var cartUrl = floatEl ? floatEl.dataset.wsbCartUrl : '';
+
+                if ( action === 'open_popup' ) {
+                    showPopup();
+                } else if ( action === 'cart_page' && cartUrl ) {
+                    window.location.href = cartUrl;
+                }
+            } );
+        }
+
         // Also listen for WooCommerce jQuery 'added_to_cart' event
         // (fires on archive pages with native AJAX add-to-cart).
         if ( window.jQuery ) {
