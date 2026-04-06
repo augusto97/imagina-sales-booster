@@ -152,23 +152,26 @@
 
             var btn = form.querySelector( '.single_add_to_cart_button' );
             if ( ! btn ) return;
-
-            // Don't intercept if button is disabled or is a link.
             if ( btn.classList.contains( 'disabled' ) || btn.hasAttribute( 'disabled' ) ) return;
 
-            // Show loading state.
             var originalText = btn.textContent;
             btn.classList.add( 'loading' );
 
             var fd = new FormData( form );
 
-            fetch( window.location.href, {
+            // Use WooCommerce's own add-to-cart AJAX URL for reliable cart saving.
+            var ajaxUrl = ( typeof wc_add_to_cart_params !== 'undefined' && wc_add_to_cart_params.wc_ajax_url )
+                ? wc_add_to_cart_params.wc_ajax_url.toString().replace( '%%endpoint%%', 'add_to_cart' )
+                : '/?wc-ajax=add_to_cart';
+
+            // For simple products, use WC AJAX. For others, POST to the page URL.
+            var productType = form.querySelector( '[name="product_id"]' ) ? 'variable' : 'simple';
+            var url = productType === 'simple' ? ajaxUrl : window.location.href;
+
+            fetch( url, {
                 method: 'POST',
                 body: fd,
                 credentials: 'same-origin',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
             } )
             .then( function ( response ) {
                 if ( ! response.ok ) throw new Error( 'Request failed' );
@@ -178,19 +181,16 @@
                 btn.classList.remove( 'loading' );
                 btn.classList.add( 'added' );
 
-                // Trigger WooCommerce cart fragment refresh.
                 refreshCartFragments();
-
                 showPopup();
 
-                // Reset button after a moment.
                 setTimeout( function () {
                     btn.classList.remove( 'added' );
                 }, 2000 );
             } )
             .catch( function () {
                 btn.classList.remove( 'loading' );
-                // On error, fall back to normal submit.
+                // Fallback: normal form submit.
                 form.submit();
             } );
         } );
