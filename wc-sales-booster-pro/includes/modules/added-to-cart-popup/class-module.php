@@ -34,13 +34,17 @@ class WSB_Module_Added_To_Cart_Popup {
             'cross_sell_title'   => __( 'You might also like', 'wsb-pro' ),
             'show_view_cart'     => false,
             'checkout_dest'      => 'checkout',
-            'show_floating_cart' => false,
-            'floating_cart_text' => '',
+            'show_floating_cart'  => false,
+            'floating_action'    => 'open_popup',
             'floating_position'  => 'bottom-right',
             'floating_size'      => 'medium',
-            'floating_action'    => 'open_popup',
+            'floating_icon'      => 'cart',
             'floating_bg'        => '#111827',
-            'floating_offset'    => '24',
+            'floating_icon_color' => '#FFFFFF',
+            'floating_badge_color' => '#EF4444',
+            'floating_offset_x'  => 24,
+            'floating_offset_y'  => 24,
+            'floating_cart_text' => '',
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -226,16 +230,33 @@ class WSB_Module_Added_To_Cart_Popup {
         <?php if ( $s['show_floating_cart'] ) :
             $cart_count = WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
             $cart_url   = wc_get_cart_url();
+
+            $float_icons = array(
+                'cart' => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>',
+                'bag'  => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>',
+                'basket' => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.757 1.071l3.293 5.929H14.95l3.293-5.929"/><path d="M2 7h20l-2 13H4L2 7z"/><path d="M8.5 7v4"/><path d="M15.5 7v4"/><path d="M12 7v4"/></svg>',
+            );
+            $float_svg = $float_icons[ $s['floating_icon'] ] ?? $float_icons['cart'];
+
+            $float_css = sprintf(
+                '--wsb-float-bg:%s;--wsb-float-icon:%s;--wsb-float-badge:%s;--wsb-float-x:%dpx;--wsb-float-y:%dpx;',
+                esc_attr( $s['floating_bg'] ),
+                esc_attr( $s['floating_icon_color'] ),
+                esc_attr( $s['floating_badge_color'] ),
+                (int) $s['floating_offset_x'],
+                (int) $s['floating_offset_y']
+            );
+
+            // Hide when cart is empty.
+            $float_hidden = $cart_count <= 0 ? ' wsb-atc-float--hidden' : '';
         ?>
-        <div class="wsb-atc-float wsb-atc-float--<?php echo esc_attr( $s['floating_position'] ); ?> wsb-atc-float--<?php echo esc_attr( $s['floating_size'] ); ?>"
-             style="--wsb-float-bg:<?php echo esc_attr( $s['floating_bg'] ); ?>;--wsb-float-offset:<?php echo (int) $s['floating_offset']; ?>px;"
+        <div class="wsb-atc-float wsb-atc-float--<?php echo esc_attr( $s['floating_position'] ); ?> wsb-atc-float--<?php echo esc_attr( $s['floating_size'] ); ?><?php echo esc_attr( $float_hidden ); ?>"
+             style="<?php echo $float_css; ?>"
              data-wsb-atc-float
              data-wsb-float-action="<?php echo esc_attr( $s['floating_action'] ); ?>"
              data-wsb-cart-url="<?php echo esc_attr( $cart_url ); ?>">
             <button type="button" class="wsb-atc-float__btn" data-wsb-atc-float-btn aria-label="<?php esc_attr_e( 'View cart', 'wsb-pro' ); ?>">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
-                </svg>
+                <?php echo $float_svg; // phpcs:ignore ?>
                 <span class="wsb-atc-float__count" data-wsb-atc-float-count><?php echo esc_html( $cart_count ); ?></span>
                 <?php if ( ! empty( $s['floating_cart_text'] ) ) : ?>
                     <span class="wsb-atc-float__text"><?php echo esc_html( $s['floating_cart_text'] ); ?></span>

@@ -368,9 +368,6 @@
                 var countEl = popup.querySelector( '[data-wsb-atc-count]' );
                 if ( countEl ) countEl.textContent = '(' + ( d.count || 0 ) + ' items)';
 
-                // Hide cross-sells in cart mode.
-                var crossSells = popup.querySelector( '.wsb-atc-popup__cross-sells' );
-                if ( crossSells ) crossSells.style.display = 'none';
 
                 showPopup();
             } )
@@ -386,27 +383,29 @@
         var floatEl = document.querySelector( '[data-wsb-atc-float]' );
         if ( ! floatEl ) return;
 
+        // Show the button (was hidden if cart was empty).
+        floatEl.classList.remove( 'wsb-atc-float--hidden' );
+
         // Bounce animation.
         floatEl.classList.add( 'wsb-atc-float--bounce' );
         setTimeout( function () { floatEl.classList.remove( 'wsb-atc-float--bounce' ); }, 500 );
 
-        // Update count via AJAX.
-        if ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) {
-            var fd = new FormData();
-            fd.append( 'action', 'wsb_dynamic_data' );
-            fd.append( 'nonce', wsbData.nonce || '' );
-            fd.append( 'data', JSON.stringify( { product_id: config.productId || 0, modules: [ 'added_to_cart_popup' ] } ) );
+        // Update count.
+        var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) ? wsbData.ajaxUrl : '/wp-admin/admin-ajax.php';
+        var fd = new FormData();
+        fd.append( 'action', 'wsb_mini_cart' );
 
-            fetch( wsbData.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
-                .then( function ( r ) { return r.json(); } )
-                .then( function ( res ) {
-                    if ( res && res.success && res.data && res.data.added_to_cart_popup ) {
-                        var countEl = floatEl.querySelector( '[data-wsb-atc-float-count]' );
-                        if ( countEl ) countEl.textContent = res.data.added_to_cart_popup.cart_item_count || '0';
-                    }
-                } )
-                .catch( function () {} );
-        }
+        fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
+            .then( function ( r ) { return r.json(); } )
+            .then( function ( res ) {
+                if ( res && res.success && res.data ) {
+                    var countEl = floatEl.querySelector( '[data-wsb-atc-float-count]' );
+                    if ( countEl ) countEl.textContent = res.data.count || '0';
+                    // Hide again if cart became empty.
+                    if ( ( res.data.count || 0 ) <= 0 ) floatEl.classList.add( 'wsb-atc-float--hidden' );
+                }
+            } )
+            .catch( function () {} );
     }
 
     /* ── Init ── */

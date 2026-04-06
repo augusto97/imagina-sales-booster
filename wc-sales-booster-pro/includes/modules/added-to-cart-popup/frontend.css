@@ -1183,13 +1183,20 @@
 .wsb-atc-float {
     position: fixed;
     z-index: 9989;
+    transition: opacity .3s, transform .3s;
 }
 
-/* ── Positions (use CSS var for offset) ── */
-.wsb-atc-float--bottom-right { bottom: var(--wsb-float-offset, 24px); right: var(--wsb-float-offset, 24px); }
-.wsb-atc-float--bottom-left { bottom: var(--wsb-float-offset, 24px); left: var(--wsb-float-offset, 24px); }
-.wsb-atc-float--top-right { top: calc(var(--wsb-float-offset, 24px) + 32px); right: var(--wsb-float-offset, 24px); }
-.wsb-atc-float--top-left { top: calc(var(--wsb-float-offset, 24px) + 32px); left: var(--wsb-float-offset, 24px); }
+.wsb-atc-float--hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.5);
+}
+
+/* ── Positions with independent X/Y offsets ── */
+.wsb-atc-float--bottom-right { bottom: var(--wsb-float-y, 24px); right: var(--wsb-float-x, 24px); }
+.wsb-atc-float--bottom-left { bottom: var(--wsb-float-y, 24px); left: var(--wsb-float-x, 24px); }
+.wsb-atc-float--top-right { top: calc(var(--wsb-float-y, 24px) + 32px); right: var(--wsb-float-x, 24px); }
+.wsb-atc-float--top-left { top: calc(var(--wsb-float-y, 24px) + 32px); left: var(--wsb-float-x, 24px); }
 
 .wsb-atc-float__btn {
     display: flex;
@@ -1197,12 +1204,13 @@
     justify-content: center;
     gap: 6px;
     background: var(--wsb-float-bg, #111827) !important;
-    color: #fff !important;
+    color: var(--wsb-float-icon, #fff) !important;
     text-decoration: none !important;
     border: none !important;
     outline: none !important;
+    box-shadow: none !important;
     border-radius: 50%;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.2);
+    box-shadow: 0 3px 12px rgba(0,0,0,0.2) !important;
     transition: transform .2s, box-shadow .2s;
     cursor: pointer;
     position: relative;
@@ -1212,23 +1220,28 @@
 }
 
 .wsb-atc-float__btn:hover {
-    transform: scale(1.05);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
-    color: #fff !important;
+    transform: scale(1.08);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25) !important;
+}
+
+.wsb-atc-float__btn:active,
+.wsb-atc-float__btn:focus {
+    background: var(--wsb-float-bg, #111827) !important;
+    outline: none !important;
 }
 
 /* ── Sizes ── */
-.wsb-atc-float--small .wsb-atc-float__btn { width: 40px; height: 40px; }
+.wsb-atc-float--small .wsb-atc-float__btn { width: 38px; height: 38px; }
 .wsb-atc-float--small .wsb-atc-float__btn svg { width: 16px; height: 16px; }
-.wsb-atc-float--small .wsb-atc-float__count { font-size: 9px; min-width: 16px; height: 16px; top: -4px; right: -4px; }
+.wsb-atc-float--small .wsb-atc-float__count { font-size: 8px; min-width: 14px; height: 14px; top: -3px; right: -3px; padding: 0 3px; }
 
-.wsb-atc-float--medium .wsb-atc-float__btn { width: 50px; height: 50px; }
+.wsb-atc-float--medium .wsb-atc-float__btn { width: 48px; height: 48px; }
 .wsb-atc-float--medium .wsb-atc-float__btn svg { width: 20px; height: 20px; }
 
-.wsb-atc-float--large .wsb-atc-float__btn { width: 60px; height: 60px; }
+.wsb-atc-float--large .wsb-atc-float__btn { width: 58px; height: 58px; }
 .wsb-atc-float--large .wsb-atc-float__btn svg { width: 24px; height: 24px; }
 
-/* Text label makes it a pill */
+/* ── Text label (pill mode) ── */
 .wsb-atc-float__text {
     white-space: nowrap;
     font-size: 13px;
@@ -1244,9 +1257,9 @@
 /* ── Count badge ── */
 .wsb-atc-float__count {
     position: absolute;
-    top: -5px;
-    right: -5px;
-    background: #EF4444;
+    top: -4px;
+    right: -4px;
+    background: var(--wsb-float-badge, #EF4444);
     color: #fff;
     font-size: 10px;
     font-weight: 700;
@@ -1272,15 +1285,12 @@
     animation: wsb-cart-bounce .4s ease;
 }
 
-/* ── Mobile: avoid sticky bar overlap ── */
+/* ── Mobile: push up to avoid sticky bar ── */
 @media (max-width: 768px) {
     .wsb-atc-float--bottom-right,
     .wsb-atc-float--bottom-left {
-        bottom: calc(var(--wsb-float-offset, 24px) + 56px); /* Above sticky add to cart bar */
+        bottom: calc(var(--wsb-float-y, 24px) + 56px);
     }
     .wsb-atc-float__text { display: none; }
-    .wsb-atc-float__btn:has(.wsb-atc-float__text) {
-        border-radius: 50%;
-        padding: 0;
-    }
+    .wsb-atc-float__btn:has(.wsb-atc-float__text) { border-radius: 50%; padding: 0; }
 }
