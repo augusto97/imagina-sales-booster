@@ -307,7 +307,7 @@
                 var cartUrl = floatEl ? floatEl.dataset.wsbCartUrl : '';
 
                 if ( action === 'open_popup' ) {
-                    showPopup();
+                    loadAndShowMiniCart();
                 } else if ( action === 'cart_page' && cartUrl ) {
                     window.location.href = cartUrl;
                 }
@@ -321,6 +321,63 @@
                 showPopup();
             } );
         }
+    }
+
+    /* ── Mini Cart (load all items from AJAX) ── */
+
+    function loadAndShowMiniCart() {
+        if ( ! popup ) return;
+
+        var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl )
+            ? wsbData.ajaxUrl
+            : '/wp-admin/admin-ajax.php';
+
+        var fd = new FormData();
+        fd.append( 'action', 'wsb_mini_cart' );
+
+        fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
+            .then( function ( r ) { return r.json(); } )
+            .then( function ( res ) {
+                if ( ! res.success || ! res.data ) return;
+                var d = res.data;
+
+                // Update header text.
+                var headerText = popup.querySelector( '.wsb-atc-popup__success-text' );
+                if ( headerText ) headerText.textContent = 'Your Cart (' + ( d.count || 0 ) + ')';
+
+                // Replace product section with all cart items.
+                var productEl = popup.querySelector( '.wsb-atc-popup__product' );
+                if ( productEl && d.items && d.items.length > 0 ) {
+                    var html = '';
+                    d.items.forEach( function ( item ) {
+                        html += '<div class="wsb-atc-popup__product" style="border-bottom:1px solid #E5E7EB;">';
+                        if ( item.image ) html += '<div class="wsb-atc-popup__image"><img class="wsb-atc-popup__img" src="' + item.image + '" alt=""></div>';
+                        html += '<div class="wsb-atc-popup__details">';
+                        html += '<h4 class="wsb-atc-popup__name">' + item.name + '</h4>';
+                        html += '<span class="wsb-atc-popup__price">' + item.price + ' × ' + item.qty + '</span>';
+                        html += '</div></div>';
+                    } );
+                    // Replace the single product section and insert all items.
+                    productEl.outerHTML = html;
+                }
+
+                // Update subtotal.
+                var subtotalEl = popup.querySelector( '[data-wsb-atc-subtotal]' );
+                if ( subtotalEl ) subtotalEl.textContent = d.subtotal || '';
+
+                var countEl = popup.querySelector( '[data-wsb-atc-count]' );
+                if ( countEl ) countEl.textContent = '(' + ( d.count || 0 ) + ' items)';
+
+                // Hide cross-sells in cart mode.
+                var crossSells = popup.querySelector( '.wsb-atc-popup__cross-sells' );
+                if ( crossSells ) crossSells.style.display = 'none';
+
+                showPopup();
+            } )
+            .catch( function () {
+                // Fallback: just show the popup as-is.
+                showPopup();
+            } );
     }
 
     /* ── Floating Cart Button ── */

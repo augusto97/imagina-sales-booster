@@ -39,6 +39,8 @@ class WSB_Module_Added_To_Cart_Popup {
             'floating_position'  => 'bottom-right',
             'floating_size'      => 'medium',
             'floating_action'    => 'open_popup',
+            'floating_bg'        => '#111827',
+            'floating_offset'    => '24',
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -226,6 +228,7 @@ class WSB_Module_Added_To_Cart_Popup {
             $cart_url   = wc_get_cart_url();
         ?>
         <div class="wsb-atc-float wsb-atc-float--<?php echo esc_attr( $s['floating_position'] ); ?> wsb-atc-float--<?php echo esc_attr( $s['floating_size'] ); ?>"
+             style="--wsb-float-bg:<?php echo esc_attr( $s['floating_bg'] ); ?>;--wsb-float-offset:<?php echo (int) $s['floating_offset']; ?>px;"
              data-wsb-atc-float
              data-wsb-float-action="<?php echo esc_attr( $s['floating_action'] ); ?>"
              data-wsb-cart-url="<?php echo esc_attr( $cart_url ); ?>">

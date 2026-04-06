@@ -1185,18 +1185,18 @@
     z-index: 9989;
 }
 
-/* ── Positions ── */
-.wsb-atc-float--bottom-right { bottom: 24px; right: 24px; }
-.wsb-atc-float--bottom-left { bottom: 24px; left: 24px; }
-.wsb-atc-float--top-right { top: 80px; right: 24px; }
-.wsb-atc-float--top-left { top: 80px; left: 24px; }
+/* ── Positions (use CSS var for offset) ── */
+.wsb-atc-float--bottom-right { bottom: var(--wsb-float-offset, 24px); right: var(--wsb-float-offset, 24px); }
+.wsb-atc-float--bottom-left { bottom: var(--wsb-float-offset, 24px); left: var(--wsb-float-offset, 24px); }
+.wsb-atc-float--top-right { top: calc(var(--wsb-float-offset, 24px) + 32px); right: var(--wsb-float-offset, 24px); }
+.wsb-atc-float--top-left { top: calc(var(--wsb-float-offset, 24px) + 32px); left: var(--wsb-float-offset, 24px); }
 
 .wsb-atc-float__btn {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    background: #111827 !important;
+    background: var(--wsb-float-bg, #111827) !important;
     color: #fff !important;
     text-decoration: none !important;
     border: none !important;
@@ -1276,7 +1276,7 @@
 @media (max-width: 768px) {
     .wsb-atc-float--bottom-right,
     .wsb-atc-float--bottom-left {
-        bottom: 70px; /* Above sticky add to cart bar */
+        bottom: calc(var(--wsb-float-offset, 24px) + 56px); /* Above sticky add to cart bar */
     }
     .wsb-atc-float__text { display: none; }
     .wsb-atc-float__btn:has(.wsb-atc-float__text) {

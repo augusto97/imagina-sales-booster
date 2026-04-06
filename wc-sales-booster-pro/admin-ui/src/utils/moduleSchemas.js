@@ -2833,6 +2833,23 @@ const added_to_cart_popup = {
             hint: 'Text next to icon (makes it a pill shape). Leave empty for circle icon only.',
             showWhen: { key: 'show_floating_cart', value: true },
         },
+        {
+            key: 'floating_bg',
+            label: 'Button Color',
+            type: 'color',
+            default: '#111827',
+            showWhen: { key: 'show_floating_cart', value: true },
+        },
+        {
+            key: 'floating_offset',
+            label: 'Distance from Edge (px)',
+            type: 'number',
+            default: 24,
+            min: 8,
+            max: 80,
+            hint: 'Distance from the screen edge. Increase to avoid overlapping other elements.',
+            showWhen: { key: 'show_floating_cart', value: true },
+        },
     ],
     design: [
         {
