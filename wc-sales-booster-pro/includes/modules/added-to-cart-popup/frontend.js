@@ -141,35 +141,50 @@
         }
     }
 
-    /* ── Detect if product was just added (WC adds a notice on page reload) ── */
+    /* ── Intercept form.cart submit — AJAX add to cart ── */
 
-    function checkJustAdded() {
-        // Check URL param (most reliable — WC redirects with this after add).
-        var urlParams = new URLSearchParams( window.location.search );
-        if ( urlParams.has( 'added-to-cart' ) ) {
-            showPopup();
-            return;
-        }
-        // Also check for WC notice in the DOM.
-        var notice = document.querySelector( '.woocommerce-message' );
-        if ( notice ) {
-            showPopup();
-        }
-    }
-
-    /* ── Add loading state to Add to Cart button while WC processes ── */
-
-    function addLoadingFeedback() {
+    function interceptFormSubmit() {
         var form = document.querySelector( 'form.cart' );
         if ( ! form ) return;
 
-        form.addEventListener( 'submit', function () {
+        form.addEventListener( 'submit', function ( e ) {
+            e.preventDefault();
+
             var btn = form.querySelector( '.single_add_to_cart_button' );
-            if ( btn && ! btn.classList.contains( 'disabled' ) ) {
-                btn.classList.add( 'loading' );
-                btn.style.opacity = '0.7';
-                btn.style.pointerEvents = 'none';
-            }
+            if ( ! btn ) return;
+            if ( btn.classList.contains( 'disabled' ) || btn.hasAttribute( 'disabled' ) ) return;
+
+            var originalText = btn.textContent;
+            btn.classList.add( 'loading' );
+
+            var fd = new FormData( form );
+
+            fetch( window.location.href, {
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin',
+            } )
+            .then( function ( response ) {
+                if ( ! response.ok ) throw new Error( 'Failed' );
+                return response.text();
+            } )
+            .then( function () {
+                btn.classList.remove( 'loading' );
+                btn.classList.add( 'added' );
+
+                // Refresh WC cart fragments.
+                if ( window.jQuery ) {
+                    window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
+                }
+
+                showPopup();
+
+                setTimeout( function () { btn.classList.remove( 'added' ); }, 2000 );
+            } )
+            .catch( function () {
+                btn.classList.remove( 'loading' );
+                form.submit();
+            } );
         } );
     }
 
@@ -271,11 +286,8 @@
             } );
         }
 
-        // Check if a product was just added (page reload after WC form submit).
-        checkJustAdded();
-
-        // Add loading feedback to Add to Cart button.
-        addLoadingFeedback();
+        // Intercept form.cart for AJAX add to cart + popup.
+        interceptFormSubmit();
 
         // Floating cart button click.
         var floatBtn = document.querySelector( '[data-wsb-atc-float-btn]' );
