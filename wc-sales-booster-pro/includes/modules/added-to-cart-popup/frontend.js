@@ -141,59 +141,19 @@
         }
     }
 
-    /* ── Intercept form.cart submit (single product page) ── */
+    /* ── Detect if product was just added (WC adds a notice on page reload) ── */
 
-    function interceptFormSubmit() {
-        var form = document.querySelector( 'form.cart' );
-        if ( ! form ) return;
-
-        form.addEventListener( 'submit', function ( e ) {
-            e.preventDefault();
-
-            var btn = form.querySelector( '.single_add_to_cart_button' );
-            if ( ! btn ) return;
-            if ( btn.classList.contains( 'disabled' ) || btn.hasAttribute( 'disabled' ) ) return;
-
-            var originalText = btn.textContent;
-            btn.classList.add( 'loading' );
-
-            var fd = new FormData( form );
-
-            // Use WooCommerce's own add-to-cart AJAX URL for reliable cart saving.
-            var ajaxUrl = ( typeof wc_add_to_cart_params !== 'undefined' && wc_add_to_cart_params.wc_ajax_url )
-                ? wc_add_to_cart_params.wc_ajax_url.toString().replace( '%%endpoint%%', 'add_to_cart' )
-                : '/?wc-ajax=add_to_cart';
-
-            // For simple products, use WC AJAX. For others, POST to the page URL.
-            var productType = form.querySelector( '[name="product_id"]' ) ? 'variable' : 'simple';
-            var url = productType === 'simple' ? ajaxUrl : window.location.href;
-
-            fetch( url, {
-                method: 'POST',
-                body: fd,
-                credentials: 'same-origin',
-            } )
-            .then( function ( response ) {
-                if ( ! response.ok ) throw new Error( 'Request failed' );
-                return response.text();
-            } )
-            .then( function () {
-                btn.classList.remove( 'loading' );
-                btn.classList.add( 'added' );
-
-                refreshCartFragments();
-                showPopup();
-
-                setTimeout( function () {
-                    btn.classList.remove( 'added' );
-                }, 2000 );
-            } )
-            .catch( function () {
-                btn.classList.remove( 'loading' );
-                // Fallback: normal form submit.
-                form.submit();
-            } );
-        } );
+    function checkJustAdded() {
+        // WooCommerce adds a .woocommerce-message after successful add to cart.
+        var notice = document.querySelector( '.woocommerce-message' );
+        if ( notice && notice.textContent && notice.textContent.indexOf( config.productName || '' ) !== -1 ) {
+            showPopup();
+        }
+        // Also check URL param (some themes use ?added-to-cart=ID).
+        var urlParams = new URLSearchParams( window.location.search );
+        if ( urlParams.has( 'added-to-cart' ) || urlParams.has( 'add-to-cart' ) ) {
+            showPopup();
+        }
     }
 
     /* ── Refresh WooCommerce cart fragments (mini-cart, count, etc.) ── */
@@ -294,8 +254,8 @@
             } );
         }
 
-        // Intercept form.cart submit for single product page AJAX.
-        interceptFormSubmit();
+        // Check if a product was just added (page reload after WC form submit).
+        checkJustAdded();
 
         // Floating cart button click.
         var floatBtn = document.querySelector( '[data-wsb-atc-float-btn]' );
