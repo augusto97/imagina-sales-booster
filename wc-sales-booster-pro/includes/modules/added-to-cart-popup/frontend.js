@@ -193,9 +193,13 @@
 
                 setTimeout( function () { btn.classList.remove( 'added' ); }, 2000 );
             } )
-            .catch( function () {
+            .catch( function ( err ) {
                 btn.classList.remove( 'loading' );
-                form.submit();
+                console.warn( 'WSB Add to Cart AJAX failed, falling back to normal submit:', err );
+                // Remove the listener to avoid infinite loop, then submit normally.
+                var newForm = form.cloneNode( true );
+                form.parentNode.replaceChild( newForm, form );
+                newForm.submit();
             } );
         } );
     }
