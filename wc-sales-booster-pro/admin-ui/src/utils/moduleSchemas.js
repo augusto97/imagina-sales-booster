@@ -2592,22 +2592,6 @@ const sticky_add_to_cart = {
             type: 'toggle',
             default: false,
         },
-        { key: 'divider_mobile_buy', label: 'Mobile "Buy Now" Button', type: 'divider' },
-        {
-            key: 'mobile_buy_now',
-            label: 'Show "Buy Now" on Mobile',
-            type: 'toggle',
-            default: false,
-            hint: 'Adds a full-width "Buy Now" button below the sticky bar on mobile. Goes directly to checkout.',
-        },
-        {
-            key: 'mobile_buy_now_text',
-            label: '"Buy Now" Text',
-            type: 'text',
-            default: 'Buy Now',
-            hint: 'Example: "Comprar ahora"',
-            showWhen: { key: 'mobile_buy_now', value: true },
-        },
     ],
     design: [
         {
