@@ -614,19 +614,39 @@ export default function ModulePage() {
                                 }
                                 if (vt === 'country_select') {
                                     const COUNTRIES = [
-                                        'AF','AL','DZ','AR','AU','AT','BE','BO','BR','CA','CL','CN','CO','CR','CU','CZ','DK','DO','EC','EG','SV','FI','FR','DE',
-                                        'GR','GT','HN','HK','HU','IN','ID','IR','IQ','IE','IL','IT','JM','JP','KE','KR','KW','MX','MA','NL','NZ','NI','NG','NO',
-                                        'PK','PA','PY','PE','PH','PL','PT','PR','QA','RO','RU','SA','SG','ZA','ES','SE','CH','TW','TH','TR','AE','GB','US','UY','VE','VN',
+                                        {c:'US',n:'United States'},{c:'GB',n:'United Kingdom'},{c:'CA',n:'Canada'},{c:'MX',n:'Mexico'},
+                                        {c:'AR',n:'Argentina'},{c:'BR',n:'Brazil'},{c:'CL',n:'Chile'},{c:'CO',n:'Colombia'},{c:'VE',n:'Venezuela'},
+                                        {c:'PE',n:'Peru'},{c:'EC',n:'Ecuador'},{c:'UY',n:'Uruguay'},{c:'PY',n:'Paraguay'},{c:'BO',n:'Bolivia'},
+                                        {c:'CR',n:'Costa Rica'},{c:'PA',n:'Panama'},{c:'DO',n:'Dominican Republic'},{c:'GT',n:'Guatemala'},
+                                        {c:'HN',n:'Honduras'},{c:'SV',n:'El Salvador'},{c:'NI',n:'Nicaragua'},{c:'CU',n:'Cuba'},{c:'PR',n:'Puerto Rico'},
+                                        {c:'ES',n:'Spain'},{c:'FR',n:'France'},{c:'DE',n:'Germany'},{c:'IT',n:'Italy'},{c:'PT',n:'Portugal'},
+                                        {c:'NL',n:'Netherlands'},{c:'BE',n:'Belgium'},{c:'AT',n:'Austria'},{c:'CH',n:'Switzerland'},
+                                        {c:'SE',n:'Sweden'},{c:'NO',n:'Norway'},{c:'DK',n:'Denmark'},{c:'FI',n:'Finland'},
+                                        {c:'PL',n:'Poland'},{c:'CZ',n:'Czech Republic'},{c:'RO',n:'Romania'},{c:'HU',n:'Hungary'},
+                                        {c:'GR',n:'Greece'},{c:'IE',n:'Ireland'},{c:'RU',n:'Russia'},{c:'UA',n:'Ukraine'},{c:'TR',n:'Turkey'},
+                                        {c:'CN',n:'China'},{c:'JP',n:'Japan'},{c:'KR',n:'South Korea'},{c:'IN',n:'India'},
+                                        {c:'AU',n:'Australia'},{c:'NZ',n:'New Zealand'},{c:'SG',n:'Singapore'},{c:'TH',n:'Thailand'},
+                                        {c:'PH',n:'Philippines'},{c:'ID',n:'Indonesia'},{c:'MY',n:'Malaysia'},{c:'VN',n:'Vietnam'},
+                                        {c:'AE',n:'UAE'},{c:'SA',n:'Saudi Arabia'},{c:'IL',n:'Israel'},{c:'EG',n:'Egypt'},
+                                        {c:'ZA',n:'South Africa'},{c:'NG',n:'Nigeria'},{c:'KE',n:'Kenya'},{c:'MA',n:'Morocco'},
                                     ];
                                     return (
                                         <select className="wsb-select" value={rule.value ?? ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value })}>
                                             <option value="">Select country...</option>
-                                            {COUNTRIES.map(c => <option key={c} value={c}>{c}</option>)}
+                                            {COUNTRIES.map(c => <option key={c.c} value={c.c}>{c.n}</option>)}
                                         </select>
                                     );
                                 }
                                 if (vt === 'product_search') {
-                                    return <input className="wsb-input" type="number" value={rule.value ?? ''} placeholder="Product ID" style={{ flex: 1, maxWidth: 140 }} onChange={e => updateRule(gi, ri, { value: parseInt(e.target.value, 10) || '' })} />;
+                                    const currentIds = Array.isArray(rule.value) ? rule.value : (rule.value ? [rule.value] : []);
+                                    return (
+                                        <div style={{ flex: 1 }}>
+                                            <ProductSearch
+                                                value={currentIds}
+                                                onChange={(ids) => updateRule(gi, ri, { value: ids })}
+                                            />
+                                        </div>
+                                    );
                                 }
                                 if (vt === 'day_select') {
                                     return (
