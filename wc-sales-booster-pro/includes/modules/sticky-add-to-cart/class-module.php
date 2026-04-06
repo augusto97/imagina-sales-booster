@@ -38,6 +38,8 @@ class WSB_Module_Sticky_Add_To_Cart {
             'hide_desktop'      => false,
             'hide_tablet'       => false,
             'hide_mobile'       => false,
+            'mobile_buy_now'    => false,
+            'mobile_buy_now_text' => __( 'Buy Now', 'wsb-pro' ),
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -238,6 +240,17 @@ class WSB_Module_Sticky_Add_To_Cart {
                         </a>
                     <?php endif; ?>
                 </div>
+
+                <?php // Mobile-only Buy Now — full width bar below main actions.
+                if ( $s['mobile_buy_now'] ) :
+                    $mobile_checkout = add_query_arg( array( 'add-to-cart' => $product_id ), wc_get_checkout_url() );
+                ?>
+                <div class="wsb-satc__mobile-buy">
+                    <a href="<?php echo esc_url( $mobile_checkout ); ?>" class="wsb-satc__mobile-buy-btn">
+                        <?php echo esc_html( $s['mobile_buy_now_text'] ); ?>
+                    </a>
+                </div>
+                <?php endif; ?>
             </div>
         </div>
         <?php
