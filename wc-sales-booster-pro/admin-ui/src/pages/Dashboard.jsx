@@ -176,7 +176,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description="Manage all 47 conversion modules for your store" />
+      <PageHeader title="Dashboard" description="Manage all conversion modules for your store" />
       <ContentArea>
         <div style={styles.stats}>
           <div style={styles.statCard}>
