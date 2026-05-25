@@ -174,7 +174,7 @@ class WSB_Module_Clip_Coupon {
         $type = $coupon->get_discount_type();
         $amount = $coupon->get_amount();
         if ( 'percent' === $type ) return $amount . '%';
-        return wp_strip_all_tags( wc_price( $amount ) );
+        return html_entity_decode( wp_strip_all_tags( wc_price( $amount ) ) );
     }
 
     private function is_applied( $coupon ) {

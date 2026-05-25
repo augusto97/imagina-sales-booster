@@ -89,7 +89,7 @@ class WSB_Module_Chat_Button {
     private function build_href( $channel, $product, $s ) {
         $msg = str_replace(
             array( '{product_name}', '{product_url}', '{product_sku}', '{product_price}' ),
-            array( $product->get_name(), get_permalink( $product->get_id() ), $product->get_sku(), wp_strip_all_tags( wc_price( $product->get_price() ) ) ),
+            array( $product->get_name(), get_permalink( $product->get_id() ), $product->get_sku(), html_entity_decode( wp_strip_all_tags( wc_price( $product->get_price() ) ) ) ),
             $s['message']
         );
 

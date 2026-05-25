@@ -60,17 +60,17 @@ class WSB_Loader {
                 if ( ! $product ) continue;
                 $items[] = array(
                     'name'     => $product->get_name(),
-                    'price'    => wp_strip_all_tags( wc_price( $product->get_price() ) ),
+                    'price'    => html_entity_decode( wp_strip_all_tags( wc_price( $product->get_price() ) ) ),
                     'qty'      => $item['quantity'],
                     'image'    => wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_gallery_thumbnail' ) ?: '',
-                    'subtotal' => wp_strip_all_tags( wc_price( $item['line_total'] ) ),
+                    'subtotal' => html_entity_decode( wp_strip_all_tags( wc_price( $item['line_total'] ) ) ),
                     'url'      => $product->get_permalink(),
                 );
             }
 
             wp_send_json_success( array(
                 'items'     => $items,
-                'subtotal'  => wp_strip_all_tags( wc_price( $cart->get_subtotal() ) ),
+                'subtotal'  => html_entity_decode( wp_strip_all_tags( wc_price( $cart->get_subtotal() ) ) ),
                 'count'     => $cart->get_cart_contents_count(),
                 'cart_url'  => wc_get_cart_url(),
                 'checkout_url' => wc_get_checkout_url(),

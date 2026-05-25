@@ -110,7 +110,7 @@ class WSB_Module_Added_To_Cart_Popup {
             'productName'    => $product->get_name(),
             'productImage'   => wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_thumbnail' ),
             'productPrice'   => $product->get_price(),
-            'formattedPrice' => wp_strip_all_tags( wc_price( $product->get_price() ) ),
+            'formattedPrice' => html_entity_decode( wp_strip_all_tags( wc_price( $product->get_price() ) ) ),
             'autoClose'      => absint( $s['auto_close'] ),
             'style'          => $style,
             'checkoutUrl'    => $checkout_url,
@@ -271,7 +271,7 @@ class WSB_Module_Added_To_Cart_Popup {
     public function get_ajax_data( $product ) {
         $cart = WC()->cart;
         return array(
-            'cart_subtotal'   => $cart ? wp_strip_all_tags( wc_price( $cart->get_subtotal() ) ) : '',
+            'cart_subtotal'   => $cart ? html_entity_decode( wp_strip_all_tags( wc_price( $cart->get_subtotal() ) ) ) : '',
             'cart_item_count' => $cart ? $cart->get_cart_contents_count() : 0,
         );
     }

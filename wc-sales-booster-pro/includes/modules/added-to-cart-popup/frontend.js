@@ -242,7 +242,13 @@
         var closeBtn = popup.querySelector( '[data-wsb-atc-close]' );
         if ( closeBtn ) closeBtn.addEventListener( 'click', hidePopup );
         var overlay = popup.querySelector( '[data-wsb-atc-overlay]' );
-        if ( overlay ) overlay.addEventListener( 'click', hidePopup );
+        // Close on overlay click — but NOT on touch-move (prevents closing on mobile scroll).
+        if ( overlay ) {
+            var touchMoved = false;
+            overlay.addEventListener( 'touchstart', function () { touchMoved = false; }, { passive: true } );
+            overlay.addEventListener( 'touchmove', function () { touchMoved = true; }, { passive: true } );
+            overlay.addEventListener( 'click', function () { if ( ! touchMoved ) hidePopup(); } );
+        }
         var contBtn = popup.querySelector( '[data-wsb-atc-continue]' );
         if ( contBtn ) contBtn.addEventListener( 'click', hidePopup );
         document.addEventListener( 'keydown', function ( e ) {
