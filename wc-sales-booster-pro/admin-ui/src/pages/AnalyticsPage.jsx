@@ -1,8 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import PageHeader from '../components/Layout/PageHeader';
 import ContentArea from '../components/Layout/ContentArea';
 import { useModules } from '../hooks/useModules';
 import { MODULES, MODULE_CATEGORIES } from '../utils/constants';
+import { apiFetch } from '../utils/api';
+
+const RANGES = [
+  { id: '7', label: 'Last 7 days' },
+  { id: '30', label: 'Last 30 days' },
+  { id: '90', label: 'Last 90 days' },
+];
+
+function daysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toISOString().slice(0, 10);
+}
 
 const s = {
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16, marginBottom: 28 },
@@ -35,6 +48,53 @@ const s = {
 
 export default function AnalyticsPage() {
   const { modules, loading } = useModules();
+  const [range, setRange] = useState('30');
+  const [events, setEvents] = useState([]);
+  const [loadingEvents, setLoadingEvents] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingEvents(true);
+    (async () => {
+      try {
+        const data = await apiFetch(`analytics?start=${daysAgo(Number(range))}&end=${daysAgo(0)}`);
+        if (!cancelled) setEvents(Array.isArray(data) ? data : []);
+      } catch {
+        if (!cancelled) setEvents([]);
+      } finally {
+        if (!cancelled) setLoadingEvents(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [range]);
+
+  // Aggregate raw rows (module, event_type, total, event_date) per module.
+  const byModule = useMemo(() => {
+    const acc = {};
+    events.forEach((row) => {
+      const id = row.module;
+      if (!acc[id]) acc[id] = { impressions: 0, clicks: 0, conversions: 0 };
+      const n = Number(row.total) || 0;
+      if (row.event_type === 'impression') acc[id].impressions += n;
+      else if (row.event_type === 'click') acc[id].clicks += n;
+      else if (row.event_type === 'conversion') acc[id].conversions += n;
+    });
+    return acc;
+  }, [events]);
+
+  const totals = useMemo(() => {
+    return Object.values(byModule).reduce(
+      (t, m) => ({
+        impressions: t.impressions + m.impressions,
+        clicks: t.clicks + m.clicks,
+        conversions: t.conversions + m.conversions,
+      }),
+      { impressions: 0, clicks: 0, conversions: 0 }
+    );
+  }, [byModule]);
+
+  const hasData = totals.impressions > 0;
+  const fmt = (n) => new Intl.NumberFormat().format(n);
 
   const activeModules = modules.filter((m) => m.enabled);
   const inactiveModules = modules.filter((m) => !m.enabled);
@@ -48,7 +108,18 @@ export default function AnalyticsPage() {
 
   return (
     <>
-      <PageHeader title="Analytics & Overview" description="Module status and plugin overview" />
+      <PageHeader title="Analytics & Overview" description="Module impressions and plugin overview">
+        <select
+          className="wsb-select"
+          value={range}
+          onChange={(e) => setRange(e.target.value)}
+          style={{ minWidth: 150 }}
+        >
+          {RANGES.map((r) => (
+            <option key={r.id} value={r.id}>{r.label}</option>
+          ))}
+        </select>
+      </PageHeader>
 
       <ContentArea>
         {loading ? (
@@ -58,16 +129,16 @@ export default function AnalyticsPage() {
             {/* Summary Cards */}
             <div style={s.grid}>
               <div style={s.card}>
-                <div style={s.val}>{modules.length}</div>
-                <div style={s.label}>Total Modules</div>
+                <div style={s.val}>{loadingEvents ? '—' : fmt(totals.impressions)}</div>
+                <div style={s.label}>Impressions</div>
               </div>
               <div style={s.card}>
                 <div style={{ ...s.val, color: '#10B981' }}>{activeModules.length}</div>
-                <div style={s.label}>Active</div>
+                <div style={s.label}>Active Modules</div>
               </div>
               <div style={s.card}>
                 <div style={{ ...s.val, color: '#9CA3AF' }}>{inactiveModules.length}</div>
-                <div style={s.label}>Inactive</div>
+                <div style={s.label}>Inactive Modules</div>
               </div>
               <div style={s.card}>
                 <div style={{ ...s.val, color: '#4F46E5' }}>
@@ -75,6 +146,58 @@ export default function AnalyticsPage() {
                 </div>
                 <div style={s.label}>Activation Rate</div>
               </div>
+            </div>
+
+            {/* Impressions per module */}
+            <div style={s.section}>
+              <div style={s.sectionTitle}>Impressions per Module</div>
+              {loadingEvents ? (
+                <div style={s.empty}>Loading data...</div>
+              ) : !hasData ? (
+                <div style={s.empty}>
+                  No data recorded yet for this period.
+                  <div style={s.hint}>
+                    Impressions are recorded when a module actually renders on a product page.
+                    Make sure “Analytics” is enabled in Settings.
+                  </div>
+                </div>
+              ) : (
+                <div style={s.tableWrap}>
+                  <table className="wsb-table">
+                    <thead>
+                      <tr>
+                        <th>Module</th>
+                        <th style={{ textAlign: 'right' }}>Impressions</th>
+                        <th style={{ width: '40%' }}>Share</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(byModule)
+                        .sort((a, b) => b[1].impressions - a[1].impressions)
+                        .map(([id, m]) => {
+                          const mod = modules.find((x) => x.id === id);
+                          const pct = totals.impressions
+                            ? Math.round((m.impressions / totals.impressions) * 100)
+                            : 0;
+                          return (
+                            <tr key={id}>
+                              <td style={{ fontWeight: 500 }}>{mod?.name || id}</td>
+                              <td style={{ textAlign: 'right' }}>{fmt(m.impressions)}</td>
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                  <div style={{ flex: 1, height: 6, background: '#F3F4F6', borderRadius: 3, overflow: 'hidden' }}>
+                                    <div style={{ width: `${pct}%`, height: '100%', background: '#6366F1' }} />
+                                  </div>
+                                  <span style={{ fontSize: 12, color: '#6B7280', minWidth: 32 }}>{pct}%</span>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             {/* Active Modules by Category */}
@@ -152,10 +275,13 @@ export default function AnalyticsPage() {
 
             {/* Info about tracking */}
             <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px', fontSize: 13, color: '#6B7280' }}>
-              <strong style={{ color: '#374151' }}>About Analytics</strong>
+              <strong style={{ color: '#374151' }}>How impressions are recorded</strong>
               <p style={{ margin: '6px 0 0' }}>
-                This page shows the current status of all modules. Detailed analytics tracking
-                (impressions, clicks, conversions per module) will be available in a future update.
+                An impression is counted once per module per product on each page view where the
+                module actually renders — modules hidden by their display rules are not counted.
+                Events are buffered in memory and written in a single query after the response is
+                sent, so tracking adds nothing to page load time. Data older than the retention
+                period set in Settings is purged weekly.
               </p>
             </div>
           </>

@@ -27,6 +27,15 @@ class WSB_Module_Manager {
     /** @var array|null Active modules for current page (computed once). */
     private $active_for_page = null;
 
+    /** @var array Impressions buffered for this request. */
+    private $impressions = array();
+
+    /** @var bool Whether the shutdown flush is registered. */
+    private $shutdown_hooked = false;
+
+    /** @var bool|null Cached analytics_enabled setting. */
+    private $analytics_on = null;
+
     public function __construct( WSB_Rule_Engine $rule_engine, WSB_Cache_Manager $cache ) {
         $this->rule_engine = $rule_engine;
         $this->cache       = $cache;
@@ -392,7 +401,72 @@ class WSB_Module_Manager {
         if ( $instance && method_exists( $instance, 'render' ) ) {
             $config = $this->get_config( $module_id );
             $instance->render( $product, $config );
+            $this->track_impression( $module_id, $product->get_id() );
         }
+    }
+
+    /**
+     * Buffer an impression for the current request.
+     *
+     * Nothing is written here: events accumulate in memory and are flushed in
+     * one query on shutdown, keeping the visitor page load read-only.
+     *
+     * @param string $module_id  Module ID.
+     * @param int    $product_id Product ID.
+     */
+    private function track_impression( string $module_id, int $product_id ): void {
+        if ( ! $this->analytics_enabled() ) {
+            return;
+        }
+
+        $key = $module_id . ':' . $product_id;
+        if ( isset( $this->impressions[ $key ] ) ) {
+            return;
+        }
+
+        $this->impressions[ $key ] = array(
+            'module'     => $module_id,
+            'product_id' => $product_id,
+            'event_type' => 'impression',
+        );
+
+        if ( ! $this->shutdown_hooked ) {
+            $this->shutdown_hooked = true;
+            add_action( 'shutdown', array( $this, 'flush_impressions' ), 99 );
+        }
+    }
+
+    /**
+     * Whether impression tracking is switched on in global settings.
+     *
+     * @return bool
+     */
+    private function analytics_enabled(): bool {
+        if ( null === $this->analytics_on ) {
+            $settings           = json_decode( get_option( 'wsb_global_settings', '{}' ), true );
+            $this->analytics_on = ! empty( $settings['analytics_enabled'] );
+        }
+        return $this->analytics_on;
+    }
+
+    /**
+     * Write buffered impressions in a single query, after the response.
+     */
+    public function flush_impressions(): void {
+        if ( empty( $this->impressions ) ) {
+            return;
+        }
+
+        $events            = array_values( $this->impressions );
+        $this->impressions = array();
+
+        // Send the response first when the SAPI allows it, so tracking never
+        // adds to time-to-first-byte.
+        if ( function_exists( 'fastcgi_finish_request' ) ) {
+            fastcgi_finish_request();
+        }
+
+        WSB_DB::record_events_batch( $events );
     }
 
     /**
@@ -519,9 +593,29 @@ class WSB_Module_Manager {
     }
 
     /**
-     * Get active modules for the current page.
+     * Hooks that only fire on product archive / catalog pages.
+     */
+    private const ARCHIVE_HOOKS = array(
+        'woocommerce_before_shop_loop_item_title',
+        'woocommerce_after_shop_loop_item',
+        'woocommerce_after_shop_loop_item_title',
+        'woocommerce_shop_loop_item_title',
+    );
+
+    /**
+     * Hooks that are not tied to the product template (footer / floating).
+     */
+    private const GLOBAL_HOOKS = array( 'wp_footer', 'wp_head', 'wp_body_open' );
+
+    /**
+     * Get modules that will actually render on the current page.
      *
-     * @return array
+     * Unlike a plain "enabled" check, this evaluates the rule engine against
+     * the queried product and filters by page context, so assets are only
+     * loaded for modules whose output really appears. Modules that are
+     * enabled but hidden by their rules contribute zero bytes.
+     *
+     * @return array Module ID => instance.
      */
     public function get_active_modules_for_page(): array {
         if ( null !== $this->active_for_page ) {
@@ -530,13 +624,60 @@ class WSB_Module_Manager {
 
         $this->active_for_page = array();
 
+        $is_single  = function_exists( 'is_product' ) && is_product();
+        $is_archive = function_exists( 'is_shop' ) && ( is_shop() || is_product_category() || is_product_tag() );
+
+        // Resolve the product for rule evaluation on single product pages.
+        $product = null;
+        if ( $is_single ) {
+            $product = wc_get_product( get_queried_object_id() );
+        }
+
         foreach ( $this->registry as $module_id => $def ) {
             $config = $this->get_config( $module_id );
-            if ( ! empty( $config['enabled'] ) ) {
-                $instance = $this->get_module( $module_id );
-                if ( $instance ) {
-                    $this->active_for_page[ $module_id ] = $instance;
+
+            if ( empty( $config['enabled'] ) ) {
+                continue;
+            }
+
+            $hook = ! empty( $config['hook'] ) ? $config['hook'] : ( $def['hook'] ?? '' );
+
+            // Backend-only modules never need assets.
+            if ( empty( $hook ) ) {
+                continue;
+            }
+
+            $is_archive_hook = in_array( $hook, self::ARCHIVE_HOOKS, true );
+            $is_global_hook  = in_array( $hook, self::GLOBAL_HOOKS, true );
+
+            // Page context must match the hook's rendering surface.
+            if ( $is_archive_hook ) {
+                if ( ! $is_archive && ! $is_single ) {
+                    continue;
                 }
+            } elseif ( ! $is_global_hook ) {
+                // Product-template hook: single product pages only.
+                if ( ! $is_single ) {
+                    // Best Seller Badge opts into the catalog separately.
+                    $catalog_optin = 'best_seller_badge' === $module_id
+                        && ! empty( $config['settings']['show_on_catalog'] );
+                    if ( ! $catalog_optin || ! $is_archive ) {
+                        continue;
+                    }
+                }
+            }
+
+            // Evaluate rules — skip modules the rule engine would hide.
+            if ( $product instanceof WC_Product ) {
+                $rules = $this->get_rules( $module_id, $product );
+                if ( ! $this->rule_engine->evaluate( $rules, $product ) ) {
+                    continue;
+                }
+            }
+
+            $instance = $this->get_module( $module_id );
+            if ( $instance ) {
+                $this->active_for_page[ $module_id ] = $instance;
             }
         }
 

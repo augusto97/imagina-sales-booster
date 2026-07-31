@@ -143,6 +143,7 @@
         var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) ? wsbData.ajaxUrl : '/wp-admin/admin-ajax.php';
         var fd = new FormData();
         fd.append( 'action', 'wsb_mini_cart' );
+        if ( typeof wsbData !== 'undefined' && wsbData.nonce ) fd.append( 'nonce', wsbData.nonce );
 
         fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
             .then( function ( r ) { return r.json(); } )
@@ -166,6 +167,7 @@
         var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) ? wsbData.ajaxUrl : '/wp-admin/admin-ajax.php';
         var fd = new FormData();
         fd.append( 'action', 'wsb_mini_cart' );
+        if ( typeof wsbData !== 'undefined' && wsbData.nonce ) fd.append( 'nonce', wsbData.nonce );
 
         fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
             .then( function ( r ) { return r.json(); } )
@@ -190,12 +192,41 @@
                     d.items.forEach( function ( item ) {
                         var row = document.createElement( 'div' );
                         row.className = 'wsb-atc-popup__product';
-                        row.innerHTML =
-                            ( item.image ? '<div class="wsb-atc-popup__image"><img class="wsb-atc-popup__img" src="' + item.image + '" alt="" /></div>' : '' ) +
-                            '<div class="wsb-atc-popup__details">' +
-                                '<h4 class="wsb-atc-popup__name">' + item.name + ( item.qty > 1 ? ' <span style="color:#6B7280;font-weight:400">×' + item.qty + '</span>' : '' ) + '</h4>' +
-                                '<span class="wsb-atc-popup__price">' + item.subtotal + '</span>' +
-                            '</div>';
+
+                        // Build with DOM APIs — product names and prices are
+                        // author-controlled data and must never be parsed as HTML.
+                        if ( item.image ) {
+                            var imgBox = document.createElement( 'div' );
+                            imgBox.className = 'wsb-atc-popup__image';
+                            var img = document.createElement( 'img' );
+                            img.className = 'wsb-atc-popup__img';
+                            img.src = item.image;
+                            img.alt = '';
+                            imgBox.appendChild( img );
+                            row.appendChild( imgBox );
+                        }
+
+                        var details = document.createElement( 'div' );
+                        details.className = 'wsb-atc-popup__details';
+
+                        var nameEl = document.createElement( 'h4' );
+                        nameEl.className = 'wsb-atc-popup__name';
+                        nameEl.textContent = item.name || '';
+                        if ( item.qty > 1 ) {
+                            var qtyEl = document.createElement( 'span' );
+                            qtyEl.style.color = '#6B7280';
+                            qtyEl.style.fontWeight = '400';
+                            qtyEl.textContent = ' ×' + item.qty;
+                            nameEl.appendChild( qtyEl );
+                        }
+                        details.appendChild( nameEl );
+
+                        var priceEl = document.createElement( 'span' );
+                        priceEl.className = 'wsb-atc-popup__price';
+                        priceEl.textContent = item.subtotal || '';
+                        details.appendChild( priceEl );
+
+                        row.appendChild( details );
                         container.appendChild( row );
                     } );
 
@@ -220,6 +251,7 @@
         var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) ? wsbData.ajaxUrl : '/wp-admin/admin-ajax.php';
         var fd = new FormData();
         fd.append( 'action', 'wsb_mini_cart' );
+        if ( typeof wsbData !== 'undefined' && wsbData.nonce ) fd.append( 'nonce', wsbData.nonce );
 
         fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
             .then( function ( r ) { return r.json(); } )

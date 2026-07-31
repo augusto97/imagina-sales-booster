@@ -195,6 +195,9 @@ class WSB_Rule_Engine {
      */
     private function get_context(): array {
         if ( ! empty( $this->context ) ) {
+            // Cart data is refreshed on every read: the context may have been
+            // built before WC()->cart existed, and the cart changes mid-request.
+            $this->refresh_cart_context();
             return $this->context;
         }
 
@@ -216,17 +219,31 @@ class WSB_Rule_Engine {
         $this->context['visitor_state']   = $geo['state'];
         $this->context['visitor_city']    = $geo['city'];
 
-        // Cart data (only if cart exists).
-        if ( function_exists( 'WC' ) && WC()->cart ) {
-            $this->context['cart_total']      = (float) WC()->cart->get_cart_contents_total();
-            $this->context['cart_item_count']  = WC()->cart->get_cart_contents_count();
-            $this->context['cart_product_ids'] = array_map( static function ( $item ) {
-                return $item['product_id'];
-            }, WC()->cart->get_cart() );
-            $this->context['cart_coupons']     = WC()->cart->get_applied_coupons();
-        }
+        $this->refresh_cart_context();
 
         return $this->context;
+    }
+
+    /**
+     * Refresh the cart slice of the context.
+     *
+     * Kept separate from the rest of the context because the cart is the only
+     * part that changes during a request (and may not exist when the context
+     * is first built).
+     */
+    private function refresh_cart_context(): void {
+        if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+            return;
+        }
+
+        $cart = WC()->cart;
+
+        $this->context['cart_total']       = (float) $cart->get_cart_contents_total();
+        $this->context['cart_item_count']  = $cart->get_cart_contents_count();
+        $this->context['cart_product_ids'] = array_map( static function ( $item ) {
+            return (int) $item['product_id'];
+        }, $cart->get_cart() );
+        $this->context['cart_coupons']     = $cart->get_applied_coupons();
     }
 
     /**
@@ -510,18 +527,20 @@ class WSB_Rule_Engine {
      */
     private function register_default_evaluators(): void {
         // Product-specific.
+        // IDs arrive from the React admin as JSON strings; normalise both sides
+        // to integers so strict comparison actually matches.
         $this->evaluators['product_specific'] = static function ( $product, $op, $value, $ctx = array() ) {
-            $ids = (array) $value;
-            $match = in_array( $product->get_id(), $ids, true )
-                     || ( $product->get_parent_id() && in_array( $product->get_parent_id(), $ids, true ) );
+            $ids   = self::to_int_list( $value );
+            $match = in_array( (int) $product->get_id(), $ids, true )
+                     || ( $product->get_parent_id() && in_array( (int) $product->get_parent_id(), $ids, true ) );
             return 'is_not' === $op ? ! $match : $match;
         };
 
         // Category.
         $this->evaluators['category'] = static function ( $product, $op, $value, $ctx = array() ) {
-            $pid  = $product->get_parent_id() ?: $product->get_id();
-            $cats = wc_get_product_cat_ids( $pid );
-            $ids  = (array) $value;
+            $pid   = $product->get_parent_id() ?: $product->get_id();
+            $cats  = array_map( 'intval', (array) wc_get_product_cat_ids( $pid ) );
+            $ids   = self::to_int_list( $value );
             $match = ! empty( array_intersect( $cats, $ids ) );
 
             if ( 'is_not' === $op ) return ! $match;
@@ -530,9 +549,10 @@ class WSB_Rule_Engine {
 
         // Tag.
         $this->evaluators['tag'] = static function ( $product, $op, $value, $ctx = array() ) {
-            $pid  = $product->get_parent_id() ?: $product->get_id();
-            $tags = wp_get_post_terms( $pid, 'product_tag', array( 'fields' => 'ids' ) );
-            $ids  = (array) $value;
+            $pid   = $product->get_parent_id() ?: $product->get_id();
+            $terms = wp_get_post_terms( $pid, 'product_tag', array( 'fields' => 'ids' ) );
+            $tags  = is_wp_error( $terms ) ? array() : array_map( 'intval', $terms );
+            $ids   = self::to_int_list( $value );
             $match = ! empty( array_intersect( $tags, $ids ) );
             return 'is_not' === $op ? ! $match : $match;
         };
@@ -592,7 +612,9 @@ class WSB_Rule_Engine {
 
         // SKU.
         $this->evaluators['sku'] = static function ( $product, $op, $value, $ctx = array() ) {
-            $sku = $product->get_sku();
+            $sku   = (string) $product->get_sku();
+            $value = self::to_string( $value );
+            if ( '' === $value ) return false;
             if ( 'is' === $op ) return $sku === $value;
             if ( 'contains' === $op ) return false !== strpos( $sku, $value );
             if ( 'starts_with' === $op ) return 0 === strpos( $sku, $value );
@@ -664,12 +686,30 @@ class WSB_Rule_Engine {
             return $ctx['device_type'] === $value;
         };
 
-        // Date range.
+        // Date range — compares timestamps so date+time values ("2026-07-31T14:00"
+        // from the admin's datetime-local input) are honoured, not just the date.
         $this->evaluators['date_range'] = static function ( $product, $op, $value, $ctx = array() ) {
-            $now = current_time( 'Y-m-d' );
-            $start = $value['start'] ?? '';
-            $end   = $value['end'] ?? '';
-            return $now >= $start && $now <= $end;
+            if ( ! is_array( $value ) ) {
+                return true;
+            }
+
+            $now   = (int) current_time( 'timestamp' ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp
+            $start = ! empty( $value['start'] ) ? strtotime( (string) $value['start'] ) : false;
+            $end   = ! empty( $value['end'] ) ? strtotime( (string) $value['end'] ) : false;
+
+            // A date with no time component ends at 23:59:59, not 00:00:00.
+            if ( $end && ! preg_match( '/[T ]\d{1,2}:\d{2}/', (string) $value['end'] ) ) {
+                $end += DAY_IN_SECONDS - 1;
+            }
+
+            if ( $start && $now < $start ) {
+                return false;
+            }
+            if ( $end && $now > $end ) {
+                return false;
+            }
+
+            return true;
         };
 
         // Day of week.
@@ -705,11 +745,12 @@ class WSB_Rule_Engine {
 
         // Cart has coupon.
         $this->evaluators['cart_has_coupon'] = static function ( $product, $op, $value, $ctx ) {
-            $coupons = $ctx['cart_coupons'] ?? array();
-            if ( empty( $value ) ) {
+            $coupons = (array) ( $ctx['cart_coupons'] ?? array() );
+            $code    = strtolower( self::to_string( $value ) );
+            if ( '' === $code ) {
                 $match = ! empty( $coupons );
             } else {
-                $match = in_array( strtolower( $value ), array_map( 'strtolower', $coupons ), true );
+                $match = in_array( $code, array_map( 'strtolower', $coupons ), true );
             }
             return 'has_not' === $op ? ! $match : $match;
         };
@@ -728,8 +769,10 @@ class WSB_Rule_Engine {
 
         // URL contains.
         $this->evaluators['url_contains'] = static function ( $product, $op, $value, $ctx ) {
-            $url   = $ctx['current_url'] ?? '';
-            $match = false !== strpos( $url, $value );
+            $needle = self::to_string( $value );
+            if ( '' === $needle ) return true;
+            $url   = (string) ( $ctx['current_url'] ?? '' );
+            $match = false !== strpos( $url, $needle );
             return 'not_contains' === $op ? ! $match : $match;
         };
 
@@ -743,17 +786,59 @@ class WSB_Rule_Engine {
 
         // Visitor state.
         $this->evaluators['visitor_state'] = static function ( $product, $op, $value, $ctx ) {
-            $state = strtolower( $ctx['visitor_state'] ?? '' );
-            $match = false !== strpos( $state, strtolower( $value ) );
+            $needle = strtolower( self::to_string( $value ) );
+            if ( '' === $needle ) return true;
+            $state = strtolower( (string) ( $ctx['visitor_state'] ?? '' ) );
+            $match = false !== strpos( $state, $needle );
             return 'is_not' === $op ? ! $match : $match;
         };
 
         // Visitor city.
         $this->evaluators['visitor_city'] = static function ( $product, $op, $value, $ctx ) {
-            $city  = strtolower( $ctx['visitor_city'] ?? '' );
-            $match = false !== strpos( $city, strtolower( $value ) );
+            $needle = strtolower( self::to_string( $value ) );
+            if ( '' === $needle ) return true;
+            $city  = strtolower( (string) ( $ctx['visitor_city'] ?? '' ) );
+            $match = false !== strpos( $city, $needle );
             return 'is_not' === $op ? ! $match : $match;
         };
+    }
+
+    /**
+     * Normalise a rule value into a list of integers.
+     *
+     * Values arrive from the React admin as JSON, where IDs are frequently
+     * strings. Strict comparisons need both sides to be real integers.
+     *
+     * @param mixed $value Raw rule value.
+     * @return int[]
+     */
+    private static function to_int_list( $value ): array {
+        if ( null === $value || '' === $value ) {
+            return array();
+        }
+        if ( is_string( $value ) && false !== strpos( $value, ',' ) ) {
+            $value = explode( ',', $value );
+        }
+        return array_values( array_filter( array_map( 'intval', (array) $value ) ) );
+    }
+
+    /**
+     * Normalise a rule value into a scalar string.
+     *
+     * Guards the string evaluators against array values, which would raise a
+     * TypeError on PHP 8 and take down the whole page.
+     *
+     * @param mixed $value Raw rule value.
+     * @return string
+     */
+    private static function to_string( $value ): string {
+        if ( is_array( $value ) ) {
+            $value = reset( $value );
+        }
+        if ( is_scalar( $value ) ) {
+            return (string) $value;
+        }
+        return '';
     }
 
     /**

@@ -32,11 +32,10 @@
         submitBtn.textContent = '...';
 
         var body = new FormData();
-        body.append( 'action', 'wsb_dynamic_data' );
+        body.append( 'action', 'wsb_bis_subscribe' );
         body.append( 'nonce', nonceInput ? nonceInput.value : '' );
-        body.append( 'data[product_id]', productId );
-        body.append( 'data[modules][]', 'back_in_stock_subscribe' );
-        body.append( 'data[email]', email );
+        body.append( 'product_id', productId );
+        body.append( 'email', email );
 
         var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl )
             ? wsbData.ajaxUrl

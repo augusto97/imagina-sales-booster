@@ -114,19 +114,12 @@
             btn.textContent = '...';
 
             var fd = new FormData();
+            // Display settings are read server-side from the module config;
+            // only the request context travels over the wire.
             fd.append( 'action', 'wsb_load_more_recs' );
+            fd.append( 'nonce', ( typeof wsbData !== 'undefined' && wsbData.nonce ) ? wsbData.nonce : '' );
             fd.append( 'product_id', config.product_id );
-            fd.append( 'source', config.source || 'mixed' );
-            fd.append( 'fallback', config.fallback || 'popular' );
             fd.append( 'per_load', config.per_load || 6 );
-            fd.append( 'show_price', config.show_price ? '1' : '' );
-            fd.append( 'show_rating', config.show_rating ? '1' : '' );
-            fd.append( 'show_sold', config.show_sold ? '1' : '' );
-            fd.append( 'sold_text', config.sold_text || '' );
-            fd.append( 'show_shipping', config.show_shipping ? '1' : '' );
-            fd.append( 'shipping_text', config.shipping_text || '' );
-            fd.append( 'show_button', config.show_button ? '1' : '' );
-            fd.append( 'button_text', config.button_text || '' );
             shownIds.forEach( function ( id ) { fd.append( 'exclude[]', id ); } );
 
             fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )

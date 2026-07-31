@@ -42,15 +42,25 @@ class WSB_Loader {
         // SVG upload support (if enabled in settings).
         $this->maybe_enable_svg_uploads();
 
+        // Apply pending database schema upgrades (file-replacement updates
+        // never fire the activation hook).
+        add_action( 'admin_init', array( 'WSB_Activator', 'maybe_upgrade' ) );
+
         // Register custom post types.
         add_action( 'init', array( $this, 'register_post_types' ) );
 
         // Register custom cron schedules.
         add_filter( 'cron_schedules', array( $this, 'add_cron_schedules' ) );
 
+        // Back in Stock: subscription endpoint + restock notifications.
+        require_once WSB_PLUGIN_DIR . 'includes/modules/back-in-stock/class-module.php';
+        WSB_Module_Back_In_Stock::register_hooks();
+
         // Mini Cart: AJAX handler to get all cart items as HTML.
         $mini_cart_handler = function () {
-            if ( ! WC()->cart ) wp_send_json_error();
+            check_ajax_referer( 'wsb_frontend', 'nonce' );
+
+            if ( ! function_exists( 'WC' ) || ! WC()->cart ) wp_send_json_error();
 
             $cart  = WC()->cart;
             $items = array();
@@ -85,9 +95,21 @@ class WSB_Loader {
             $code = isset( $_POST['coupon_code'] ) ? wc_format_coupon_code( wp_unslash( $_POST['coupon_code'] ) ) : '';
             if ( empty( $code ) ) wp_send_json_error();
 
+            if ( ! function_exists( 'WC' ) || ! WC()->cart ) wp_send_json_error();
+
             wc_clear_notices();
             WC()->cart->apply_coupon( $code );
             wc_clear_notices();
+
+            // Record the clip for the analytics dashboard.
+            $coupon = new WC_Coupon( $code );
+            if ( $coupon->get_id() ) {
+                WSB_DB::clip_coupon(
+                    $coupon->get_id(),
+                    (string) ( WC()->session ? WC()->session->get_customer_id() : '' ),
+                    get_current_user_id()
+                );
+            }
 
             // Don't try to read cart state — it's unreliable in AJAX.
             // JS will reload the page to get the real state.
@@ -246,6 +268,155 @@ class WSB_Loader {
             $elementor = new WSB_Elementor( $this->module_manager );
             $elementor->init();
         }
+
+        // Block template (FSE) compatibility: classic WooCommerce hooks do not
+        // fire in block-built product templates, so modules are injected around
+        // the equivalent WooCommerce blocks instead.
+        require_once WSB_PLUGIN_DIR . 'includes/integrations/class-wsb-block-templates.php';
+        $block_templates = new WSB_Block_Templates( $this->module_manager );
+        $block_templates->init();
+    }
+
+    /**
+     * SVG elements permitted after sanitization.
+     */
+    private const SVG_ALLOWED_TAGS = array(
+        'svg', 'g', 'defs', 'symbol', 'use', 'title', 'desc', 'metadata',
+        'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
+        'text', 'tspan', 'textpath',
+        'lineargradient', 'radialgradient', 'stop', 'pattern',
+        'clippath', 'mask', 'filter',
+        'fegaussianblur', 'feoffset', 'feblend', 'femerge', 'femergenode',
+        'fecolormatrix', 'fecomposite', 'feflood',
+        'marker', 'style',
+    );
+
+    /**
+     * SVG attributes permitted after sanitization.
+     */
+    private const SVG_ALLOWED_ATTRS = array(
+        'id', 'class', 'style', 'transform', 'viewbox', 'xmlns', 'xmlns:xlink',
+        'version', 'width', 'height', 'x', 'y', 'x1', 'y1', 'x2', 'y2',
+        'cx', 'cy', 'r', 'rx', 'ry', 'd', 'points', 'dx', 'dy',
+        'fill', 'fill-rule', 'fill-opacity', 'stroke', 'stroke-width',
+        'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray',
+        'stroke-dashoffset', 'stroke-opacity', 'stroke-miterlimit',
+        'opacity', 'offset', 'stop-color', 'stop-opacity',
+        'gradientunits', 'gradienttransform', 'spreadmethod',
+        'patternunits', 'clip-path', 'clip-rule', 'mask', 'filter',
+        'font-family', 'font-size', 'font-weight', 'font-style',
+        'text-anchor', 'dominant-baseline', 'letter-spacing',
+        'preserveaspectratio', 'aria-hidden', 'aria-label', 'role',
+        'in', 'in2', 'result', 'stddeviation', 'type', 'values', 'mode',
+        'markerwidth', 'markerheight', 'refx', 'refy', 'orient',
+    );
+
+    /**
+     * Sanitize an uploaded SVG with a tag/attribute allowlist.
+     *
+     * The previous implementation matched a list of dangerous patterns, which
+     * is trivially bypassed with entity or namespace tricks. Parsing the
+     * document and dropping everything not explicitly permitted fails closed
+     * instead.
+     *
+     * @param array $file Upload array.
+     * @return array
+     */
+    public function sanitize_svg_upload( $file ) {
+        if ( 'image/svg+xml' !== ( $file['type'] ?? '' ) ) {
+            return $file;
+        }
+
+        if ( ! class_exists( 'DOMDocument' ) ) {
+            $file['error'] = __( 'SVG uploads require the PHP DOM extension.', 'wsb-pro' );
+            return $file;
+        }
+
+        $content = file_get_contents( $file['tmp_name'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        if ( false === $content || '' === trim( $content ) ) {
+            $file['error'] = __( 'The SVG file could not be read.', 'wsb-pro' );
+            return $file;
+        }
+
+        // Reject external entity declarations outright (XXE / billion laughs).
+        if ( preg_match( '/<!(?:DOCTYPE|ENTITY)/i', $content ) ) {
+            $file['error'] = __( 'This SVG file contains a document type declaration and was blocked.', 'wsb-pro' );
+            return $file;
+        }
+
+        $previous = libxml_use_internal_errors( true );
+
+        $dom                     = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+
+        $loaded = $dom->loadXML( $content, LIBXML_NONET | LIBXML_NOENT );
+
+        libxml_clear_errors();
+        libxml_use_internal_errors( $previous );
+
+        if ( ! $loaded || ! $dom->documentElement || 'svg' !== strtolower( $dom->documentElement->nodeName ) ) {
+            $file['error'] = __( 'This file is not a valid SVG image.', 'wsb-pro' );
+            return $file;
+        }
+
+        $this->strip_svg_node( $dom->documentElement );
+
+        $clean = $dom->saveXML();
+        if ( false === $clean ) {
+            $file['error'] = __( 'The SVG file could not be sanitized.', 'wsb-pro' );
+            return $file;
+        }
+
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents( $file['tmp_name'], $clean );
+
+        return $file;
+    }
+
+    /**
+     * Recursively remove disallowed elements and attributes from an SVG node.
+     *
+     * @param DOMElement $node Node to clean.
+     */
+    private function strip_svg_node( DOMElement $node ): void {
+        // Walk children backwards so removals do not shift the live NodeList.
+        for ( $i = $node->childNodes->length - 1; $i >= 0; $i-- ) {
+            $child = $node->childNodes->item( $i );
+
+            if ( $child instanceof DOMElement ) {
+                if ( ! in_array( strtolower( $child->nodeName ), self::SVG_ALLOWED_TAGS, true ) ) {
+                    $node->removeChild( $child );
+                    continue;
+                }
+                $this->strip_svg_node( $child );
+            } elseif ( $child instanceof DOMProcessingInstruction || $child instanceof DOMComment ) {
+                $node->removeChild( $child );
+            }
+        }
+
+        if ( ! $node->hasAttributes() ) {
+            return;
+        }
+
+        for ( $i = $node->attributes->length - 1; $i >= 0; $i-- ) {
+            $attr = $node->attributes->item( $i );
+            $name = strtolower( $attr->nodeName );
+            $val  = $attr->nodeValue;
+
+            // Drop anything not on the allowlist (covers every on* handler).
+            if ( ! in_array( $name, self::SVG_ALLOWED_ATTRS, true ) ) {
+                $node->removeAttribute( $attr->nodeName );
+                continue;
+            }
+
+            // Even allowed attributes must not carry a script or remote URL.
+            $normalized = strtolower( preg_replace( '/\s+/', '', html_entity_decode( (string) $val ) ) );
+            if ( false !== strpos( $normalized, 'javascript:' )
+                || false !== strpos( $normalized, 'data:text/html' )
+                || false !== strpos( $normalized, 'vbscript:' ) ) {
+                $node->removeAttribute( $attr->nodeName );
+            }
+        }
     }
 
     /**
@@ -274,36 +445,8 @@ class WSB_Loader {
             return $data;
         }, 10, 3 );
 
-        // Sanitize SVG on upload — strip dangerous content.
-        add_filter( 'wp_handle_upload_prefilter', static function ( $file ) {
-            if ( 'image/svg+xml' !== ( $file['type'] ?? '' ) ) {
-                return $file;
-            }
-
-            $content = file_get_contents( $file['tmp_name'] ); // phpcs:ignore
-
-            // Block dangerous patterns.
-            $dangerous = array(
-                '/<script/i',
-                '/on\w+\s*=/i',          // onclick, onload, onerror, etc.
-                '/<foreignObject/i',
-                '/<iframe/i',
-                '/<embed/i',
-                '/<object/i',
-                '/javascript\s*:/i',
-                '/data\s*:/i',
-                '/xlink:href\s*=\s*["\'](?!#)/i', // external xlink refs
-            );
-
-            foreach ( $dangerous as $pattern ) {
-                if ( preg_match( $pattern, $content ) ) {
-                    $file['error'] = __( 'This SVG file contains potentially unsafe content and was blocked.', 'wsb-pro' );
-                    return $file;
-                }
-            }
-
-            return $file;
-        } );
+        // Sanitize SVG on upload using an allowlist.
+        add_filter( 'wp_handle_upload_prefilter', array( $this, 'sanitize_svg_upload' ) );
 
         // Enable SVG preview in Media Library.
         add_filter( 'wp_prepare_attachment_for_js', static function ( $response ) {

@@ -10,6 +10,16 @@ defined( 'ABSPATH' ) || exit;
 class WSB_Activator {
 
     /**
+     * Schema version. Bump whenever a table definition changes so existing
+     * installs pick the change up on the next request instead of only on
+     * a fresh activation.
+     */
+    const DB_VERSION = '2';
+
+    /** Plugin tables, without the WordPress prefix. */
+    const TABLES = array( 'wsb_analytics', 'wsb_waitlist', 'wsb_coupon_clips' );
+
+    /**
      * Run activation tasks.
      */
     public static function activate(): void {
@@ -19,7 +29,47 @@ class WSB_Activator {
         self::schedule_crons();
 
         update_option( 'wsb_version', WSB_VERSION );
-        flush_rewrite_rules();
+        update_option( 'wsb_db_version', self::DB_VERSION );
+    }
+
+    /**
+     * Run pending schema upgrades on normal requests.
+     *
+     * Activation hooks only fire once, so a plugin update that changes a table
+     * would never reach sites that simply replaced the files. This runs
+     * dbDelta again whenever the stored schema version is behind.
+     */
+    public static function maybe_upgrade(): void {
+        $installed = get_option( 'wsb_db_version', '0' );
+
+        if ( version_compare( (string) $installed, self::DB_VERSION, '>=' ) && self::tables_exist() ) {
+            return;
+        }
+
+        self::create_tables();
+        self::schedule_crons();
+
+        update_option( 'wsb_db_version', self::DB_VERSION );
+        update_option( 'wsb_version', WSB_VERSION );
+    }
+
+    /**
+     * Whether every plugin table is present.
+     *
+     * @return bool
+     */
+    public static function tables_exist(): bool {
+        global $wpdb;
+
+        foreach ( self::TABLES as $suffix ) {
+            $table = $wpdb->prefix . $suffix;
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+            if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

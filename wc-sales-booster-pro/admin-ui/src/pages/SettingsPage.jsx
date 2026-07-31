@@ -19,6 +19,8 @@ const s = {
 
 const defaultSettings = {
   enable_svg_upload: false,
+  analytics_enabled: true,
+  analytics_retention_days: 90,
 };
 
 export default function SettingsPage() {
@@ -94,6 +96,38 @@ export default function SettingsPage() {
                   <div style={s.hint}>Allow SVG files in WordPress Media Library. Files are sanitized on upload to remove unsafe content.</div>
                 </div>
                 <Toggle checked={settings.enable_svg_upload} onChange={(v) => update('enable_svg_upload', v)} />
+              </div>
+            </div>
+
+            {/* Analytics */}
+            <div style={s.section}>
+              <div style={s.title}>Analytics</div>
+              <div style={s.row}>
+                <div>
+                  <div style={s.label}>Track Module Impressions</div>
+                  <div style={s.hint}>
+                    Counts how often each module renders on a product page. Events are buffered and
+                    written in one query after the response is sent — no impact on page load time.
+                  </div>
+                </div>
+                <Toggle checked={settings.analytics_enabled} onChange={(v) => update('analytics_enabled', v)} />
+              </div>
+              <div style={{ ...s.row, borderBottom: 'none' }}>
+                <div>
+                  <div style={s.label}>Data Retention</div>
+                  <div style={s.hint}>Older records are deleted automatically each week.</div>
+                </div>
+                <select
+                  className="wsb-select"
+                  value={settings.analytics_retention_days}
+                  onChange={(e) => update('analytics_retention_days', Number(e.target.value))}
+                  style={{ minWidth: 130 }}
+                >
+                  <option value={30}>30 days</option>
+                  <option value={90}>90 days</option>
+                  <option value={180}>180 days</option>
+                  <option value={365}>1 year</option>
+                </select>
               </div>
             </div>
 
