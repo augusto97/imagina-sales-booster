@@ -9,6 +9,7 @@ import { apiFetch } from '../utils/api';
 import { MODULES, CONDITION_TYPES, CONDITION_CATEGORIES } from '../utils/constants';
 import { MODULE_SCHEMAS, POSITION_OPTIONS_MAP } from '../utils/moduleSchemas';
 import ProductSearch from '../components/ProductSearch';
+import ModulePreview from '../components/ModulePreview';
 
 const MODULE_TABS = [
     { id: 'general', label: 'General' },
@@ -240,6 +241,8 @@ export default function ModulePage() {
     const [saving, setSaving] = useState(false);
     const [ruleCategories, setRuleCategories] = useState([]);
     const [ruleTags, setRuleTags] = useState([]);
+    const [previewProductId, setPreviewProductId] = useState(0);
+    const [pickingProduct, setPickingProduct] = useState(false);
 
     const moduleInfo = MODULES.find((m) => m.id === id);
     const schema = MODULE_SCHEMAS[id] || null;
@@ -451,7 +454,8 @@ export default function ModulePage() {
                 {loading ? (
                     <div style={s.placeholder}>Loading configuration...</div>
                 ) : (
-                    <div style={s.form}>
+                    <div className={activeTab === 'rules' ? undefined : 'wsb-config-split'}>
+                      <div style={activeTab === 'rules' ? s.form : undefined}>
                         {/* ── GENERAL TAB ──────────────────────── */}
                         {activeTab === 'general' && (
                             <>
@@ -775,6 +779,32 @@ export default function ModulePage() {
                             </>
                             );
                         })()}
+                      </div>
+
+                      {activeTab !== 'rules' && (
+                        <div>
+                          <ModulePreview
+                            moduleId={id}
+                            config={{ settings: config.settings || {}, design: config.design || {} }}
+                            productId={previewProductId}
+                            onPickProduct={() => setPickingProduct(true)}
+                          />
+                          {pickingProduct && (
+                            <div style={{ marginTop: 12 }}>
+                              <label style={s.label}>Preview with product</label>
+                              <ProductSearch
+                                value={previewProductId ? [previewProductId] : []}
+                                onChange={(ids) => {
+                                  setPreviewProductId(ids[ids.length - 1] || 0);
+                                  setPickingProduct(false);
+                                }}
+                                multiple={false}
+                              />
+                              <div style={s.hint}>Pick any product to see how this module renders for it.</div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                 )}
             </ContentArea>

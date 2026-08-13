@@ -46,6 +46,13 @@ class WSB_Rest_API {
             ),
         ) );
 
+        // Live preview.
+        register_rest_route( self::NAMESPACE, '/modules/(?P<id>[a-z_]+)/preview', array(
+            'methods'             => 'POST',
+            'callback'            => array( $this, 'preview_module' ),
+            'permission_callback' => array( $this, 'check_admin_permission' ),
+        ) );
+
         // Module rules.
         register_rest_route( self::NAMESPACE, '/modules/(?P<id>[a-z_]+)/rules', array(
             array(
@@ -293,6 +300,150 @@ class WSB_Rest_API {
         $this->module_manager->save_config( $id, $config );
 
         return new WP_REST_Response( array( 'success' => true, 'config' => $config ), 200 );
+    }
+
+    // ─── Live Preview ────────────────────────────────────
+
+    /**
+     * Render a module with the settings currently open in the editor.
+     *
+     * The module's own PHP render() is used so the preview is the same code
+     * path as the front end — no second implementation to drift out of sync.
+     * Display rules are deliberately NOT evaluated: the operator is looking at
+     * what the block is, not deciding whether it would show on one product.
+     */
+    public function preview_module( WP_REST_Request $request ): WP_REST_Response {
+        $id  = sanitize_key( $request->get_param( 'id' ) );
+        $def = $this->module_manager->get_registry_entry( $id );
+
+        if ( ! $def ) {
+            return new WP_REST_Response( array( 'message' => 'Module not found.' ), 404 );
+        }
+
+        $body = $request->get_json_params();
+        $body = is_array( $body ) ? $body : array();
+
+        // Merge the unsaved editor state over the stored config so the preview
+        // reflects what the operator is looking at, not what is on disk.
+        $config = array_merge(
+            $this->module_manager->get_config( $id ),
+            $this->sanitize_module_config( $body )
+        );
+
+        $product = $this->get_preview_product( $body['preview_product_id'] ?? 0, $id );
+
+        if ( ! $product ) {
+            return new WP_REST_Response( array(
+                'html'   => '',
+                'css'    => '',
+                'reason' => 'no_product',
+            ), 200 );
+        }
+
+        $instance = $this->module_manager->get_module( $id );
+        if ( ! $instance || ! method_exists( $instance, 'render' ) ) {
+            return new WP_REST_Response( array( 'html' => '', 'css' => '', 'reason' => 'no_renderer' ), 200 );
+        }
+
+        // Modules read the global $product; some also call is_product().
+        $previous          = $GLOBALS['product'] ?? null;
+        $GLOBALS['product'] = $product;
+
+        ob_start();
+        try {
+            $instance->render( $product, $config );
+        } catch ( \Throwable $e ) {
+            ob_end_clean();
+            $GLOBALS['product'] = $previous;
+            return new WP_REST_Response( array(
+                'html'   => '',
+                'css'    => '',
+                'reason' => 'error',
+                'detail' => $e->getMessage(),
+            ), 200 );
+        }
+        $html = (string) ob_get_clean();
+
+        $GLOBALS['product'] = $previous;
+
+        $css_file = WSB_PLUGIN_DIR . 'includes/modules/' . $def['class'] . '/frontend.css';
+        $css      = file_exists( $css_file )
+            ? (string) file_get_contents( $css_file ) // phpcs:ignore WordPress.WP.AlternativeFunctions
+            : '';
+
+        $js_file = WSB_PLUGIN_DIR . 'includes/modules/' . $def['class'] . '/frontend.js';
+        $js      = file_exists( $js_file )
+            ? (string) file_get_contents( $js_file ) // phpcs:ignore WordPress.WP.AlternativeFunctions
+            : '';
+
+        return new WP_REST_Response( array(
+            'html'    => $html,
+            'css'     => $css,
+            'js'      => $js,
+            'reason'  => '' === trim( $html ) ? 'empty' : '',
+            'product' => array(
+                'id'   => $product->get_id(),
+                'name' => $product->get_name(),
+            ),
+        ), 200 );
+    }
+
+    /**
+     * Pick a product to render the preview against.
+     *
+     * Prefers an explicit choice, then a product that is on sale and in stock
+     * (the state most modules have something to say about), then anything
+     * published.
+     *
+     * @param mixed  $requested Requested product ID.
+     * @param string $module_id Module being previewed.
+     * @return WC_Product|null
+     */
+    private function get_preview_product( $requested, string $module_id = '' ) {
+        $requested = absint( $requested );
+
+        if ( $requested ) {
+            $product = wc_get_product( $requested );
+            if ( $product ) {
+                return $product;
+            }
+        }
+
+        // Back in Stock only renders for a product that is out of stock, so a
+        // default in-stock sample would always preview as empty.
+        if ( 'back_in_stock' === $module_id ) {
+            $out = wc_get_products( array(
+                'limit'        => 1,
+                'status'       => 'publish',
+                'stock_status' => 'outofstock',
+                'return'       => 'objects',
+            ) );
+            if ( ! empty( $out ) ) {
+                return $out[0];
+            }
+        }
+
+        $on_sale = wc_get_products( array(
+            'limit'        => 1,
+            'status'       => 'publish',
+            'stock_status' => 'instock',
+            'include'      => wc_get_product_ids_on_sale(),
+            'return'       => 'objects',
+        ) );
+
+        if ( ! empty( $on_sale ) ) {
+            return $on_sale[0];
+        }
+
+        $any = wc_get_products( array(
+            'limit'   => 1,
+            'status'  => 'publish',
+            'orderby' => 'date',
+            'order'   => 'DESC',
+            'return'  => 'objects',
+        ) );
+
+        return ! empty( $any ) ? $any[0] : null;
     }
 
     // ─── Module Rules ────────────────────────────────────

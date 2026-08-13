@@ -22,7 +22,7 @@
   margin: 12px 20px 12px 0;
 }
 
-.wsb-boot {
+.wsb-admin .wsb-boot {
   padding: 40px 0;
   color: var(--wsb-gray-500);
   font-size: var(--wsb-text-base);
@@ -576,7 +576,7 @@
 /* ═══════════════════════════════════════
    Page header + content
    ═══════════════════════════════════════ */
-.wsb-page-header {
+.wsb-admin .wsb-page-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -587,12 +587,12 @@
   margin-bottom: 20px;
 }
 
-.wsb-page-header__text {
+.wsb-admin .wsb-page-header__text {
   flex: 1;
   min-width: 200px;
 }
 
-.wsb-page-header__title {
+.wsb-admin .wsb-page-header__title {
   font-size: 20px;
   font-weight: 700;
   line-height: 1.25;
@@ -601,19 +601,19 @@
   margin: 0;
 }
 
-.wsb-page-header__desc {
+.wsb-admin .wsb-page-header__desc {
   font-size: var(--wsb-text-sm);
   color: var(--wsb-gray-500);
   margin: 4px 0 0;
 }
 
-.wsb-page-header__actions {
+.wsb-admin .wsb-page-header__actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }
 
-.wsb-content {
+.wsb-admin .wsb-content {
   min-width: 0;
 }

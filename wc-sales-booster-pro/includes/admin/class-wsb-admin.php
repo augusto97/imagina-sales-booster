@@ -9,26 +9,35 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Admin {
 
+    /** @var string|false Hook suffix of the registered admin page. */
+    private $page_hook = false;
+
     /**
      * Initialize admin hooks.
      */
     public function init(): void {
-        add_action( 'admin_menu', array( $this, 'add_menu_pages' ) );
+        // Priority 60 puts the item after WooCommerce's own submenu entries.
+        add_action( 'admin_menu', array( $this, 'add_menu_pages' ), 60 );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
     }
 
     /**
-     * Register the admin menu page.
+     * Register the admin page as a WooCommerce submenu.
+     *
+     * The plugin extends WooCommerce, so it belongs under that menu rather
+     * than claiming a top-level slot of its own.
      */
     public function add_menu_pages(): void {
-        add_menu_page(
+        // Keep the returned suffix rather than hard-coding it: it changes with
+        // the parent menu (it was "toplevel_page_wsb-pro" while this was a
+        // top-level entry), and a stale string means assets never enqueue.
+        $this->page_hook = add_submenu_page(
+            'woocommerce',
             __( 'Sales Booster', 'wsb-pro' ),
             __( 'Sales Booster', 'wsb-pro' ),
             'manage_woocommerce',
             'wsb-pro',
-            array( $this, 'render_admin_page' ),
-            'dashicons-chart-line',
-            56
+            array( $this, 'render_admin_page' )
         );
     }
 
@@ -53,7 +62,7 @@ class WSB_Admin {
      * @param string $hook_suffix Current admin page hook.
      */
     public function enqueue_admin_assets( string $hook_suffix ): void {
-        if ( 'toplevel_page_wsb-pro' !== $hook_suffix ) {
+        if ( ! $this->page_hook || $hook_suffix !== $this->page_hook ) {
             return;
         }
 
