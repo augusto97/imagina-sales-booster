@@ -198,13 +198,14 @@ class WSB_Module_Back_In_Stock {
             wp_send_json_error( array( 'message' => __( 'Product not found.', 'wsb-pro' ) ) );
         }
 
-        // Basic flood protection: max 5 subscriptions per IP per hour.
+        // Basic flood protection: max 5 stored subscriptions per IP per hour.
+        // The counter is only incremented on a real insert below, so a visitor
+        // re-submitting an address they already registered does not burn quota.
         $ip_key = 'wsb_bis_' . md5( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) );
         $hits   = (int) get_transient( $ip_key );
         if ( $hits >= 5 ) {
             wp_send_json_error( array( 'message' => __( 'Too many requests. Please try again later.', 'wsb-pro' ) ) );
         }
-        set_transient( $ip_key, $hits + 1, HOUR_IN_SECONDS );
 
         global $wpdb;
         $table = $wpdb->prefix . 'wsb_waitlist';
@@ -229,6 +230,8 @@ class WSB_Module_Back_In_Stock {
         if ( ! $saved ) {
             wp_send_json_error( array( 'message' => __( 'Could not save your subscription. Please try again.', 'wsb-pro' ) ) );
         }
+
+        set_transient( $ip_key, $hits + 1, HOUR_IN_SECONDS );
 
         wp_send_json_success( array( 'message' => __( 'Subscribed!', 'wsb-pro' ) ) );
     }
@@ -280,6 +283,14 @@ class WSB_Module_Back_In_Stock {
             return;
         }
 
+        // Only queue products somebody is actually waiting for. Every product
+        // save touches this hook, so without the check the queue fills with
+        // products that have no subscribers and the worker burns a cron cycle
+        // on each one before reaching a real notification.
+        if ( ! self::has_subscribers( $product_id ) ) {
+            return;
+        }
+
         $queue = get_option( 'wsb_bis_queue', array() );
         if ( ! is_array( $queue ) ) {
             $queue = array();
@@ -297,6 +308,26 @@ class WSB_Module_Back_In_Stock {
     }
 
     /**
+     * Whether a product has anyone on its waitlist.
+     *
+     * @param int $product_id Product ID.
+     * @return bool
+     */
+    private static function has_subscribers( int $product_id ): bool {
+        global $wpdb;
+
+        $table = $wpdb->prefix . 'wsb_waitlist';
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+        return (bool) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT 1 FROM {$table} WHERE product_id = %d AND status = 'waiting' LIMIT 1",
+                $product_id
+            )
+        );
+    }
+
+    /**
      * Cron worker: email waitlist subscribers for queued products.
      *
      * Processes one product per run (batched at 50 emails) and
@@ -309,34 +340,43 @@ class WSB_Module_Back_In_Stock {
             return;
         }
 
-        $product_id = (int) array_shift( $queue );
-        update_option( 'wsb_bis_queue', $queue, false );
+        $settings = null;
+        $sent     = 0;
 
-        $product = wc_get_product( $product_id );
-        if ( ! $product || ! $product->is_in_stock() ) {
-            self::reschedule_if_pending( $queue );
-            return;
-        }
+        // Send up to 50 emails per run, but keep draining products that turn
+        // out to have nothing to send (restocked with no subscribers, deleted,
+        // or back out of stock) instead of spending a whole cron cycle on each.
+        while ( ! empty( $queue ) && $sent < 50 ) {
+            $product_id = (int) array_shift( $queue );
+            update_option( 'wsb_bis_queue', $queue, false );
 
-        $subscribers = WSB_DB::get_waitlist( $product_id, 'waiting' );
-        $subscribers = array_slice( $subscribers, 0, 50 );
+            $product = wc_get_product( $product_id );
+            if ( ! $product || ! $product->is_in_stock() ) {
+                continue;
+            }
 
-        if ( ! empty( $subscribers ) ) {
-            $settings = self::get_email_settings();
+            $subscribers = array_slice( WSB_DB::get_waitlist( $product_id, 'waiting' ), 0, 50 - $sent );
+            if ( empty( $subscribers ) ) {
+                continue;
+            }
+
+            if ( null === $settings ) {
+                $settings = self::get_email_settings();
+            }
 
             foreach ( $subscribers as $row ) {
-                $sent = self::send_email( $row['email'], $product, $settings );
-                if ( $sent ) {
+                if ( self::send_email( $row['email'], $product, $settings ) ) {
                     self::mark_notified( (int) $row['id'] );
                 }
+                $sent++;
             }
-        }
 
-        // More subscribers for this product? Put it back at the front.
-        $remaining = WSB_DB::get_waitlist( $product_id, 'waiting' );
-        if ( ! empty( $remaining ) ) {
-            array_unshift( $queue, $product_id );
-            update_option( 'wsb_bis_queue', $queue, false );
+            // Still people waiting on this product? Finish it next run.
+            if ( self::has_subscribers( $product_id ) ) {
+                array_unshift( $queue, $product_id );
+                update_option( 'wsb_bis_queue', $queue, false );
+                break;
+            }
         }
 
         self::reschedule_if_pending( $queue );

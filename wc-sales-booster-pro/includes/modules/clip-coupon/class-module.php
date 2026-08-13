@@ -97,18 +97,32 @@ class WSB_Module_Clip_Coupon {
     }
 
     private function get_clip_coupons( $product ) {
-        $posts = get_posts( array(
-            'post_type'      => 'shop_coupon',
-            'post_status'    => 'publish',
-            'posts_per_page' => 3,
-            'meta_query'     => array(
-                array( 'key' => '_wsb_clip_coupon', 'value' => 'yes' ),
-            ),
-        ) );
+        // The set of clippable coupons changes only when an operator edits a
+        // coupon, so the ID lookup (a meta_query costing several joins) is
+        // cached; per-product validity is still evaluated on every request.
+        $ids = get_transient( 'wsb_clip_coupon_ids' );
+
+        if ( ! is_array( $ids ) ) {
+            $ids = get_posts( array(
+                'post_type'      => 'shop_coupon',
+                'post_status'    => 'publish',
+                'posts_per_page' => 3,
+                'fields'         => 'ids',
+                'meta_query'     => array(
+                    array( 'key' => '_wsb_clip_coupon', 'value' => 'yes' ),
+                ),
+            ) );
+            set_transient( 'wsb_clip_coupon_ids', $ids, HOUR_IN_SECONDS );
+        }
+
+        if ( empty( $ids ) ) {
+            return array();
+        }
 
         $result = array();
-        foreach ( $posts as $p ) {
-            $coupon = new WC_Coupon( $p->ID );
+        foreach ( $ids as $coupon_id ) {
+            $coupon = new WC_Coupon( $coupon_id );
+            if ( ! $coupon->get_id() ) continue;
             if ( ! $this->is_valid_for_product( $coupon, $product ) ) continue;
 
             $result[] = array(

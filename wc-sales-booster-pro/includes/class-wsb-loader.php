@@ -120,6 +120,10 @@ class WSB_Loader {
 
         // Initialize frontend hooks.
         if ( ! is_admin() || wp_doing_ajax() ) {
+            // Load every WSB transient in one query so the per-module
+            // get_transient() calls that follow cost nothing.
+            add_action( 'wp', array( $this->cache_manager, 'prime' ), 1 );
+
             $this->module_manager->init_frontend();
             $this->asset_manager->init();
             $this->ajax_handler->init();
@@ -182,6 +186,7 @@ class WSB_Loader {
             add_action( 'woocommerce_coupon_options_save', function ( $post_id ) {
                 $val = isset( $_POST['_wsb_clip_coupon'] ) ? 'yes' : '';
                 update_post_meta( $post_id, '_wsb_clip_coupon', $val );
+                delete_transient( 'wsb_clip_coupon_ids' );
             } );
         }
 

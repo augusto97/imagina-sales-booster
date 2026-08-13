@@ -12,8 +12,8 @@ class WSB_Asset_Manager {
     /** @var WSB_Module_Manager */
     private $module_manager;
 
-    /** @var array CSS to inline in head. */
-    private $critical_css = array();
+    /** @var array Module ID => absolute path of CSS to inline in head. */
+    private $critical_files = array();
 
     /** @var array JS to load deferred. */
     private $deferred_js = array();
@@ -75,8 +75,9 @@ class WSB_Asset_Manager {
         $css_file = $module_dir . 'frontend.css';
         if ( file_exists( $css_file ) ) {
             if ( method_exists( $module, 'is_critical' ) && $module->is_critical() ) {
-                // Inline critical CSS (minified + cached to avoid disk reads).
-                $this->critical_css[] = $this->get_minified_css( $module_id, $css_file );
+                // Collected now, minified and cached as one blob in
+                // print_critical_css() — see the note there.
+                $this->critical_files[ $module_id ] = $css_file;
             } else {
                 wp_enqueue_style(
                     'wsb-' . $module_id,
@@ -126,36 +127,6 @@ class WSB_Asset_Manager {
     }
 
     /**
-     * Read a module's CSS, minified and cached in a transient.
-     *
-     * Inlining raw files added ~53KB of unminified CSS to <head>. Minifying
-     * once and caching keeps the critical path small without a build step.
-     *
-     * @param string $module_id Module ID.
-     * @param string $css_file  Absolute path to the CSS file.
-     * @return string
-     */
-    private function get_minified_css( string $module_id, string $css_file ): string {
-        $cache_key = 'wsb_min_css_' . $module_id . '_' . WSB_VERSION;
-
-        $cached = get_transient( $cache_key );
-        if ( is_string( $cached ) ) {
-            return $cached;
-        }
-
-        $css = file_get_contents( $css_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        if ( false === $css ) {
-            return '';
-        }
-
-        $css = self::minify_css( $css );
-
-        set_transient( $cache_key, $css, WEEK_IN_SECONDS );
-
-        return $css;
-    }
-
-    /**
      * Minify CSS: strip comments, collapse whitespace, trim around punctuation.
      *
      * @param string $css Raw CSS.
@@ -176,14 +147,40 @@ class WSB_Asset_Manager {
 
     /**
      * Print critical CSS inline in head.
+     *
+     * The whole set is minified and stored under a SINGLE transient keyed by
+     * the exact combination of critical modules on this page. Caching one blob
+     * per module cost one database read per module — nine extra queries on a
+     * page with nine critical modules, which is worse than simply reading the
+     * files. One key means at most one read.
      */
     public function print_critical_css(): void {
-        if ( empty( $this->critical_css ) ) {
+        if ( empty( $this->critical_files ) ) {
+            return;
+        }
+
+        ksort( $this->critical_files );
+        $cache_key = 'wsb_ccss_' . md5( WSB_VERSION . '|' . implode( ',', array_keys( $this->critical_files ) ) );
+
+        $css = get_transient( $cache_key );
+
+        if ( ! is_string( $css ) ) {
+            $css = '';
+            foreach ( $this->critical_files as $file ) {
+                $raw = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+                if ( false !== $raw ) {
+                    $css .= self::minify_css( $raw );
+                }
+            }
+            set_transient( $cache_key, $css, WEEK_IN_SECONDS );
+        }
+
+        if ( '' === $css ) {
             return;
         }
 
         echo '<style id="wsb-critical-css">';
-        echo implode( '', $this->critical_css ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo $css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo '</style>';
     }
 }
