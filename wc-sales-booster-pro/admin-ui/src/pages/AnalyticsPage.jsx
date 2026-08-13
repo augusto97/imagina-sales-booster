@@ -110,7 +110,7 @@ export default function AnalyticsPage() {
     <>
       <PageHeader title="Analytics & Overview" description="Module impressions and plugin overview">
         <select
-          className="wsb-select"
+          className="wsb-select wsb-select--auto"
           value={range}
           onChange={(e) => setRange(e.target.value)}
           style={{ minWidth: 150 }}

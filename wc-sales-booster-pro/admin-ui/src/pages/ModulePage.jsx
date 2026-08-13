@@ -17,7 +17,7 @@ const MODULE_TABS = [
 ];
 
 const s = {
-    form: { maxWidth: 720 },
+    form: { maxWidth: 860 },
     card: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 24, marginBottom: 20 },
     cardTitle: { fontSize: 15, fontWeight: 600, color: '#111827', marginBottom: 16 },
     field: { marginBottom: 16 },

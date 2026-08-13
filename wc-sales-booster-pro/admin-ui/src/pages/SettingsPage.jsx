@@ -6,12 +6,12 @@ import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
 
 const s = {
-  section: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 24, marginBottom: 20, maxWidth: 680 },
+  section: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 24, marginBottom: 20, maxWidth: 820 },
   title: { fontSize: 15, fontWeight: 600, color: '#111827', marginBottom: 16 },
   row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #F3F4F6' },
   label: { fontSize: 13, fontWeight: 500, color: '#374151' },
   hint: { fontSize: 12, color: '#6B7280', marginTop: 2 },
-  info: { background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px', maxWidth: 680, marginBottom: 20 },
+  info: { background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 12, padding: "16px 20px", maxWidth: 820, marginBottom: 20 },
   infoRow: { display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: 13 },
   infoLabel: { color: '#6B7280' },
   infoValue: { color: '#111827', fontWeight: 500 },
@@ -118,7 +118,7 @@ export default function SettingsPage() {
                   <div style={s.hint}>Older records are deleted automatically each week.</div>
                 </div>
                 <select
-                  className="wsb-select"
+                  className="wsb-select wsb-select--auto"
                   value={settings.analytics_retention_days}
                   onChange={(e) => update('analytics_retention_days', Number(e.target.value))}
                   style={{ minWidth: 130 }}

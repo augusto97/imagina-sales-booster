@@ -10,6 +10,12 @@ export default defineConfig({
     rollupOptions: {
       input: resolve(__dirname, 'src/index.jsx'),
       output: {
+        // IIFE is required, not cosmetic. Without a wrapper Rollup emits
+        // top-level declarations that land on `window`, and the minifier is
+        // free to name one of them `wp` — which overwrites WordPress's own
+        // `wp` namespace and breaks core scripts (svg-painter, the media
+        // modal, the colour picker) on this admin page.
+        format: 'iife',
         entryFileNames: 'admin.js',
         assetFileNames: (assetInfo) => {
           if (assetInfo.name && assetInfo.name.endsWith('.css')) {

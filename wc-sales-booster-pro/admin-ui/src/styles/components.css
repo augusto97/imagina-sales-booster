@@ -141,10 +141,16 @@
 
 .wsb-select {
   appearance: none;
+  -webkit-appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   padding-right: 32px;
+}
+
+.wsb-select--auto {
+  display: inline-block;
+  width: auto;
 }
 
 .wsb-label {
@@ -173,14 +179,30 @@
   cursor: pointer;
 }
 
-.wsb-toggle__input {
+/* The attribute selector is required: WordPress styles checkboxes with
+   `input[type=checkbox]` (specificity 0,1,1), which outranks a lone class and
+   would paint its own control on top of the switch. */
+.wsb-admin input[type="checkbox"].wsb-toggle__input {
   position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.wsb-admin input[type="checkbox"].wsb-toggle__input::before {
+  content: none; /* core draws a checkmark glyph here */
 }
 
 .wsb-toggle__slider {
+  display: block;      /* a bare <span> is inline: width/height would not apply */
+  flex-shrink: 0;
   width: 44px;
   height: 24px;
   background: var(--wsb-gray-300);
