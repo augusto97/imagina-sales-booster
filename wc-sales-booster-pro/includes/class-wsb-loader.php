@@ -46,6 +46,11 @@ class WSB_Loader {
         // never fire the activation hook).
         add_action( 'admin_init', array( 'WSB_Activator', 'maybe_upgrade' ) );
 
+        // Re-schedule any cron that is missing. Installs activated before the
+        // custom intervals were available at activation time are missing their
+        // six-hourly jobs; this repairs them without a re-activation.
+        add_action( 'admin_init', array( 'WSB_Activator', 'verify_crons' ), 20 );
+
         // Register custom post types.
         add_action( 'init', array( $this, 'register_post_types' ) );
 
@@ -243,15 +248,8 @@ class WSB_Loader {
      * @return array
      */
     public function add_cron_schedules( array $schedules ): array {
-        $schedules['six_hours'] = array(
-            'interval' => 6 * HOUR_IN_SECONDS,
-            'display'  => __( 'Every Six Hours', 'wsb-pro' ),
-        );
-        $schedules['monthly'] = array(
-            'interval' => 30 * DAY_IN_SECONDS,
-            'display'  => __( 'Monthly', 'wsb-pro' ),
-        );
-        return $schedules;
+        // Single source of truth, shared with the activator.
+        return array_merge( $schedules, WSB_Activator::custom_schedules() );
     }
 
     /**

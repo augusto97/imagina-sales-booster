@@ -167,20 +167,66 @@ class WSB_Activator {
         }
     }
 
+    /** Cron hook => recurrence. */
+    const CRONS = array(
+        'wsb_recalculate_best_sellers' => 'six_hours',
+        'wsb_recalculate_satisfaction' => 'six_hours',
+        'wsb_cleanup_analytics'        => 'weekly',
+        'wsb_cleanup_coupon_clips'     => 'daily',
+        'wsb_cleanup_waitlist'         => 'monthly',
+        'wsb_check_flash_sales'        => 'hourly',
+    );
+
+    /**
+     * Custom cron intervals this plugin adds to WordPress.
+     *
+     * @return array
+     */
+    public static function custom_schedules(): array {
+        return array(
+            'six_hours' => array(
+                'interval' => 6 * HOUR_IN_SECONDS,
+                'display'  => __( 'Every Six Hours', 'wsb-pro' ),
+            ),
+            'monthly'   => array(
+                'interval' => 30 * DAY_IN_SECONDS,
+                'display'  => __( 'Monthly', 'wsb-pro' ),
+            ),
+        );
+    }
+
     /**
      * Schedule cron jobs.
+     *
+     * The custom intervals are registered here as well as in the loader.
+     * Activation runs after plugins_loaded has already fired for the request,
+     * so the loader's cron_schedules filter is not attached yet — without this,
+     * wp_schedule_event() silently rejected every "six_hours" job and the best
+     * seller and satisfaction figures were never recalculated.
      */
     private static function schedule_crons(): void {
-        $crons = array(
-            'wsb_recalculate_best_sellers' => 'six_hours',
-            'wsb_recalculate_satisfaction'  => 'six_hours',
-            'wsb_cleanup_analytics'        => 'weekly',
-            'wsb_cleanup_coupon_clips'     => 'daily',
-            'wsb_cleanup_waitlist'         => 'monthly',
-            'wsb_check_flash_sales'        => 'hourly',
-        );
+        $add_schedules = static function ( $schedules ) {
+            return array_merge( is_array( $schedules ) ? $schedules : array(), self::custom_schedules() );
+        };
+        add_filter( 'cron_schedules', $add_schedules ); // phpcs:ignore WordPress.WP.CronInterval
 
-        foreach ( $crons as $hook => $recurrence ) {
+        foreach ( self::CRONS as $hook => $recurrence ) {
+            if ( ! wp_next_scheduled( $hook ) ) {
+                wp_schedule_event( time(), $recurrence, $hook );
+            }
+        }
+
+        remove_filter( 'cron_schedules', $add_schedules );
+    }
+
+    /**
+     * Re-schedule any cron job that is missing.
+     *
+     * Runs on normal requests so installs created before this fix — where
+     * "six_hours" jobs failed to schedule — repair themselves.
+     */
+    public static function verify_crons(): void {
+        foreach ( self::CRONS as $hook => $recurrence ) {
             if ( ! wp_next_scheduled( $hook ) ) {
                 wp_schedule_event( time(), $recurrence, $hook );
             }
