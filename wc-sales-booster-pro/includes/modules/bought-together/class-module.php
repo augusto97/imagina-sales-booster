@@ -44,6 +44,14 @@ class WSB_Module_Bought_Together {
         ) );
 
         $suggestions = $this->get_suggestion_products( $product, $s );
+
+        /**
+         * Filter the products suggested alongside the current one.
+         *
+         * @param array      $suggestions Suggested products.
+         * @param WC_Product $product     Product being rendered.
+         */
+        $suggestions = apply_filters( 'wsb/bought_together/suggestions', $suggestions, $product );
         if ( empty( $suggestions ) ) return;
 
         $discount     = floatval( $s['discount_percent'] );

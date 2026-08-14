@@ -346,14 +346,17 @@ class WSB_Rest_API {
         }
 
         // Modules read the global $product; some also call is_product().
-        $previous          = $GLOBALS['product'] ?? null;
+        $previous           = $GLOBALS['product'] ?? null;
         $GLOBALS['product'] = $product;
 
-        ob_start();
+        require_once WSB_PLUGIN_DIR . 'includes/admin/class-wsb-preview.php';
+
         try {
-            $instance->render( $product, $config );
+            // Rendered inside a demo context so the block is always visible —
+            // see WSB_Preview for why the storefront's "stay quiet when there
+            // is nothing to say" behaviour is deliberately suspended here.
+            $result = WSB_Preview::render( $id, $instance, $config, $product );
         } catch ( \Throwable $e ) {
-            ob_end_clean();
             $GLOBALS['product'] = $previous;
             return new WP_REST_Response( array(
                 'html'   => '',
@@ -362,7 +365,9 @@ class WSB_Rest_API {
                 'detail' => $e->getMessage(),
             ), 200 );
         }
-        $html = (string) ob_get_clean();
+
+        $html = $result['html'];
+        $demo = ! empty( $result['demo'] );
 
         $GLOBALS['product'] = $previous;
 
@@ -380,6 +385,7 @@ class WSB_Rest_API {
             'html'    => $html,
             'css'     => $css,
             'js'      => $js,
+            'demo'    => $demo,
             'reason'  => '' === trim( $html ) ? 'empty' : '',
             'product' => array(
                 'id'   => $product->get_id(),

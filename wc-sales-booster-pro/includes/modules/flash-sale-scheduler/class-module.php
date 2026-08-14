@@ -65,6 +65,15 @@ class WSB_Module_Flash_Sale_Scheduler {
 
         // Find active flash sale for this product.
         $sale = $this->get_active_sale_for_product( $product->get_id() );
+
+        /**
+         * Filter the active sale used for rendering.
+         *
+         * @param array|null $sale    Sale data, or null when none is running.
+         * @param WC_Product $product Product being rendered.
+         */
+        $sale = apply_filters( 'wsb/flash_sale_scheduler/sale', $sale, $product );
+
         if ( ! $sale ) {
             return;
         }
