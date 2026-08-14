@@ -47,6 +47,14 @@ class WSB_Module_Comparison_Table {
         ) );
 
         $products = $this->get_products( $product, $s );
+
+        /**
+         * Filter the products shown in the comparison table.
+         *
+         * @param array      $products Products to compare (current one first).
+         * @param WC_Product $product  Product being rendered.
+         */
+        $products = apply_filters( 'wsb/comparison_table/products', $products, $product );
         if ( count( $products ) < 2 ) return;
 
         // Auto-detect shared attributes.

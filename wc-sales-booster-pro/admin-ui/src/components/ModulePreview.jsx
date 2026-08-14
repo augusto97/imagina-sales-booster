@@ -21,8 +21,8 @@ const REASONS = {
     body: 'Add a product to your store to see this module previewed against real data.',
   },
   empty: {
-    title: 'Nothing to show for this product',
-    body: 'This module only appears when it has something to say — for example a sale that is running, stock below the threshold, or matching purchase history. Try a different sample product, or adjust the settings above.',
+    title: 'This module produced no output',
+    body: 'The preview fills in sample data where a setting is empty, so this is unusual. It normally means a required option above still needs a value — check the settings, then refresh.',
   },
   no_renderer: {
     title: 'No preview available',
@@ -35,7 +35,7 @@ const REASONS = {
 };
 
 export default function ModulePreview({ moduleId, config, productId, onPickProduct }) {
-  const [state, setState] = useState({ loading: true, html: '', css: '', js: '', reason: '', detail: '', product: null });
+  const [state, setState] = useState({ loading: true, html: '', css: '', js: '', reason: '', detail: '', demo: false, product: null });
   const [device, setDevice] = useState('desktop');
   const frameRef = useRef(null);
   const timerRef = useRef(null);
@@ -53,7 +53,7 @@ export default function ModulePreview({ moduleId, config, productId, onPickProdu
       setState({ loading: false, ...data });
     } catch (e) {
       if (seq !== reqRef.current) return;
-      setState({ loading: false, html: '', css: '', js: '', reason: 'error', detail: e?.message || 'Request failed', product: null });
+      setState({ loading: false, html: '', css: '', js: '', reason: 'error', detail: e?.message || 'Request failed', demo: false, product: null });
     }
   }, [moduleId, config, productId]);
 
@@ -112,6 +112,14 @@ export default function ModulePreview({ moduleId, config, productId, onPickProdu
     <div className="wsb-preview">
       <div className="wsb-preview__bar">
         <span className="wsb-preview__title">Live preview</span>
+        {state.demo && (
+          <span
+            className="wsb-preview__demo-badge"
+            title="Some values are filled in with sample data so you can see the block. Anything you configure yourself is used instead."
+          >
+            Sample data
+          </span>
+        )}
 
         <div className="wsb-preview__devices">
           {DEVICES.map((d) => (
