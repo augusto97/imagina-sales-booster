@@ -887,3 +887,55 @@ Before shipping any module:
 6. **The admin REST API must validate all inputs server-side.** Never trust data from the React app. Every endpoint must check nonce, capabilities (`manage_woocommerce`), and sanitize all inputs.
 
 7. **All module positions (WooCommerce hooks) must be configurable by the admin.** Provide sensible defaults but allow the admin to change the hook and priority for any module from the admin UI.
+
+---
+
+## Release Workflow
+
+**Every push to the working branch must also update the `release` branch.** This
+is not optional and does not wait to be asked — the `release` branch is how the
+plugin is actually distributed, so leaving it behind means the work is not
+delivered.
+
+### Branch roles
+
+| Branch | Contents |
+|---|---|
+| `claude/…` (working branch) | Source only. Day-to-day commits. |
+| `release` | Same source **plus** `wc-sales-booster-pro.zip` at the repository root. |
+| `main` | Untouched unless explicitly requested. |
+
+### Steps, after every push to the working branch
+
+```bash
+# 1. Bump the version in BOTH places in wc-sales-booster-pro.php
+#    (the `Version:` header and the WSB_VERSION constant), then rebuild
+#    the admin bundle so build/ matches src/.
+cd wc-sales-booster-pro/admin-ui && npx vite build
+
+# 2. Merge the work into release.
+git checkout -B release origin/release
+git merge <working-branch>
+
+# 3. Rebuild the zip FROM THE RELEASE BRANCH so the package matches
+#    exactly what is published there.
+#    Include: wc-sales-booster-pro.php, uninstall.php, readme.txt,
+#             includes/, assets/, languages/, admin-ui/build/
+#    Exclude: admin-ui/src/, node_modules/, package.json, vite.config.js,
+#             *.map, .DS_Store, CLAUDE.md
+#    The zip must contain a single top-level folder: wc-sales-booster-pro/
+
+# 4. Commit as "Release vX.Y.Z" and push.
+git add -A && git commit -m "Release vX.Y.Z"
+git push origin release
+```
+
+### Rules
+
+- The zip filename is always `wc-sales-booster-pro.zip` — no version suffix.
+- The zip is **rebuilt from the release branch**, never copied from a build made
+  elsewhere, so the package always corresponds to the published tree.
+- Commit subject on `release` is always `Release vX.Y.Z`.
+- Verify the zip before pushing: install it into a clean WordPress and confirm
+  the tables are created, the cron jobs are scheduled, and the modules render.
+  A zip that has not been installed has not been tested.
