@@ -74,6 +74,11 @@ class WSB_Preview {
 			'chat_button' => array(
 				'settings' => array( 'channel' => 'whatsapp', 'whatsapp_number' => '15551234567' ),
 			),
+			'free_shipping_bar' => array(
+				// Falls back to the store's free shipping method, which a new
+				// store has not set up yet.
+				'settings' => array( 'threshold' => 75 ),
+			),
 			'bought_together' => array(
 				// Falls back to related products when co-purchase history is thin.
 				'settings' => array( 'show_related' => true ),
@@ -161,6 +166,33 @@ class WSB_Preview {
 			'comparison_table' => array( 'wsb/comparison_table/products', 2, 3 ),
 			'bought_together'  => array( 'wsb/bought_together/suggestions', 1, 2 ),
 		);
+
+		// Clip Coupon needs a coupon flagged as clippable. A store that has not
+		// created one yet would preview as empty, so an unsaved sample coupon
+		// stands in — it exists only for the duration of this render.
+		if ( 'clip_coupon' === $module_id ) {
+			$cb = static function ( $coupons ) {
+				if ( ! empty( $coupons ) ) {
+					return $coupons;
+				}
+
+				$coupon = new WC_Coupon();
+				$coupon->set_code( 'SAVE5' );
+				$coupon->set_discount_type( 'fixed_cart' );
+				$coupon->set_amount( 5 );
+
+				return array(
+					array(
+						'coupon'  => $coupon,
+						'savings' => html_entity_decode( wp_strip_all_tags( wc_price( 5 ) ) ),
+						'applied' => false,
+					),
+				);
+			};
+			add_filter( 'wsb/clip_coupon/coupons', $cb );
+			$filters[] = array( 'wsb/clip_coupon/coupons', $cb );
+			$demo      = true;
+		}
 
 		if ( isset( $needs_siblings[ $module_id ] ) ) {
 			list( $hook, $minimum, $want ) = $needs_siblings[ $module_id ];
