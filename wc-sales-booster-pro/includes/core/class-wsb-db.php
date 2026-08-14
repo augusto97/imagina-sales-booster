@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 class WSB_DB {
 
     /**
-     * Record an analytics event (INSERT ON DUPLICATE KEY UPDATE for aggregation).
+     * Record a single analytics event.
      *
      * @param string $module     Module ID.
      * @param int    $product_id Product ID.
@@ -18,25 +18,64 @@ class WSB_DB {
      * @return bool
      */
     public static function record_event( string $module, int $product_id, string $event_type ): bool {
+        return self::record_events_batch( array(
+            array(
+                'module'     => $module,
+                'product_id' => $product_id,
+                'event_type' => $event_type,
+            ),
+        ) );
+    }
+
+    /**
+     * Record many events in a single query.
+     *
+     * The frontend buffers impressions for the whole request and flushes them
+     * here on shutdown, so a page showing 12 modules costs one INSERT rather
+     * than twelve.
+     *
+     * @param array $events List of [module, product_id, event_type] tuples.
+     * @return bool
+     */
+    public static function record_events_batch( array $events ): bool {
         global $wpdb;
+
+        if ( empty( $events ) ) {
+            return true;
+        }
 
         $table = $wpdb->prefix . 'wsb_analytics';
         $date  = current_time( 'Y-m-d' );
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-        $result = $wpdb->query(
-            $wpdb->prepare(
-                "INSERT INTO {$table} (module, product_id, event_type, event_date, count)
-                 VALUES (%s, %d, %s, %s, 1)
-                 ON DUPLICATE KEY UPDATE count = count + 1",
-                $module,
-                $product_id,
-                $event_type,
-                $date
-            )
-        );
+        $rows        = array();
+        $placeholders = array();
 
-        return false !== $result;
+        foreach ( $events as $event ) {
+            $module     = isset( $event['module'] ) ? (string) $event['module'] : '';
+            $product_id = isset( $event['product_id'] ) ? (int) $event['product_id'] : 0;
+            $type       = isset( $event['event_type'] ) ? (string) $event['event_type'] : 'impression';
+
+            if ( '' === $module || ! in_array( $type, array( 'impression', 'click', 'conversion' ), true ) ) {
+                continue;
+            }
+
+            $placeholders[] = '(%s, %d, %s, %s, 1)';
+            $rows[]         = $module;
+            $rows[]         = $product_id;
+            $rows[]         = $type;
+            $rows[]         = $date;
+        }
+
+        if ( empty( $placeholders ) ) {
+            return true;
+        }
+
+        $sql = "INSERT INTO {$table} (module, product_id, event_type, event_date, count) VALUES "
+             . implode( ', ', $placeholders )
+             . ' ON DUPLICATE KEY UPDATE count = count + 1';
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+        return false !== $wpdb->query( $wpdb->prepare( $sql, ...$rows ) );
     }
 
     /**

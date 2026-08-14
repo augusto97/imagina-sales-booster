@@ -9,34 +9,51 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Admin {
 
+    /** @var string|false Hook suffix of the registered admin page. */
+    private $page_hook = false;
+
     /**
      * Initialize admin hooks.
      */
     public function init(): void {
-        add_action( 'admin_menu', array( $this, 'add_menu_pages' ) );
+        // Priority 60 puts the item after WooCommerce's own submenu entries.
+        add_action( 'admin_menu', array( $this, 'add_menu_pages' ), 60 );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
     }
 
     /**
-     * Register the admin menu page.
+     * Register the admin page as a WooCommerce submenu.
+     *
+     * The plugin extends WooCommerce, so it belongs under that menu rather
+     * than claiming a top-level slot of its own.
      */
     public function add_menu_pages(): void {
-        add_menu_page(
+        // Keep the returned suffix rather than hard-coding it: it changes with
+        // the parent menu (it was "toplevel_page_wsb-pro" while this was a
+        // top-level entry), and a stale string means assets never enqueue.
+        $this->page_hook = add_submenu_page(
+            'woocommerce',
             __( 'Sales Booster', 'wsb-pro' ),
             __( 'Sales Booster', 'wsb-pro' ),
             'manage_woocommerce',
             'wsb-pro',
-            array( $this, 'render_admin_page' ),
-            'dashicons-chart-line',
-            56
+            array( $this, 'render_admin_page' )
         );
     }
 
     /**
      * Render the admin page shell (React app mounts here).
+     *
+     * The app renders inside the normal WordPress admin canvas — the admin bar
+     * and the main menu stay visible. An earlier version took over the whole
+     * viewport to dodge style collisions, but that left people unsure how to
+     * get back to WordPress; the collisions are handled by the reset layer in
+     * base.css instead.
      */
     public function render_admin_page(): void {
-        echo '<div id="wsb-admin-root" class="wsb-admin"></div>';
+        echo '<div id="wsb-admin-root" class="wsb-admin"><div class="wsb-boot">' .
+            esc_html__( 'Loading…', 'wsb-pro' ) .
+            '</div></div>';
     }
 
     /**
@@ -45,12 +62,9 @@ class WSB_Admin {
      * @param string $hook_suffix Current admin page hook.
      */
     public function enqueue_admin_assets( string $hook_suffix ): void {
-        if ( 'toplevel_page_wsb-pro' !== $hook_suffix ) {
+        if ( ! $this->page_hook || $hook_suffix !== $this->page_hook ) {
             return;
         }
-
-        // Hide WP admin bar and sidebar for full-screen takeover.
-        add_action( 'admin_head', array( $this, 'hide_wp_chrome' ) );
 
         $build_dir = WSB_PLUGIN_DIR . 'admin-ui/build/';
         $build_url = WSB_PLUGIN_URL . 'admin-ui/build/';
@@ -87,28 +101,4 @@ class WSB_Admin {
         }
     }
 
-    /**
-     * Hide WordPress admin chrome for full-screen experience.
-     */
-    public function hide_wp_chrome(): void {
-        echo '<style>
-            #wpcontent { margin-left: 0 !important; padding-left: 0 !important; }
-            #adminmenumain, #adminmenuback, #adminmenuwrap,
-            #wpadminbar, #wpfooter, .update-nag, .notice:not(.wsb-notice) {
-                display: none !important;
-            }
-            html.wp-toolbar { padding-top: 0 !important; }
-            #wpbody-content { padding-bottom: 0; }
-            #wsb-admin-root {
-                position: fixed;
-                top: 0; left: 0; right: 0; bottom: 0;
-                z-index: 99999;
-                overflow: hidden;
-            }
-            .wsb-admin-layout__main {
-                overflow-y: auto;
-                height: 100vh;
-            }
-        </style>';
-    }
 }

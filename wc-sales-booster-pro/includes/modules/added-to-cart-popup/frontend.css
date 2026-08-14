@@ -96,6 +96,8 @@
     max-width: var(--wsb-atc-width, 420px);
     max-height: 90vh;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     padding: 24px;
     z-index: 1;
     opacity: 0;

@@ -42,6 +42,86 @@ class WSB_Gutenberg {
 	public function init(): void {
 		add_filter( 'block_categories_all', array( $this, 'register_block_category' ), 10, 2 );
 		add_action( 'init', array( $this, 'register_blocks' ) );
+		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_editor_script' ) );
+	}
+
+	/**
+	 * Register the editor-side block definitions.
+	 *
+	 * Server-side register_block_type() alone does not put a block in the
+	 * inserter — without a matching registerBlockType() call in JS the blocks
+	 * are invisible in the editor and render as "unrecognized". This emits a
+	 * small inline script that registers an edit component for every module.
+	 */
+	public function enqueue_editor_script(): void {
+		$handle = 'wsb-blocks-editor';
+
+		wp_register_script(
+			$handle,
+			'',
+			array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ),
+			WSB_VERSION,
+			true
+		);
+		wp_enqueue_script( $handle );
+
+		$blocks = array();
+		foreach ( $this->module_manager->get_registry() as $module_id => $definition ) {
+			if ( empty( $definition['hook'] ) ) {
+				continue;
+			}
+			$blocks[] = array(
+				'name'  => 'wsb/' . str_replace( '_', '-', $module_id ),
+				'title' => $definition['name'],
+				'desc'  => $definition['desc'],
+			);
+		}
+
+		$data = wp_json_encode( $blocks );
+
+		$js = <<<JS
+( function ( blocks, element, blockEditor, i18n ) {
+	if ( ! blocks || ! element ) { return; }
+	var el = element.createElement;
+	var useBlockProps = blockEditor.useBlockProps;
+	var defs = {$data};
+
+	defs.forEach( function ( def ) {
+		if ( blocks.getBlockType( def.name ) ) { return; }
+		blocks.registerBlockType( def.name, {
+			apiVersion: 3,
+			title: def.title,
+			description: def.desc,
+			category: 'wsb',
+			icon: 'chart-bar',
+			supports: { html: false, align: true, multiple: false },
+			attributes: { product_id: { type: 'number', default: 0 } },
+			edit: function () {
+				return el(
+					'div',
+					useBlockProps( {
+						style: {
+							border: '1px dashed #C7D2FE',
+							borderRadius: '8px',
+							padding: '16px',
+							background: '#EEF2FF',
+							color: '#4338CA',
+							fontSize: '13px',
+							textAlign: 'center',
+						},
+					} ),
+					el( 'strong', null, def.title ),
+					el( 'div', { style: { marginTop: '4px', color: '#6366F1' } },
+						i18n.__( 'Rendered on the front end using this module\'s settings.', 'wsb-pro' ) )
+				);
+			},
+			save: function () { return null; },
+		} );
+	} );
+} )( window.wp.blocks, window.wp.element, window.wp.blockEditor, window.wp.i18n );
+JS;
+
+		wp_add_inline_script( $handle, $js );
 	}
 
 	/**

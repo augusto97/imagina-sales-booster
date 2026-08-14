@@ -170,8 +170,10 @@ class WSB_Module_Bought_Together {
         $manual = $s['manual_product_ids'] ?? '';
         if ( ! empty( $manual ) ) {
             $ids = array_diff( array_map( 'absint', array_filter( explode( ',', $manual ) ) ), array( $pid ) );
+            $ids = array_slice( $ids, 0, $max );
+            self::prime_products( $ids );
             $out = array();
-            foreach ( array_slice( $ids, 0, $max ) as $id ) {
+            foreach ( $ids as $id ) {
                 $p = wc_get_product( $id );
                 if ( $p && $p->is_visible() ) $out[] = $p;
             }
@@ -180,6 +182,7 @@ class WSB_Module_Bought_Together {
 
         // Co-purchased.
         $co = $this->get_copurchased( $pid, $max, absint( $s['analysis_period'] ) );
+        self::prime_products( $co );
         $out = array();
         foreach ( $co as $id ) {
             $p = wc_get_product( $id );
@@ -188,9 +191,10 @@ class WSB_Module_Bought_Together {
         if ( ! empty( $out ) ) return $out;
 
         // Cross-sells.
-        $cross = $product->get_cross_sell_ids();
+        $cross = array_slice( $product->get_cross_sell_ids(), 0, $max );
+        self::prime_products( $cross );
         $out = array();
-        foreach ( array_slice( $cross, 0, $max ) as $id ) {
+        foreach ( $cross as $id ) {
             $p = wc_get_product( $id );
             if ( $p && $p->is_visible() && $p->is_in_stock() ) $out[] = $p;
         }
@@ -199,6 +203,7 @@ class WSB_Module_Bought_Together {
         // Related products — only if explicitly enabled (disabled by default).
         if ( ! empty( $s['show_related'] ) ) {
             $related = wc_get_related_products( $pid, $max );
+            self::prime_products( $related );
             $out = array();
             foreach ( $related as $id ) {
                 $p = wc_get_product( $id );
@@ -236,5 +241,22 @@ class WSB_Module_Bought_Together {
         $result = array_keys( $co );
         set_transient( $key, $result, 6 * HOUR_IN_SECONDS );
         return array_slice( $result, 0, $max );
+    }
+
+    /**
+     * Warm post, meta and term caches for a set of product IDs.
+     *
+     * wc_get_product() on a cold cache costs several queries per product.
+     * Priming the whole candidate list first collapses that into a handful
+     * of queries regardless of how many products are suggested.
+     *
+     * @param array $ids Product IDs.
+     */
+    private static function prime_products( array $ids ): void {
+        $ids = array_values( array_filter( array_map( 'absint', $ids ) ) );
+        if ( empty( $ids ) ) {
+            return;
+        }
+        _prime_post_caches( $ids, false, true );
     }
 }

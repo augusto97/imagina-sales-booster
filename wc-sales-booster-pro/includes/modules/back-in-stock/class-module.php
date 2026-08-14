@@ -156,4 +156,326 @@ class WSB_Module_Back_In_Stock {
     public function is_critical() {
         return true;
     }
+
+    /* ─────────────────────────────────────────────────────────
+       Subscription handling
+       ───────────────────────────────────────────────────────── */
+
+    /**
+     * Register the subscribe endpoint and stock-change watchers.
+     *
+     * Called from the loader so it works even when the module class
+     * has not been instantiated for rendering.
+     */
+    public static function register_hooks(): void {
+        add_action( 'wp_ajax_wsb_bis_subscribe', array( __CLASS__, 'ajax_subscribe' ) );
+        add_action( 'wp_ajax_nopriv_wsb_bis_subscribe', array( __CLASS__, 'ajax_subscribe' ) );
+
+        // Watch for stock coming back.
+        add_action( 'woocommerce_product_set_stock', array( __CLASS__, 'maybe_queue_notifications' ) );
+        add_action( 'woocommerce_variation_set_stock', array( __CLASS__, 'maybe_queue_notifications' ) );
+        add_action( 'woocommerce_product_set_stock_status', array( __CLASS__, 'on_stock_status_change' ), 10, 3 );
+
+        // Cron worker that actually sends the emails.
+        add_action( 'wsb_send_stock_notifications', array( __CLASS__, 'send_notifications' ) );
+    }
+
+    /**
+     * AJAX: add an email to the waitlist.
+     */
+    public static function ajax_subscribe(): void {
+        check_ajax_referer( 'wsb_bis_subscribe', 'nonce' );
+
+        $product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+        $email      = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+
+        if ( ! $product_id || ! is_email( $email ) ) {
+            wp_send_json_error( array( 'message' => __( 'Please enter a valid email address.', 'wsb-pro' ) ) );
+        }
+
+        $product = wc_get_product( $product_id );
+        if ( ! $product ) {
+            wp_send_json_error( array( 'message' => __( 'Product not found.', 'wsb-pro' ) ) );
+        }
+
+        // Basic flood protection: max 5 stored subscriptions per IP per hour.
+        // The counter is only incremented on a real insert below, so a visitor
+        // re-submitting an address they already registered does not burn quota.
+        $ip_key = 'wsb_bis_' . md5( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) );
+        $hits   = (int) get_transient( $ip_key );
+        if ( $hits >= 5 ) {
+            wp_send_json_error( array( 'message' => __( 'Too many requests. Please try again later.', 'wsb-pro' ) ) );
+        }
+
+        global $wpdb;
+        $table = $wpdb->prefix . 'wsb_waitlist';
+
+        $existing = $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT status FROM {$table} WHERE product_id = %d AND email = %s LIMIT 1",
+                $product_id,
+                $email
+            )
+        );
+
+        if ( 'waiting' === $existing ) {
+            wp_send_json_error( array(
+                'code'    => 'already_subscribed',
+                'message' => __( 'You are already on the waitlist for this product.', 'wsb-pro' ),
+            ) );
+        }
+
+        $saved = WSB_DB::add_to_waitlist( $product_id, $email );
+
+        if ( ! $saved ) {
+            wp_send_json_error( array( 'message' => __( 'Could not save your subscription. Please try again.', 'wsb-pro' ) ) );
+        }
+
+        set_transient( $ip_key, $hits + 1, HOUR_IN_SECONDS );
+
+        wp_send_json_success( array( 'message' => __( 'Subscribed!', 'wsb-pro' ) ) );
+    }
+
+    /**
+     * Stock quantity changed — queue notifications if the product is back.
+     *
+     * @param WC_Product $product Product object.
+     */
+    public static function maybe_queue_notifications( $product ): void {
+        if ( ! $product instanceof WC_Product ) {
+            return;
+        }
+        if ( ! $product->is_in_stock() ) {
+            return;
+        }
+        self::queue( $product->get_id() );
+
+        // Variations notify against their parent too.
+        $parent_id = $product->get_parent_id();
+        if ( $parent_id ) {
+            self::queue( $parent_id );
+        }
+    }
+
+    /**
+     * Stock status changed via the status setter.
+     *
+     * @param int    $product_id Product ID.
+     * @param string $status     New stock status.
+     * @param mixed  $product    Product object (unused).
+     */
+    public static function on_stock_status_change( $product_id, $status, $product = null ): void {
+        if ( 'instock' !== $status ) {
+            return;
+        }
+        self::queue( (int) $product_id );
+    }
+
+    /**
+     * Schedule the notification worker for a product.
+     *
+     * Debounced: a product already queued is not queued twice.
+     *
+     * @param int $product_id Product ID.
+     */
+    private static function queue( int $product_id ): void {
+        if ( ! $product_id ) {
+            return;
+        }
+
+        // Only queue products somebody is actually waiting for. Every product
+        // save touches this hook, so without the check the queue fills with
+        // products that have no subscribers and the worker burns a cron cycle
+        // on each one before reaching a real notification.
+        if ( ! self::has_subscribers( $product_id ) ) {
+            return;
+        }
+
+        $queue = get_option( 'wsb_bis_queue', array() );
+        if ( ! is_array( $queue ) ) {
+            $queue = array();
+        }
+        if ( in_array( $product_id, $queue, true ) ) {
+            return;
+        }
+
+        $queue[] = $product_id;
+        update_option( 'wsb_bis_queue', array_slice( $queue, -200 ), false );
+
+        if ( ! wp_next_scheduled( 'wsb_send_stock_notifications' ) ) {
+            wp_schedule_single_event( time() + 60, 'wsb_send_stock_notifications' );
+        }
+    }
+
+    /**
+     * Whether a product has anyone on its waitlist.
+     *
+     * @param int $product_id Product ID.
+     * @return bool
+     */
+    private static function has_subscribers( int $product_id ): bool {
+        global $wpdb;
+
+        $table = $wpdb->prefix . 'wsb_waitlist';
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+        return (bool) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT 1 FROM {$table} WHERE product_id = %d AND status = 'waiting' LIMIT 1",
+                $product_id
+            )
+        );
+    }
+
+    /**
+     * Cron worker: email waitlist subscribers for queued products.
+     *
+     * Processes one product per run (batched at 50 emails) and
+     * re-schedules itself while work remains, so a large waitlist
+     * never blocks a single request.
+     */
+    public static function send_notifications(): void {
+        $queue = get_option( 'wsb_bis_queue', array() );
+        if ( empty( $queue ) || ! is_array( $queue ) ) {
+            return;
+        }
+
+        $settings = null;
+        $sent     = 0;
+
+        // Send up to 50 emails per run, but keep draining products that turn
+        // out to have nothing to send (restocked with no subscribers, deleted,
+        // or back out of stock) instead of spending a whole cron cycle on each.
+        while ( ! empty( $queue ) && $sent < 50 ) {
+            $product_id = (int) array_shift( $queue );
+            update_option( 'wsb_bis_queue', $queue, false );
+
+            $product = wc_get_product( $product_id );
+            if ( ! $product || ! $product->is_in_stock() ) {
+                continue;
+            }
+
+            $subscribers = array_slice( WSB_DB::get_waitlist( $product_id, 'waiting' ), 0, 50 - $sent );
+            if ( empty( $subscribers ) ) {
+                continue;
+            }
+
+            if ( null === $settings ) {
+                $settings = self::get_email_settings();
+            }
+
+            foreach ( $subscribers as $row ) {
+                if ( self::send_email( $row['email'], $product, $settings ) ) {
+                    self::mark_notified( (int) $row['id'] );
+                }
+                $sent++;
+            }
+
+            // Still people waiting on this product? Finish it next run.
+            if ( self::has_subscribers( $product_id ) ) {
+                array_unshift( $queue, $product_id );
+                update_option( 'wsb_bis_queue', $queue, false );
+                break;
+            }
+        }
+
+        self::reschedule_if_pending( $queue );
+    }
+
+    /**
+     * Re-schedule the worker while items remain.
+     *
+     * @param array $queue Remaining queue.
+     */
+    private static function reschedule_if_pending( array $queue ): void {
+        if ( ! empty( $queue ) && ! wp_next_scheduled( 'wsb_send_stock_notifications' ) ) {
+            wp_schedule_single_event( time() + 120, 'wsb_send_stock_notifications' );
+        }
+    }
+
+    /**
+     * Mark a waitlist row as notified.
+     *
+     * @param int $row_id Waitlist row ID.
+     */
+    private static function mark_notified( int $row_id ): void {
+        global $wpdb;
+        $wpdb->update(
+            $wpdb->prefix . 'wsb_waitlist',
+            array( 'status' => 'notified', 'notified_at' => current_time( 'mysql' ) ),
+            array( 'id' => $row_id ),
+            array( '%s', '%s' ),
+            array( '%d' )
+        );
+    }
+
+    /**
+     * Read the admin-configured email copy from module settings.
+     *
+     * @return array
+     */
+    private static function get_email_settings(): array {
+        $config   = json_decode( get_option( 'wsb_module_back_in_stock', '{}' ), true );
+        $settings = is_array( $config ) && isset( $config['settings'] ) ? $config['settings'] : array();
+
+        return wp_parse_args( $settings, array(
+            'email_subject'     => __( '🔔 {product_name} is back in stock!', 'wsb-pro' ),
+            'email_heading'     => __( 'Good news!', 'wsb-pro' ),
+            'email_body'        => __( 'The product you were waiting for is back in stock. Don\'t miss it this time!', 'wsb-pro' ),
+            'email_button_text' => __( 'Buy Now', 'wsb-pro' ),
+            'email_footer'      => __( 'You received this email because you subscribed to a back-in-stock notification.', 'wsb-pro' ),
+        ) );
+    }
+
+    /**
+     * Send one back-in-stock email.
+     *
+     * @param string     $email    Recipient.
+     * @param WC_Product $product  Product.
+     * @param array      $settings Email copy.
+     * @return bool
+     */
+    private static function send_email( string $email, $product, array $settings ): bool {
+        $name    = $product->get_name();
+        $url     = $product->get_permalink();
+        $subject = str_replace( '{product_name}', $name, $settings['email_subject'] );
+
+        $image_id  = $product->get_image_id();
+        $image_url = $image_id ? wp_get_attachment_image_url( $image_id, 'medium' ) : '';
+
+        ob_start();
+        ?>
+        <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111827;">
+            <h1 style="font-size:22px;margin:0 0 12px;"><?php echo esc_html( $settings['email_heading'] ); ?></h1>
+            <p style="font-size:15px;line-height:1.6;color:#374151;margin:0 0 20px;">
+                <?php echo esc_html( $settings['email_body'] ); ?>
+            </p>
+            <div style="border:1px solid #E5E7EB;border-radius:12px;padding:16px;margin-bottom:20px;">
+                <?php if ( $image_url ) : ?>
+                    <img src="<?php echo esc_url( $image_url ); ?>" alt="" width="120"
+                         style="max-width:120px;height:auto;border-radius:8px;display:block;margin-bottom:12px;" />
+                <?php endif; ?>
+                <div style="font-size:16px;font-weight:600;margin-bottom:6px;"><?php echo esc_html( $name ); ?></div>
+                <div style="font-size:15px;color:#374151;"><?php echo wp_kses_post( $product->get_price_html() ); ?></div>
+            </div>
+            <p style="margin:0 0 24px;">
+                <a href="<?php echo esc_url( $url ); ?>"
+                   style="display:inline-block;background:#F59E0B;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-weight:600;font-size:15px;">
+                    <?php echo esc_html( $settings['email_button_text'] ); ?>
+                </a>
+            </p>
+            <p style="font-size:12px;color:#9CA3AF;line-height:1.5;margin:0;border-top:1px solid #E5E7EB;padding-top:16px;">
+                <?php echo esc_html( $settings['email_footer'] ); ?>
+            </p>
+        </div>
+        <?php
+        $body = ob_get_clean();
+
+        return wp_mail(
+            $email,
+            $subject,
+            $body,
+            array( 'Content-Type: text/html; charset=UTF-8' )
+        );
+    }
 }

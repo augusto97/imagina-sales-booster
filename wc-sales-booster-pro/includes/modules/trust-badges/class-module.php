@@ -170,12 +170,25 @@ class WSB_Module_Trust_Badges {
         return $result;
     }
 
+    /**
+     * IDs of the store's available payment gateways.
+     *
+     * Cached in a transient rather than the object cache: without a persistent
+     * backend wp_cache_* only lives for the request, so every page load paid
+     * for get_available_payment_gateways(), which loads each gateway's
+     * settings from the options table.
+     *
+     * @return array
+     */
     private function get_active_gateways(): array {
         if ( ! function_exists( 'WC' ) || ! WC()->payment_gateways() ) return array();
-        $cached = wp_cache_get( 'wsb_active_gateways', 'wsb' );
-        if ( false !== $cached ) return $cached;
+
+        $cached = get_transient( 'wsb_active_gateways' );
+        if ( is_array( $cached ) ) return $cached;
+
         $ids = array_keys( WC()->payment_gateways()->get_available_payment_gateways() );
-        wp_cache_set( 'wsb_active_gateways', $ids, 'wsb', 300 );
+        set_transient( 'wsb_active_gateways', $ids, HOUR_IN_SECONDS );
+
         return $ids;
     }
 }

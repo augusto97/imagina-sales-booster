@@ -96,53 +96,33 @@ class WSB_Module_Clip_Coupon {
         return true;
     }
 
-    /**
-     * Register the AJAX handler for applying coupons + WC coupon meta field.
-     */
-    public static function register_hooks(): void {
-        // AJAX: apply coupon.
-        add_action( 'wp_ajax_wsb_clip_coupon', array( __CLASS__, 'ajax_apply_coupon' ) );
-        add_action( 'wp_ajax_nopriv_wsb_clip_coupon', array( __CLASS__, 'ajax_apply_coupon' ) );
-    }
-
-    public static function ajax_apply_coupon(): void {
-        check_ajax_referer( 'wsb_clip_coupon', 'nonce' );
-
-        $code = isset( $_POST['coupon_code'] ) ? sanitize_text_field( wp_unslash( $_POST['coupon_code'] ) ) : '';
-        if ( empty( $code ) ) {
-            wp_send_json_error( array( 'message' => __( 'No coupon code provided.', 'wsb-pro' ) ) );
-        }
-
-        if ( ! WC()->cart ) {
-            WC()->initialize_session();
-            WC()->initialize_cart();
-        }
-
-        $result = WC()->cart->apply_coupon( $code );
-
-        if ( $result ) {
-            wp_send_json_success( array( 'message' => __( 'Coupon applied!', 'wsb-pro' ) ) );
-        } else {
-            $notices = wc_get_notices( 'error' );
-            $msg = ! empty( $notices ) ? wp_strip_all_tags( $notices[0]['notice'] ?? '' ) : __( 'Could not apply coupon.', 'wsb-pro' );
-            wc_clear_notices();
-            wp_send_json_error( array( 'message' => $msg ) );
-        }
-    }
-
     private function get_clip_coupons( $product ) {
-        $posts = get_posts( array(
-            'post_type'      => 'shop_coupon',
-            'post_status'    => 'publish',
-            'posts_per_page' => 3,
-            'meta_query'     => array(
-                array( 'key' => '_wsb_clip_coupon', 'value' => 'yes' ),
-            ),
-        ) );
+        // The set of clippable coupons changes only when an operator edits a
+        // coupon, so the ID lookup (a meta_query costing several joins) is
+        // cached; per-product validity is still evaluated on every request.
+        $ids = get_transient( 'wsb_clip_coupon_ids' );
+
+        if ( ! is_array( $ids ) ) {
+            $ids = get_posts( array(
+                'post_type'      => 'shop_coupon',
+                'post_status'    => 'publish',
+                'posts_per_page' => 3,
+                'fields'         => 'ids',
+                'meta_query'     => array(
+                    array( 'key' => '_wsb_clip_coupon', 'value' => 'yes' ),
+                ),
+            ) );
+            set_transient( 'wsb_clip_coupon_ids', $ids, HOUR_IN_SECONDS );
+        }
+
+        if ( empty( $ids ) ) {
+            return array();
+        }
 
         $result = array();
-        foreach ( $posts as $p ) {
-            $coupon = new WC_Coupon( $p->ID );
+        foreach ( $ids as $coupon_id ) {
+            $coupon = new WC_Coupon( $coupon_id );
+            if ( ! $coupon->get_id() ) continue;
             if ( ! $this->is_valid_for_product( $coupon, $product ) ) continue;
 
             $result[] = array(
@@ -174,7 +154,7 @@ class WSB_Module_Clip_Coupon {
         $type = $coupon->get_discount_type();
         $amount = $coupon->get_amount();
         if ( 'percent' === $type ) return $amount . '%';
-        return wp_strip_all_tags( wc_price( $amount ) );
+        return html_entity_decode( wp_strip_all_tags( wc_price( $amount ) ) );
     }
 
     private function is_applied( $coupon ) {

@@ -46,6 +46,13 @@ class WSB_Rest_API {
             ),
         ) );
 
+        // Live preview.
+        register_rest_route( self::NAMESPACE, '/modules/(?P<id>[a-z_]+)/preview', array(
+            'methods'             => 'POST',
+            'callback'            => array( $this, 'preview_module' ),
+            'permission_callback' => array( $this, 'check_admin_permission' ),
+        ) );
+
         // Module rules.
         register_rest_route( self::NAMESPACE, '/modules/(?P<id>[a-z_]+)/rules', array(
             array(
@@ -91,6 +98,12 @@ class WSB_Rest_API {
         register_rest_route( self::NAMESPACE, '/settings/import', array(
             'methods'             => 'POST',
             'callback'            => array( $this, 'import_settings' ),
+            'permission_callback' => array( $this, 'check_admin_permission' ),
+        ) );
+
+        register_rest_route( self::NAMESPACE, '/settings/reset', array(
+            'methods'             => 'POST',
+            'callback'            => array( $this, 'reset_settings' ),
             'permission_callback' => array( $this, 'check_admin_permission' ),
         ) );
 
@@ -289,6 +302,150 @@ class WSB_Rest_API {
         return new WP_REST_Response( array( 'success' => true, 'config' => $config ), 200 );
     }
 
+    // ─── Live Preview ────────────────────────────────────
+
+    /**
+     * Render a module with the settings currently open in the editor.
+     *
+     * The module's own PHP render() is used so the preview is the same code
+     * path as the front end — no second implementation to drift out of sync.
+     * Display rules are deliberately NOT evaluated: the operator is looking at
+     * what the block is, not deciding whether it would show on one product.
+     */
+    public function preview_module( WP_REST_Request $request ): WP_REST_Response {
+        $id  = sanitize_key( $request->get_param( 'id' ) );
+        $def = $this->module_manager->get_registry_entry( $id );
+
+        if ( ! $def ) {
+            return new WP_REST_Response( array( 'message' => 'Module not found.' ), 404 );
+        }
+
+        $body = $request->get_json_params();
+        $body = is_array( $body ) ? $body : array();
+
+        // Merge the unsaved editor state over the stored config so the preview
+        // reflects what the operator is looking at, not what is on disk.
+        $config = array_merge(
+            $this->module_manager->get_config( $id ),
+            $this->sanitize_module_config( $body )
+        );
+
+        $product = $this->get_preview_product( $body['preview_product_id'] ?? 0, $id );
+
+        if ( ! $product ) {
+            return new WP_REST_Response( array(
+                'html'   => '',
+                'css'    => '',
+                'reason' => 'no_product',
+            ), 200 );
+        }
+
+        $instance = $this->module_manager->get_module( $id );
+        if ( ! $instance || ! method_exists( $instance, 'render' ) ) {
+            return new WP_REST_Response( array( 'html' => '', 'css' => '', 'reason' => 'no_renderer' ), 200 );
+        }
+
+        // Modules read the global $product; some also call is_product().
+        $previous          = $GLOBALS['product'] ?? null;
+        $GLOBALS['product'] = $product;
+
+        ob_start();
+        try {
+            $instance->render( $product, $config );
+        } catch ( \Throwable $e ) {
+            ob_end_clean();
+            $GLOBALS['product'] = $previous;
+            return new WP_REST_Response( array(
+                'html'   => '',
+                'css'    => '',
+                'reason' => 'error',
+                'detail' => $e->getMessage(),
+            ), 200 );
+        }
+        $html = (string) ob_get_clean();
+
+        $GLOBALS['product'] = $previous;
+
+        $css_file = WSB_PLUGIN_DIR . 'includes/modules/' . $def['class'] . '/frontend.css';
+        $css      = file_exists( $css_file )
+            ? (string) file_get_contents( $css_file ) // phpcs:ignore WordPress.WP.AlternativeFunctions
+            : '';
+
+        $js_file = WSB_PLUGIN_DIR . 'includes/modules/' . $def['class'] . '/frontend.js';
+        $js      = file_exists( $js_file )
+            ? (string) file_get_contents( $js_file ) // phpcs:ignore WordPress.WP.AlternativeFunctions
+            : '';
+
+        return new WP_REST_Response( array(
+            'html'    => $html,
+            'css'     => $css,
+            'js'      => $js,
+            'reason'  => '' === trim( $html ) ? 'empty' : '',
+            'product' => array(
+                'id'   => $product->get_id(),
+                'name' => $product->get_name(),
+            ),
+        ), 200 );
+    }
+
+    /**
+     * Pick a product to render the preview against.
+     *
+     * Prefers an explicit choice, then a product that is on sale and in stock
+     * (the state most modules have something to say about), then anything
+     * published.
+     *
+     * @param mixed  $requested Requested product ID.
+     * @param string $module_id Module being previewed.
+     * @return WC_Product|null
+     */
+    private function get_preview_product( $requested, string $module_id = '' ) {
+        $requested = absint( $requested );
+
+        if ( $requested ) {
+            $product = wc_get_product( $requested );
+            if ( $product ) {
+                return $product;
+            }
+        }
+
+        // Back in Stock only renders for a product that is out of stock, so a
+        // default in-stock sample would always preview as empty.
+        if ( 'back_in_stock' === $module_id ) {
+            $out = wc_get_products( array(
+                'limit'        => 1,
+                'status'       => 'publish',
+                'stock_status' => 'outofstock',
+                'return'       => 'objects',
+            ) );
+            if ( ! empty( $out ) ) {
+                return $out[0];
+            }
+        }
+
+        $on_sale = wc_get_products( array(
+            'limit'        => 1,
+            'status'       => 'publish',
+            'stock_status' => 'instock',
+            'include'      => wc_get_product_ids_on_sale(),
+            'return'       => 'objects',
+        ) );
+
+        if ( ! empty( $on_sale ) ) {
+            return $on_sale[0];
+        }
+
+        $any = wc_get_products( array(
+            'limit'   => 1,
+            'status'  => 'publish',
+            'orderby' => 'date',
+            'order'   => 'DESC',
+            'return'  => 'objects',
+        ) );
+
+        return ! empty( $any ) ? $any[0] : null;
+    }
+
     // ─── Module Rules ────────────────────────────────────
 
     public function get_module_rules( WP_REST_Request $request ): WP_REST_Response {
@@ -307,8 +464,16 @@ class WSB_Rest_API {
     }
 
     public function update_module_rules( WP_REST_Request $request ): WP_REST_Response {
-        $id    = sanitize_text_field( $request->get_param( 'id' ) );
+        $id = sanitize_key( $request->get_param( 'id' ) );
+
+        if ( ! $this->module_manager->get_registry_entry( $id ) ) {
+            return new WP_REST_Response( array( 'message' => 'Module not found.' ), 404 );
+        }
+
         $rules = $request->get_json_params();
+        if ( ! is_array( $rules ) ) {
+            return new WP_REST_Response( array( 'message' => 'Invalid payload.' ), 400 );
+        }
 
         $config          = $this->module_manager->get_config( $id );
         $config['rules'] = $this->sanitize_rules( $rules );
@@ -364,11 +529,38 @@ class WSB_Rest_API {
 
         if ( ! empty( $data['modules'] ) && is_array( $data['modules'] ) ) {
             foreach ( $data['modules'] as $id => $config ) {
-                if ( $this->module_manager->get_registry_entry( sanitize_text_field( $id ) ) ) {
-                    $this->module_manager->save_config( sanitize_text_field( $id ), $config );
+                $id = sanitize_key( $id );
+
+                if ( ! $this->module_manager->get_registry_entry( $id ) || ! is_array( $config ) ) {
+                    continue;
                 }
+
+                // Imported payloads are untrusted — run them through the same
+                // sanitizer as the regular update endpoint.
+                $clean = $this->sanitize_module_config( $config );
+
+                if ( isset( $config['rules'] ) && is_array( $config['rules'] ) ) {
+                    $clean['rules'] = $this->sanitize_rules( $config['rules'] );
+                }
+
+                $this->module_manager->save_config( $id, $clean );
             }
         }
+
+        $this->cache->flush();
+
+        return new WP_REST_Response( array( 'success' => true ), 200 );
+    }
+
+    /**
+     * Reset every module config and the global settings to defaults.
+     */
+    public function reset_settings(): WP_REST_Response {
+        foreach ( $this->module_manager->get_registry() as $id => $def ) {
+            delete_option( 'wsb_module_' . $id );
+        }
+
+        delete_option( 'wsb_global_settings' );
 
         $this->cache->flush();
 
@@ -390,17 +582,17 @@ class WSB_Rest_API {
     // ─── Health ──────────────────────────────────────────
 
     public function get_health(): WP_REST_Response {
-        global $wpdb;
-
         $health = array(
             'php_version'      => PHP_VERSION,
             'wp_version'       => get_bloginfo( 'version' ),
             'wc_version'       => defined( 'WC_VERSION' ) ? WC_VERSION : 'N/A',
             'plugin_version'   => WSB_VERSION,
+            'db_version'       => get_option( 'wsb_db_version', '0' ),
             'object_cache'     => wp_using_ext_object_cache(),
-            'analytics_rows'   => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wsb_analytics" ),
-            'waitlist_rows'    => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wsb_waitlist" ),
-            'coupon_clip_rows' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wsb_coupon_clips" ),
+            'analytics_rows'   => $this->count_table_rows( 'wsb_analytics' ),
+            'waitlist_rows'    => $this->count_table_rows( 'wsb_waitlist' ),
+            'coupon_clip_rows' => $this->count_table_rows( 'wsb_coupon_clips' ),
+            'tables_ok'        => WSB_Activator::tables_exist(),
             'active_modules'   => 0,
             'total_modules'    => count( $this->module_manager->get_registry() ),
         );
@@ -413,6 +605,30 @@ class WSB_Rest_API {
         }
 
         return new WP_REST_Response( $health, 200 );
+    }
+
+    /**
+     * Count rows in a plugin table, returning null when it does not exist.
+     *
+     * Guards against a fatal SQL error on installs where activation was
+     * skipped (e.g. WooCommerce was inactive at the time).
+     *
+     * @param string $suffix Table name without the WP prefix.
+     * @return int|null
+     */
+    private function count_table_rows( string $suffix ): ?int {
+        global $wpdb;
+
+        $table = $wpdb->prefix . $suffix;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+        $exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );
+        if ( $exists !== $table ) {
+            return null;
+        }
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+        return (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table}`" );
     }
 
     // ─── Product Search ──────────────────────────────────
@@ -784,21 +1000,15 @@ class WSB_Rest_API {
             update_post_meta( $sale_id, '_wsb_fs_original_prices', $original_prices );
             update_post_meta( $sale_id, '_wsb_fs_status', 'scheduled' );
 
-            // Apply now if start is in the past.
+            // Apply now if start is in the past. Writing up to 200 products
+            // inline would blow the request timeout on shared hosting and leave
+            // the sale half-applied, so price updates run in batches on cron.
             if ( strtotime( $start ) <= time() ) {
-                $end_ts = strtotime( $end );
-                foreach ( $original_prices as $pid => $prices ) {
-                    $product = wc_get_product( $pid );
-                    if ( ! $product ) continue;
-                    $product->set_sale_price( $prices['computed_sale'] );
-                    $product->set_date_on_sale_from( time() );
-                    $product->set_date_on_sale_to( $end_ts );
-                    $product->save();
-                }
-                update_post_meta( $sale_id, '_wsb_fs_status', 'active' );
+                update_post_meta( $sale_id, '_wsb_fs_status', 'applying' );
+                wp_schedule_single_event( time() + 5, 'wsb_apply_flash_sale', array( $sale_id ) );
             }
 
-            return new WP_REST_Response( array( 'success' => true, 'id' => $sale_id ), 201 );
+            return new WP_REST_Response( array( 'success' => true, 'id' => $sale_id, 'queued' => true ), 201 );
         }
 
         // Fixed sale price for all products.
@@ -891,6 +1101,46 @@ class WSB_Rest_API {
 
     // ─── Sanitization helpers ────────────────────────────
 
+    /**
+     * WooCommerce hooks a module is allowed to attach to.
+     *
+     * Prevents an operator from binding module output to an arbitrary action
+     * (e.g. an admin-only hook) via a crafted request.
+     */
+    private const ALLOWED_HOOKS = array(
+        'woocommerce_before_single_product',
+        'woocommerce_before_single_product_summary',
+        'woocommerce_single_product_summary',
+        'woocommerce_before_add_to_cart_form',
+        'woocommerce_before_add_to_cart_button',
+        'woocommerce_after_add_to_cart_button',
+        'woocommerce_after_add_to_cart_form',
+        'woocommerce_product_meta_start',
+        'woocommerce_product_meta_end',
+        'woocommerce_after_single_product_summary',
+        'woocommerce_after_single_product',
+        'woocommerce_product_thumbnails',
+        'woocommerce_share',
+        'woocommerce_before_shop_loop_item_title',
+        'woocommerce_after_shop_loop_item',
+        'woocommerce_after_shop_loop_item_title',
+        'wp_footer',
+        'wp_body_open',
+    );
+
+    /**
+     * Settings keys whose value is display copy and may contain inline HTML.
+     *
+     * These get wp_kses() with a small tag allowlist instead of
+     * sanitize_text_field(), which would silently strip the formatting
+     * the module's own defaults rely on.
+     */
+    private const HTML_SETTING_SUFFIXES = array(
+        'message', 'message_before', 'message_after', 'text', 'label',
+        'heading', 'description', 'title', 'body', 'footer', 'template',
+        'success_message', 'error_message', 'already_message', 'notice',
+    );
+
     private function sanitize_module_config( array $data ): array {
         $sanitized = array();
 
@@ -899,23 +1149,87 @@ class WSB_Rest_API {
         }
 
         if ( isset( $data['hook'] ) ) {
-            $sanitized['hook'] = sanitize_text_field( $data['hook'] );
+            $hook = sanitize_text_field( $data['hook'] );
+            if ( in_array( $hook, self::ALLOWED_HOOKS, true ) ) {
+                $sanitized['hook'] = $hook;
+            }
         }
 
         if ( isset( $data['priority'] ) ) {
-            $sanitized['priority'] = absint( $data['priority'] );
+            $sanitized['priority'] = min( 200, absint( $data['priority'] ) );
         }
 
-        // Module-specific settings are stored as-is after sanitization.
         if ( isset( $data['settings'] ) && is_array( $data['settings'] ) ) {
-            $sanitized['settings'] = map_deep( $data['settings'], 'sanitize_text_field' );
+            $sanitized['settings'] = $this->sanitize_setting_values( $data['settings'] );
         }
 
         if ( isset( $data['design'] ) && is_array( $data['design'] ) ) {
+            // Design values are colours, sizes and style keys — never markup.
             $sanitized['design'] = map_deep( $data['design'], 'sanitize_text_field' );
         }
 
         return $sanitized;
+    }
+
+    /**
+     * Sanitize module settings, preserving inline HTML on display-copy fields.
+     *
+     * @param array $settings Raw settings.
+     * @return array
+     */
+    private function sanitize_setting_values( array $settings ): array {
+        $allowed_html = array(
+            'strong' => array(),
+            'b'      => array(),
+            'em'     => array(),
+            'i'      => array(),
+            'br'     => array(),
+            'span'   => array( 'class' => array(), 'style' => array() ),
+            'a'      => array( 'href' => array(), 'target' => array(), 'rel' => array() ),
+        );
+
+        $clean = array();
+
+        foreach ( $settings as $key => $value ) {
+            $key = sanitize_key( $key );
+
+            if ( is_array( $value ) ) {
+                $clean[ $key ] = $this->sanitize_setting_values( $value );
+                continue;
+            }
+
+            if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) ) {
+                $clean[ $key ] = $value;
+                continue;
+            }
+
+            $value = (string) $value;
+
+            if ( $this->is_html_setting( $key ) ) {
+                $clean[ $key ] = wp_kses( $value, $allowed_html );
+            } elseif ( 0 === strpos( $key, 'url' ) || false !== strpos( $key, '_url' ) ) {
+                $clean[ $key ] = esc_url_raw( $value );
+            } else {
+                $clean[ $key ] = sanitize_text_field( $value );
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Whether a settings key holds display copy that may contain HTML.
+     *
+     * @param string $key Setting key.
+     * @return bool
+     */
+    private function is_html_setting( string $key ): bool {
+        foreach ( self::HTML_SETTING_SUFFIXES as $suffix ) {
+            if ( $key === $suffix || substr( $key, -strlen( '_' . $suffix ) ) === '_' . $suffix ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function sanitize_rules( array $rules ): array {
@@ -954,15 +1268,40 @@ class WSB_Rest_API {
         if ( isset( $group['rules'] ) && is_array( $group['rules'] ) ) {
             $clean['rules'] = array();
             foreach ( $group['rules'] as $rule ) {
+                if ( ! is_array( $rule ) ) {
+                    continue;
+                }
                 $clean['rules'][] = array(
-                    'type'     => sanitize_text_field( $rule['type'] ?? '' ),
-                    'operator' => sanitize_text_field( $rule['operator'] ?? 'is' ),
-                    'value'    => $rule['value'] ?? null,
+                    'type'     => sanitize_key( $rule['type'] ?? '' ),
+                    'operator' => sanitize_key( $rule['operator'] ?? 'is' ),
+                    'value'    => $this->sanitize_rule_value( $rule['value'] ?? null ),
                 );
             }
         }
 
         return $clean;
+    }
+
+    /**
+     * Sanitize a condition value, which may be a scalar, list or key/value map.
+     *
+     * @param mixed $value Raw value.
+     * @return mixed
+     */
+    private function sanitize_rule_value( $value ) {
+        if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) || null === $value ) {
+            return $value;
+        }
+
+        if ( is_array( $value ) ) {
+            $clean = array();
+            foreach ( $value as $k => $v ) {
+                $clean[ is_int( $k ) ? $k : sanitize_key( $k ) ] = $this->sanitize_rule_value( $v );
+            }
+            return $clean;
+        }
+
+        return sanitize_text_field( (string) $value );
     }
 
     private function sanitize_settings( array $data ): array {

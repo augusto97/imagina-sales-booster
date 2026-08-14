@@ -47,6 +47,14 @@ class WSB_Ajax_Handler {
         $response = array();
 
         foreach ( $modules as $module_id ) {
+            $module_id = sanitize_key( $module_id );
+
+            // Only serve data for modules the operator actually enabled.
+            $config = $this->module_manager->get_config( $module_id );
+            if ( empty( $config['enabled'] ) ) {
+                continue;
+            }
+
             $module = $this->module_manager->get_module( $module_id );
             if ( $module && method_exists( $module, 'get_ajax_data' ) ) {
                 $response[ $module_id ] = $module->get_ajax_data( $product );
@@ -61,22 +69,47 @@ class WSB_Ajax_Handler {
      * Returns rendered HTML cards for the next batch.
      */
     public function handle_load_more_recs(): void {
-        // No nonce check needed — public data, read-only, no side effects.
-        $product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
-        $exclude    = isset( $_POST['exclude'] ) ? array_map( 'absint', (array) $_POST['exclude'] ) : array();
-        $per_load   = isset( $_POST['per_load'] ) ? min( 12, absint( $_POST['per_load'] ) ) : 6;
-        $source     = isset( $_POST['source'] ) ? sanitize_text_field( $_POST['source'] ) : 'mixed';
-        $fallback   = isset( $_POST['fallback'] ) ? sanitize_text_field( $_POST['fallback'] ) : 'popular';
+        check_ajax_referer( 'wsb_frontend', 'nonce' );
 
-        // Settings passed from frontend.
-        $show_price    = ! empty( $_POST['show_price'] );
-        $show_rating   = ! empty( $_POST['show_rating'] );
-        $show_sold     = ! empty( $_POST['show_sold'] );
-        $sold_text     = isset( $_POST['sold_text'] ) ? sanitize_text_field( $_POST['sold_text'] ) : '{count} sold';
-        $show_shipping = ! empty( $_POST['show_shipping'] );
-        $shipping_text = isset( $_POST['shipping_text'] ) ? sanitize_text_field( $_POST['shipping_text'] ) : '';
-        $show_button   = ! empty( $_POST['show_button'] );
-        $button_text   = isset( $_POST['button_text'] ) ? sanitize_text_field( $_POST['button_text'] ) : __( 'Add to Cart', 'wsb-pro' );
+        $product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+        $per_load   = isset( $_POST['per_load'] ) ? min( 12, max( 1, absint( $_POST['per_load'] ) ) ) : 6;
+
+        // Cap the exclusion list: an unbounded NOT IN() is a cheap DoS vector.
+        $exclude = isset( $_POST['exclude'] ) ? array_map( 'absint', (array) $_POST['exclude'] ) : array();
+        $exclude = array_slice( array_values( array_unique( array_filter( $exclude ) ) ), 0, 100 );
+
+        // Display settings come from the stored module config, never from the
+        // request — the client must not be able to dictate rendered copy.
+        $config   = $this->module_manager->get_config( 'personalized_recommendations' );
+        $settings = isset( $config['settings'] ) && is_array( $config['settings'] ) ? $config['settings'] : array();
+
+        $s = wp_parse_args( $settings, array(
+            'source'        => 'mixed',
+            'fallback'      => 'popular',
+            'show_price'    => true,
+            'show_rating'   => true,
+            'show_sold'     => false,
+            'sold_text'     => '{count} sold',
+            'show_shipping' => false,
+            'shipping_text' => '',
+            'show_button'   => false,
+            'button_text'   => __( 'Add to Cart', 'wsb-pro' ),
+        ) );
+
+        $source        = sanitize_key( $s['source'] );
+        $fallback      = sanitize_key( $s['fallback'] );
+        $show_price    = ! empty( $s['show_price'] );
+        $show_rating   = ! empty( $s['show_rating'] );
+        $show_sold     = ! empty( $s['show_sold'] );
+        $sold_text     = (string) $s['sold_text'];
+        $show_shipping = ! empty( $s['show_shipping'] );
+        $shipping_text = (string) $s['shipping_text'];
+        $show_button   = ! empty( $s['show_button'] );
+        $button_text   = (string) $s['button_text'];
+
+        if ( empty( $config['enabled'] ) ) {
+            wp_send_json_error();
+        }
 
         $product = wc_get_product( $product_id );
         if ( ! $product ) {

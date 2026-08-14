@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build tooling caches
+.vite/
+*.tsbuildinfo
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local environment
+.env
+.env.local
+
+# Note: wc-sales-booster-pro/admin-ui/build/ is intentionally tracked —
+# WordPress plugins ship compiled admin assets.

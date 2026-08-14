@@ -12,8 +12,8 @@ class WSB_Asset_Manager {
     /** @var WSB_Module_Manager */
     private $module_manager;
 
-    /** @var array CSS to inline in head. */
-    private $critical_css = array();
+    /** @var array Module ID => absolute path of CSS to inline in head. */
+    private $critical_files = array();
 
     /** @var array JS to load deferred. */
     private $deferred_js = array();
@@ -49,12 +49,16 @@ class WSB_Asset_Manager {
             $this->enqueue_module_assets( $module_id, $module );
         }
 
-        // Enqueue shared frontend nonce for AJAX.
-        wp_localize_script( 'wsb-frontend-core', 'wsbData', array(
-            'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
-            'nonce'     => wp_create_nonce( 'wsb_frontend' ),
-            'productId' => is_product() ? get_the_ID() : 0,
-        ) );
+        // Enqueue shared frontend data — only if the core script was registered
+        // (it is registered lazily by the first module that ships JS).
+        if ( wp_script_is( 'wsb-frontend-core', 'registered' ) ) {
+            wp_enqueue_script( 'wsb-frontend-core' );
+            wp_localize_script( 'wsb-frontend-core', 'wsbData', array(
+                'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
+                'nonce'     => wp_create_nonce( 'wsb_frontend' ),
+                'productId' => is_product() ? get_queried_object_id() : 0,
+            ) );
+        }
     }
 
     /**
@@ -71,8 +75,9 @@ class WSB_Asset_Manager {
         $css_file = $module_dir . 'frontend.css';
         if ( file_exists( $css_file ) ) {
             if ( method_exists( $module, 'is_critical' ) && $module->is_critical() ) {
-                // Inline critical CSS.
-                $this->critical_css[] = file_get_contents( $css_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+                // Collected now, minified and cached as one blob in
+                // print_critical_css() — see the note there.
+                $this->critical_files[ $module_id ] = $css_file;
             } else {
                 wp_enqueue_style(
                     'wsb-' . $module_id,
@@ -122,15 +127,60 @@ class WSB_Asset_Manager {
     }
 
     /**
+     * Minify CSS: strip comments, collapse whitespace, trim around punctuation.
+     *
+     * @param string $css Raw CSS.
+     * @return string
+     */
+    private static function minify_css( string $css ): string {
+        // Strip comments.
+        $css = preg_replace( '!/\*[^*]*\*+([^/][^*]*\*+)*/!', '', $css );
+        // Collapse whitespace.
+        $css = preg_replace( '/\s+/', ' ', $css );
+        // Trim around punctuation.
+        $css = preg_replace( '/\s*([{}:;,>~+])\s*/', '$1', $css );
+        // Drop the last semicolon of each block.
+        $css = str_replace( ';}', '}', $css );
+
+        return trim( (string) $css );
+    }
+
+    /**
      * Print critical CSS inline in head.
+     *
+     * The whole set is minified and stored under a SINGLE transient keyed by
+     * the exact combination of critical modules on this page. Caching one blob
+     * per module cost one database read per module — nine extra queries on a
+     * page with nine critical modules, which is worse than simply reading the
+     * files. One key means at most one read.
      */
     public function print_critical_css(): void {
-        if ( empty( $this->critical_css ) ) {
+        if ( empty( $this->critical_files ) ) {
+            return;
+        }
+
+        ksort( $this->critical_files );
+        $cache_key = 'wsb_ccss_' . md5( WSB_VERSION . '|' . implode( ',', array_keys( $this->critical_files ) ) );
+
+        $css = get_transient( $cache_key );
+
+        if ( ! is_string( $css ) ) {
+            $css = '';
+            foreach ( $this->critical_files as $file ) {
+                $raw = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+                if ( false !== $raw ) {
+                    $css .= self::minify_css( $raw );
+                }
+            }
+            set_transient( $cache_key, $css, WEEK_IN_SECONDS );
+        }
+
+        if ( '' === $css ) {
             return;
         }
 
         echo '<style id="wsb-critical-css">';
-        echo implode( "\n", $this->critical_css ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo $css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo '</style>';
     }
 }

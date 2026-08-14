@@ -12,6 +12,9 @@ class WSB_Cache_Manager {
     /** @var array In-memory runtime cache for the current request. */
     private $runtime = array();
 
+    /** @var bool Whether the transient batch has been primed this request. */
+    private $primed = false;
+
     /**
      * Get a cached value.
      *
@@ -24,16 +27,6 @@ class WSB_Cache_Manager {
             return $this->runtime[ $key ];
         }
 
-        // Try object cache if available.
-        if ( wp_using_ext_object_cache() ) {
-            $value = wp_cache_get( $key, 'wsb' );
-            if ( false !== $value ) {
-                $this->runtime[ $key ] = $value;
-                return $value;
-            }
-        }
-
-        // Fall back to transient.
         $value = get_transient( 'wsb_' . $key );
         if ( false !== $value ) {
             $this->runtime[ $key ] = $value;
@@ -52,10 +45,8 @@ class WSB_Cache_Manager {
     public function set( string $key, $value, int $expiration = HOUR_IN_SECONDS ): void {
         $this->runtime[ $key ] = $value;
 
-        if ( wp_using_ext_object_cache() ) {
-            wp_cache_set( $key, $value, 'wsb', $expiration );
-        }
-
+        // set_transient() already stores in the object cache when one is
+        // active, so writing to both would double every write.
         set_transient( 'wsb_' . $key, $value, $expiration );
     }
 
@@ -66,10 +57,6 @@ class WSB_Cache_Manager {
      */
     public function delete( string $key ): void {
         unset( $this->runtime[ $key ] );
-
-        if ( wp_using_ext_object_cache() ) {
-            wp_cache_delete( $key, 'wsb' );
-        }
 
         delete_transient( 'wsb_' . $key );
     }
@@ -91,6 +78,58 @@ class WSB_Cache_Manager {
              WHERE option_name LIKE '_transient_wsb\_%'
              OR option_name LIKE '_transient_timeout_wsb\_%'"
         );
+    }
+
+    /**
+     * Warm the option cache with every WSB transient in a single query.
+     *
+     * Modules each call get_transient() for their own cached data. Without an
+     * external object cache every one of those is a separate database read —
+     * a dozen modules meant a dozen queries. Loading them all at once and
+     * priming WordPress's option cache makes the subsequent get_transient()
+     * calls free.
+     *
+     * No-op when an external object cache is active, since transients live
+     * there already and never touch the options table.
+     */
+    public function prime(): void {
+        if ( $this->primed || wp_using_ext_object_cache() ) {
+            return;
+        }
+        $this->primed = true;
+
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT option_name, option_value FROM {$wpdb->options}
+                 WHERE option_name LIKE %s OR option_name LIKE %s
+                 LIMIT 200",
+                $wpdb->esc_like( '_transient_wsb_' ) . '%',
+                $wpdb->esc_like( '_transient_timeout_wsb_' ) . '%'
+            ),
+            ARRAY_A
+        );
+
+        if ( empty( $rows ) ) {
+            return;
+        }
+
+        $found = array();
+        foreach ( $rows as $row ) {
+            wp_cache_set( $row['option_name'], $row['option_value'], 'options' );
+            $found[] = $row['option_name'];
+        }
+
+        // Mark this batch as resolved so WordPress does not re-query misses.
+        $notoptions = wp_cache_get( 'notoptions', 'options' );
+        if ( ! is_array( $notoptions ) ) {
+            $notoptions = array();
+        }
+        wp_cache_set( 'notoptions', $notoptions, 'options' );
+
+        unset( $found );
     }
 
     /**
