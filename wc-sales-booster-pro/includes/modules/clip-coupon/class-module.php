@@ -35,6 +35,14 @@ class WSB_Module_Clip_Coupon {
         ) );
 
         $coupons = $this->get_clip_coupons( $product );
+
+        /**
+         * Filter the clippable coupons shown for this product.
+         *
+         * @param array      $coupons Each entry: coupon, savings, applied.
+         * @param WC_Product $product Product being rendered.
+         */
+        $coupons = apply_filters( 'wsb/clip_coupon/coupons', $coupons, $product );
         if ( empty( $coupons ) ) return;
 
         $style = sanitize_html_class( $d['style'] );
