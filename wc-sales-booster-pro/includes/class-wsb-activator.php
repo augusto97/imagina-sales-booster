@@ -40,6 +40,12 @@ class WSB_Activator {
      * dbDelta again whenever the stored schema version is behind.
      */
     public static function maybe_upgrade(): void {
+        // Keep the recorded plugin version in step even when the schema is
+        // unchanged, so a file-replacement update does not leave it stale.
+        if ( get_option( 'wsb_version' ) !== WSB_VERSION ) {
+            update_option( 'wsb_version', WSB_VERSION );
+        }
+
         $installed = get_option( 'wsb_db_version', '0' );
 
         if ( version_compare( (string) $installed, self::DB_VERSION, '>=' ) && self::tables_exist() ) {
