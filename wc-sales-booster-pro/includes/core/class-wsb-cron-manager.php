@@ -23,6 +23,7 @@ class WSB_Cron_Manager {
         add_action( 'wsb_recalculate_best_sellers', array( $this, 'recalculate_best_sellers' ) );
         add_action( 'wsb_recalculate_satisfaction', array( $this, 'recalculate_satisfaction' ) );
         add_action( 'wp_update_comment_count', array( $this, 'flush_product_satisfaction' ) );
+        add_action( 'woocommerce_order_status_changed', array( $this, 'flush_order_counts' ), 10, 1 );
         add_action( 'added_post_meta', array( $this, 'maybe_flush_flash_sales' ), 10, 3 );
         add_action( 'updated_post_meta', array( $this, 'maybe_flush_flash_sales' ), 10, 3 );
         add_action( 'deleted_post_meta', array( $this, 'maybe_flush_flash_sales' ), 10, 3 );
@@ -67,6 +68,22 @@ class WSB_Cron_Manager {
         $periods = array( 'week' => 7, 'month' => 30, 'quarter' => 90, 'year' => 365 );
         foreach ( $periods as $key => $days ) {
             set_transient( 'wsb_bsb_sales_' . $key, WSB_Module_Best_Seller_Badge::compute_period_sales( $days ), 7 * HOUR_IN_SECONDS );
+        }
+    }
+
+    /**
+     * An order changed status: the "X customers bought this" figure of its
+     * products may change.
+     *
+     * @param int $order_id Order ID.
+     */
+    public function flush_order_counts( $order_id ): void {
+        $order = wc_get_order( $order_id );
+        if ( ! $order ) {
+            return;
+        }
+        foreach ( $order->get_items() as $item ) {
+            delete_transient( 'wsb_slc_' . (int) $item->get_product_id() );
         }
     }
 

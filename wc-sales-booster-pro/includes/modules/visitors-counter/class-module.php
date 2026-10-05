@@ -15,7 +15,7 @@ class WSB_Module_Visitors_Counter {
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'message'          => __( '{count} people are viewing this right now', 'wsb-pro' ),
-            'min_count'        => 5,
+            'min_count'        => 3,
             'display_format'   => 'exact',
             'update_interval'  => 60,
             'icon'             => 'fire',
@@ -41,7 +41,11 @@ class WSB_Module_Visitors_Counter {
         ) );
 
         $product_id = $product->get_id();
+        // Real viewers only. Below the configured minimum the block stays
+        // hidden (the script shows it if more people arrive) — it never shows
+        // an inflated number.
         $count      = $this->get_visitor_count( $product_id, $s );
+        $below      = $count < max( 1, absint( $s['min_count'] ) );
         $formatted  = $this->format_count( $count, $s );
         $message    = str_replace( '{count}', $formatted, $s['message'] );
 
@@ -84,6 +88,7 @@ class WSB_Module_Visitors_Counter {
             'updateInterval' => absint( $s['update_interval'] ) * 1000,
             'displayFormat'  => $s['display_format'],
             'message'        => $s['message'],
+            'minCount'       => max( 1, absint( $s['min_count'] ) ),
         ) );
 
         ?>
@@ -91,7 +96,8 @@ class WSB_Module_Visitors_Counter {
              data-wsb-module="visitors_counter"
              data-wsb-product="<?php echo esc_attr( $product_id ); ?>"
              data-wsb-config="<?php echo esc_attr( $js_config ); ?>"
-             style="<?php echo $css; ?>"
+             style="<?php echo esc_attr( $css ); ?>"
+             <?php echo $below ? 'hidden' : ''; ?>
              role="status"
              aria-live="polite">
 
@@ -113,7 +119,7 @@ class WSB_Module_Visitors_Counter {
      * returns the live count. Writing happens here — never during page render.
      */
     public function get_ajax_data( $product, array $config = array() ): array {
-        $s = wp_parse_args( $config['settings'] ?? array(), array( 'min_count' => 5 ) );
+        $s = wp_parse_args( $config['settings'] ?? array(), array( 'min_count' => 3 ) );
 
         $product_id = $product->get_id();
         $viewers    = $this->get_viewers( $product_id );
@@ -128,7 +134,7 @@ class WSB_Module_Visitors_Counter {
             set_transient( self::key( $product_id ), $viewers, 2 * self::WINDOW );
         }
 
-        return array( 'count' => max( count( $viewers ), absint( $s['min_count'] ) ) );
+        return array( 'count' => count( $viewers ), 'min' => max( 1, absint( $s['min_count'] ) ) );
     }
 
     public function is_critical(): bool {
@@ -167,7 +173,15 @@ class WSB_Module_Visitors_Counter {
     private function get_visitor_count( int $product_id, array $s ): int {
         $viewers = $this->get_viewers( $product_id );
         $viewers[ $this->get_visitor_id() ] = time();
-        return max( count( $viewers ), absint( $s['min_count'] ?? 5 ) );
+
+        /**
+         * Filter the number of people viewing the product (real count).
+         * Used by the admin preview to show a sample figure.
+         *
+         * @param int $count      Viewers, including the current visitor.
+         * @param int $product_id Product ID.
+         */
+        return (int) apply_filters( 'wsb/visitors_counter/count', count( $viewers ), $product_id );
     }
 
     private function get_visitor_id(): string {

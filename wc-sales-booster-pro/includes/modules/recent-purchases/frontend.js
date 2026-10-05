@@ -1,10 +1,21 @@
 /**
  * Recent Purchases — popup notifications.
+ *
+ * - "x minutes ago" is computed from each purchase's timestamp at display
+ *   time (pages served from a cache stay correct).
+ * - Per browser session: a maximum number of popups, closing stops them on
+ *   every page, and the rotation continues where the previous page left off.
  */
 (function () {
     'use strict';
 
-    var KEY = 'wsb_rp_shown';
+    var KEY_SHOWN  = 'wsb_rp_shown';
+    var KEY_CLOSED = 'wsb_rp_closed';
+    var KEY_INDEX  = 'wsb_rp_index';
+
+    // sessionStorage throws in some private modes: degrade to "no memory".
+    function sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+    function sset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
 
     function init() {
         var el = document.querySelector('[data-wsb-module="recent_purchases"]');
@@ -14,6 +25,8 @@
         try { cfg = JSON.parse(el.getAttribute('data-wsb-config') || '{}'); } catch (e) { return; }
 
         var purchases = cfg.purchases || [];
+        if (!purchases.length || sget(KEY_CLOSED)) return;
+
         var interval  = cfg.rotationInterval || 8000;
         var maxShow   = cfg.maxPerSession || 5;
         var duration  = cfg.displayDuration || 5000;
@@ -22,27 +35,31 @@
         var showTime  = cfg.showTime !== false;
         var showClose = cfg.showClose !== false;
         var tpl       = cfg.messageTemplate || '{name} from {city} bought {product}';
-        var timeFmt   = cfg.timeFormats || {};
-        var fmtJustNow = timeFmt.just_now || 'just now';
-        var fmtSecs    = timeFmt.seconds || '{n} seconds ago';
-        var fmtMins    = timeFmt.minutes || '{n} minutes ago';
-        var fmtHours   = timeFmt.hours || '{n} hours ago';
-        var fmtDays    = timeFmt.days || '{n} days ago';
+        var tplNoCity = cfg.messageNoCity || '{name} bought {product}';
+        var t         = cfg.timeFormats || {};
 
-        function formatTimeAgo(secsAgo) {
-            if (secsAgo < 10) return fmtJustNow;
-            if (secsAgo < 60) return fmtSecs.replace('{n}', secsAgo);
-            var mins = Math.floor(secsAgo / 60);
-            if (mins < 60) return fmtMins.replace('{n}', mins);
-            var hrs = Math.floor(secsAgo / 3600);
-            if (hrs < 24) return fmtHours.replace('{n}', hrs);
-            var days = Math.floor(secsAgo / 86400);
-            return fmtDays.replace('{n}', days);
+        // Server clock vs. browser clock (a wrong device clock must not turn
+        // "5 minutes ago" into "3 days ago"). Only trusted when the page is
+        // fresh: a cached page's "now" is old, so skip larger gaps.
+        var skew = cfg.now ? (Date.now() / 1000 - cfg.now) : 0;
+        if (Math.abs(skew) > 600) skew = 0;
+
+        function plural(one, many, n) {
+            return (n === 1 && one ? one : many || '').replace('{n}', n);
         }
 
-        if (!purchases.length) return;
+        function timeAgo(p) {
+            var secs = p.ts ? Math.max(0, Math.round(Date.now() / 1000 - skew - p.ts)) : (p.seconds_ago || 0);
+            if (secs < 10) return t.just_now || 'just now';
+            if (secs < 60) return (t.seconds || '{n} seconds ago').replace('{n}', secs);
+            var mins = Math.floor(secs / 60);
+            if (mins < 60) return plural(t.minute, t.minutes || '{n} minutes ago', mins);
+            var hrs = Math.floor(secs / 3600);
+            if (hrs < 24) return plural(t.hour, t.hours || '{n} hours ago', hrs);
+            return plural(t.day, t.days || '{n} days ago', Math.floor(secs / 86400));
+        }
 
-        var shown = parseInt(sessionStorage.getItem(KEY) || '0', 10);
+        var shown = parseInt(sget(KEY_SHOWN) || '0', 10);
         if (shown >= maxShow) return;
 
         var card   = el.querySelector('.wsb-recent-purchases__notification');
@@ -53,29 +70,40 @@
         var close  = el.querySelector('.wsb-recent-purchases__close');
         if (!card || !textEl) return;
 
-        // Hide image/time/close based on config.
         if (!showImg && imgBox) imgBox.style.display = 'none';
         if (!showTime && timeEl) timeEl.style.display = 'none';
         if (!showClose && close) close.style.display = 'none';
 
-        var idx = 0, hideT, nextT, dead = false;
+        // Continue the rotation from the previous page.
+        var idx = (parseInt(sget(KEY_INDEX) || '0', 10) || 0) % purchases.length;
+        var hideT, nextT, dead = false;
 
-        function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+        function strong(text) {
+            var b = document.createElement('strong');
+            b.textContent = text;
+            return b;
+        }
+
+        // Template → DOM (names and products are customer/store data: never HTML).
+        function render(p) {
+            var text = (p.city ? tpl : tplNoCity);
+            textEl.textContent = '';
+            text.split(/(\{name\}|\{city\}|\{product\})/).forEach(function (part) {
+                if (part === '{name}') textEl.appendChild(strong(p.name || ''));
+                else if (part === '{product}') textEl.appendChild(strong(p.product_name || ''));
+                else if (part === '{city}') textEl.appendChild(document.createTextNode(p.city || ''));
+                else if (part) textEl.appendChild(document.createTextNode(part));
+            });
+        }
 
         function show(p) {
             if (dead) return;
-            shown = parseInt(sessionStorage.getItem(KEY) || '0', 10);
-            if (shown >= maxShow) { stop(); return; }
+            shown = parseInt(sget(KEY_SHOWN) || '0', 10);
+            if (shown >= maxShow || sget(KEY_CLOSED)) { stop(); return; }
 
-            // Build message from template.
-            var msg = tpl
-                .replace('{name}', '<strong>' + esc(p.name || '') + '</strong>')
-                .replace('{city}', esc(p.city || ''))
-                .replace('{product}', '<strong>' + esc(p.product_name || '') + '</strong>');
-
-            textEl.innerHTML = msg;
+            render(p);
             if (thumb && showImg) { thumb.src = p.image_url || ''; thumb.alt = p.product_name || ''; }
-            if (timeEl && showTime) timeEl.textContent = formatTimeAgo(p.seconds_ago || 0);
+            if (timeEl && showTime) timeEl.textContent = timeAgo(p);
 
             el.style.display = '';
             el.classList.remove('wsb-recent-purchases--hiding');
@@ -83,7 +111,8 @@
             el.classList.add('wsb-recent-purchases--visible');
 
             shown++;
-            sessionStorage.setItem(KEY, String(shown));
+            sset(KEY_SHOWN, String(shown));
+            sset(KEY_INDEX, String((idx + 1) % purchases.length));
 
             clearTimeout(hideT);
             hideT = setTimeout(hide, duration);
@@ -96,7 +125,7 @@
 
         function next() {
             idx = (idx + 1) % purchases.length;
-            if (shown >= maxShow) { stop(); return; }
+            if (shown >= maxShow || dead) { stop(); return; }
             nextT = setTimeout(function () { show(purchases[idx]); }, interval);
         }
 
@@ -109,9 +138,14 @@
             }
         });
 
-        if (close) close.addEventListener('click', function () { dead = true; hide(); stop(); });
+        if (close) close.addEventListener('click', function () {
+            // Closed by the shopper: no more popups this session, on any page.
+            sset(KEY_CLOSED, '1');
+            stop();
+            hide();
+        });
 
-        setTimeout(function () { show(purchases[0]); }, delay);
+        setTimeout(function () { show(purchases[idx]); }, delay);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
