@@ -130,7 +130,7 @@ class WSB_Module_Guarantee_Box {
                 $emoji  = self::$icons[ $item['icon'] ] ?? '✅';
                 $desc   = $item['desc'] ?? '';
                 $tooltip = ( 'tooltip' === $desc_mode && ! empty( $desc ) ) ? $desc : '';
-                $tip_id  = $tooltip ? wp_unique_id( 'wsb-gb-tip-' ) : '';
+                $tip_id  = $tooltip ? 'wsb-gb-tip-' . ( $product ? $product->get_id() : 0 ) . '-' . $idx : '';
             ?>
                 <?php if ( $idx > 0 ) : ?><span class="wsb-guarantee__sep"></span><?php endif; ?>
 
