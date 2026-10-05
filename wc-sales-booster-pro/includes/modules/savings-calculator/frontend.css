@@ -60,3 +60,13 @@
 
 .wsb-savings--size-large { font-size: 15px; gap: 8px; }
 .wsb-savings--size-large .wsb-savings__icon { font-size: 18px; }
+
+.wsb-savings[hidden] { display: none; }
+
+/* Variation changed: brief highlight. */
+.wsb-savings--updated { animation: wsb-savings-pop .35s ease; }
+@keyframes wsb-savings-pop {
+    0% { transform: scale(.97); opacity: .6; }
+    100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .wsb-savings--updated { animation: none; } }
