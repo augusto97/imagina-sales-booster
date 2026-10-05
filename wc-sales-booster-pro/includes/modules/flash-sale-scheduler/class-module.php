@@ -50,7 +50,7 @@ class WSB_Module_Flash_Sale_Scheduler {
             'progress_text'    => __( '{claimed}% claimed', 'wsb-pro' ),
             'ended_text'       => __( 'This deal has ended!', 'wsb-pro' ),
             'claimed_mode'     => 'stock',
-            'claimed_total'    => 100,
+            'claimed_total'    => 0,
             'claimed_sold'     => 0,
         ) );
 
@@ -79,25 +79,80 @@ class WSB_Module_Flash_Sale_Scheduler {
         }
 
         $end_time = $sale['end'];
-        $end_ts   = WSB_Time::to_timestamp( $end_time );
+        $end_ts   = (int) WSB_Time::to_timestamp( $end_time );
         $title    = $sale['title'];
 
-        // Calculate savings.
-        $regular = (float) $product->get_regular_price();
-        $current = (float) $product->get_price();
-        $savings = $regular > 0 ? round( ( ( $regular - $current ) / $regular ) * 100 ) : 0;
+        // The campaign's prices are on this product (a large campaign is
+        // applied in batches: a product still waiting is not discounted yet).
+        // A real campaign (the preview passes a sample one without an ID).
+        $is_real = ! empty( $sale['id'] );
+        if ( ( $is_real && ! $product->is_on_sale() ) || ( $end_ts && $end_ts <= time() ) ) {
+            return;
+        }
+        // …and the price on sale is the campaign's (a product already cheaper
+        // through its own sale keeps that one and gets no flash banner).
+        if ( $is_real ) {
+            $origs   = (array) get_post_meta( $sale['id'], '_wsb_fs_original_prices', true );
+            $targets = $product->is_type( 'variable' ) ? $product->get_children() : array( $product->get_id() );
+            if ( ! array_intersect( array_map( 'intval', $targets ), array_map( 'intval', array_keys( $origs ) ) ) ) {
+                return;
+            }
+        }
+
+        // Savings: the best one across variations on variable products.
+        $savings = 0;
+        foreach ( $product->is_type( 'variable' ) ? array_map( 'wc_get_product', $product->get_children() ) : array( $product ) as $p ) {
+            if ( ! $p || ! $p->is_on_sale() ) continue;
+            $regular = (float) $p->get_regular_price();
+            $current = (float) $p->get_sale_price();
+            if ( $regular > 0 && $current > 0 ) {
+                $savings = max( $savings, (int) round( ( $regular - $current ) / $regular * 100 ) );
+            }
+        }
+
+        if ( ! $savings && ! $is_real ) {
+            $regular = (float) $product->get_regular_price();
+            $current = (float) $product->get_price();
+            $savings = $regular > 0 && $current > 0 && $current < $regular ? (int) round( ( $regular - $current ) / $regular * 100 ) : 0;
+        }
+
+        // Countdown printed with the real remaining time.
+        $left = max( 0, $end_ts - time() );
+        $cd   = array(
+            'd' => intdiv( $left, DAY_IN_SECONDS ),
+            'h' => intdiv( $left % DAY_IN_SECONDS, HOUR_IN_SECONDS ),
+            'm' => intdiv( $left % HOUR_IN_SECONDS, MINUTE_IN_SECONDS ),
+            's' => $left % MINUTE_IN_SECONDS,
+        );
+        $two  = static function ( $n ) { return str_pad( (string) $n, 2, '0', STR_PAD_LEFT ); };
 
         // Calculate claimed percentage.
         $claimed_mode = $s['claimed_mode'];
         if ( 'stock' === $claimed_mode ) {
-            // Based on real stock: claimed = (original_stock - current_stock) / original_stock.
-            $stock = $product->get_stock_quantity();
-            $total = absint( $s['claimed_total'] ) ?: 100;
+            // Units sold since the campaign started: stock recorded when its
+            // price was applied vs. stock now (summed over variations).
+            $initial = 0;
+            $stock   = null;
+            $origs   = ! empty( $sale['id'] ) ? (array) get_post_meta( $sale['id'], '_wsb_fs_original_prices', true ) : array();
+            foreach ( $product->is_type( 'variable' ) ? $product->get_children() : array( $product->get_id() ) as $tid ) {
+                $t = wc_get_product( $tid );
+                if ( isset( $origs[ $tid ]['stock'] ) && $t && $t->managing_stock() ) {
+                    $initial += (int) $origs[ $tid ]['stock'];
+                    $stock    = (int) $stock + (int) $t->get_stock_quantity();
+                }
+            }
+            // A configured total (other than the old default 100) wins.
+            $configured = absint( $s['claimed_total'] );
+            $total = $configured && 100 !== $configured ? $configured : $initial;
+            if ( null === $stock && $product->managing_stock() && $configured ) {
+                $stock = (int) $product->get_stock_quantity();
+                $total = $configured;
+            }
             if ( null !== $stock && $total > 0 ) {
                 $sold = max( 0, $total - $stock );
                 $claimed = min( 99, round( ( $sold / $total ) * 100 ) );
             } else {
-                $claimed = 0;
+                $claimed = null; // stock not tracked (or per variation): nothing honest to show
             }
         } elseif ( 'manual' === $claimed_mode ) {
             $total  = absint( $s['claimed_total'] ) ?: 100;
@@ -128,7 +183,7 @@ class WSB_Module_Flash_Sale_Scheduler {
              data-wsb-module="flash_sale_scheduler"
              data-end-time="<?php echo esc_attr( WSB_Time::to_iso( $end_time ) ); ?>"
              data-ended-text="<?php echo esc_attr( $s['ended_text'] ); ?>"
-             style="<?php echo $css; ?>">
+             style="<?php echo esc_attr( $css ); ?>">
 
             <div class="wsb-flash-sale__header">
                 <span class="wsb-flash-sale__badge"><?php echo esc_html( $s['badge_text'] ); ?></span>
@@ -141,12 +196,12 @@ class WSB_Module_Flash_Sale_Scheduler {
             <div class="wsb-flash-sale__countdown" data-wsb-fs-countdown>
                 <span class="wsb-flash-sale__countdown-label"><?php echo esc_html( $s['countdown_label'] ); ?></span>
                 <span class="wsb-flash-sale__countdown-timer">
-                    <span class="wsb-flash-sale__countdown-unit" data-wsb-fs-days style="display:none"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-days-num>0</span><span class="wsb-flash-sale__countdown-lbl">d</span></span>
-                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-hours>00</span><span class="wsb-flash-sale__countdown-lbl">h</span></span>
+                    <span class="wsb-flash-sale__countdown-unit" data-wsb-fs-days<?php echo $cd['d'] > 0 ? '' : ' style="display:none"'; ?>><span class="wsb-flash-sale__countdown-num" data-wsb-fs-days-num><?php echo esc_html( $cd['d'] ); ?></span><span class="wsb-flash-sale__countdown-lbl">d</span></span>
+                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-hours><?php echo esc_html( $two( $cd['h'] ) ); ?></span><span class="wsb-flash-sale__countdown-lbl">h</span></span>
                     <span class="wsb-flash-sale__countdown-sep">:</span>
-                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-minutes>00</span><span class="wsb-flash-sale__countdown-lbl">m</span></span>
+                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-minutes><?php echo esc_html( $two( $cd['m'] ) ); ?></span><span class="wsb-flash-sale__countdown-lbl">m</span></span>
                     <span class="wsb-flash-sale__countdown-sep">:</span>
-                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-seconds>00</span><span class="wsb-flash-sale__countdown-lbl">s</span></span>
+                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-seconds><?php echo esc_html( $two( $cd['s'] ) ); ?></span><span class="wsb-flash-sale__countdown-lbl">s</span></span>
                 </span>
             </div>
             <?php endif; ?>
@@ -157,7 +212,7 @@ class WSB_Module_Flash_Sale_Scheduler {
             </div>
             <?php endif; ?>
 
-            <?php if ( $s['show_progress'] ) : ?>
+            <?php if ( $s['show_progress'] && null !== $claimed ) : ?>
             <div class="wsb-flash-sale__progress">
                 <div class="wsb-flash-sale__progress-bar">
                     <div class="wsb-flash-sale__progress-fill" style="width:<?php echo esc_attr( $claimed ); ?>%"></div>
@@ -212,8 +267,9 @@ class WSB_Module_Flash_Sale_Scheduler {
             'posts_per_page' => 20,
             'meta_query'     => array(
                 array(
-                    'key'   => '_wsb_fs_status',
-                    'value' => 'active',
+                    'key'     => '_wsb_fs_status',
+                    'value'   => array( 'active', 'applying' ),
+                    'compare' => 'IN',
                 ),
             ),
             'fields'         => 'ids',
@@ -235,225 +291,431 @@ class WSB_Module_Flash_Sale_Scheduler {
         return $sales;
     }
 
+    /* ════════════════════════════════════════════════════════════
+       Campaign engine
+       Status: scheduled → applying → active → restoring → expired | cancelled
+       ════════════════════════════════════════════════════════════ */
+
+    /** Prices written per run, so a large campaign never times out a request. */
+    const BATCH = 25;
+
+    const FINAL = array( 'expired', 'cancelled' );
+
     /**
-     * Schedule a flash sale for the given products.
-     *
-     * Stores the original prices in post meta before applying
-     * the sale price so they can be restored on cancellation or expiry.
-     *
-     * @param int[]  $product_ids Array of product IDs.
-     * @param float  $sale_price  The sale price to apply.
-     * @param string $start       Start datetime (ISO 8601).
-     * @param string $end         End datetime (ISO 8601).
-     * @return int|WP_Error The flash sale post ID on success, WP_Error on failure.
+     * Exact start/end events (plus the hourly wsb_check_flash_sales safety net).
      */
-    public function schedule_sale( $product_ids, $sale_price, $start, $end ) {
-        if ( empty( $product_ids ) || ! is_array( $product_ids ) ) {
-            return new \WP_Error( 'wsb_invalid_products', __( 'No products provided.', 'wsb-pro' ) );
-        }
+    public static function register_hooks(): void {
+        add_action( 'wsb_flash_sale_start', static function ( $sale_id ) {
+            ( new self() )->start( (int) $sale_id );
+        } );
+        add_action( 'wsb_flash_sale_end', static function ( $sale_id ) {
+            ( new self() )->finish( (int) $sale_id, 'expired' );
+        } );
+    }
 
-        $start_ts = WSB_Time::to_timestamp( $start );
-        $end_ts   = WSB_Time::to_timestamp( $end );
-
+    /**
+     * Create a campaign.
+     *
+     * @param array $args product_ids, rule ['type' => fixed|percent, 'value'], start, end, title.
+     * @return array|WP_Error { id, skipped: int[] }
+     */
+    public function create( array $args ) {
+        $start_ts = WSB_Time::to_timestamp( (string) ( $args['start'] ?? '' ) );
+        $end_ts   = WSB_Time::to_timestamp( (string) ( $args['end'] ?? '' ) );
         if ( ! $start_ts || ! $end_ts || $end_ts <= $start_ts ) {
-            return new \WP_Error( 'wsb_invalid_dates', __( 'Invalid start or end date.', 'wsb-pro' ) );
+            return new WP_Error( 'wsb_invalid_dates', __( 'The end must be after the start.', 'wsb-pro' ) );
+        }
+        if ( $end_ts <= time() ) {
+            return new WP_Error( 'wsb_invalid_dates', __( 'The end date is already in the past.', 'wsb-pro' ) );
+        }
+        $rule = self::sanitize_rule( $args['rule'] ?? array() );
+        if ( is_wp_error( $rule ) ) {
+            return $rule;
         }
 
-        $sale_price = floatval( $sale_price );
-        if ( $sale_price <= 0 ) {
-            return new \WP_Error( 'wsb_invalid_price', __( 'Sale price must be greater than zero.', 'wsb-pro' ) );
-        }
-
-        // Store original prices for each product.
-        $original_prices = array();
-        foreach ( $product_ids as $pid ) {
-            $product = wc_get_product( absint( $pid ) );
-            if ( ! $product ) {
+        // Valid products not already in another campaign over the same period
+        // (two campaigns on one product would restore each other's prices).
+        $ids     = array();
+        $skipped = array();
+        foreach ( array_unique( array_map( 'absint', (array) ( $args['product_ids'] ?? array() ) ) ) as $pid ) {
+            $product = wc_get_product( $pid );
+            if ( ! $product || ! $product->is_type( array( 'simple', 'variable' ) ) || $this->overlaps( $pid, $start_ts, $end_ts ) ) {
+                $skipped[] = $pid;
                 continue;
             }
-            $original_prices[ $pid ] = array(
-                'regular_price'     => $product->get_regular_price(),
-                'sale_price'        => $product->get_sale_price(),
-                'date_on_sale_from' => $product->get_date_on_sale_from() ? $product->get_date_on_sale_from()->getTimestamp() : '',
-                'date_on_sale_to'   => $product->get_date_on_sale_to() ? $product->get_date_on_sale_to()->getTimestamp() : '',
-            );
+            $ids[] = $pid;
+        }
+        if ( ! $ids ) {
+            return new WP_Error( 'wsb_no_valid_products', __( 'No product can join this flash sale (unsupported type, or already in another flash sale at that time).', 'wsb-pro' ) );
         }
 
-        if ( empty( $original_prices ) ) {
-            return new \WP_Error( 'wsb_no_valid_products', __( 'No valid products found.', 'wsb-pro' ) );
-        }
-
-        // Create the flash sale CPT entry.
         $sale_id = wp_insert_post( array(
             'post_type'   => 'wsb_flash_sale',
             'post_status' => 'publish',
-            'post_title'  => sprintf(
+            'post_title'  => ! empty( $args['title'] ) ? sanitize_text_field( $args['title'] ) : sprintf(
                 /* translators: %1$s: start date, %2$s: end date */
                 __( 'Flash Sale: %1$s to %2$s', 'wsb-pro' ),
                 wp_date( 'Y-m-d H:i', $start_ts ),
                 wp_date( 'Y-m-d H:i', $end_ts )
             ),
-        ) );
-
+        ), true );
         if ( is_wp_error( $sale_id ) ) {
             return $sale_id;
         }
 
-        update_post_meta( $sale_id, '_wsb_fs_product_ids', array_keys( $original_prices ) );
-        update_post_meta( $sale_id, '_wsb_fs_sale_price', $sale_price );
-        update_post_meta( $sale_id, '_wsb_fs_start', $start );
-        update_post_meta( $sale_id, '_wsb_fs_end', $end );
-        update_post_meta( $sale_id, '_wsb_fs_original_prices', $original_prices );
+        update_post_meta( $sale_id, '_wsb_fs_product_ids', $ids );
+        update_post_meta( $sale_id, '_wsb_fs_sale_price', self::rule_to_meta( $rule ) );
+        update_post_meta( $sale_id, '_wsb_fs_start', sanitize_text_field( $args['start'] ) );
+        update_post_meta( $sale_id, '_wsb_fs_end', sanitize_text_field( $args['end'] ) );
         update_post_meta( $sale_id, '_wsb_fs_status', 'scheduled' );
 
-        // If the sale should start now, apply immediately.
+        $this->schedule_events( $sale_id );
         if ( $start_ts <= time() ) {
-            $this->apply_sale_prices( $sale_id );
+            $this->start( $sale_id );
         }
 
-        return $sale_id;
+        return array( 'id' => $sale_id, 'skipped' => $skipped );
     }
 
     /**
-     * Cancel a scheduled or active flash sale and restore original prices.
+     * Edit a campaign that has not ended. A running one is re-applied with
+     * the new price/dates (its original prices are kept).
      *
-     * @param int $sale_id The flash sale post ID.
-     * @return bool True on success, false on failure.
+     * @return true|WP_Error
      */
-    public function cancel_sale( $sale_id ) {
-        $sale_id = absint( $sale_id );
-        $status  = get_post_meta( $sale_id, '_wsb_fs_status', true );
-
-        if ( ! $status ) {
-            return false;
+    public function update( int $sale_id, array $args ) {
+        $status = $this->status( $sale_id );
+        if ( ! $status || in_array( $status, self::FINAL, true ) || 'restoring' === $status ) {
+            return new WP_Error( 'wsb_not_editable', __( 'This flash sale has ended and can no longer be edited.', 'wsb-pro' ) );
         }
 
-        $this->restore_original_prices( $sale_id );
+        $start = isset( $args['start'] ) && '' !== $args['start'] ? sanitize_text_field( $args['start'] ) : (string) get_post_meta( $sale_id, '_wsb_fs_start', true );
+        $end   = isset( $args['end'] ) && '' !== $args['end'] ? sanitize_text_field( $args['end'] ) : (string) get_post_meta( $sale_id, '_wsb_fs_end', true );
+        $s_ts  = WSB_Time::to_timestamp( $start );
+        $e_ts  = WSB_Time::to_timestamp( $end );
+        if ( ! $s_ts || ! $e_ts || $e_ts <= $s_ts || $e_ts <= time() ) {
+            return new WP_Error( 'wsb_invalid_dates', __( 'The end must be after the start and in the future.', 'wsb-pro' ) );
+        }
 
-        update_post_meta( $sale_id, '_wsb_fs_status', 'cancelled' );
+        if ( isset( $args['rule'] ) ) {
+            $rule = self::sanitize_rule( $args['rule'] );
+            if ( is_wp_error( $rule ) ) {
+                return $rule;
+            }
+            update_post_meta( $sale_id, '_wsb_fs_sale_price', self::rule_to_meta( $rule ) );
+        }
+        if ( ! empty( $args['title'] ) ) {
+            wp_update_post( array( 'ID' => $sale_id, 'post_title' => sanitize_text_field( $args['title'] ) ) );
+        }
+        update_post_meta( $sale_id, '_wsb_fs_start', $start );
+        update_post_meta( $sale_id, '_wsb_fs_end', $end );
+        $this->schedule_events( $sale_id );
 
+        if ( 'scheduled' === $status ) {
+            if ( $s_ts <= time() ) {
+                $this->start( $sale_id );
+            }
+        } else {
+            // Running: write every price again with the new rule and end date.
+            delete_post_meta( $sale_id, '_wsb_fs_applied_ids' );
+            update_post_meta( $sale_id, '_wsb_fs_status', 'applying' );
+            $this->process( $sale_id );
+        }
         return true;
     }
 
-    /**
-     * Apply sale prices to all products in a flash sale.
-     *
-     * @param int $sale_id The flash sale post ID.
-     */
-    public function apply_sale_prices( $sale_id ) {
-        $product_ids = get_post_meta( $sale_id, '_wsb_fs_product_ids', true );
-        $sale_price  = get_post_meta( $sale_id, '_wsb_fs_sale_price', true );
-        $end         = get_post_meta( $sale_id, '_wsb_fs_end', true );
-
-        if ( empty( $product_ids ) || ! is_array( $product_ids ) ) {
+    /** Start applying prices (first batch now, the rest in the background). */
+    public function start( int $sale_id ): void {
+        if ( 'scheduled' !== $this->status( $sale_id ) ) {
             return;
         }
-
-        $end_ts = WSB_Time::to_timestamp( $end );
-
-        foreach ( $product_ids as $pid ) {
-            $product = wc_get_product( absint( $pid ) );
-            if ( ! $product ) {
-                continue;
-            }
-
-            $product->set_sale_price( $sale_price );
-            $product->set_date_on_sale_from( time() );
-            $product->set_date_on_sale_to( $end_ts );
-            $product->save();
+        if ( WSB_Time::to_timestamp( (string) get_post_meta( $sale_id, '_wsb_fs_end', true ) ) <= time() ) {
+            update_post_meta( $sale_id, '_wsb_fs_status', 'expired' ); // never ran
+            return;
         }
-
-        update_post_meta( $sale_id, '_wsb_fs_status', 'active' );
+        update_post_meta( $sale_id, '_wsb_fs_status', 'applying' );
+        $this->process( $sale_id );
     }
 
     /**
-     * Restore original prices for all products in a flash sale.
-     *
-     * @param int $sale_id The flash sale post ID.
+     * End a campaign: restore the prices it changed, then mark it $final.
      */
-    public function restore_original_prices( $sale_id ) {
-        $original_prices = get_post_meta( $sale_id, '_wsb_fs_original_prices', true );
-
-        if ( empty( $original_prices ) || ! is_array( $original_prices ) ) {
-            return;
+    public function finish( int $sale_id, string $final = 'expired' ): bool {
+        $status = $this->status( $sale_id );
+        if ( ! $status || in_array( $status, self::FINAL, true ) ) {
+            return (bool) $status;
         }
+        $this->unschedule_events( $sale_id );
+        update_post_meta( $sale_id, '_wsb_fs_final', in_array( $final, self::FINAL, true ) ? $final : 'expired' );
 
-        foreach ( $original_prices as $pid => $prices ) {
-            $product = wc_get_product( absint( $pid ) );
-            if ( ! $product ) {
-                continue;
-            }
-
-            $product->set_sale_price( $prices['sale_price'] );
-
-            if ( ! empty( $prices['date_on_sale_from'] ) ) {
-                $product->set_date_on_sale_from( $prices['date_on_sale_from'] );
-            } else {
-                $product->set_date_on_sale_from( '' );
-            }
-
-            if ( ! empty( $prices['date_on_sale_to'] ) ) {
-                $product->set_date_on_sale_to( $prices['date_on_sale_to'] );
-            } else {
-                $product->set_date_on_sale_to( '' );
-            }
-
-            $product->save();
+        $applied = (array) get_post_meta( $sale_id, '_wsb_fs_original_prices', true );
+        if ( ! array_filter( $applied ) ) {
+            update_post_meta( $sale_id, '_wsb_fs_status', $final ); // nothing was changed
+            return true;
         }
+        update_post_meta( $sale_id, '_wsb_fs_status', 'restoring' );
+        $this->process( $sale_id );
+        return true;
+    }
 
-        update_post_meta( $sale_id, '_wsb_fs_status', 'expired' );
+    public function cancel_sale( $sale_id ) {
+        return $this->finish( absint( $sale_id ), 'cancelled' );
     }
 
     /**
-     * Check all active flash sales and expire those past their end date.
-     *
-     * Called by the wsb_check_flash_sales cron hook.
+     * One batch of work for the campaign's current phase; re-queues itself
+     * while work remains.
      */
-    public function check_expired_sales() {
-        $active_sales = get_posts( array(
+    public function process( int $sale_id ): void {
+        $status = $this->status( $sale_id );
+        if ( 'applying' === $status ) {
+            $this->apply_batch( $sale_id );
+        } elseif ( 'restoring' === $status ) {
+            $this->restore_batch( $sale_id );
+        }
+    }
+
+    /** Hourly safety net: start/end campaigns whose exact event was missed. */
+    public function check_expired_sales(): void {
+        $ids = get_posts( array(
             'post_type'      => 'wsb_flash_sale',
-            'posts_per_page' => 50,
-            'meta_query'     => array(
-                array(
-                    'key'   => '_wsb_fs_status',
-                    'value' => 'active',
-                ),
-            ),
+            'post_status'    => 'publish',
+            'posts_per_page' => 100,
             'fields'         => 'ids',
+            'no_found_rows'  => true,
+            'meta_query'     => array(
+                array( 'key' => '_wsb_fs_status', 'value' => array( 'scheduled', 'applying', 'active', 'restoring' ), 'compare' => 'IN' ),
+            ),
         ) );
-
         $now = time();
+        foreach ( $ids as $sale_id ) {
+            $status = $this->status( $sale_id );
+            $start  = WSB_Time::to_timestamp( (string) get_post_meta( $sale_id, '_wsb_fs_start', true ) );
+            $end    = WSB_Time::to_timestamp( (string) get_post_meta( $sale_id, '_wsb_fs_end', true ) );
+            if ( $end && $end <= $now && 'restoring' !== $status ) {
+                $this->finish( $sale_id, 'expired' );
+            } elseif ( 'scheduled' === $status && $start && $start <= $now ) {
+                $this->start( $sale_id );
+            } elseif ( in_array( $status, array( 'applying', 'restoring' ), true ) ) {
+                $this->process( $sale_id ); // a background batch went missing
+            }
+        }
+    }
 
-        foreach ( $active_sales as $sale_id ) {
-            $end    = get_post_meta( $sale_id, '_wsb_fs_end', true );
-            $end_ts = WSB_Time::to_timestamp( $end );
+    /* ── Batches ── */
 
-            if ( $end_ts && $end_ts <= $now ) {
-                $this->restore_original_prices( $sale_id );
+    private function apply_batch( int $sale_id ): void {
+        $rule      = self::rule_from_meta( get_post_meta( $sale_id, '_wsb_fs_sale_price', true ) );
+        $start_ts  = WSB_Time::to_timestamp( (string) get_post_meta( $sale_id, '_wsb_fs_start', true ) );
+        $end_ts    = WSB_Time::to_timestamp( (string) get_post_meta( $sale_id, '_wsb_fs_end', true ) );
+        $originals = (array) get_post_meta( $sale_id, '_wsb_fs_original_prices', true );
+        $done      = (array) get_post_meta( $sale_id, '_wsb_fs_applied_ids', true );
+        $pending   = array_values( array_diff( $this->targets( $sale_id ), $done ) );
+        $parents   = array();
+
+        foreach ( array_slice( $pending, 0, self::BATCH ) as $tid ) {
+            $done[] = $tid;
+            $t      = wc_get_product( $tid );
+            // The product's own sale running at the time, from before the
+            // campaign touched it.
+            $own    = null;
+            if ( $t ) {
+                $prev = $originals[ $tid ] ?? array(
+                    'sale_price'        => $t->get_sale_price( 'edit' ),
+                    'date_on_sale_from' => $t->get_date_on_sale_from( 'edit' ) ? $t->get_date_on_sale_from( 'edit' )->getTimestamp() : '',
+                    'date_on_sale_to'   => $t->get_date_on_sale_to( 'edit' ) ? $t->get_date_on_sale_to( 'edit' )->getTimestamp() : '',
+                );
+                $now  = time();
+                if ( '' !== (string) $prev['sale_price']
+                    && ( empty( $prev['date_on_sale_from'] ) || $prev['date_on_sale_from'] <= $now )
+                    && ( empty( $prev['date_on_sale_to'] ) || $prev['date_on_sale_to'] > $now ) ) {
+                    $own = (float) $prev['sale_price'];
+                }
+            }
+            $price  = $t ? self::price_for( $t, $rule, $own ) : null;
+            if ( null === $price ) {
+                // Not a discount (no regular price, or a fixed price at/above
+                // it). If an earlier rule had changed it, put it back now.
+                if ( isset( $originals[ $tid ] ) ) {
+                    $prev = $originals[ $tid ];
+                    $t->set_sale_price( $prev['sale_price'] ?? '' );
+                    $t->set_date_on_sale_from( $prev['date_on_sale_from'] ?: '' );
+                    $t->set_date_on_sale_to( $prev['date_on_sale_to'] ?: '' );
+                    $t->save();
+                    unset( $originals[ $tid ] );
+                    if ( $t->get_parent_id() ) $parents[ $t->get_parent_id() ] = true;
+                }
+                continue;
+            }
+            // The price before the campaign, captured when it is first changed
+            // (not at creation: the store may edit prices in between).
+            if ( ! isset( $originals[ $tid ] ) ) {
+                $originals[ $tid ] = array(
+                    'sale_price'        => $t->get_sale_price( 'edit' ),
+                    'date_on_sale_from' => $t->get_date_on_sale_from( 'edit' ) ? $t->get_date_on_sale_from( 'edit' )->getTimestamp() : '',
+                    'date_on_sale_to'   => $t->get_date_on_sale_to( 'edit' ) ? $t->get_date_on_sale_to( 'edit' )->getTimestamp() : '',
+                    // Stock when the campaign started: base for "X% claimed".
+                    'stock'             => $t->managing_stock() ? (int) $t->get_stock_quantity() : null,
+                );
+            }
+            $t->set_sale_price( $price );
+            $t->set_date_on_sale_from( min( $start_ts, time() ) );
+            $t->set_date_on_sale_to( $end_ts );
+            $t->save();
+            if ( $t->get_parent_id() ) {
+                $parents[ $t->get_parent_id() ] = true;
             }
         }
 
-        // Also activate scheduled sales that should have started.
-        $scheduled_sales = get_posts( array(
-            'post_type'      => 'wsb_flash_sale',
-            'posts_per_page' => 50,
-            'meta_query'     => array(
-                array(
-                    'key'   => '_wsb_fs_status',
-                    'value' => 'scheduled',
-                ),
-            ),
-            'fields'         => 'ids',
+        update_post_meta( $sale_id, '_wsb_fs_original_prices', $originals );
+        update_post_meta( $sale_id, '_wsb_fs_applied_ids', $done );
+        $this->sync_parents( array_keys( $parents ) );
+
+        if ( count( $pending ) > self::BATCH ) {
+            wp_schedule_single_event( time() + 15, 'wsb_apply_flash_sale', array( $sale_id ) );
+        } else {
+            update_post_meta( $sale_id, '_wsb_fs_status', 'active' );
+        }
+    }
+
+    private function restore_batch( int $sale_id ): void {
+        $originals = (array) get_post_meta( $sale_id, '_wsb_fs_original_prices', true );
+        $parents   = array();
+        $batch     = array_slice( $originals, 0, self::BATCH, true );
+
+        foreach ( $batch as $tid => $prev ) {
+            unset( $originals[ $tid ] );
+            $t = wc_get_product( $tid );
+            if ( ! $t || ! is_array( $prev ) ) {
+                continue;
+            }
+            $t->set_sale_price( $prev['sale_price'] ?? '' );
+            $t->set_date_on_sale_from( ! empty( $prev['date_on_sale_from'] ) ? $prev['date_on_sale_from'] : '' );
+            $t->set_date_on_sale_to( ! empty( $prev['date_on_sale_to'] ) ? $prev['date_on_sale_to'] : '' );
+            $t->save();
+            if ( $t->get_parent_id() ) {
+                $parents[ $t->get_parent_id() ] = true;
+            }
+        }
+
+        update_post_meta( $sale_id, '_wsb_fs_original_prices', $originals );
+        $this->sync_parents( array_keys( $parents ) );
+
+        if ( $originals ) {
+            wp_schedule_single_event( time() + 15, 'wsb_apply_flash_sale', array( $sale_id ) );
+        } else {
+            update_post_meta( $sale_id, '_wsb_fs_status', get_post_meta( $sale_id, '_wsb_fs_final', true ) ?: 'expired' );
+            delete_post_meta( $sale_id, '_wsb_fs_applied_ids' );
+        }
+    }
+
+    /* ── Helpers ── */
+
+    private function status( $sale_id ): string {
+        $post = get_post( $sale_id );
+        if ( ! $post || 'wsb_flash_sale' !== $post->post_type ) {
+            return '';
+        }
+        return (string) get_post_meta( $sale_id, '_wsb_fs_status', true ) ?: 'scheduled';
+    }
+
+    /**
+     * Products whose prices change: simple products, and every variation of
+     * a variable product (prices live on the variations).
+     *
+     * @return int[]
+     */
+    private function targets( int $sale_id ): array {
+        $out = array();
+        foreach ( (array) get_post_meta( $sale_id, '_wsb_fs_product_ids', true ) as $pid ) {
+            $p = wc_get_product( $pid );
+            if ( ! $p ) continue;
+            if ( $p->is_type( 'variable' ) ) {
+                foreach ( $p->get_children() as $cid ) $out[] = (int) $cid;
+            } elseif ( $p->is_type( 'simple' ) ) {
+                $out[] = (int) $pid;
+            }
+        }
+        return $out;
+    }
+
+    private function sync_parents( array $parent_ids ): void {
+        foreach ( $parent_ids as $pid ) {
+            WC_Product_Variable::sync( $pid );
+            wc_delete_product_transients( $pid );
+        }
+    }
+
+    /** Is the product already in another live campaign overlapping this period? */
+    private function overlaps( int $pid, int $start_ts, int $end_ts ): bool {
+        $ids = get_posts( array(
+            'post_type' => 'wsb_flash_sale', 'post_status' => 'publish', 'posts_per_page' => 100,
+            'fields' => 'ids', 'no_found_rows' => true,
+            'meta_query' => array( array( 'key' => '_wsb_fs_status', 'value' => array( 'scheduled', 'applying', 'active', 'restoring' ), 'compare' => 'IN' ) ),
         ) );
-
-        foreach ( $scheduled_sales as $sale_id ) {
-            $start    = get_post_meta( $sale_id, '_wsb_fs_start', true );
-            $start_ts = WSB_Time::to_timestamp( $start );
-
-            if ( $start_ts && $start_ts <= $now ) {
-                $this->apply_sale_prices( $sale_id );
-            }
+        foreach ( $ids as $sid ) {
+            if ( ! in_array( $pid, array_map( 'intval', (array) get_post_meta( $sid, '_wsb_fs_product_ids', true ) ), true ) ) continue;
+            $s = WSB_Time::to_timestamp( (string) get_post_meta( $sid, '_wsb_fs_start', true ) );
+            $e = WSB_Time::to_timestamp( (string) get_post_meta( $sid, '_wsb_fs_end', true ) );
+            if ( $s < $end_ts && $e > $start_ts ) return true;
         }
+        return false;
+    }
+
+    private function schedule_events( int $sale_id ): void {
+        $this->unschedule_events( $sale_id );
+        $start = WSB_Time::to_timestamp( (string) get_post_meta( $sale_id, '_wsb_fs_start', true ) );
+        $end   = WSB_Time::to_timestamp( (string) get_post_meta( $sale_id, '_wsb_fs_end', true ) );
+        if ( $start > time() ) wp_schedule_single_event( $start, 'wsb_flash_sale_start', array( $sale_id ) );
+        if ( $end > time() ) wp_schedule_single_event( $end, 'wsb_flash_sale_end', array( $sale_id ) );
+    }
+
+    private function unschedule_events( int $sale_id ): void {
+        wp_clear_scheduled_hook( 'wsb_flash_sale_start', array( $sale_id ) );
+        wp_clear_scheduled_hook( 'wsb_flash_sale_end', array( $sale_id ) );
+    }
+
+    /** @return array|WP_Error ['type' => fixed|percent, 'value' => float] */
+    private static function sanitize_rule( $rule ) {
+        $type  = ( $rule['type'] ?? '' ) === 'percent' ? 'percent' : 'fixed';
+        $value = floatval( $rule['value'] ?? 0 );
+        if ( 'percent' === $type && ( $value <= 0 || $value >= 100 ) ) {
+            return new WP_Error( 'wsb_invalid_price', __( 'The discount must be between 1 and 99%.', 'wsb-pro' ) );
+        }
+        if ( 'fixed' === $type && $value <= 0 ) {
+            return new WP_Error( 'wsb_invalid_price', __( 'Sale price must be greater than zero.', 'wsb-pro' ) );
+        }
+        return array( 'type' => $type, 'value' => $value );
+    }
+
+    private static function rule_to_meta( array $rule ): string {
+        return 'percent' === $rule['type'] ? 'percent:' . $rule['value'] : (string) $rule['value'];
+    }
+
+    public static function rule_from_meta( $meta ): array {
+        $meta = (string) $meta;
+        if ( 0 === strpos( $meta, 'percent:' ) ) {
+            return array( 'type' => 'percent', 'value' => floatval( substr( $meta, 8 ) ) );
+        }
+        return array( 'type' => 'fixed', 'value' => floatval( $meta ) );
+    }
+
+    /**
+     * Campaign price for one product/variation, or null when it would not be
+     * a discount (no regular price, or a fixed price at/above it).
+     */
+    private static function price_for( WC_Product $t, array $rule, ?float $own_sale = null ): ?string {
+        $regular = (float) $t->get_regular_price( 'edit' );
+        if ( $regular <= 0 ) return null;
+        $price = 'percent' === $rule['type']
+            ? round( $regular * ( 1 - $rule['value'] / 100 ), wc_get_price_decimals() )
+            : (float) $rule['value'];
+        if ( $price <= 0 || $price >= $regular ) return null;
+        // Never more expensive than the product's own running sale (the
+        // campaign would raise its price). $current is ours on a re-apply,
+        // so compare with the price captured before the campaign.
+        if ( null !== $own_sale && $own_sale > 0 && $price >= $own_sale ) return null;
+        return wc_format_decimal( $price, wc_get_price_decimals(), true );
     }
 
     /**

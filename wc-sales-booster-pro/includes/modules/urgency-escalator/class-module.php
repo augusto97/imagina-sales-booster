@@ -67,64 +67,23 @@ class WSB_Module_Urgency_Escalator {
             return;
         }
 
-        $remaining_secs  = $end_ts - time();
-        $hours_remaining = $remaining_secs / 3600;
-        $days_remaining  = $remaining_secs / 86400;
+        $remaining_secs = $end_ts - time();
 
-        // Build thresholds with separate bg/text/border colors per level.
-        $thresholds = array(
-            array(
-                'hours_remaining' => 72,
-                'message'         => str_replace( '{days}', max( 1, (int) floor( $days_remaining ) ), $s['level_1_message'] ),
-                'color'           => $d['color_normal'],
-                'bg'              => $d['bg_normal'],
-                'border'          => $d['border_normal'],
-                'icon'            => 'info',
-                'animation'       => 'none',
-            ),
-            array(
-                'hours_remaining' => 24,
-                'message'         => str_replace( '{days}', max( 1, (int) floor( $days_remaining ) ), $s['level_2_message'] ),
-                'color'           => $d['color_warning'],
-                'bg'              => $d['bg_warning'],
-                'border'          => $d['border_warning'],
-                'icon'            => 'warning',
-                'animation'       => 'none',
-            ),
-            array(
-                'hours_remaining' => 6,
-                'message'         => $s['level_3_message'],
-                'color'           => $d['color_urgent'],
-                'bg'              => $d['bg_urgent'],
-                'border'          => $d['border_urgent'],
-                'icon'            => 'fire',
-                'animation'       => 'none',
-            ),
-            array(
-                'hours_remaining' => 1,
-                'message'         => str_replace( '{hours}', max( 1, (int) ceil( $hours_remaining ) ), $s['level_4_message'] ),
-                'color'           => $d['color_urgent'],
-                'bg'              => $d['bg_urgent'],
-                'border'          => $d['border_urgent'],
-                'icon'            => 'fire',
-                'animation'       => 'pulse',
-            ),
-            array(
-                'hours_remaining' => 0,
-                'message'         => $s['level_5_message'],
-                'color'           => $d['color_urgent'],
-                'bg'              => $d['bg_urgent'],
-                'border'          => $d['border_urgent'],
-                'icon'            => 'fire',
-                'animation'       => 'shake',
-            ),
+        // One entry per level (colours/icon/animation). Messages stay as
+        // templates: {days}, {hours} and {minutes} are filled with the live
+        // remaining time here and, as time passes, by the script.
+        $levels = array(
+            1 => array( 'message' => $s['level_1_message'], 'color' => $d['color_normal'], 'bg' => $d['bg_normal'], 'border' => $d['border_normal'], 'icon' => 'info', 'animation' => 'none' ),
+            2 => array( 'message' => $s['level_2_message'], 'color' => $d['color_warning'], 'bg' => $d['bg_warning'], 'border' => $d['border_warning'], 'icon' => 'warning', 'animation' => 'none' ),
+            3 => array( 'message' => $s['level_3_message'], 'color' => $d['color_urgent'], 'bg' => $d['bg_urgent'], 'border' => $d['border_urgent'], 'icon' => 'fire', 'animation' => 'none' ),
+            4 => array( 'message' => $s['level_4_message'], 'color' => $d['color_urgent'], 'bg' => $d['bg_urgent'], 'border' => $d['border_urgent'], 'icon' => 'fire', 'animation' => 'pulse' ),
+            5 => array( 'message' => $s['level_5_message'], 'color' => $d['color_urgent'], 'bg' => $d['bg_urgent'], 'border' => $d['border_urgent'], 'icon' => 'fire', 'animation' => 'shake' ),
         );
 
         if ( $remaining_secs <= 0 ) {
             if ( 'hide' === $s['expired_action'] ) {
                 return;
             }
-            // Show expired message.
             $active = array(
                 'message'   => $s['expired_message'],
                 'color'     => $d['color_normal'],
@@ -134,11 +93,12 @@ class WSB_Module_Urgency_Escalator {
                 'animation' => 'none',
             );
         } else {
-            $active = $this->get_active_threshold( $hours_remaining, $thresholds );
-            if ( ! $active ) {
-                return;
-            }
+            $active            = $levels[ self::level_for( $remaining_secs ) ];
+            $active['message'] = self::fill( $active['message'], $remaining_secs );
         }
+
+        // Variable products: each variation has its own sale end.
+        $variation_ends = 'sale_end' === $s['source'] && $product->is_type( 'variable' ) ? $this->variation_sale_ends( $product ) : array();
 
         $icon_svg  = self::$icons[ $active['icon'] ?? 'info' ] ?? self::$icons['info'];
         $animation = $active['animation'] ?? 'none';
@@ -167,15 +127,16 @@ class WSB_Module_Urgency_Escalator {
             $align_css
         );
 
-        // JSON for JS to update thresholds dynamically.
-        $thresholds_json = wp_json_encode( $thresholds );
+        $levels_json = wp_json_encode( $levels );
 
         ?>
         <div class="wsb-urgency-escalator <?php echo esc_attr( $size_class . ' ' . $anim_class ); ?>"
              data-wsb-module="urgency_escalator"
              data-wsb-ue-end="<?php echo esc_attr( $end_ts ); ?>"
-             data-wsb-ue-thresholds="<?php echo esc_attr( $thresholds_json ); ?>"
-             style="<?php echo $css; ?>"
+             data-wsb-ue-levels="<?php echo esc_attr( $levels_json ); ?>"
+             <?php if ( $variation_ends ) : ?>data-wsb-ue-variation-ends="<?php echo esc_attr( wp_json_encode( $variation_ends ) ); ?>"<?php endif; ?>
+             data-wsb-ue-expired="<?php echo 'message' === $s['expired_action'] ? esc_attr( $s['expired_message'] ) : ''; ?>"
+             style="<?php echo esc_attr( $css ); ?>"
              role="status"
              aria-live="polite">
 
@@ -187,42 +148,74 @@ class WSB_Module_Urgency_Escalator {
             </span>
             <?php endif; ?>
 
-            <span class="wsb-urgency-escalator__message" data-wsb-ue-message>
-                <?php echo esc_html( $active['message'] ); ?>
-            </span>
+            <span class="wsb-urgency-escalator__message" data-wsb-ue-message><?php echo esc_html( $active['message'] ); ?></span>
         </div>
         <?php
     }
 
     /**
-     * Get end timestamp from product sale date or custom date.
+     * Level for the remaining time, as described in the settings:
+     * 1 = more than 3 days, 2 = 1–3 days, 3 = last day (> 6 h),
+     * 4 = last 6 hours, 5 = last hour.
+     */
+    public static function level_for( int $remaining_secs ): int {
+        $h = $remaining_secs / HOUR_IN_SECONDS;
+        if ( $h > 72 ) return 1;
+        if ( $h > 24 ) return 2;
+        if ( $h > 6 ) return 3;
+        if ( $h > 1 ) return 4;
+        return 5;
+    }
+
+    /**
+     * Fill {days}, {hours}, {minutes} — whole units left (2 days 3 h → "2"),
+     * never below 1.
+     */
+    public static function fill( string $template, int $remaining_secs ): string {
+        return str_replace(
+            array( '{days}', '{hours}', '{minutes}' ),
+            array(
+                (string) max( 1, (int) floor( $remaining_secs / DAY_IN_SECONDS ) ),
+                (string) max( 1, (int) floor( $remaining_secs / HOUR_IN_SECONDS ) ),
+                (string) max( 1, (int) floor( $remaining_secs / MINUTE_IN_SECONDS ) ),
+            ),
+            $template
+        );
+    }
+
+    /**
+     * Deadline: a custom date (store timezone), or the product's sale end —
+     * only while the sale is running, and per variation on variable products.
      */
     private function get_end_timestamp( $product, array $s ) {
-        if ( 'custom' === $s['source'] && ! empty( $s['custom_end_date'] ) ) {
-            $ts = WSB_Time::to_timestamp( $s['custom_end_date'] );
+        if ( 'custom' === $s['source'] ) {
+            $ts = ! empty( $s['custom_end_date'] ) ? WSB_Time::to_timestamp( $s['custom_end_date'] ) : false;
             return $ts ?: false;
         }
 
+        if ( ! $product->is_on_sale() ) {
+            return false; // no sale running (or one that starts later)
+        }
+        if ( $product->is_type( 'variable' ) ) {
+            $ends = $this->variation_sale_ends( $product );
+            return $ends ? min( $ends ) : false;
+        }
         $sale_end = $product->get_date_on_sale_to();
         return $sale_end ? $sale_end->getTimestamp() : false;
     }
 
     /**
-     * Find matching threshold.
+     * @return array<int,int> Variation ID => sale end timestamp (variations on sale).
      */
-    private function get_active_threshold( float $hours_remaining, array $thresholds ): ?array {
-        usort( $thresholds, static function ( $a, $b ) {
-            return $b['hours_remaining'] - $a['hours_remaining'];
-        } );
-
-        $match = null;
-        foreach ( $thresholds as $t ) {
-            if ( $hours_remaining <= $t['hours_remaining'] ) {
-                $match = $t;
+    private function variation_sale_ends( $product ): array {
+        $ends = array();
+        foreach ( $product->get_children() as $child_id ) {
+            $v = wc_get_product( $child_id );
+            if ( $v && $v->is_on_sale() && $v->get_date_on_sale_to() ) {
+                $ends[ (int) $child_id ] = $v->get_date_on_sale_to()->getTimestamp();
             }
         }
-
-        return $match ?? ( $hours_remaining > 0 ? $thresholds[0] : null );
+        return $ends;
     }
 
     public function get_ajax_data( $product ): array {

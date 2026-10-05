@@ -43,49 +43,12 @@ class WSB_Cron_Manager {
      * @param int $sale_id Flash sale post ID.
      */
     public function apply_flash_sale_batch( $sale_id ): void {
-        $sale_id = (int) $sale_id;
-        $post    = get_post( $sale_id );
+        $this->flash_sales()->process( (int) $sale_id );
+    }
 
-        if ( ! $post || 'wsb_flash_sale' !== $post->post_type ) {
-            return;
-        }
-
-        $original = get_post_meta( $sale_id, '_wsb_fs_original_prices', true );
-        $done     = get_post_meta( $sale_id, '_wsb_fs_applied_ids', true );
-
-        $original = is_array( $original ) ? $original : array();
-        $done     = is_array( $done ) ? $done : array();
-
-        $pending = array_diff( array_keys( $original ), $done );
-
-        if ( empty( $pending ) ) {
-            update_post_meta( $sale_id, '_wsb_fs_status', 'active' );
-            return;
-        }
-
-        $end_ts = WSB_Time::to_timestamp( (string) get_post_meta( $sale_id, '_wsb_fs_end', true ) );
-        $batch  = array_slice( $pending, 0, 25 );
-
-        foreach ( $batch as $pid ) {
-            $product = wc_get_product( $pid );
-            if ( $product ) {
-                $product->set_sale_price( $original[ $pid ]['computed_sale'] );
-                $product->set_date_on_sale_from( time() );
-                if ( $end_ts ) {
-                    $product->set_date_on_sale_to( $end_ts );
-                }
-                $product->save();
-            }
-            $done[] = $pid;
-        }
-
-        update_post_meta( $sale_id, '_wsb_fs_applied_ids', $done );
-
-        if ( count( $done ) < count( $original ) ) {
-            wp_schedule_single_event( time() + 30, 'wsb_apply_flash_sale', array( $sale_id ) );
-        } else {
-            update_post_meta( $sale_id, '_wsb_fs_status', 'active' );
-        }
+    private function flash_sales(): WSB_Module_Flash_Sale_Scheduler {
+        require_once WSB_PLUGIN_DIR . 'includes/modules/flash-sale-scheduler/class-module.php';
+        return new WSB_Module_Flash_Sale_Scheduler();
     }
 
     /**
@@ -196,46 +159,7 @@ class WSB_Cron_Manager {
      * Check for expired flash sales and restore prices.
      */
     public function check_flash_sales(): void {
-        $flash_sales = get_posts( array(
-            'post_type'      => 'wsb_flash_sale',
-            'posts_per_page' => 50,
-            'post_status'    => 'publish',
-            'meta_query'     => array(
-                array(
-                    'key'     => '_wsb_flash_sale_end',
-                    'value'   => current_time( 'mysql' ),
-                    'compare' => '<',
-                    'type'    => 'DATETIME',
-                ),
-                array(
-                    'key'   => '_wsb_flash_sale_active',
-                    'value' => '1',
-                ),
-            ),
-        ) );
-
-        foreach ( $flash_sales as $sale ) {
-            $product_ids = get_post_meta( $sale->ID, '_wsb_flash_sale_products', true );
-            if ( ! is_array( $product_ids ) ) {
-                continue;
-            }
-
-            foreach ( $product_ids as $pid ) {
-                $product = wc_get_product( $pid );
-                if ( ! $product ) {
-                    continue;
-                }
-
-                // Restore original price.
-                $original = get_post_meta( $pid, '_wsb_original_sale_price', true );
-                $product->set_sale_price( $original ?: '' );
-                $product->set_date_on_sale_to( null );
-                $product->save();
-
-                delete_post_meta( $pid, '_wsb_original_sale_price' );
-            }
-
-            update_post_meta( $sale->ID, '_wsb_flash_sale_active', '0' );
-        }
+        // Hourly safety net; campaigns also get exact start/end events.
+        $this->flash_sales()->check_expired_sales();
     }
 }
