@@ -69,6 +69,10 @@ class WSB_Loader {
         require_once WSB_PLUGIN_DIR . 'includes/modules/sticky-add-to-cart/class-module.php';
         WSB_Module_Sticky_Add_To_Cart::register_hooks();
 
+        // Bought Together: one-request bundle add + the advertised discount.
+        require_once WSB_PLUGIN_DIR . 'includes/modules/bought-together/class-module.php';
+        WSB_Module_Bought_Together::register_hooks();
+
         // Mini Cart: every cart line, for the popup's cart view and floating button.
         $mini_cart_handler = function () {
             check_ajax_referer( 'wsb_frontend', 'nonce' );

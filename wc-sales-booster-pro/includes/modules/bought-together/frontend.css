@@ -161,3 +161,11 @@
 .wsb-bt--vertical .wsb-bt__img { width: 64px; height: 64px; flex-shrink: 0; }
 .wsb-bt--vertical .wsb-bt__name { flex: 1; }
 .wsb-bt__note { font-size: 13px; color: #B45309; margin: 0 0 8px; }
+
+/* Unchecked suggestion: visibly out of the bundle. */
+.wsb-bt__card--unchecked .wsb-bt__img,
+.wsb-bt__card--unchecked .wsb-bt__img-sm,
+.wsb-bt__card--unchecked .wsb-bt__name,
+.wsb-bt__card--unchecked .wsb-bt__price { opacity: .4; }
+.wsb-bt__total-regular { color: #9CA3AF; font-size: .85em; margin-right: 6px; }
+.wsb-bt [hidden] { display: none !important; }

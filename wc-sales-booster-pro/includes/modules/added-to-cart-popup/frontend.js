@@ -446,6 +446,13 @@
             var btn = t && t.closest( '.add_to_cart_button, .ajax_add_to_cart, [data-product_id]' );
             if ( btn ) lastClicked = productFromButton( btn );
         }, true );
+        // Several products at once (Bought Together bundle): show them all.
+        document.addEventListener( 'wsb:items-added', function ( e ) {
+            var d = e.detail || {};
+            if ( ! d.items || ! d.items.length ) return;
+            lastShown = Date.now(); // the added_to_cart that follows is the same add
+            showAdded( d.items, d.summary || {} );
+        } );
         document.body.addEventListener( 'wc-blocks_added_to_cart', function () {
             if ( ! ownTrigger ) onNativeAdded( null, null, null, null );
         } );
