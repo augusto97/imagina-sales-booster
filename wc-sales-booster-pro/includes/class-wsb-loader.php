@@ -65,6 +65,10 @@ class WSB_Loader {
         require_once WSB_PLUGIN_DIR . 'includes/modules/added-to-cart-popup/class-module.php';
         WSB_Module_Added_To_Cart_Popup::register_hooks();
 
+        // Sticky Add to Cart: "Buy now" continues to checkout after adding.
+        require_once WSB_PLUGIN_DIR . 'includes/modules/sticky-add-to-cart/class-module.php';
+        WSB_Module_Sticky_Add_To_Cart::register_hooks();
+
         // Mini Cart: every cart line, for the popup's cart view and floating button.
         $mini_cart_handler = function () {
             check_ajax_referer( 'wsb_frontend', 'nonce' );

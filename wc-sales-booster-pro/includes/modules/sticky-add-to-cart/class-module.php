@@ -18,6 +18,21 @@ class WSB_Module_Sticky_Add_To_Cart {
 
     const MODULE_ID = 'sticky_add_to_cart';
 
+    /**
+     * "Buy now" submits the real product form (so variations, quantity and
+     * WooCommerce's validation all apply) with this flag; on success
+     * WooCommerce is told to continue to checkout (or cart).
+     */
+    public static function register_hooks(): void {
+        add_filter( 'woocommerce_add_to_cart_redirect', static function ( $url ) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- WooCommerce's own add-to-cart request.
+            $dest = isset( $_REQUEST['wsb_buy_now'] ) ? sanitize_key( wp_unslash( $_REQUEST['wsb_buy_now'] ) ) : '';
+            if ( 'checkout' === $dest ) return wc_get_checkout_url();
+            if ( 'cart' === $dest ) return wc_get_cart_url();
+            return $url;
+        }, 99 );
+    }
+
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'position'          => 'bottom',
@@ -31,6 +46,7 @@ class WSB_Module_Sticky_Add_To_Cart {
             'buy_now_url'       => 'checkout',
             'button_text'       => __( 'Add to Cart', 'wsb-pro' ),
             'button_text_var'   => __( 'Select Options', 'wsb-pro' ),
+            'options_notice'    => __( 'Please choose the product options first.', 'wsb-pro' ),
             'buy_now_text'      => __( 'Buy Now', 'wsb-pro' ),
             'show_discount_badge' => false,
             'show_shipping_hint'  => false,
@@ -52,6 +68,12 @@ class WSB_Module_Sticky_Add_To_Cart {
             'shadow'         => 'medium',
             'button_radius'  => '6',
         ) );
+
+        // Nothing to buy: out of stock, not purchasable, or a variable product
+        // without any available variation.
+        if ( ! $product->is_purchasable() && ! $product->is_type( array( 'external', 'grouped' ) ) ) return;
+        if ( ! $product->is_in_stock() ) return;
+        if ( $product->is_type( 'variable' ) && ! $product->get_available_variations( 'objects' ) ) return;
 
         $product_id   = $product->get_id();
         $product_name = $product->get_name();
@@ -135,27 +157,15 @@ class WSB_Module_Sticky_Add_To_Cart {
             $shipping_html = '<span class="wsb-satc__shipping">' . esc_html( $s['shipping_hint_text'] ) . '</span>';
         }
 
-        // Variations data.
-        $variations_json = '';
-        if ( $is_variable && $s['show_variations'] ) {
-            $variations_json = wp_json_encode( array(
-                'variations' => $product->get_available_variations(),
-                'attributes' => $product->get_variation_attributes(),
-            ) );
-        }
-
-        // Button text.
+        // Button text: external products keep their own label; grouped ones
+        // send the shopper to the form (quantities are chosen per child).
         $btn_text = $is_variable ? $s['button_text_var'] : $s['button_text'];
-
-        // Buy Now URL.
-        $buy_now_url = '#';
-        if ( $s['show_buy_now'] ) {
-            if ( 'checkout' === $s['buy_now_url'] ) {
-                $buy_now_url = add_query_arg( array( 'add-to-cart' => $product_id ), wc_get_checkout_url() );
-            } elseif ( 'cart' === $s['buy_now_url'] ) {
-                $buy_now_url = add_query_arg( 'add-to-cart', $product_id, wc_get_cart_url() );
-            }
+        if ( $product->is_type( 'external' ) ) {
+            $btn_text = $product->single_add_to_cart_text();
         }
+        $show_qty  = $s['show_quantity'] && ! $product->is_type( array( 'grouped', 'external' ) ) && ! $product->is_sold_individually();
+        $show_buy  = $s['show_buy_now'] && ! $product->is_type( array( 'grouped', 'external' ) );
+        $buy_dest  = 'cart' === $s['buy_now_url'] ? 'cart' : 'checkout';
 
         ?>
         <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"
@@ -163,18 +173,20 @@ class WSB_Module_Sticky_Add_To_Cart {
              data-wsb-sticky-atc
              data-product-id="<?php echo esc_attr( $product_id ); ?>"
              data-product-type="<?php echo esc_attr( $product_type ); ?>"
-             <?php if ( $is_variable && $s['show_variations'] ) : ?>
-                 data-variations="<?php echo esc_attr( $variations_json ); ?>"
-             <?php endif; ?>
-             style="<?php echo $css; ?>"
+             data-text-add="<?php echo esc_attr( $s['button_text'] ); ?>"
+             data-text-var="<?php echo esc_attr( $s['button_text_var'] ); ?>"
+             data-buy-dest="<?php echo esc_attr( $buy_dest ); ?>"
+             style="<?php echo esc_attr( $css ); ?>"
              aria-hidden="true"
-             role="complementary">
+             inert
+             role="complementary"
+             aria-label="<?php esc_attr_e( 'Quick add to cart', 'wsb-pro' ); ?>">
 
             <div class="wsb-satc__inner">
                 <?php // LEFT SECTION: image + info ?>
                 <?php if ( $s['show_image'] && $thumb_url ) : ?>
                     <div class="wsb-satc__thumb">
-                        <img src="<?php echo esc_url( $thumb_url ); ?>"
+                        <img src="<?php echo esc_url( $thumb_url ); ?>" data-wsb-satc-img"
                              alt="<?php echo esc_attr( $product_name ); ?>"
                              width="44" height="44" loading="lazy" />
                     </div>
@@ -186,7 +198,7 @@ class WSB_Module_Sticky_Add_To_Cart {
                     <?php endif; ?>
                     <span class="wsb-satc__meta">
                         <?php if ( $s['show_price'] ) : ?>
-                            <span class="wsb-satc__price"><?php echo $price_html; // phpcs:ignore ?></span>
+                            <span class="wsb-satc__price" data-wsb-satc-price><?php echo wp_kses_post( $price_html ); ?></span>
                         <?php endif; ?>
                         <?php echo $discount_html; // phpcs:ignore ?>
                         <?php echo $rating_html; // phpcs:ignore ?>
@@ -198,25 +210,38 @@ class WSB_Module_Sticky_Add_To_Cart {
                 <?php if ( $is_variable && $s['show_variations'] ) : ?>
                     <div class="wsb-satc__vars">
                         <?php
-                        $attributes = $product->get_variation_attributes();
-                        foreach ( $attributes as $attr_name => $options ) :
-                            $label = wc_attribute_label( $attr_name );
-                            $slug  = sanitize_title( $attr_name );
+                        foreach ( $product->get_variation_attributes() as $attr_name => $options ) :
+                            $label = wc_attribute_label( $attr_name, $product );
+                            $field = 'attribute_' . sanitize_title( $attr_name );
+                            $choices = array();
+                            if ( taxonomy_exists( $attr_name ) ) {
+                                // Global attribute: values are term slugs, shown by name,
+                                // in the order the product defines.
+                                foreach ( wc_get_product_terms( $product->get_id(), $attr_name, array( 'fields' => 'all' ) ) as $term ) {
+                                    if ( in_array( $term->slug, $options, true ) ) {
+                                        $choices[ $term->slug ] = $term->name;
+                                    }
+                                }
+                            } else {
+                                foreach ( $options as $opt ) {
+                                    $choices[ $opt ] = $opt;
+                                }
+                            }
                             ?>
                             <select class="wsb-satc__select"
-                                    data-wsb-satc-attribute="<?php echo esc_attr( $slug ); ?>"
-                                    data-attribute_name="attribute_<?php echo esc_attr( $slug ); ?>"
+                                    data-wsb-satc-attribute="<?php echo esc_attr( sanitize_title( $attr_name ) ); ?>"
+                                    data-attribute_name="<?php echo esc_attr( $field ); ?>"
                                     aria-label="<?php echo esc_attr( $label ); ?>">
                                 <option value=""><?php echo esc_html( $label ); ?></option>
-                                <?php foreach ( $options as $opt ) : ?>
-                                    <option value="<?php echo esc_attr( $opt ); ?>"><?php echo esc_html( $opt ); ?></option>
+                                <?php foreach ( $choices as $value => $text ) : ?>
+                                    <option value="<?php echo esc_attr( $value ); ?>"><?php echo esc_html( $text ); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
 
-                <?php if ( $s['show_quantity'] ) : ?>
+                <?php if ( $show_qty ) : ?>
                     <div class="wsb-satc__qty">
                         <button type="button" class="wsb-satc__qty-btn" data-wsb-satc-qty-minus aria-label="<?php esc_attr_e( 'Decrease', 'wsb-pro' ); ?>">−</button>
                         <input type="number" class="wsb-satc__qty-input" data-wsb-satc-qty
@@ -232,12 +257,14 @@ class WSB_Module_Sticky_Add_To_Cart {
                     <button type="button" class="wsb-satc__btn wsb-satc__btn--primary" data-wsb-satc-add>
                         <?php echo esc_html( $btn_text ); ?>
                     </button>
-                    <?php if ( $s['show_buy_now'] ) : ?>
-                        <a href="<?php echo esc_url( $buy_now_url ); ?>" class="wsb-satc__btn wsb-satc__btn--secondary" data-wsb-satc-buy>
+                    <?php if ( $show_buy ) : ?>
+                        <button type="button" class="wsb-satc__btn wsb-satc__btn--secondary" data-wsb-satc-buy>
                             <?php echo esc_html( $s['buy_now_text'] ); ?>
-                        </a>
+                        </button>
                     <?php endif; ?>
                 </div>
+
+                <p class="wsb-satc__notice" data-wsb-satc-notice role="alert" hidden><?php echo esc_html( $s['options_notice'] ); ?></p>
 
             </div>
         </div>

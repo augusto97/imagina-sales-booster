@@ -912,3 +912,38 @@
         font-size: 18px;
     }
 }
+
+/* ── Options still to choose / unavailable variation ──
+   A small label floating just outside the bar, so it never squeezes it. */
+.wsb-satc__notice {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%);
+    max-width: calc(100% - 24px);
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: #FEF2F2;
+    border: 1px solid #FCA5A5;
+    color: #B91C1C;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    pointer-events: none;
+}
+.wsb-satc--top .wsb-satc__notice { bottom: auto; top: calc(100% + 8px); }
+.wsb-satc[hidden], .wsb-satc__notice[hidden] { display: none; }
+.wsb-satc--needs-options .wsb-satc__select:invalid,
+.wsb-satc--needs-options .wsb-satc__select { border-color: #EF4444; }
+.wsb-satc__btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Phones: keep the product name/price readable next to two buttons. */
+@media (max-width: 768px) {
+    .wsb-satc__info { min-width: 72px; }
+    .wsb-satc__btn { padding: 8px 12px; }
+}
+@media (max-width: 480px) {
+    .wsb-satc__inner:has([data-wsb-satc-buy]) .wsb-satc__thumb { display: none; }
+}

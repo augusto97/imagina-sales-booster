@@ -2255,6 +2255,13 @@ const sticky_add_to_cart = {
             hint: 'Shown when no variation is selected yet.',
         },
         {
+            key: 'options_notice',
+            label: 'Missing Options Message',
+            type: 'text',
+            default: 'Please choose the product options first.',
+            hint: 'Shown in the bar when a variable product is added without choosing size, colour… Example: "Elige primero las opciones del producto."',
+        },
+        {
             key: 'show_buy_now',
             label: 'Show "Buy Now" Button',
             type: 'toggle',
