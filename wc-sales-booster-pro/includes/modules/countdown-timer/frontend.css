@@ -391,3 +391,14 @@
 .wsb-countdown--size-large.wsb-countdown--circular .wsb-countdown__unit { width: 96px; height: 96px; border-width: 4px; }
 .wsb-countdown--size-large.wsb-countdown--circular .wsb-countdown__digits { font-size: 32px; }
 .wsb-countdown--size-large.wsb-countdown--circular .wsb-countdown__label { font-size: 11px; }
+
+/* State toggles use the hidden attribute; layout rules must not override it. */
+.wsb-countdown [hidden], .wsb-countdown[hidden] { display: none !important; }
+
+/* Minimal on narrow screens: header on its own line, timer kept on one line. */
+.wsb-countdown--minimal { flex-wrap: wrap; }
+.wsb-countdown--minimal .wsb-countdown__header { white-space: nowrap; }
+.wsb-countdown--minimal .wsb-countdown__timer { flex-wrap: nowrap; white-space: nowrap; }
+@media (max-width: 480px) {
+    .wsb-countdown--minimal .wsb-countdown__header { flex-basis: 100%; }
+}

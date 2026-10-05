@@ -74,9 +74,18 @@ const countdown_timer = {
             options: [
                 { value: 'fixed', label: 'Fixed Date — syncs with WooCommerce sale schedule' },
                 { value: 'evergreen', label: 'Evergreen — unique countdown per visitor (cookie-based)' },
+                { value: 'recurring', label: 'Recurring daily — restarts every day at a set time (e.g. daily deal)' },
             ],
             default: 'fixed',
-            hint: 'Fixed uses the product sale end date. Evergreen starts a fresh countdown for each visitor.',
+            hint: 'Fixed uses the product sale end date (only while the sale is running; per variation on variable products). Evergreen starts a fresh countdown for each visitor. Recurring counts down to the same time every day, in the store timezone.',
+        },
+        {
+            key: 'recurring_time',
+            label: 'Daily Reset Time',
+            type: 'text',
+            default: '23:59',
+            hint: '24-hour time in the store timezone (Settings → General). Example: 23:59 or 14:00',
+            showWhen: { key: 'timer_type', value: 'recurring' },
         },
         {
             key: 'evergreen_hours',
