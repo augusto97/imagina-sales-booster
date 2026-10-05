@@ -383,7 +383,22 @@ class WSB_Module_Manager {
      *
      * @param string $module_id Module ID.
      */
-    public function render_module( string $module_id ): void {
+    /** @var array "module:product" pairs already rendered at a hook position. */
+    private $rendered_at_hook = array();
+
+    /**
+     * Render a module for the current product.
+     *
+     * @param string $module_id Module ID.
+     * @param bool   $once      Hook positions: render each module at most once
+     *                          per product per page. Several mechanisms can fire
+     *                          the same position (WooCommerce's own block-template
+     *                          compatibility layer, the add-to-cart block rendering
+     *                          the classic form, our block bridge); without this
+     *                          a module could appear twice. Explicit placements
+     *                          (shortcode, block, widget) pass false.
+     */
+    public function render_module( string $module_id, bool $once = true ): void {
         global $product;
 
         if ( ! $product instanceof WC_Product ) {
@@ -398,6 +413,14 @@ class WSB_Module_Manager {
         $rules = $this->get_rules( $module_id, $product );
         if ( ! $this->rule_engine->evaluate( $rules, $product ) ) {
             return;
+        }
+
+        if ( $once ) {
+            $key = $module_id . ':' . $product->get_id();
+            if ( isset( $this->rendered_at_hook[ $key ] ) ) {
+                return;
+            }
+            $this->rendered_at_hook[ $key ] = true;
         }
 
         // Get or create module instance.

@@ -171,7 +171,7 @@ if ( class_exists( '\Elementor\Widget_Base' ) ) {
 				}
 			}
 
-			$this->manager->render_module( $this->module_id );
+			$this->manager->render_module( $this->module_id, false );
 
 			if ( $product_id && isset( $original_product ) ) {
 				global $product;

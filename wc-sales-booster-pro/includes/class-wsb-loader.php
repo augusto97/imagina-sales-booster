@@ -61,35 +61,28 @@ class WSB_Loader {
         require_once WSB_PLUGIN_DIR . 'includes/modules/back-in-stock/class-module.php';
         WSB_Module_Back_In_Stock::register_hooks();
 
-        // Mini Cart: AJAX handler to get all cart items as HTML.
+        // Added to Cart Popup: lightweight add-to-cart endpoint.
+        require_once WSB_PLUGIN_DIR . 'includes/modules/added-to-cart-popup/class-module.php';
+        WSB_Module_Added_To_Cart_Popup::register_hooks();
+
+        // Mini Cart: every cart line, for the popup's cart view and floating button.
         $mini_cart_handler = function () {
             check_ajax_referer( 'wsb_frontend', 'nonce' );
 
             if ( ! function_exists( 'WC' ) || ! WC()->cart ) wp_send_json_error();
 
-            $cart  = WC()->cart;
             $items = array();
-
-            foreach ( $cart->get_cart() as $key => $item ) {
-                $product = $item['data'];
-                if ( ! $product ) continue;
-                $items[] = array(
-                    'name'     => $product->get_name(),
-                    'price'    => html_entity_decode( wp_strip_all_tags( wc_price( $product->get_price() ) ) ),
-                    'qty'      => $item['quantity'],
-                    'image'    => wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_gallery_thumbnail' ) ?: '',
-                    'subtotal' => html_entity_decode( wp_strip_all_tags( wc_price( $item['line_total'] ) ) ),
-                    'url'      => $product->get_permalink(),
-                );
+            foreach ( WC()->cart->get_cart() as $key => $item ) {
+                if ( empty( $item['data'] ) ) continue;
+                $item['key'] = $key;
+                $items[]     = WSB_Module_Added_To_Cart_Popup::describe_item( $item );
             }
 
-            wp_send_json_success( array(
-                'items'     => $items,
-                'subtotal'  => html_entity_decode( wp_strip_all_tags( wc_price( $cart->get_subtotal() ) ) ),
-                'count'     => $cart->get_cart_contents_count(),
-                'cart_url'  => wc_get_cart_url(),
+            wp_send_json_success( array_merge( array(
+                'items'        => $items,
+                'cart_url'     => wc_get_cart_url(),
                 'checkout_url' => wc_get_checkout_url(),
-            ) );
+            ), WSB_Module_Added_To_Cart_Popup::cart_summary() ) );
         };
         add_action( 'wp_ajax_wsb_mini_cart', $mini_cart_handler );
         add_action( 'wp_ajax_nopriv_wsb_mini_cart', $mini_cart_handler );

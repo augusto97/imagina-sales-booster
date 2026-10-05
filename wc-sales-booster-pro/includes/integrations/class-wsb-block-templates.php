@@ -28,6 +28,9 @@ class WSB_Block_Templates {
 	/** @var bool Whether the classic hooks fired on this request. */
 	private $classic_fired = false;
 
+	/** @var array|null Classic hooks WooCommerce fires on this template. */
+	private $wc_hooks = null;
+
 	/** @var array Modules already emitted this request, keyed by module ID. */
 	private $rendered = array();
 
@@ -129,7 +132,7 @@ class WSB_Block_Templates {
 			}
 
 			$hook = ! empty( $config['hook'] ) ? $config['hook'] : ( $def['hook'] ?? '' );
-			if ( ! isset( self::HOOK_MAP[ $hook ] ) ) {
+			if ( ! isset( self::HOOK_MAP[ $hook ] ) || $this->woocommerce_fires( $hook ) ) {
 				continue;
 			}
 
@@ -157,6 +160,35 @@ class WSB_Block_Templates {
 		}
 
 		return $before . $block_content . $after;
+	}
+
+	/**
+	 * Whether WooCommerce itself fires this classic hook on the current block
+	 * template. Since WooCommerce 7.x its Single Product template compatibility
+	 * layer runs the summary hooks around specific blocks; bridging them as
+	 * well would print those modules twice. The bridge is only needed for
+	 * templates WooCommerce does not cover (e.g. a customised template
+	 * without an excerpt block).
+	 *
+	 * @param string $hook Classic hook name.
+	 * @return bool
+	 */
+	private function woocommerce_fires( string $hook ): bool {
+		if ( null === $this->wc_hooks ) {
+			global $_wp_current_template_content;
+			$tpl = (string) $_wp_current_template_content;
+
+			$this->wc_hooks = array();
+			if ( false !== strpos( $tpl, '__wooCommerceIsFirstBlock' ) ) {
+				$this->wc_hooks = array(
+					'woocommerce_before_single_product_summary' => true,
+					'woocommerce_after_single_product'          => true,
+					'woocommerce_single_product_summary'        => false !== strpos( $tpl, 'wp:post-excerpt' ),
+					'woocommerce_after_single_product_summary'  => false !== strpos( $tpl, 'wp:woocommerce/product-details' ),
+				);
+			}
+		}
+		return ! empty( $this->wc_hooks[ $hook ] );
 	}
 
 	/**
