@@ -62,16 +62,51 @@
     };
 
     /**
-     * Format a number as currency (basic).
+     * Format a number with the store's WooCommerce currency settings
+     * (symbol position, separators, number of decimals — 0 for COP/CLP…).
      *
      * @param {number} amount Amount.
+     * @param {object} [args] Currency args; defaults to wsbData.currency.
      * @returns {string}
      */
-    WSB.formatPrice = function (amount) {
-        if (typeof wsbData !== 'undefined' && wsbData.currSymbol) {
-            return wsbData.currSymbol + parseFloat(amount).toFixed(2);
-        }
-        return '$' + parseFloat(amount).toFixed(2);
+    WSB.formatPrice = function (amount, args) {
+        var c = args || (typeof wsbData !== 'undefined' && wsbData.currency) || {};
+        var decimals = (c.decimals !== undefined && c.decimals !== null && c.decimals !== '') ? parseInt(c.decimals, 10) : 2;
+        var fixed = Math.abs(parseFloat(amount) || 0).toFixed(decimals);
+        var parts = fixed.split('.');
+        var intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, c.thousand_sep !== undefined ? c.thousand_sep : ',');
+        var num = intPart + (parts.length > 1 ? (c.decimal_sep !== undefined ? c.decimal_sep : '.') + parts[1] : '');
+        var format = c.price_format || '%1$s%2$s';
+        return (amount < 0 ? '-' : '') + format.replace('%1$s', c.symbol !== undefined ? c.symbol : '$').replace('%2$s', num);
+    };
+
+    /**
+     * Add a product to the cart through WooCommerce's AJAX endpoint.
+     * Resolves true only when WooCommerce actually accepted it, and refreshes
+     * the cart fragments (mini-cart widgets) on success.
+     *
+     * @param {number|string} productId Product or variation ID.
+     * @param {number}        [qty=1]   Quantity.
+     * @returns {Promise<boolean>}
+     */
+    WSB.addToCart = function (productId, qty) {
+        var url = (typeof wsbData !== 'undefined' && wsbData.wcAjaxUrl)
+            ? wsbData.wcAjaxUrl.replace('%%endpoint%%', 'add_to_cart')
+            : '/?wc-ajax=add_to_cart';
+        var fd = new FormData();
+        fd.append('product_id', productId);
+        fd.append('quantity', qty || 1);
+        return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var ok = !!data && !data.error;
+                if (ok) {
+                    if (window.jQuery) window.jQuery(document.body).trigger('wc_fragment_refresh');
+                    document.dispatchEvent(new CustomEvent('wsb:cart-updated'));
+                }
+                return ok;
+            })
+            .catch(function () { return false; });
     };
 
     /**
@@ -138,5 +173,85 @@
             callback(e.detail);
         });
     };
+
+    /* ── Analytics ───────────────────────────────────────────
+       Impressions and clicks are reported from the browser in one beacon,
+       so the server never writes during page render and pages served from
+       a full-page cache are still counted. */
+    (function () {
+        if (typeof wsbData === 'undefined' || !wsbData.track || !wsbData.ajaxUrl) return;
+
+        var pageProduct = parseInt(wsbData.productId, 10) || 0;
+        var clicked = {};
+
+        function productOf(el) {
+            var holder = el.closest('[data-wsb-product]');
+            return holder ? (parseInt(holder.getAttribute('data-wsb-product'), 10) || pageProduct) : pageProduct;
+        }
+
+        function send(events) {
+            if (!events.length) return;
+            var fd = new FormData();
+            fd.append('action', 'wsb_track');
+            fd.append('nonce', wsbData.nonce || '');
+            fd.append('events', JSON.stringify(events));
+            if (navigator.sendBeacon && navigator.sendBeacon(wsbData.ajaxUrl, fd)) return;
+            fetch(wsbData.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin', keepalive: true }).catch(function () {});
+        }
+
+        // Remember which modules this product page showed, for conversion
+        // attribution at checkout. Cookie: "pid:i.i.i|pid:i.i" (last 5 products).
+        function rememberSeen(ids) {
+            if (!pageProduct || !wsbData.modules) return;
+            var idx = [];
+            ids.forEach(function (id) {
+                var i = wsbData.modules.indexOf(id);
+                if (i > -1 && idx.indexOf(i) === -1) idx.push(i);
+            });
+            if (!idx.length) return;
+            var current = (WSB.getCookie && WSB.getCookie('wsb_seen')) || '';
+            var list = current.split('|').filter(function (c) { return c && c.split(':')[0] !== String(pageProduct); });
+            list.unshift(pageProduct + ':' + idx.join('.'));
+            document.cookie = 'wsb_seen=' + encodeURIComponent(list.slice(0, 5).join('|')) + ';path=/;max-age=' + (30 * 86400) + ';SameSite=Lax';
+        }
+
+        function reportImpressions() {
+            var seen = {};
+            var events = [];
+            var ids = [];
+            document.querySelectorAll('[data-wsb-module]').forEach(function (el) {
+                var m = el.getAttribute('data-wsb-module');
+                var p = productOf(el);
+                var key = m + ':' + p;
+                if (seen[key]) return;
+                seen[key] = true;
+                events.push({ m: m, p: p, t: 'impression' });
+                if (p === pageProduct) ids.push(m);
+            });
+            rememberSeen(ids);
+            send(events.slice(0, 40));
+        }
+
+        // Clicks on anything interactive inside a module (once per module per page).
+        document.addEventListener('click', function (e) {
+            var t = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+            if (!t) return;
+            var root = t.closest('[data-wsb-module]');
+            if (!root || !t.closest('a, button, input, label, summary, [role="button"]')) return;
+            var m = root.getAttribute('data-wsb-module');
+            var p = productOf(root);
+            if (clicked[m + ':' + p]) return;
+            clicked[m + ':' + p] = true;
+            send([{ m: m, p: p, t: 'click' }]);
+        }, true);
+
+        // After load and idle, so tracking never competes with rendering.
+        function schedule() {
+            if ('requestIdleCallback' in window) requestIdleCallback(reportImpressions, { timeout: 3000 });
+            else setTimeout(reportImpressions, 1500);
+        }
+        if (document.readyState === 'complete') schedule();
+        else window.addEventListener('load', schedule);
+    })();
 
 })();

@@ -136,7 +136,9 @@ class WSB_Module_Satisfaction_Rate {
     }
 
     private function calculate_rate( int $product_id, string $formula ): ?int {
-        $cache_key = 'wsb_satisfaction_' . $product_id;
+        // Keyed by formula too: both are cached independently. Cleared when the
+        // product's review count changes (see WSB_Cron_Manager).
+        $cache_key = 'wsb_satisfaction_' . $product_id . '_' . ( 'average_converted' === $formula ? 'avg' : 'pct' );
         $cached    = get_transient( $cache_key );
         if ( false !== $cached ) {
             return (int) $cached;

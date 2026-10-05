@@ -47,8 +47,8 @@ class WSB_Module_Urgency_Escalator {
         $d = wp_parse_args( $config['design'] ?? array(), array(
             // Level colors (text/icon for each level).
             'color_normal'      => '#6B7280',
-            'color_warning'     => '#F59E0B',
-            'color_urgent'      => '#EF4444',
+            'color_warning'     => '#92400E',
+            'color_urgent'      => '#991B1B',
             // Backgrounds per level.
             'bg_normal'         => '#F3F4F6',
             'bg_warning'        => '#FFFBEB',
@@ -199,7 +199,7 @@ class WSB_Module_Urgency_Escalator {
      */
     private function get_end_timestamp( $product, array $s ) {
         if ( 'custom' === $s['source'] && ! empty( $s['custom_end_date'] ) ) {
-            $ts = strtotime( $s['custom_end_date'] );
+            $ts = WSB_Time::to_timestamp( $s['custom_end_date'] );
             return $ts ?: false;
         }
 

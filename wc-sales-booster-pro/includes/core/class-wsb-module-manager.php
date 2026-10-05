@@ -30,12 +30,6 @@ class WSB_Module_Manager {
     /** @var array|null Active modules for current page (computed once). */
     private $active_for_page = null;
 
-    /** @var array Impressions buffered for this request. */
-    private $impressions = array();
-
-    /** @var bool Whether the shutdown flush is registered. */
-    private $shutdown_hooked = false;
-
     /** @var bool|null Cached analytics_enabled setting. */
     private $analytics_on = null;
 
@@ -361,9 +355,16 @@ class WSB_Module_Manager {
             $hook     = ! empty( $config['hook'] ) ? $config['hook'] : $def['hook'];
             $priority = ! empty( $config['priority'] ) ? (int) $config['priority'] : $def['priority'];
 
-            add_action( $hook, function () use ( $module_id ) {
-                $this->render_module( $module_id );
-            }, $priority );
+            // Best Seller Badge can be limited to the catalog only.
+            $single_off = 'best_seller_badge' === $module_id
+                && isset( $config['settings']['show_on_single'] )
+                && ! $config['settings']['show_on_single'];
+
+            if ( ! $single_off ) {
+                add_action( $hook, function () use ( $module_id ) {
+                    $this->render_module( $module_id );
+                }, $priority );
+            }
 
             // Best Seller Badge: also register on catalog/archive pages.
             if ( 'best_seller_badge' === $module_id ) {
@@ -403,39 +404,10 @@ class WSB_Module_Manager {
         $instance = $this->get_module( $module_id );
         if ( $instance && method_exists( $instance, 'render' ) ) {
             $config = $this->get_config( $module_id );
+            // Impressions are reported by the browser (see WSB_Ajax_Handler::
+            // handle_track), so rendering never writes to the database and
+            // pages served from a full-page cache are still counted.
             $instance->render( $product, $config );
-            $this->track_impression( $module_id, $product->get_id() );
-        }
-    }
-
-    /**
-     * Buffer an impression for the current request.
-     *
-     * Nothing is written here: events accumulate in memory and are flushed in
-     * one query on shutdown, keeping the visitor page load read-only.
-     *
-     * @param string $module_id  Module ID.
-     * @param int    $product_id Product ID.
-     */
-    private function track_impression( string $module_id, int $product_id ): void {
-        if ( ! $this->analytics_enabled() ) {
-            return;
-        }
-
-        $key = $module_id . ':' . $product_id;
-        if ( isset( $this->impressions[ $key ] ) ) {
-            return;
-        }
-
-        $this->impressions[ $key ] = array(
-            'module'     => $module_id,
-            'product_id' => $product_id,
-            'event_type' => 'impression',
-        );
-
-        if ( ! $this->shutdown_hooked ) {
-            $this->shutdown_hooked = true;
-            add_action( 'shutdown', array( $this, 'flush_impressions' ), 99 );
         }
     }
 
@@ -444,32 +416,12 @@ class WSB_Module_Manager {
      *
      * @return bool
      */
-    private function analytics_enabled(): bool {
+    public function analytics_enabled(): bool {
         if ( null === $this->analytics_on ) {
             $settings           = json_decode( get_option( 'wsb_global_settings', '{}' ), true );
             $this->analytics_on = ! empty( $settings['analytics_enabled'] );
         }
         return $this->analytics_on;
-    }
-
-    /**
-     * Write buffered impressions in a single query, after the response.
-     */
-    public function flush_impressions(): void {
-        if ( empty( $this->impressions ) ) {
-            return;
-        }
-
-        $events            = array_values( $this->impressions );
-        $this->impressions = array();
-
-        // Send the response first when the SAPI allows it, so tracking never
-        // adds to time-to-first-byte.
-        if ( function_exists( 'fastcgi_finish_request' ) ) {
-            fastcgi_finish_request();
-        }
-
-        WSB_DB::record_events_batch( $events );
     }
 
     /**

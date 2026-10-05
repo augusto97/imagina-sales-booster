@@ -24,6 +24,93 @@ class WSB_Ajax_Handler {
         add_action( 'wp_ajax_nopriv_wsb_dynamic_data', array( $this, 'handle_dynamic_data' ) );
         add_action( 'wp_ajax_wsb_load_more_recs', array( $this, 'handle_load_more_recs' ) );
         add_action( 'wp_ajax_nopriv_wsb_load_more_recs', array( $this, 'handle_load_more_recs' ) );
+        add_action( 'wp_ajax_wsb_track', array( $this, 'handle_track' ) );
+        add_action( 'wp_ajax_nopriv_wsb_track', array( $this, 'handle_track' ) );
+
+        // Conversions: an order containing a product whose page showed modules.
+        add_action( 'woocommerce_checkout_order_processed', array( $this, 'record_conversions' ), 20, 1 );
+        add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'record_conversions' ), 20, 1 );
+    }
+
+    /** Cookie listing which modules each recently viewed product showed. */
+    const SEEN_COOKIE = 'wsb_seen';
+
+    /**
+     * Analytics beacon: impressions and clicks reported by the browser.
+     *
+     * Sent once per page after load (and on interaction), so the visitor's
+     * page render stays read-only and cached pages are counted too.
+     * Body: events = JSON list of {m: module_id, p: product_id, t: impression|click}.
+     */
+    public function handle_track(): void {
+        if ( ! check_ajax_referer( 'wsb_frontend', 'nonce', false ) || ! $this->module_manager->analytics_enabled() ) {
+            wp_send_json_success();
+        }
+
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- decoded and validated field by field below.
+        $raw    = isset( $_POST['events'] ) ? json_decode( wp_unslash( (string) $_POST['events'] ), true ) : array();
+        $known  = $this->module_manager->get_registry();
+        $events = array();
+
+        foreach ( array_slice( (array) $raw, 0, 40 ) as $e ) {
+            $module = sanitize_key( $e['m'] ?? '' );
+            $type   = in_array( $e['t'] ?? '', array( 'impression', 'click' ), true ) ? $e['t'] : '';
+            $pid    = absint( $e['p'] ?? 0 );
+            if ( ! $type || ! isset( $known[ $module ] ) ) {
+                continue;
+            }
+            $events[ $module . ':' . $pid . ':' . $type ] = array( 'module' => $module, 'product_id' => $pid, 'event_type' => $type );
+        }
+
+        if ( $events ) {
+            WSB_DB::record_events_batch( array_values( $events ) );
+        }
+        wp_send_json_success();
+    }
+
+    /**
+     * Credit a conversion to every module the buyer saw on the page of a
+     * product they then ordered.
+     *
+     * @param int|WC_Order $order Order or order ID.
+     */
+    public function record_conversions( $order ): void {
+        if ( ! $this->module_manager->analytics_enabled() || empty( $_COOKIE[ self::SEEN_COOKIE ] ) ) {
+            return;
+        }
+        $order = $order instanceof WC_Order ? $order : wc_get_order( $order );
+        if ( ! $order || $order->get_meta( '_wsb_conversions_recorded' ) ) {
+            return;
+        }
+
+        // Format: "pid:i.i.i|pid:i.i" — module indexes into the registry.
+        $ids  = array_keys( $this->module_manager->get_registry() );
+        $seen = array();
+        foreach ( explode( '|', sanitize_text_field( wp_unslash( $_COOKIE[ self::SEEN_COOKIE ] ) ) ) as $chunk ) {
+            $parts = explode( ':', $chunk, 2 );
+            if ( 2 !== count( $parts ) ) {
+                continue;
+            }
+            foreach ( explode( '.', $parts[1] ) as $idx ) {
+                if ( ctype_digit( $idx ) && isset( $ids[ (int) $idx ] ) ) {
+                    $seen[ absint( $parts[0] ) ][] = $ids[ (int) $idx ];
+                }
+            }
+        }
+
+        $events = array();
+        foreach ( $order->get_items() as $item ) {
+            $pid = (int) $item->get_product_id();
+            foreach ( $seen[ $pid ] ?? array() as $module ) {
+                $events[ $module . ':' . $pid ] = array( 'module' => $module, 'product_id' => $pid, 'event_type' => 'conversion' );
+            }
+        }
+
+        if ( $events ) {
+            WSB_DB::record_events_batch( array_values( $events ) );
+            $order->update_meta_data( '_wsb_conversions_recorded', 1 );
+            $order->save_meta_data();
+        }
     }
 
     /**
@@ -57,7 +144,7 @@ class WSB_Ajax_Handler {
 
             $module = $this->module_manager->get_module( $module_id );
             if ( $module && method_exists( $module, 'get_ajax_data' ) ) {
-                $response[ $module_id ] = $module->get_ajax_data( $product );
+                $response[ $module_id ] = $module->get_ajax_data( $product, $config );
             }
         }
 
@@ -190,7 +277,7 @@ class WSB_Ajax_Handler {
                         <?php endif; ?>
                     </div>
                 </a>
-                <?php if ( $show_button && $rec->is_purchasable() && $rec->is_in_stock() ) : ?>
+                <?php if ( $show_button && $rec->is_purchasable() && $rec->is_in_stock() && $rec->supports( 'ajax_add_to_cart' ) ) : ?>
                     <button class="wsb-recs__btn" data-wsb-add-to-cart="<?php echo esc_attr( $rec->get_id() ); ?>">
                         <?php echo esc_html( $button_text ); ?>
                     </button>

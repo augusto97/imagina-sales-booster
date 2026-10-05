@@ -1009,7 +1009,7 @@ class WSB_Rest_API {
             // Apply now if start is in the past. Writing up to 200 products
             // inline would blow the request timeout on shared hosting and leave
             // the sale half-applied, so price updates run in batches on cron.
-            if ( strtotime( $start ) <= time() ) {
+            if ( WSB_Time::to_timestamp( $start ) <= time() ) {
                 update_post_meta( $sale_id, '_wsb_fs_status', 'applying' );
                 wp_schedule_single_event( time() + 5, 'wsb_apply_flash_sale', array( $sale_id ) );
             }

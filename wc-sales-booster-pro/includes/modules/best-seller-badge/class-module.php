@@ -108,63 +108,87 @@ class WSB_Module_Best_Seller_Badge {
 
     /**
      * Get rank for a product. Returns ['rank' => N, 'category' => 'Name'] or null.
-     * Products with 0 sales are excluded unless manually overridden.
+     * Products below the minimum sales for the period are excluded unless
+     * manually overridden.
      */
     private function get_rank( int $product_id, array $s ): ?array {
+        $rank = $this->find_rank( $product_id, $s );
+
+        /**
+         * Filter the badge rank for a product.
+         *
+         * @param array|null $rank       ['rank' => int, 'category' => string] or null to hide.
+         * @param int        $product_id Product ID.
+         * @param array      $settings   Module settings.
+         */
+        return apply_filters( 'wsb/best_seller_badge/rank', $rank, $product_id, $s );
+    }
+
+    private function find_rank( int $product_id, array $s ): ?array {
         // Manual override — always rank #1.
-        $manual = $s['manual_ids'] ?? '';
-        if ( ! empty( $manual ) ) {
-            $ids = array_map( 'absint', array_filter( explode( ',', $manual ) ) );
+        $manual = (string) ( $s['manual_ids'] ?? '' );
+        if ( '' !== $manual ) {
+            $ids = array_map( 'absint', array_filter( array_map( 'trim', explode( ',', $manual ) ) ) );
             if ( in_array( $product_id, $ids, true ) ) {
                 return array( 'rank' => 1, 'category' => $this->get_primary_category( $product_id ) );
             }
         }
 
-        $period    = sanitize_key( $s['period'] ?? 'month' );
-        $top_n     = absint( $s['top_n'] ?? 10 );
-        $min_sales = absint( $s['min_sales'] ?? 1 );
+        $period    = in_array( $s['period'] ?? 'month', array( 'week', 'month', 'quarter', 'year' ), true ) ? $s['period'] : 'month';
+        $top_n     = max( 1, absint( $s['top_n'] ?? 10 ) );
+        $min_sales = max( 1, absint( $s['min_sales'] ?? 1 ) );
 
-        // Check if product has enough sales.
-        $product_obj = wc_get_product( $product_id );
-        if ( ! $product_obj || (int) $product_obj->get_total_sales() < $min_sales ) {
+        // Units sold per product in the period, best first. Shared with the
+        // `wsb_recalculate_best_sellers` cron, which refreshes it every 6 hours.
+        $sales = self::get_period_sales( $period );
+        $sales = array_filter( $sales, static function ( $qty ) use ( $min_sales ) {
+            return $qty >= $min_sales;
+        } );
+
+        if ( ! isset( $sales[ $product_id ] ) ) {
             return null;
         }
 
-        // Category-level ranking.
+        // Category-level ranking: position among products of the same category.
         if ( $s['show_category'] ?? true ) {
-            $cats = wc_get_product_cat_ids( $product_id );
-            foreach ( $cats as $cat_id ) {
-                $key    = 'wsb_bsb_cat_' . $cat_id . '_' . $period;
-                $cached = get_transient( $key );
-
-                if ( ! is_array( $cached ) ) {
-                    $cached = $this->calculate_category_ranking( $cat_id, $period, $top_n, $min_sales );
-                    set_transient( $key, $cached, 6 * HOUR_IN_SECONDS );
-                }
-
-                $pos = array_search( $product_id, $cached, true );
-                if ( false !== $pos && $pos < $top_n ) {
+            foreach ( wc_get_product_cat_ids( $product_id ) as $cat_id ) {
+                $rank = $this->category_rank( $product_id, $sales, (int) $cat_id, $top_n );
+                if ( $rank ) {
                     $term = get_term( $cat_id, 'product_cat' );
                     $name = ( $term && ! is_wp_error( $term ) ) ? $term->name : '';
-                    return array( 'rank' => $pos + 1, 'category' => $name );
+                    return array( 'rank' => $rank, 'category' => $name );
                 }
             }
         }
 
-        // Global ranking fallback.
-        $global_key = 'wsb_best_sellers_' . $period;
-        $global     = get_transient( $global_key );
-        if ( ! is_array( $global ) ) {
-            $global = $this->calculate_global( $period, $top_n, $min_sales );
-            set_transient( $global_key, $global, 6 * HOUR_IN_SECONDS );
-        }
-
-        $pos = array_search( $product_id, $global, true );
+        // Global ranking.
+        $pos = array_search( $product_id, array_keys( $sales ), true );
         if ( false !== $pos && $pos < $top_n ) {
             return array( 'rank' => $pos + 1, 'category' => '' );
         }
 
         return null;
+    }
+
+    /**
+     * Position of the product among its category's sellers (1-based), or 0
+     * when it falls outside the category's top N.
+     */
+    private function category_rank( int $product_id, array $sales, int $cat_id, int $top_n ): int {
+        $rank = 0;
+        foreach ( array_keys( $sales ) as $pid ) {
+            if ( ! has_term( $cat_id, 'product_cat', $pid ) ) {
+                continue;
+            }
+            $rank++;
+            if ( $pid === $product_id ) {
+                return $rank;
+            }
+            if ( $rank >= $top_n ) {
+                return 0;
+            }
+        }
+        return 0;
     }
 
     private function get_primary_category( int $product_id ): string {
@@ -175,60 +199,94 @@ class WSB_Module_Best_Seller_Badge {
     }
 
     /**
-     * Ranking per category — only includes products with >= min_sales.
+     * Units sold per product in a period, sorted best first (product_id => qty).
+     *
+     * Read from cache; computed on a miss and kept for 6 hours. Term caches for
+     * the ranked products are primed in one query so category checks are free.
+     *
+     * @param string $period week|month|quarter|year.
+     * @return array<int,int>
      */
-    private function calculate_category_ranking( int $cat_id, string $period, int $top_n, int $min_sales ): array {
-        $term = get_term( $cat_id, 'product_cat' );
-        if ( ! $term || is_wp_error( $term ) ) return array();
-
-        $products = wc_get_products( array(
-            'limit'    => 100,
-            'status'   => 'publish',
-            'category' => array( $term->slug ),
-            'return'   => 'objects',
-        ) );
-
-        $sales = array();
-        foreach ( $products as $p ) {
-            $count = (int) $p->get_total_sales();
-            if ( $count >= $min_sales ) {
-                $sales[ $p->get_id() ] = $count;
-            }
+    public static function get_period_sales( string $period ): array {
+        static $memo = array();
+        if ( isset( $memo[ $period ] ) ) {
+            return $memo[ $period ];
         }
 
-        if ( empty( $sales ) ) return array();
+        $key   = 'wsb_bsb_sales_' . $period;
+        $sales = get_transient( $key );
+        if ( ! is_array( $sales ) ) {
+            $days  = array( 'week' => 7, 'month' => 30, 'quarter' => 90, 'year' => 365 );
+            $sales = self::compute_period_sales( $days[ $period ] ?? 30 );
+            set_transient( $key, $sales, 6 * HOUR_IN_SECONDS );
+        }
 
-        arsort( $sales );
-        return array_slice( array_keys( $sales ), 0, $top_n );
+        if ( $sales ) {
+            update_object_term_cache( array_keys( $sales ), 'product' );
+        }
+
+        $memo[ $period ] = $sales;
+        return $sales;
     }
 
-    private function calculate_global( string $period, int $top_n, int $min_sales ): array {
-        $days  = array( 'week' => 7, 'month' => 30, 'quarter' => 90, 'year' => 365 );
-        $after = gmdate( 'Y-m-d H:i:s', time() - ( $days[ $period ] ?? 30 ) * DAY_IN_SECONDS );
+    /**
+     * Compute units sold per product over the last N days (top 100).
+     *
+     * Uses WooCommerce's analytics lookup tables when present (one indexed
+     * query, HPOS-safe); otherwise falls back to the order CRUD.
+     *
+     * @param int $days Period length.
+     * @return array<int,int>
+     */
+    public static function compute_period_sales( int $days ): array {
+        global $wpdb;
 
-        $orders = wc_get_orders( array(
-            'status'       => array( 'wc-completed', 'wc-processing' ),
-            'date_created' => '>' . $after,
-            'limit'        => 200,
-            'return'       => 'objects',
-        ) );
+        $since  = gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS );
+        $lookup = $wpdb->prefix . 'wc_order_product_lookup';
+        $stats  = $wpdb->prefix . 'wc_order_stats';
 
-        $counts = array();
-        foreach ( $orders as $order ) {
-            foreach ( $order->get_items() as $item ) {
-                $pid = $item->get_product_id();
-                $counts[ $pid ] = ( $counts[ $pid ] ?? 0 ) + $item->get_quantity();
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $has_lookup = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $lookup ) ) === $lookup;
+
+        $sales = array();
+        if ( $has_lookup ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $rows = $wpdb->get_results( $wpdb->prepare(
+                "SELECT l.product_id, SUM(l.product_qty) AS qty
+                 FROM {$lookup} l
+                 INNER JOIN {$stats} s ON s.order_id = l.order_id
+                 WHERE l.date_created >= %s
+                   AND s.status IN ('wc-completed','wc-processing')
+                 GROUP BY l.product_id
+                 ORDER BY qty DESC
+                 LIMIT 100",
+                $since
+            ) );
+            foreach ( (array) $rows as $row ) {
+                $sales[ (int) $row->product_id ] = (int) $row->qty;
             }
         }
 
-        // Filter out products below min_sales.
-        $counts = array_filter( $counts, static function ( $c ) use ( $min_sales ) {
-            return $c >= $min_sales;
-        } );
+        // Lookup tables missing or not yet synced: read the orders themselves.
+        if ( ! $sales ) {
+            $orders = wc_get_orders( array(
+                'status'       => array( 'wc-completed', 'wc-processing' ),
+                'date_created' => '>' . $since,
+                'limit'        => 300,
+                'return'       => 'objects',
+            ) );
+            foreach ( $orders as $order ) {
+                foreach ( $order->get_items() as $item ) {
+                    $pid = (int) $item->get_product_id();
+                    if ( $pid ) {
+                        $sales[ $pid ] = ( $sales[ $pid ] ?? 0 ) + (int) $item->get_quantity();
+                    }
+                }
+            }
+            arsort( $sales );
+            $sales = array_slice( $sales, 0, 100, true );
+        }
 
-        if ( empty( $counts ) ) return array();
-
-        arsort( $counts );
-        return array_slice( array_keys( $counts ), 0, $top_n );
+        return $sales;
     }
 }

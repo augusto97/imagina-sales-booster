@@ -68,7 +68,7 @@
 
     /* ── Add to cart ── */
     function handleAddToCart( e ) {
-        var btn = e.target.closest( '[data-wsb-add-to-cart]' );
+        var btn = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-add-to-cart]' );
         if ( ! btn ) return;
         e.preventDefault();
 
@@ -79,17 +79,18 @@
         btn.classList.add( 'wsb-recs__btn--loading' );
         btn.textContent = '...';
 
-        fetch( '?add-to-cart=' + pid, { method: 'POST', credentials: 'same-origin' } )
-            .then( function () {
-                btn.textContent = '✓';
-                btn.classList.remove( 'wsb-recs__btn--loading' );
-                if ( window.jQuery ) window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
-                setTimeout( function () { btn.textContent = text; }, 2000 );
-            } )
-            .catch( function () {
+        WSB.addToCart( pid, 1 ).then( function ( ok ) {
+            btn.classList.remove( 'wsb-recs__btn--loading' );
+            if ( ! ok ) {
+                // WooCommerce refused it (options needed, stock…): open the product.
+                var link = btn.parentElement && btn.parentElement.querySelector( 'a[href]' );
+                if ( link ) { window.location.href = link.href; return; }
                 btn.textContent = text;
-                btn.classList.remove( 'wsb-recs__btn--loading' );
-            } );
+                return;
+            }
+            btn.textContent = '✓';
+            setTimeout( function () { btn.textContent = text; }, 2000 );
+        } );
     }
 
     /* ── Load More (AJAX) ── */

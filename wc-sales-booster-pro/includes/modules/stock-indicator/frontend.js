@@ -127,11 +127,10 @@
         if ( fillEl ) {
             fillEl.style.backgroundColor = color;
 
-            if ( el.classList.contains( 'wsb-stock-indicator--animate' ) ) {
-                el.style.setProperty( '--wsb-si-target-width', width + '%' );
-            } else {
-                fillEl.style.width = width + '%';
-            }
+            // Keep both in sync: the inline width is what the load animation
+            // reads as its target, the variable drives the animated state.
+            fillEl.style.width = width + '%';
+            el.style.setProperty( '--wsb-si-target-width', width + '%' );
 
             fillEl.setAttribute( 'aria-valuenow', stock );
         }
@@ -314,22 +313,29 @@
         }
 
         elements.forEach( function ( el ) {
-            if ( 'IntersectionObserver' in window ) {
-                const observer = new IntersectionObserver(
-                    function ( entries ) {
-                        entries.forEach( function ( entry ) {
-                            if ( entry.isIntersecting ) {
-                                observer.unobserve( entry.target );
-                                initIndicator( entry.target );
-                            }
-                        } );
-                    },
-                    { rootMargin: '100px' }
-                );
-                observer.observe( el );
-            } else {
+            // Styles for the fade/bar animation only apply once JS is running,
+            // so the indicator stays fully visible without JavaScript.
+            el.classList.add( 'wsb-stock-indicator--js' );
+
+            // Variable products start hidden (display:none) until a variation
+            // is chosen; an IntersectionObserver would never fire for them.
+            if ( el.dataset.isVariable === '1' || ! ( 'IntersectionObserver' in window ) ) {
                 initIndicator( el );
+                return;
             }
+
+            const observer = new IntersectionObserver(
+                function ( entries ) {
+                    entries.forEach( function ( entry ) {
+                        if ( entry.isIntersecting ) {
+                            observer.unobserve( entry.target );
+                            initIndicator( entry.target );
+                        }
+                    } );
+                },
+                { rootMargin: '100px' }
+            );
+            observer.observe( el );
         } );
     }
 

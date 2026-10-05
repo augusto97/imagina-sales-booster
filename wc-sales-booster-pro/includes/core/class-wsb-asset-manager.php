@@ -15,6 +15,9 @@ class WSB_Asset_Manager {
     /** @var array Module ID => absolute path of CSS to inline in head. */
     private $critical_files = array();
 
+    /** @var bool Whether any module renders on this page. */
+    private $has_modules = false;
+
     /** @var array JS to load deferred. */
     private $deferred_js = array();
 
@@ -45,8 +48,17 @@ class WSB_Asset_Manager {
             return;
         }
 
+        $this->has_modules = true;
+
         foreach ( $active_modules as $module_id => $module ) {
             $this->enqueue_module_assets( $module_id, $module );
+        }
+
+        // Analytics is reported by core.js, so it loads whenever tracking is on
+        // even if none of the page's modules ship JS of their own.
+        $track = $this->module_manager->analytics_enabled();
+        if ( $track && ! wp_script_is( 'wsb-frontend-core', 'registered' ) ) {
+            wp_register_script( 'wsb-frontend-core', WSB_PLUGIN_URL . 'assets/frontend/js/core.js', array(), WSB_VERSION, true );
         }
 
         // Enqueue shared frontend data — only if the core script was registered
@@ -57,6 +69,16 @@ class WSB_Asset_Manager {
                 'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
                 'nonce'     => wp_create_nonce( 'wsb_frontend' ),
                 'productId' => is_product() ? get_queried_object_id() : 0,
+                'wcAjaxUrl' => class_exists( 'WC_AJAX' ) ? WC_AJAX::get_endpoint( '%%endpoint%%' ) : '',
+                'track'     => $track ? 1 : 0,
+                'modules'   => array_keys( $this->module_manager->get_registry() ),
+                'currency'  => array(
+                    'symbol'       => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
+                    'decimals'     => wc_get_price_decimals(),
+                    'decimal_sep'  => wc_get_price_decimal_separator(),
+                    'thousand_sep' => wc_get_price_thousand_separator(),
+                    'price_format' => html_entity_decode( get_woocommerce_price_format(), ENT_QUOTES, 'UTF-8' ),
+                ),
             ) );
         }
     }
@@ -154,8 +176,21 @@ class WSB_Asset_Manager {
      * page with nine critical modules, which is worse than simply reading the
      * files. One key means at most one read.
      */
+    /**
+     * Theme compatibility rules shared by every module.
+     *
+     * Several themes (Twenty Twenty-One, Astra…) pull the star rating up with
+     * a negative top margin, assuming it follows the title directly; a module
+     * placed between them would be overlapped.
+     */
+    const BASE_CSS = '[data-wsb-module]+.woocommerce-product-rating{margin-top:0}';
+
     public function print_critical_css(): void {
+        if ( ! $this->has_modules ) {
+            return;
+        }
         if ( empty( $this->critical_files ) ) {
+            echo '<style id="wsb-critical-css">' . self::BASE_CSS . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             return;
         }
 
@@ -172,6 +207,7 @@ class WSB_Asset_Manager {
                     $css .= self::minify_css( $raw );
                 }
             }
+            $css = self::BASE_CSS . $css;
             set_transient( $cache_key, $css, WEEK_IN_SECONDS );
         }
 

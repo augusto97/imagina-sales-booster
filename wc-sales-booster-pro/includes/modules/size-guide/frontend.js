@@ -46,7 +46,7 @@
 
     function init() {
         document.addEventListener( 'click', function ( e ) {
-            var trigger = e.target.closest( '[data-wsb-sg-trigger]' );
+            var trigger = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-sg-trigger]' );
             if ( trigger ) {
                 e.preventDefault();
                 var el = trigger.closest( '[data-wsb-module="size_guide"]' );
@@ -56,14 +56,14 @@
                 return;
             }
 
-            var close = e.target.closest( '[data-wsb-sg-close]' ) || e.target.closest( '[data-wsb-sg-overlay]' );
+            var close = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-sg-close]' ) || ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-sg-overlay]' );
             if ( close ) {
                 var el2 = close.closest( '[data-wsb-module="size_guide"]' );
                 if ( el2 ) closeGuide( el2 );
                 return;
             }
 
-            var unitBtn = e.target.closest( '[data-wsb-sg-unit]' );
+            var unitBtn = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-sg-unit]' );
             if ( unitBtn ) {
                 var el3 = unitBtn.closest( '[data-wsb-module="size_guide"]' );
                 if ( el3 ) convertUnits( el3, unitBtn.dataset.wsbSgUnit );

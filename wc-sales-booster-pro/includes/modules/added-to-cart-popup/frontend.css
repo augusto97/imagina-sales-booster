@@ -1304,7 +1304,7 @@
 @media (max-width: 768px) {
     .wsb-atc-float--bottom-right,
     .wsb-atc-float--bottom-left {
-        bottom: calc(var(--wsb-float-y, 24px) + 56px);
+        bottom: calc(var(--wsb-float-y, 24px) + var(--wsb-bottom-offset, 56px));
     }
     .wsb-atc-float__text { display: none; }
     .wsb-atc-float__btn:has(.wsb-atc-float__text) { border-radius: 50%; padding: 0; }

@@ -6,7 +6,7 @@
     'use strict';
 
     document.addEventListener( 'click', function ( e ) {
-        var btn = e.target.closest( '[data-wsb-rp-toggle]' );
+        var btn = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-rp-toggle]' );
         if ( ! btn ) return;
 
         var el = btn.closest( '[data-wsb-module="return_policy"]' );

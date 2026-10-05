@@ -200,7 +200,7 @@ class WSB_Module_Countdown_Timer {
 
         // Custom end date from admin.
         if ( ! empty( $s['custom_end_date'] ) ) {
-            return $s['custom_end_date'];
+            return WSB_Time::to_iso( $s['custom_end_date'] );
         }
 
         // WooCommerce sale end date.

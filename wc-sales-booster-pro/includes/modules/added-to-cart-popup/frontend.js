@@ -88,16 +88,39 @@
         var form = document.querySelector( 'form.cart' );
         if ( ! form ) return;
 
-        form.addEventListener( 'submit', function ( e ) {
-            e.preventDefault();
+        // External/affiliate products use a GET form that leaves the store.
+        if ( ( form.getAttribute( 'method' ) || 'get' ).toLowerCase() !== 'post' ) return;
 
-            var btn = form.querySelector( '.single_add_to_cart_button' );
+        // A simple product carries its ID only on the submit button
+        // (name="add-to-cart"), which FormData( form ) leaves out.
+        function ensureProductField( target, btn ) {
+            if ( target.querySelector( '[name="add-to-cart"]:not(button)' ) ) return;
+            var hidden = document.createElement( 'input' );
+            hidden.type = 'hidden';
+            hidden.name = 'add-to-cart';
+            hidden.value = btn && btn.value ? btn.value : '';
+            target.appendChild( hidden );
+        }
+
+        function nativeSubmit( btn ) {
+            var newForm = form.cloneNode( true );
+            form.parentNode.replaceChild( newForm, form );
+            ensureProductField( newForm, btn );
+            newForm.submit();
+        }
+
+        form.addEventListener( 'submit', function ( e ) {
+            var btn = e.submitter || form.querySelector( '.single_add_to_cart_button' );
             if ( ! btn ) return;
             if ( btn.classList.contains( 'disabled' ) || btn.hasAttribute( 'disabled' ) ) return;
 
+            e.preventDefault();
             btn.classList.add( 'loading' );
 
             var fd = new FormData( form );
+            if ( ! fd.has( 'add-to-cart' ) && btn.name === 'add-to-cart' && btn.value ) {
+                fd.append( 'add-to-cart', btn.value );
+            }
 
             fetch( window.location.href, {
                 method: 'POST',
@@ -108,7 +131,11 @@
                 if ( ! response.ok ) throw new Error( 'Failed' );
                 return response.text();
             } )
-            .then( function () {
+            .then( function ( html ) {
+                // WooCommerce refused the item (stock, required options…):
+                // submit normally so the shopper sees WooCommerce's own notice.
+                if ( html.indexOf( 'woocommerce-error' ) !== -1 || html.indexOf( 'notice-banner is-error' ) !== -1 ) throw new Error( 'Rejected' );
+
                 btn.classList.remove( 'loading' );
                 btn.classList.add( 'added' );
 
@@ -130,10 +157,7 @@
             } )
             .catch( function () {
                 btn.classList.remove( 'loading' );
-                // Fallback: clone form to remove listener, submit normally.
-                var newForm = form.cloneNode( true );
-                form.parentNode.replaceChild( newForm, form );
-                newForm.submit();
+                nativeSubmit( btn );
             } );
         } );
     }

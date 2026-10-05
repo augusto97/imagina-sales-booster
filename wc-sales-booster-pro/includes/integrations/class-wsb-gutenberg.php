@@ -41,7 +41,14 @@ class WSB_Gutenberg {
 	 */
 	public function init(): void {
 		add_filter( 'block_categories_all', array( $this, 'register_block_category' ), 10, 2 );
-		add_action( 'init', array( $this, 'register_blocks' ) );
+		// The loader calls this from inside `init`: a callback added now at the
+		// priority WordPress is already running would never fire, so register
+		// right away in that case.
+		if ( did_action( 'init' ) ) {
+			$this->register_blocks();
+		} else {
+			add_action( 'init', array( $this, 'register_blocks' ) );
+		}
 		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_editor_script' ) );
 	}
 

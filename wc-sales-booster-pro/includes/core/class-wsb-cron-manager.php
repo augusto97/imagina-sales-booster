@@ -22,6 +22,11 @@ class WSB_Cron_Manager {
     public function init(): void {
         add_action( 'wsb_recalculate_best_sellers', array( $this, 'recalculate_best_sellers' ) );
         add_action( 'wsb_recalculate_satisfaction', array( $this, 'recalculate_satisfaction' ) );
+        add_action( 'wp_update_comment_count', array( $this, 'flush_product_satisfaction' ) );
+        add_action( 'added_post_meta', array( $this, 'maybe_flush_flash_sales' ), 10, 3 );
+        add_action( 'updated_post_meta', array( $this, 'maybe_flush_flash_sales' ), 10, 3 );
+        add_action( 'deleted_post_meta', array( $this, 'maybe_flush_flash_sales' ), 10, 3 );
+        add_action( 'deleted_post', array( $this, 'maybe_flush_flash_sales' ), 10, 0 );
         add_action( 'wsb_cleanup_analytics', array( $this, 'cleanup_analytics' ) );
         add_action( 'wsb_cleanup_coupon_clips', array( $this, 'cleanup_coupon_clips' ) );
         add_action( 'wsb_cleanup_waitlist', array( $this, 'cleanup_waitlist' ) );
@@ -58,7 +63,7 @@ class WSB_Cron_Manager {
             return;
         }
 
-        $end_ts = strtotime( (string) get_post_meta( $sale_id, '_wsb_fs_end', true ) );
+        $end_ts = WSB_Time::to_timestamp( (string) get_post_meta( $sale_id, '_wsb_fs_end', true ) );
         $batch  = array_slice( $pending, 0, 25 );
 
         foreach ( $batch as $pid ) {
@@ -87,81 +92,44 @@ class WSB_Cron_Manager {
      * Recalculate best seller products.
      */
     public function recalculate_best_sellers(): void {
-        global $wpdb;
+        $file = WSB_PLUGIN_DIR . 'includes/modules/best-seller-badge/class-module.php';
+        if ( ! class_exists( 'WSB_Module_Best_Seller_Badge' ) && file_exists( $file ) ) {
+            require_once $file;
+        }
+        if ( ! class_exists( 'WSB_Module_Best_Seller_Badge' ) ) {
+            return;
+        }
 
-        $periods = array(
-            'week'    => 7,
-            'month'   => 30,
-            'quarter' => 90,
-            'year'    => 365,
-        );
-
-        $lookup = $wpdb->prefix . 'wc_order_product_lookup';
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
-        $has_lookup = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $lookup ) ) === $lookup;
-
+        // Same cache keys the badge reads, so visitors never pay for the query.
+        $periods = array( 'week' => 7, 'month' => 30, 'quarter' => 90, 'year' => 365 );
         foreach ( $periods as $key => $days ) {
-            $product_ids = $has_lookup
-                ? $this->query_top_sellers( $lookup, $days )
-                : $this->query_top_sellers_fallback();
-
-            $this->cache->set( 'best_sellers_' . $key, $product_ids, 7 * HOUR_IN_SECONDS );
+            set_transient( 'wsb_bsb_sales_' . $key, WSB_Module_Best_Seller_Badge::compute_period_sales( $days ), 7 * HOUR_IN_SECONDS );
         }
     }
 
     /**
-     * Top sellers for a period, using WooCommerce's order stats lookup table.
+     * A flash sale campaign changed: drop the cached list of active campaigns.
      *
-     * The previous implementation ordered by lifetime `total_sales` while
-     * filtering on the product's own publish date, so "best sellers this week"
-     * actually meant "products created this week" — and returned nothing for a
-     * store that had not added products recently.
-     *
-     * @param string $lookup Lookup table name.
-     * @param int    $days   Period length in days.
-     * @return int[]
+     * @param mixed  $meta_id  Meta ID(s) — unused.
+     * @param int    $post_id  Post ID.
+     * @param string $meta_key Meta key.
      */
-    private function query_top_sellers( string $lookup, int $days ): array {
-        global $wpdb;
-
-        $since = gmdate( 'Y-m-d H:i:s', strtotime( "-{$days} days" ) );
-
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
-        $rows = $wpdb->get_col(
-            $wpdb->prepare(
-                "SELECT product_id
-                 FROM {$lookup}
-                 WHERE date_created >= %s
-                 GROUP BY product_id
-                 ORDER BY SUM(product_qty) DESC
-                 LIMIT 50",
-                $since
-            )
-        );
-
-        return array_map( 'intval', (array) $rows );
+    public function maybe_flush_flash_sales( $meta_id = null, $post_id = 0, $meta_key = '' ): void {
+        if ( null === $meta_id || 0 === strpos( (string) $meta_key, '_wsb_fs_' ) ) {
+            delete_transient( 'wsb_fs_active' );
+        }
     }
 
     /**
-     * Fallback for stores without WooCommerce Analytics tables: lifetime sales.
+     * A review was approved, edited or removed: drop that product's cached rate.
      *
-     * @return int[]
+     * @param int $post_id Post whose comment count changed.
      */
-    private function query_top_sellers_fallback(): array {
-        $ids = wc_get_products( array(
-            'limit'   => 50,
-            'status'  => 'publish',
-            'orderby' => 'popularity',
-            'order'   => 'DESC',
-            'return'  => 'ids',
-        ) );
-
-        return array_map( 'intval', (array) $ids );
+    public function flush_product_satisfaction( $post_id ): void {
+        delete_transient( 'wsb_satisfaction_' . (int) $post_id . '_pct' );
+        delete_transient( 'wsb_satisfaction_' . (int) $post_id . '_avg' );
     }
 
-    /**
-     * Recalculate satisfaction rates per product.
-     */
     /**
      * Recalculate satisfaction rates for every reviewed product.
      *
