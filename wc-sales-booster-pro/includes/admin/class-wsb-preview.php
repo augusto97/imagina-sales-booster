@@ -147,6 +147,19 @@ class WSB_Preview {
 			$demo      = true;
 		}
 
+		// Trust Badges: a store with no recognised gateway shows nothing on the
+		// storefront; preview the common card logos so the design can be set.
+		if ( 'trust_badges' === $module_id ) {
+			$cb = static function ( $badges ) use ( &$demo ) {
+				if ( ! empty( $badges ) ) return $badges;
+				$demo = true;
+				$all  = class_exists( 'WSB_Module_Trust_Badges' ) ? WSB_Module_Trust_Badges::registry() : array();
+				return array_intersect_key( $all, array_flip( array( 'visa', 'mastercard', 'amex', 'paypal' ) ) );
+			};
+			add_filter( 'wsb/trust_badges/badges', $cb );
+			$filters[] = array( 'wsb/trust_badges/badges', $cb );
+		}
+
 		// Visitors Counter: the admin is the only viewer; preview a sample figure.
 		if ( 'visitors_counter' === $module_id ) {
 			$cb = static function ( $count ) {

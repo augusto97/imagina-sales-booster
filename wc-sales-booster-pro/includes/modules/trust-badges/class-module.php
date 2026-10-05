@@ -35,16 +35,16 @@ class WSB_Module_Trust_Badges {
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'title'          => '',
-            'show_visa'      => true,
-            'show_mastercard' => true,
-            'show_amex'      => true,
-            'show_paypal'    => true,
+            'show_visa'      => false,
+            'show_mastercard' => false,
+            'show_amex'      => false,
+            'show_paypal'    => false,
             'show_stripe'    => false,
             'show_apple_pay' => false,
             'show_google_pay' => false,
             'show_mercadopago' => false,
             'show_ssl'       => true,
-            'show_money_back' => true,
+            'show_money_back' => false,
             'show_labels'    => false,
             'auto_detect'    => true,
             'custom1_url'    => '',
@@ -86,7 +86,7 @@ class WSB_Module_Trust_Badges {
             esc_attr( $d['bg_color'] ),
             $border_css,
             absint( $d['border_radius'] ),
-            esc_attr( $d['padding'] ),
+            preg_match( '/^(\d+(\.\d+)?(px|em|rem|%)?\s*){1,4}$/', trim( (string) $d['padding'] ) ) ? trim( $d['padding'] ) : '8px 0',
             absint( $s['margin_top'] ),
             absint( $s['margin_bottom'] ),
             $width_css
@@ -97,7 +97,7 @@ class WSB_Module_Trust_Badges {
         ?>
         <div class="wsb-tb<?php echo esc_attr( $gray_class ); ?>"
              data-wsb-module="trust_badges"
-             style="<?php echo $css; ?>">
+             style="<?php echo esc_attr( $css ); ?>">
 
             <?php if ( ! empty( $s['title'] ) ) : ?>
             <span class="wsb-tb__title"><?php echo esc_html( $s['title'] ); ?></span>
@@ -105,9 +105,14 @@ class WSB_Module_Trust_Badges {
 
             <div class="wsb-tb__badges">
                 <?php foreach ( $badges as $id => $badge ) : ?>
-                <div class="wsb-tb__badge" aria-label="<?php echo esc_attr( $badge['label'] ); ?>">
-                    <svg width="<?php echo $dims['w']; ?>" height="<?php echo $dims['h']; ?>" viewBox="0 0 40 26" aria-hidden="true">
-                        <?php echo $badge['svg']; // phpcs:ignore ?>
+                <div class="wsb-tb__badge wsb-tb__badge--<?php echo esc_attr( $id ); ?>">
+                    <?php if ( $s['show_labels'] ) : ?>
+                    <svg width="<?php echo (int) $dims['w']; ?>" height="<?php echo (int) $dims['h']; ?>" viewBox="0 0 40 26" aria-hidden="true" focusable="false">
+                    <?php else : ?>
+                    <svg width="<?php echo (int) $dims['w']; ?>" height="<?php echo (int) $dims['h']; ?>" viewBox="0 0 40 26" role="img" aria-label="<?php echo esc_attr( $badge['label'] ); ?>" focusable="false">
+                        <title><?php echo esc_html( $badge['label'] ); ?></title>
+                    <?php endif; ?>
+                        <?php echo $badge['svg']; // phpcs:ignore -- static markup from the registry above. ?>
                     </svg>
                     <?php if ( $s['show_labels'] ) : ?>
                     <span class="wsb-tb__label"><?php echo esc_html( $badge['label'] ); ?></span>
@@ -121,10 +126,10 @@ class WSB_Module_Trust_Badges {
                     $label = $s[ "custom{$c}_label" ] ?? '';
                     if ( empty( $url ) ) continue;
                 ?>
-                <div class="wsb-tb__badge" aria-label="<?php echo esc_attr( $label ); ?>">
-                    <img src="<?php echo esc_url( $url ); ?>" alt="<?php echo esc_attr( $label ); ?>"
-                         width="<?php echo $dims['w']; ?>" height="<?php echo $dims['h']; ?>"
-                         style="width:<?php echo $dims['w']; ?>px;height:<?php echo $dims['h']; ?>px;object-fit:contain;"
+                <div class="wsb-tb__badge wsb-tb__badge--custom">
+                    <img src="<?php echo esc_url( $url ); ?>" alt="<?php echo esc_attr( $s['show_labels'] ? '' : $label ); ?>"<?php echo $label ? ' title="' . esc_attr( $label ) . '"' : ''; ?>
+                         width="<?php echo (int) $dims['w']; ?>" height="<?php echo (int) $dims['h']; ?>"
+                         style="width:<?php echo (int) $dims['w']; ?>px;height:<?php echo (int) $dims['h']; ?>px;object-fit:contain;"
                          loading="lazy" />
                     <?php if ( $s['show_labels'] && ! empty( $label ) ) : ?>
                     <span class="wsb-tb__label"><?php echo esc_html( $label ); ?></span>
@@ -136,13 +141,41 @@ class WSB_Module_Trust_Badges {
         <?php
     }
 
+    /** Badge definitions (used by the admin preview's sample). */
+    public static function registry(): array { return self::$badge_registry; }
+
     public function get_ajax_data( $product ): array { return array(); }
     public function is_critical(): bool { return false; }
 
-    private function resolve_badges( array $s ): array {
-        $result = array();
+    /**
+     * Gateways (by ID) and the badges they prove the store accepts.
+     * Card processors mean the store takes the major card brands.
+     */
+    private static $gateway_badges = array(
+        'stripe'                          => array( 'visa', 'mastercard', 'amex' ),
+        'stripe_cc'                       => array( 'visa', 'mastercard', 'amex' ),
+        'woocommerce_payments'            => array( 'visa', 'mastercard', 'amex' ),
+        'ppcp-credit-card-gateway'        => array( 'visa', 'mastercard', 'amex' ),
+        'square_credit_card'              => array( 'visa', 'mastercard', 'amex' ),
+        'braintree_credit_card'           => array( 'visa', 'mastercard', 'amex' ),
+        'authorize_net_cim_credit_card'   => array( 'visa', 'mastercard', 'amex' ),
+        'woo-mercado-pago-custom'         => array( 'visa', 'mastercard', 'amex', 'mercadopago' ),
+        'woo-mercado-pago-basic'          => array( 'mercadopago' ),
+        'ppcp-gateway'                    => array( 'paypal' ),
+        'paypal'                          => array( 'paypal' ),
+        'ppec_paypal'                     => array( 'paypal' ),
+        'braintree_paypal'                => array( 'paypal' ),
+    );
 
-        // Manual toggle per badge.
+    /**
+     * Badges to show: the ones the admin switched on, plus (auto-detect)
+     * the ones backed by an enabled WooCommerce gateway. The "SSL" seal is
+     * never shown on a site that is not served over HTTPS — that would be a
+     * false security claim.
+     */
+    private function resolve_badges( array $s ): array {
+        $ids = array();
+
         $toggle_map = array(
             'visa' => 'show_visa', 'mastercard' => 'show_mastercard', 'amex' => 'show_amex',
             'paypal' => 'show_paypal', 'stripe' => 'show_stripe',
@@ -150,45 +183,65 @@ class WSB_Module_Trust_Badges {
             'mercadopago' => 'show_mercadopago',
             'ssl_secure' => 'show_ssl', 'money_back' => 'show_money_back',
         );
-
         foreach ( $toggle_map as $badge_id => $setting_key ) {
-            if ( ! empty( $s[ $setting_key ] ) && isset( self::$badge_registry[ $badge_id ] ) ) {
-                $result[ $badge_id ] = self::$badge_registry[ $badge_id ];
-            }
+            if ( ! empty( $s[ $setting_key ] ) ) $ids[ $badge_id ] = true;
         }
 
-        // Auto-detect active WC gateways.
         if ( ! empty( $s['auto_detect'] ) ) {
-            $active = $this->get_active_gateways();
-            foreach ( self::$badge_registry as $id => $badge ) {
-                if ( ! empty( $badge['gateway'] ) && in_array( $badge['gateway'], $active, true ) && ! isset( $result[ $id ] ) ) {
-                    $result[ $id ] = $badge;
+            foreach ( self::get_active_gateways() as $gateway ) {
+                foreach ( self::$gateway_badges[ $gateway ] ?? array() as $badge_id ) {
+                    $ids[ $badge_id ] = true;
                 }
             }
         }
 
-        return $result;
+        if ( ! is_ssl() ) unset( $ids['ssl_secure'] );
+
+        // Registry order, so the strip looks the same on every product.
+        $result = array();
+        foreach ( self::$badge_registry as $id => $badge ) {
+            if ( isset( $ids[ $id ] ) ) $result[ $id ] = $badge;
+        }
+        return (array) apply_filters( 'wsb/trust_badges/badges', $result, $s );
     }
 
     /**
-     * IDs of the store's available payment gateways.
+     * IDs of the payment gateways the store has enabled.
      *
-     * Cached in a transient rather than the object cache: without a persistent
-     * backend wp_cache_* only lives for the request, so every page load paid
-     * for get_available_payment_gateways(), which loads each gateway's
-     * settings from the options table.
+     * Enabled gateways, not get_available_payment_gateways(): that one
+     * depends on the current visitor's cart and address, and the result is
+     * cached for everybody. Cached in a transient (flushed when a gateway's
+     * settings or the active plugins change) so product pages do not load
+     * every gateway's settings.
      *
-     * @return array
+     * @return string[]
      */
-    private function get_active_gateways(): array {
-        if ( ! function_exists( 'WC' ) || ! WC()->payment_gateways() ) return array();
-
+    public static function get_active_gateways(): array {
         $cached = get_transient( 'wsb_active_gateways' );
         if ( is_array( $cached ) ) return $cached;
 
-        $ids = array_keys( WC()->payment_gateways()->get_available_payment_gateways() );
-        set_transient( 'wsb_active_gateways', $ids, HOUR_IN_SECONDS );
+        if ( ! function_exists( 'WC' ) || ! WC()->payment_gateways() ) return array();
+
+        $ids = array();
+        foreach ( WC()->payment_gateways()->payment_gateways() as $id => $gateway ) {
+            if ( isset( $gateway->enabled ) && 'yes' === $gateway->enabled ) $ids[] = (string) $id;
+        }
+        set_transient( 'wsb_active_gateways', $ids, DAY_IN_SECONDS );
 
         return $ids;
+    }
+
+    /** Keep the gateway list fresh. */
+    public static function register_hooks(): void {
+        $flush = static function () { delete_transient( 'wsb_active_gateways' ); };
+        add_action( 'updated_option', static function ( $option ) use ( $flush ) {
+            if ( 0 === strpos( (string) $option, 'woocommerce_' ) && '_settings' === substr( (string) $option, -9 ) ) $flush();
+        } );
+        add_action( 'added_option', static function ( $option ) use ( $flush ) {
+            if ( 0 === strpos( (string) $option, 'woocommerce_' ) && '_settings' === substr( (string) $option, -9 ) ) $flush();
+        } );
+        add_action( 'update_option_woocommerce_gateway_order', $flush );
+        add_action( 'activated_plugin', $flush );
+        add_action( 'deactivated_plugin', $flush );
     }
 }

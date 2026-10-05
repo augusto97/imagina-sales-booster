@@ -114,9 +114,10 @@
     line-height: 1.4;
     padding: 6px 10px;
     border-radius: 6px;
-    white-space: nowrap;
+    width: max-content;
     max-width: 240px;
     white-space: normal;
+    text-align: center;
     z-index: 10;
     box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     pointer-events: none;
@@ -130,8 +131,19 @@
     border: 5px solid transparent;
     border-top-color: #1F2937;
 }
-.wsb-guarantee__item--has-tip:hover .wsb-guarantee__tip {
+.wsb-guarantee__item--has-tip:hover .wsb-guarantee__tip,
+.wsb-guarantee__item--has-tip:focus-within .wsb-guarantee__tip {
     display: block;
+}
+.wsb-guarantee__item--has-tip:focus-visible { outline: 2px solid var(--wsb-gb-icon); outline-offset: 2px; border-radius: 4px; }
+.wsb-guarantee__link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Touch screens have no hover: the description is shown under the title. */
+.wsb-guarantee__desc--touch { display: none; }
+@media (hover: none) {
+    .wsb-guarantee__item--has-tip { cursor: default; }
+    .wsb-guarantee__tip { display: none !important; }
+    .wsb-guarantee__desc--touch { display: block; }
 }
 
 /* ── Inline layout (compact, like Policy Express) ── */

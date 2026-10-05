@@ -26,18 +26,18 @@ class WSB_Module_Guarantee_Box {
             'item1_icon'        => 'local_shipping',
             'item1_custom_icon' => '',
             'item1_title'       => __( 'Free Shipping', 'wsb-pro' ),
-            'item1_desc'        => __( 'Free shipping on all orders', 'wsb-pro' ),
+            'item1_desc'        => __( 'On orders over {free_shipping_min}', 'wsb-pro' ),
             'item2_icon'        => 'replay',
             'item2_custom_icon' => '',
             'item2_title'       => __( 'Easy Returns', 'wsb-pro' ),
-            'item2_desc'        => __( '30-day money-back guarantee', 'wsb-pro' ),
+            'item2_desc'        => __( 'Hassle-free returns', 'wsb-pro' ),
             'item3_icon'        => 'lock',
             'item3_custom_icon' => '',
             'item3_title'       => __( 'Secure Payment', 'wsb-pro' ),
-            'item3_desc'        => __( 'SSL encrypted checkout', 'wsb-pro' ),
+            'item3_desc'        => __( 'Encrypted checkout', 'wsb-pro' ),
             'item4_icon'        => 'headset_mic',
             'item4_custom_icon' => '',
-            'item4_title'       => __( '24/7 Support', 'wsb-pro' ),
+            'item4_title'       => __( 'Customer Support', 'wsb-pro' ),
             'item4_desc'        => __( 'We\'re here to help', 'wsb-pro' ),
             'item5_icon'        => 'shield',
             'item5_custom_icon' => '',
@@ -74,11 +74,29 @@ class WSB_Module_Guarantee_Box {
         for ( $i = 1; $i <= $count; $i++ ) {
             $title = $s[ "item{$i}_title" ] ?? '';
             if ( empty( $title ) ) continue;
+            $desc = (string) ( $s[ "item{$i}_desc" ] ?? '' );
+
+            // {free_shipping_min}: the store's real free-shipping minimum. An
+            // item built around it is not shown when the store offers no free
+            // shipping at all — it would be a false promise.
+            if ( false !== strpos( $desc, '{free_shipping_min}' ) ) {
+                $min = self::free_shipping_min();
+                if ( null === $min ) continue;
+                $desc = $min > 0
+                    ? str_replace( '{free_shipping_min}', html_entity_decode( wp_strip_all_tags( wc_price( $min ) ), ENT_QUOTES, 'UTF-8' ), $desc )
+                    : __( 'On all orders', 'wsb-pro' );
+            }
+            // Never claim an encrypted checkout on a site served over http.
+            if ( ! is_ssl() && preg_match( '/\b(ssl|encrypt|cifrad)/i', $desc ) ) {
+                $desc = '';
+            }
+
             $items[] = array(
                 'icon'        => $s[ "item{$i}_icon" ] ?? 'verified',
                 'custom_icon' => $s[ "item{$i}_custom_icon" ] ?? '',
                 'title'       => $title,
-                'desc'        => $s[ "item{$i}_desc" ] ?? '',
+                'desc'        => $desc,
+                'link'        => esc_url( (string) ( $s[ "item{$i}_link" ] ?? '' ) ),
             );
         }
 
@@ -105,19 +123,21 @@ class WSB_Module_Guarantee_Box {
         ?>
         <div class="wsb-guarantee <?php echo esc_attr( trim( "$layout_class $style_class $sep_class $size_class" ) ); ?>"
              data-wsb-module="guarantee_box"
-             style="<?php echo $css; ?>">
+             style="<?php echo esc_attr( $css ); ?>">
 
             <?php foreach ( $items as $idx => $item ) :
                 $custom = $item['custom_icon'] ?? '';
                 $emoji  = self::$icons[ $item['icon'] ] ?? '✅';
                 $desc   = $item['desc'] ?? '';
                 $tooltip = ( 'tooltip' === $desc_mode && ! empty( $desc ) ) ? $desc : '';
+                $tip_id  = $tooltip ? 'wsb-gb-tip-' . ( $product ? $product->get_id() : 0 ) . '-' . $idx : '';
             ?>
                 <?php if ( $idx > 0 ) : ?><span class="wsb-guarantee__sep"></span><?php endif; ?>
 
-                <div class="wsb-guarantee__item<?php echo $tooltip ? ' wsb-guarantee__item--has-tip' : ''; ?>">
+                <div class="wsb-guarantee__item<?php echo $tooltip ? ' wsb-guarantee__item--has-tip' : ''; ?>"
+                     <?php if ( $tooltip && ! $item['link'] ) : ?>tabindex="0" aria-describedby="<?php echo esc_attr( $tip_id ); ?>"<?php endif; ?>>
                     <?php if ( $tooltip ) : ?>
-                    <span class="wsb-guarantee__tip"><?php echo esc_html( $tooltip ); ?></span>
+                    <span class="wsb-guarantee__tip" id="<?php echo esc_attr( $tip_id ); ?>" role="tooltip"><?php echo esc_html( $tooltip ); ?></span>
                     <?php endif; ?>
                     <?php if ( ! empty( $custom ) && strpos( $custom, 'http' ) === 0 ) : ?>
                         <span class="wsb-guarantee__icon"><img src="<?php echo esc_url( $custom ); ?>" alt="" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px;object-fit:contain;" loading="lazy" /></span>
@@ -128,9 +148,15 @@ class WSB_Module_Guarantee_Box {
                     <?php endif; ?>
 
                     <div class="wsb-guarantee__text">
+                        <?php if ( $item['link'] ) : ?>
+                        <a class="wsb-guarantee__title wsb-guarantee__link" href="<?php echo esc_url( $item['link'] ); ?>"<?php echo $tooltip ? ' aria-describedby="' . esc_attr( $tip_id ) . '"' : ''; ?>><?php echo esc_html( $item['title'] ); ?></a>
+                        <?php else : ?>
                         <span class="wsb-guarantee__title"><?php echo esc_html( $item['title'] ); ?></span>
+                        <?php endif; ?>
                         <?php if ( 'below' === $desc_mode && ! empty( $desc ) ) : ?>
                         <span class="wsb-guarantee__desc"><?php echo esc_html( $desc ); ?></span>
+                        <?php elseif ( $tooltip ) : ?>
+                        <span class="wsb-guarantee__desc wsb-guarantee__desc--touch" aria-hidden="true"><?php echo esc_html( $desc ); ?></span>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -140,6 +166,55 @@ class WSB_Module_Guarantee_Box {
     }
 
     public function get_ajax_data( $product ): array { return array(); }
+
+    /**
+     * Free-shipping minimum for the shopper: float > 0 = minimum amount,
+     * 0.0 = free without minimum, null = no free shipping to offer.
+     * Uses the shopper's shipping zone when their address is known (as the
+     * Free Shipping Bar does); otherwise the lowest across zones.
+     * Per-zone minimums are cached a day and cleared with the Free Shipping
+     * Bar's threshold cache when shipping settings change.
+     */
+    public static function free_shipping_min(): ?float {
+        $map = get_transient( 'wsb_gb_free_shipping' );
+        if ( ! is_array( $map ) || ! isset( $map['zones'] ) ) {
+            $map = array( 'zones' => array() );
+            if ( class_exists( 'WC_Shipping_Zones' ) ) {
+                $zones   = WC_Shipping_Zones::get_zones();
+                $zones[] = array( 'id' => 0, 'shipping_methods' => WC_Shipping_Zones::get_zone( 0 )->get_shipping_methods() );
+                foreach ( $zones as $z ) {
+                    $zid = (int) ( $z['id'] ?? $z['zone_id'] ?? 0 );
+                    foreach ( ( $z['shipping_methods'] ?? array() ) as $m ) {
+                        if ( 'free_shipping' !== $m->id || 'yes' !== $m->enabled ) continue;
+                        $req = (string) $m->get_option( 'requires', '' );
+                        if ( 'coupon' === $req ) continue; // only with a coupon: not a general offer
+                        $amount = in_array( $req, array( 'min_amount', 'either', 'both' ), true ) ? (float) $m->get_option( 'min_amount', 0 ) : 0.0;
+                        $map['zones'][ $zid ] = isset( $map['zones'][ $zid ] ) ? min( $map['zones'][ $zid ], $amount ) : $amount;
+                    }
+                }
+            }
+            set_transient( 'wsb_gb_free_shipping', $map, DAY_IN_SECONDS );
+        }
+        if ( empty( $map['zones'] ) ) return null;
+
+        $customer = function_exists( 'WC' ) ? WC()->customer : null;
+        if ( $customer && $customer->get_shipping_country() ) {
+            $zone = WC_Shipping_Zones::get_zone_matching_package( array(
+                'destination' => array(
+                    'country'  => $customer->get_shipping_country(),
+                    'state'    => $customer->get_shipping_state(),
+                    'postcode' => $customer->get_shipping_postcode(),
+                    'city'     => $customer->get_shipping_city(),
+                ),
+            ) );
+            if ( $zone ) {
+                $zid = (int) $zone->get_id();
+                return isset( $map['zones'][ $zid ] ) ? (float) $map['zones'][ $zid ] : null;
+            }
+        }
+        return (float) min( $map['zones'] );
+    }
+
     public function is_critical(): bool { return false; }
 
     private static function allowed_svg_tags(): array {

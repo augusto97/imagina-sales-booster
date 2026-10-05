@@ -1830,39 +1830,45 @@ const guarantee_box = {
         { key: 'item1_icon', label: 'Item 1: Icon', type: 'select', options: ICON_OPTIONS, default: 'local_shipping' },
         { key: 'item1_custom_icon', label: 'Item 1: Custom Icon (URL or SVG)', type: 'text', default: '', hint: 'Paste image URL (.png, .svg, .jpg) or inline SVG. Overrides the icon above when filled.' },
         { key: 'item1_title', label: 'Item 1: Title', type: 'text', default: 'Free Shipping', hint: 'Example: "Envío gratis"' },
-        { key: 'item1_desc', label: 'Item 1: Description', type: 'text', default: 'Free shipping on all orders' },
+        { key: 'item1_desc', label: 'Item 1: Description', type: 'text', default: 'On orders over {free_shipping_min}', hint: '{free_shipping_min} = the minimum of your WooCommerce "Free shipping" method. An item using it is hidden if the store offers no free shipping.' },
+        { key: 'item1_link', label: 'Item 1: Link (optional)', type: 'text', default: '', hint: 'e.g. your shipping or returns policy page.' },
         // ── Item 2 ──
         { key: 'item2_icon', label: 'Item 2: Icon', type: 'select', options: ICON_OPTIONS, default: 'replay' },
         { key: 'item2_custom_icon', label: 'Item 2: Custom Icon (URL or SVG)', type: 'text', default: '' },
         { key: 'item2_title', label: 'Item 2: Title', type: 'text', default: 'Easy Returns' },
-        { key: 'item2_desc', label: 'Item 2: Description', type: 'text', default: '30-day money-back guarantee' },
+        { key: 'item2_desc', label: 'Item 2: Description', type: 'text', default: 'Hassle-free returns', hint: 'Only promise what your policy really offers (e.g. "30-day returns").' },
+        { key: 'item2_link', label: 'Item 2: Link (optional)', type: 'text', default: '', hint: 'e.g. your shipping or returns policy page.' },
         // ── Item 3 ──
         { key: 'item3_icon', label: 'Item 3: Icon', type: 'select', options: ICON_OPTIONS, default: 'lock' },
         { key: 'item3_custom_icon', label: 'Item 3: Custom Icon (URL or SVG)', type: 'text', default: '' },
         { key: 'item3_title', label: 'Item 3: Title', type: 'text', default: 'Secure Payment' },
-        { key: 'item3_desc', label: 'Item 3: Description', type: 'text', default: 'SSL encrypted checkout' },
+        { key: 'item3_desc', label: 'Item 3: Description', type: 'text', default: 'Encrypted checkout', hint: 'Mentions of SSL/encryption are dropped automatically if your site is not served over https.' },
+        { key: 'item3_link', label: 'Item 3: Link (optional)', type: 'text', default: '', hint: 'e.g. your shipping or returns policy page.' },
         // ── Item 4 ──
         { key: 'item4_icon', label: 'Item 4: Icon', type: 'select', options: ICON_OPTIONS, default: 'headset_mic' },
         { key: 'item4_custom_icon', label: 'Item 4: Custom Icon (URL or SVG)', type: 'text', default: '' },
-        { key: 'item4_title', label: 'Item 4: Title', type: 'text', default: '24/7 Support' },
+        { key: 'item4_title', label: 'Item 4: Title', type: 'text', default: 'Customer Support' },
         { key: 'item4_desc', label: 'Item 4: Description', type: 'text', default: 'We\'re here to help' },
+        { key: 'item4_link', label: 'Item 4: Link (optional)', type: 'text', default: '', hint: 'e.g. your shipping or returns policy page.' },
         // ── Item 5 ──
         { key: 'item5_icon', label: 'Item 5: Icon', type: 'select', options: ICON_OPTIONS, default: 'shield' },
         { key: 'item5_custom_icon', label: 'Item 5: Custom Icon (URL or SVG)', type: 'text', default: '' },
         { key: 'item5_title', label: 'Item 5: Title', type: 'text', default: '' },
         { key: 'item5_desc', label: 'Item 5: Description', type: 'text', default: '' },
+        { key: 'item5_link', label: 'Item 5: Link (optional)', type: 'text', default: '', hint: 'e.g. your shipping or returns policy page.' },
         // ── Item 6 ──
         { key: 'item6_icon', label: 'Item 6: Icon', type: 'select', options: ICON_OPTIONS, default: 'gift' },
         { key: 'item6_custom_icon', label: 'Item 6: Custom Icon (URL or SVG)', type: 'text', default: '' },
         { key: 'item6_title', label: 'Item 6: Title', type: 'text', default: '' },
         { key: 'item6_desc', label: 'Item 6: Description', type: 'text', default: '' },
+        { key: 'item6_link', label: 'Item 6: Link (optional)', type: 'text', default: '', hint: 'e.g. your shipping or returns policy page.' },
         // ── Display ──
         {
             key: 'desc_mode',
             label: 'Description Display',
             type: 'select',
             options: [
-                { value: 'tooltip', label: 'Tooltip — show on hover' },
+                { value: 'tooltip', label: 'Tooltip — on hover/focus (shown below on touch screens)' },
                 { value: 'below', label: 'Below — show below title always' },
                 { value: 'hidden', label: 'Hidden — don\'t show descriptions' },
             ],
@@ -1964,20 +1970,20 @@ const trust_badges = {
             default: '',
             hint: 'Shown above the badges. Example: "Guaranteed Safe Checkout", "Pago seguro garantizado". Leave empty for no title.',
         },
-        // ── Payment badges ──
-        { key: 'show_visa', label: 'Show Visa', type: 'toggle', default: true },
-        { key: 'show_mastercard', label: 'Show Mastercard', type: 'toggle', default: true },
-        { key: 'show_amex', label: 'Show Amex', type: 'toggle', default: true },
-        { key: 'show_paypal', label: 'Show PayPal', type: 'toggle', default: true },
+        // ── Payment badges (always shown when switched on; use them for methods auto-detect does not know) ──
+        { key: 'show_visa', label: 'Show Visa', type: 'toggle', default: false },
+        { key: 'show_mastercard', label: 'Show Mastercard', type: 'toggle', default: false },
+        { key: 'show_amex', label: 'Show Amex', type: 'toggle', default: false },
+        { key: 'show_paypal', label: 'Show PayPal', type: 'toggle', default: false },
         { key: 'show_stripe', label: 'Show Stripe', type: 'toggle', default: false },
         { key: 'show_apple_pay', label: 'Show Apple Pay', type: 'toggle', default: false },
         { key: 'show_google_pay', label: 'Show Google Pay', type: 'toggle', default: false },
         { key: 'show_mercadopago', label: 'Show MercadoPago', type: 'toggle', default: false },
         // ── Security badges ──
-        { key: 'show_ssl', label: 'Show SSL Secure', type: 'toggle', default: true },
-        { key: 'show_money_back', label: 'Show Money Back', type: 'toggle', default: true },
+        { key: 'show_ssl', label: 'Show SSL Secure', type: 'toggle', default: true, hint: 'Only shown when the store is served over HTTPS.' },
+        { key: 'show_money_back', label: 'Show Money Back', type: 'toggle', default: false, hint: 'Turn on only if your store really refunds unhappy customers.' },
         // ── Options ──
-        { key: 'auto_detect', label: 'Auto-detect WooCommerce Gateways', type: 'toggle', default: true, hint: 'Automatically shows badges for active payment gateways.' },
+        { key: 'auto_detect', label: 'Auto-detect WooCommerce Gateways', type: 'toggle', default: true, hint: 'Shows the logos of the payment methods your store has enabled (cards for Stripe, WooPayments, PayPal card fields, Square…; PayPal; MercadoPago). Methods you turn off disappear automatically.' },
         { key: 'show_labels', label: 'Show Text Labels', type: 'toggle', default: false, hint: 'Shows the badge name below each icon.' },
         // ── Custom Badges ──
         {
