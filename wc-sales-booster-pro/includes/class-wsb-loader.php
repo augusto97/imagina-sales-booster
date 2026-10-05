@@ -98,6 +98,10 @@ class WSB_Loader {
         require_once WSB_PLUGIN_DIR . 'includes/modules/clip-coupon/class-module.php';
         WSB_Module_Clip_Coupon::register_hooks();
 
+        // Free Shipping Bar: forget the detected threshold when shipping changes.
+        require_once WSB_PLUGIN_DIR . 'includes/modules/free-shipping-bar/class-module.php';
+        WSB_Module_Free_Shipping_Bar::register_hooks();
+
         // Initialize frontend hooks.
         if ( ! is_admin() || wp_doing_ajax() ) {
             // Load every WSB transient in one query so the per-module

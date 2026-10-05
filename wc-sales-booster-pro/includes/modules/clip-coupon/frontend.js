@@ -101,6 +101,8 @@
                         if ( res.data.state === 'applied' ) {
                             // Mini-cart widgets and totals elsewhere on the page.
                             if ( window.jQuery ) window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
+                            // Totals changed: e.g. the free shipping bar recalculates.
+                            document.dispatchEvent( new CustomEvent( 'wsb:cart-updated' ) );
                         }
                     } else if ( res && res.data && res.data.state === 'exhausted' ) {
                         render( el, res.data );
