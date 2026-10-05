@@ -339,7 +339,7 @@ class WSB_Preview {
 
 		if ( isset( $state['stock'] ) ) {
 			$current = $product->get_stock_quantity();
-			if ( null === $current || $current > $state['stock'] ) {
+			if ( null === $current || $current > $state['stock'] || $current <= 0 ) {
 				$product->set_stock_quantity( $state['stock'] );
 				$product->set_stock_status( 'instock' );
 				$changed = true;

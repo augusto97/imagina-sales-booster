@@ -11,6 +11,7 @@
     font-family: inherit;
     box-sizing: border-box;
 }
+.wsb-stock-indicator[hidden] { display: none; }
 
 .wsb-stock-indicator *, .wsb-stock-indicator *::before, .wsb-stock-indicator *::after { box-sizing: border-box; }
 
@@ -27,14 +28,11 @@
     height: 100%;
     border-radius: var(--wsb-si-radius);
     background: var(--wsb-si-fill);
-    transition: width 0.6s ease-out, background-color 0.4s ease;
+    transform-origin: left center;
+    transition: width 0.4s ease, background-color 0.3s ease;
+    animation: wsb-si-grow 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
-
-.wsb-stock-indicator--js.wsb-stock-indicator--animate .wsb-stock-indicator__fill { width: 0% !important; }
-.wsb-stock-indicator--js.wsb-stock-indicator--animate.wsb-stock-indicator--loaded .wsb-stock-indicator__fill {
-    width: var(--wsb-si-target-width) !important;
-    transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
+@keyframes wsb-si-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* Message */
 .wsb-stock-indicator__message {
@@ -61,25 +59,16 @@
     font-weight: 700;
 }
 
-/* Fade in */
-.wsb-stock-indicator--js { opacity: 0; transform: translateY(4px); transition: opacity 0.3s ease, transform 0.3s ease; }
-.wsb-stock-indicator--js.wsb-stock-indicator--visible { opacity: 1; transform: translateY(0); }
-
-/* ── Size Modifiers ── */
-
-/* Small */
+/* ── Size (text only; the bar height is its own setting) ── */
 .wsb-stock-indicator--size-small .wsb-stock-indicator__message { font-size: 11px; gap: 4px; margin-top: 4px; }
 .wsb-stock-indicator--size-small .wsb-stock-indicator__icon { font-size: 11px; }
-.wsb-stock-indicator--size-small .wsb-stock-indicator__bar { height: 4px; }
-
-/* Medium (default) — no overrides needed */
-
-/* Large */
 .wsb-stock-indicator--size-large .wsb-stock-indicator__message { font-size: 15px; gap: 8px; margin-top: 10px; }
 .wsb-stock-indicator--size-large .wsb-stock-indicator__icon { font-size: 17px; }
-.wsb-stock-indicator--size-large .wsb-stock-indicator__bar { height: 12px; }
 
-/* Responsive */
 @media (min-width: 768px) {
-    .wsb-stock-indicator__message { font-size: 14px; }
+    .wsb-stock-indicator--size-medium .wsb-stock-indicator__message { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wsb-stock-indicator__fill, .wsb-stock-indicator--critical .wsb-stock-indicator__message { animation: none; transition: none; }
 }

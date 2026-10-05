@@ -299,7 +299,7 @@ const stock_indicator = {
             default: 15,
             min: 1,
             max: 500,
-            hint: 'The indicator only appears when stock quantity is below this number.',
+            hint: 'Shown when the real stock is at or below this number (only for products that track stock, are in stock and not on backorder).',
         },
         {
             key: 'message_template',
@@ -313,7 +313,7 @@ const stock_indicator = {
             label: 'Show "X% Sold" Instead',
             type: 'toggle',
             default: false,
-            hint: 'Display as percentage sold (e.g., "87% sold — 4 left").',
+            hint: 'Real share sold: units sold ÷ (units sold + units left), e.g. "87% sold — 4 left". Not used for variations (WooCommerce does not count sales per variation) or products without sales.',
         },
         {
             key: 'sold_message',
@@ -328,7 +328,7 @@ const stock_indicator = {
             label: 'Green Level (stock above)',
             type: 'number',
             default: 10,
-            hint: 'Stock above this number shows green bar.',
+            hint: 'Stock above this number shows the green bar.',
         },
         {
             key: 'color_yellow_above',
