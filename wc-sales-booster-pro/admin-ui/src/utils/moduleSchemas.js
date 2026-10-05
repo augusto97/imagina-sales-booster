@@ -614,9 +614,9 @@ const flash_sale_scheduler = {
             key: 'claimed_total',
             label: 'Total Available / Target',
             type: 'number',
-            default: 100,
-            min: 1,
-            hint: 'For stock mode: the initial stock quantity when the sale started. For sales mode: the target number of sales. For manual: the total units available.',
+            default: 0,
+            min: 0,
+            hint: 'Stock mode: leave at 0 to use the stock each product had when the campaign started (recommended), or set a fixed total. Sales mode: the target number of sales. Manual: the total units available.',
             showWhen: { key: 'show_progress', value: true },
         },
         {
@@ -665,7 +665,7 @@ const urgency_escalator = {
             key: '_levels_info',
             label: '',
             type: 'info',
-            text: 'Configure the message for each urgency level. The module automatically picks the matching level based on remaining time. Use {days} and {hours} as dynamic placeholders.',
+            text: 'Configure the message for each urgency level. The module automatically picks the matching level based on remaining time and updates it live. Placeholders (whole units left): {days}, {hours}, {minutes}. With "Product Sale End Date" it only shows while the sale is running; on variable products it follows the chosen variation.',
         },
         {
             key: 'level_1_message',
@@ -699,7 +699,7 @@ const urgency_escalator = {
             label: 'Level 5: Final (last hour)',
             type: 'text',
             default: 'Last minutes! Act NOW!',
-            hint: 'Most intense level. Adds shake animation.',
+            hint: 'Most intense level. Adds shake animation. {minutes} = minutes left, e.g. "Only {minutes} minutes left!"',
         },
         // ── Expiry ──
         {

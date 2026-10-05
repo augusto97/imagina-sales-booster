@@ -73,6 +73,10 @@ class WSB_Loader {
         require_once WSB_PLUGIN_DIR . 'includes/modules/bought-together/class-module.php';
         WSB_Module_Bought_Together::register_hooks();
 
+        // Flash Sale Scheduler: exact start/end events for campaigns.
+        require_once WSB_PLUGIN_DIR . 'includes/modules/flash-sale-scheduler/class-module.php';
+        WSB_Module_Flash_Sale_Scheduler::register_hooks();
+
         // Mini Cart: every cart line, for the popup's cart view and floating button.
         $mini_cart_handler = function () {
             check_ajax_referer( 'wsb_frontend', 'nonce' );

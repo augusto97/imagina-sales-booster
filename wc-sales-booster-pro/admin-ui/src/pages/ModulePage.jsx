@@ -79,7 +79,7 @@ function FlashSalesManager({ addToast }) {
     };
 
     const handleSave = async () => {
-        const hasItems = form.scope === 'products' ? form.product_ids.length > 0 : form.scope === 'categories' ? form.category_ids.length > 0 : form.tag_ids.length > 0;
+        const hasItems = editingSaleId || (form.scope === 'products' ? form.product_ids.length > 0 : form.scope === 'categories' ? form.category_ids.length > 0 : form.tag_ids.length > 0);
         if (!hasItems || !form.start || !form.end) { addToast('Select items and set dates.', 'error'); return; }
         setSaving(true);
         try {
@@ -90,12 +90,18 @@ function FlashSalesManager({ addToast }) {
             if (form.price_mode === 'discount') body.discount_percent = parseFloat(form.discount_percent) || 0;
             else body.sale_price = parseFloat(form.sale_price) || 0;
 
+            let res;
             if (editingSaleId) {
-                await apiFetch(`flash-sales/${editingSaleId}`, { method: 'PUT', body });
+                res = await apiFetch(`flash-sales/${editingSaleId}`, { method: 'PUT', body });
             } else {
-                await apiFetch('flash-sales', { method: 'POST', body });
+                res = await apiFetch('flash-sales', { method: 'POST', body });
             }
-            addToast(editingSaleId ? 'Flash sale updated!' : 'Flash sale created!', 'success');
+            const skipped = (res && res.skipped && res.skipped.length) || 0;
+            addToast(
+                (editingSaleId ? 'Flash sale updated!' : 'Flash sale created!')
+                + (skipped ? ` ${skipped} product(s) skipped (unsupported type or already in another flash sale at that time).` : ''),
+                skipped ? 'warning' : 'success'
+            );
             setShowForm(false); setEditingSaleId(null); setForm({ ...emptyForm }); fetchSales();
         } catch (err) { addToast('Failed: ' + (err.message || 'Error'), 'error'); }
         finally { setSaving(false); }
@@ -111,7 +117,10 @@ function FlashSalesManager({ addToast }) {
         catch (err) { addToast('Failed: ' + (err.message || 'Error'), 'error'); }
     };
 
-    const stColor = { scheduled: '#3B82F6', active: '#10B981', expired: '#6B7280', cancelled: '#9CA3AF' };
+    const stColor = { scheduled: '#3B82F6', applying: '#F59E0B', active: '#10B981', restoring: '#F59E0B', expired: '#6B7280', cancelled: '#9CA3AF' };
+    const live = (st) => ['scheduled', 'applying', 'active'].includes(st);
+    // Stored dates are store-local "YYYY-MM-DDTHH:MM": show them as typed.
+    const fmt = (d) => d ? d.replace('T', ' ').slice(0, 16) : '—';
 
     const CheckboxList = ({ items, selected, onChange, labelKey = 'name' }) => (
         <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #E5E7EB', borderRadius: 6, padding: 8 }}>
@@ -143,11 +152,11 @@ function FlashSalesManager({ addToast }) {
                             <span style={{ background: stColor[sale.status] || '#6B7280', color: '#fff', padding: '2px 8px', borderRadius: 10, fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>{sale.status}</span>
                             <span style={{ flex: 1, fontWeight: 500, minWidth: 120 }}>{sale.title || `Sale #${sale.id}`}</span>
                             <span style={{ color: '#6B7280', fontSize: 12 }}>{sale.product_ids?.length || 0} products</span>
-                            <span style={{ color: '#6B7280', fontSize: 12 }}>{sale.start ? new Date(sale.start).toLocaleDateString() : '—'} → {sale.end ? new Date(sale.end).toLocaleDateString() : '—'}</span>
-                            {(sale.status === 'scheduled' || sale.status === 'active') && (
+                            <span style={{ color: '#6B7280', fontSize: 12 }}>{fmt(sale.start)} → {fmt(sale.end)}</span>
+                            {live(sale.status) && (
                                 <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" onClick={() => openEdit(sale)}>Edit</button>
                             )}
-                            {(sale.status === 'active' || sale.status === 'scheduled') && (
+                            {live(sale.status) && (
                                 <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#EF4444' }} onClick={() => handleCancel(sale.id)}>Cancel</button>
                             )}
                             {(sale.status === 'expired' || sale.status === 'cancelled') && (
@@ -165,6 +174,9 @@ function FlashSalesManager({ addToast }) {
                         <label style={s.label}>Sale Name</label>
                         <input className="wsb-input" type="text" placeholder="e.g. Weekend Flash Sale" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
                     </div>
+                    {editingSaleId ? (
+                        <div style={s.hint}>Products can't be changed on an existing flash sale. Edit the name, price or dates; a running sale is updated right away.</div>
+                    ) : (<>
                     <div style={s.field}>
                         <label style={s.label}>Apply To</label>
                         <select className="wsb-select" value={form.scope} onChange={e => setForm(f => ({ ...f, scope: e.target.value }))}>
@@ -190,6 +202,7 @@ function FlashSalesManager({ addToast }) {
                             <CheckboxList items={tags} selected={form.tag_ids} onChange={ids => setForm(f => ({ ...f, tag_ids: ids }))} />
                         </div>
                     )}
+                    </>)}
                     <div style={s.field}>
                         <label style={s.label}>Price Mode</label>
                         <select className="wsb-select" value={form.price_mode} onChange={e => setForm(f => ({ ...f, price_mode: e.target.value }))}>
@@ -201,13 +214,13 @@ function FlashSalesManager({ addToast }) {
                         <div style={s.field}>
                             <label style={s.label}>Discount (%)</label>
                             <input className="wsb-input" type="number" min="1" max="99" placeholder="e.g. 30" value={form.discount_percent} onChange={e => setForm(f => ({ ...f, discount_percent: e.target.value }))} style={{ width: 120 }} />
-                            <div style={s.hint}>Each product gets this % off its regular price.</div>
+                            <div style={s.hint}>Each product (and each variation of variable products) gets this % off its regular price.</div>
                         </div>
                     ) : (
                         <div style={s.field}>
                             <label style={s.label}>Sale Price</label>
                             <input className="wsb-input" type="number" min="0.01" step="0.01" placeholder="e.g. 19.99" value={form.sale_price} onChange={e => setForm(f => ({ ...f, sale_price: e.target.value }))} style={{ width: 150 }} />
-                            <div style={s.hint}>All products will be set to this exact price.</div>
+                            <div style={s.hint}>All products will be set to this exact price. Products already cheaper than it are left unchanged.</div>
                         </div>
                     )}
                     <div style={{ display: 'flex', gap: 16 }}>

@@ -64,3 +64,4 @@
 @media (max-width: 600px) {
     .wsb-urgency-escalator { font-size: 13px; padding: 8px 12px; }
 }
+.wsb-urgency-escalator[hidden] { display: none !important; }
