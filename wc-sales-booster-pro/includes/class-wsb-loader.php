@@ -107,6 +107,10 @@ class WSB_Loader {
         require_once WSB_PLUGIN_DIR . 'includes/modules/free-shipping-bar/class-module.php';
         WSB_Module_Free_Shipping_Bar::register_hooks();
 
+        // Trust Badges: forget the detected gateways when payments change.
+        require_once WSB_PLUGIN_DIR . 'includes/modules/trust-badges/class-module.php';
+        WSB_Module_Trust_Badges::register_hooks();
+
         // Initialize frontend hooks.
         if ( ! is_admin() || wp_doing_ajax() ) {
             // Load every WSB transient in one query so the per-module

@@ -112,6 +112,7 @@ class WSB_Module_Free_Shipping_Bar {
     public static function register_hooks(): void {
         $flush = static function () {
             delete_transient( 'wsb_fsb_thresholds' );
+            delete_transient( 'wsb_gb_free_shipping' ); // Guarantee Box {free_shipping_min}
         };
         add_action( 'woocommerce_shipping_zone_method_added', $flush );
         add_action( 'woocommerce_shipping_zone_method_deleted', $flush );
