@@ -813,12 +813,12 @@ const recent_purchases = {
             label: 'Data Source',
             type: 'select',
             options: [
-                { value: 'auto', label: 'Auto — real orders first, demo data if no orders' },
-                { value: 'real_only', label: 'Real orders only — hide if no orders' },
-                { value: 'demo', label: 'Demo/simulated — always use generated data' },
+                { value: 'real_only', label: 'Real orders only — hide if no orders (recommended)' },
+                { value: 'auto', label: 'Real orders, simulated when there are none' },
+                { value: 'demo', label: 'Simulated only — always generated data' },
             ],
-            default: 'auto',
-            hint: 'Auto is recommended: shows real orders when available, falls back to simulated data for new stores.',
+            default: 'real_only',
+            hint: '⚠️ Simulated purchases are shown to shoppers as if they were real. In many countries that is deceptive advertising (e.g. the EU Unfair Commercial Practices Directive, FTC rules in the US) and it can cost shoppers\' trust. Use simulated data only for testing. The admin preview always uses sample data when there are no orders.',
         },
         {
             key: 'demo_names',
@@ -863,6 +863,13 @@ const recent_purchases = {
             type: 'text',
             default: '{name} from {city} bought {product}',
             hint: 'Use {name}, {city}, {product} as placeholders. They render as bold text.',
+        },
+        {
+            key: 'message_no_city',
+            label: 'Message Template (order without city)',
+            type: 'text',
+            default: '{name} bought {product}',
+            hint: 'Used when the order has no billing city. Example: "{name} compró {product}"',
         },
         {
             key: 'anonymize',
@@ -958,6 +965,9 @@ const recent_purchases = {
             default: '{n} minutes ago',
             hint: 'Use {n} for the number. Example: "hace {n} minutos"',
         },
+        { key: 'time_minute', label: 'Time: exactly 1 minute', type: 'text', default: '1 minute ago', hint: 'Example: "hace 1 minuto"' },
+        { key: 'time_hour', label: 'Time: exactly 1 hour', type: 'text', default: '1 hour ago', hint: 'Example: "hace 1 hora"' },
+        { key: 'time_day', label: 'Time: exactly 1 day', type: 'text', default: '1 day ago', hint: 'Example: "hace 1 día"' },
         {
             key: 'time_hours',
             label: 'Time Text: Hours',
@@ -1002,12 +1012,12 @@ const visitors_counter = {
         },
         {
             key: 'min_count',
-            label: 'Minimum Count to Display',
+            label: 'Show from (viewers)',
             type: 'number',
-            default: 5,
+            default: 3,
             min: 1,
             max: 100,
-            hint: 'If real visitors are fewer, this minimum is shown instead. Also acts as the base number for new products.',
+            hint: 'The message appears only when at least this many people (including the shopper) are viewing the product. Below that it stays hidden; the number shown is always the real one.',
         },
         {
             key: 'display_format',
@@ -1139,7 +1149,7 @@ const sales_counter = {
             options: [
                 { value: 'exact', label: 'Exact (1247)' },
                 { value: 'friendly', label: 'Friendly (1,247)' },
-                { value: 'rounded', label: 'Rounded (1.2K)' },
+                { value: 'rounded', label: 'Rounded down (1.2K, 240+)' },
             ],
             default: 'friendly',
         },
@@ -1149,7 +1159,7 @@ const sales_counter = {
             type: 'number',
             default: 0,
             min: 0,
-            hint: 'Adds this number to real WooCommerce sales. Useful for new stores.',
+            hint: '⚠️ Adds this number to the real figure, so shoppers see more sales than there were — in many countries that is deceptive advertising (EU UCPD, FTC). Leave at 0 unless you have sales outside this store to account for.',
         },
         {
             key: 'min_to_show',
@@ -1158,6 +1168,17 @@ const sales_counter = {
             default: 1,
             min: 0,
             hint: 'Hide the counter if total sales (including offset) are below this.',
+        },
+        {
+            key: 'count_basis',
+            label: 'Count',
+            type: 'select',
+            options: [
+                { value: 'orders', label: 'Orders — number of customers who bought it' },
+                { value: 'units', label: 'Units sold — WooCommerce "total sales"' },
+            ],
+            default: 'orders',
+            hint: 'Match the message: "{count} customers bought this" → Orders; "{count} sold" → Units.',
         },
         {
             key: 'show_icon',

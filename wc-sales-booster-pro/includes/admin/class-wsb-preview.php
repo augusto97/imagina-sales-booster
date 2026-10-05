@@ -112,6 +112,13 @@ class WSB_Preview {
 			$demo = self::apply_product_state( $product, $spec['product'] ) || $demo;
 		}
 
+		// Recent Purchases: a store without recent orders previews with sample
+		// purchases (admin preview only — the storefront shows real ones).
+		if ( 'recent_purchases' === $module_id && 'demo' !== ( $config['settings']['data_source'] ?? '' ) ) {
+			$config['settings']['data_source'] = 'auto';
+			$demo = true;
+		}
+
 		// ── Configuration gaps ────────────────────────────────────
 		if ( ! empty( $spec['settings'] ) ) {
 			$before             = $config['settings'] ?? array();
@@ -121,6 +128,27 @@ class WSB_Preview {
 
 		// ── Temporary data providers ──────────────────────────────
 		$filters = array();
+
+		// Sales Counter: a product without sales previews with a sample figure.
+		if ( 'sales_counter' === $module_id ) {
+			$cb = static function ( $count ) {
+				return max( (int) $count, 480 );
+			};
+			add_filter( 'wsb/sales_counter/count', $cb );
+			$filters[] = array( 'wsb/sales_counter/count', $cb );
+			$demo      = true;
+		}
+
+		// Visitors Counter: the admin is the only viewer; preview a sample figure.
+		if ( 'visitors_counter' === $module_id ) {
+			$cb = static function ( $count ) {
+				return max( (int) $count, 12 );
+			};
+			add_filter( 'wsb/visitors_counter/count', $cb );
+			$filters[] = array( 'wsb/visitors_counter/count', $cb );
+			$demo      = true;
+		}
+
 
 		if ( ! empty( $spec['meta'] ) ) {
 			$target_id = $product->get_id();

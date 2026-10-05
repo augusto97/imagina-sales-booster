@@ -35,7 +35,12 @@
             return String(count);
         }
 
+        var minCount = config.minCount || 1;
+
         function updateText(count) {
+            // Fewer real viewers than the minimum: hide rather than inflate.
+            el.hidden = count < minCount;
+            if (el.hidden) return;
             var textEl = el.querySelector('[data-wsb-vc-text]');
             if (!textEl) return;
             var msg = message.replace('{count}', formatCount(count));

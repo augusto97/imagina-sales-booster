@@ -15,7 +15,9 @@ class WSB_Module_Sales_Counter {
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'message'       => __( '{count} customers bought this product', 'wsb-pro' ),
-            'format'        => 'exact',
+            'format'        => 'friendly',
+            // orders = distinct orders (customers) · units = WooCommerce total_sales
+            'count_basis'   => 'orders',
             'base_offset'   => 0,
             'min_to_show'   => 1,
             'icon'          => 'check',
@@ -38,7 +40,17 @@ class WSB_Module_Sales_Counter {
             'padding'       => '6px 10px',
         ) );
 
-        $total = (int) $product->get_total_sales() + absint( $s['base_offset'] );
+        $real = 'units' === $s['count_basis'] ? (int) $product->get_total_sales() : self::order_count( $product->get_id() );
+
+        /**
+         * Filter the real sales figure (before any configured offset).
+         * Used by the admin preview to show a sample figure.
+         *
+         * @param int        $real    Orders or units sold.
+         * @param WC_Product $product Product.
+         */
+        $real  = (int) apply_filters( 'wsb/sales_counter/count', $real, $product );
+        $total = $real + absint( $s['base_offset'] );
         if ( $total < absint( $s['min_to_show'] ) ) {
             return;
         }
@@ -77,7 +89,7 @@ class WSB_Module_Sales_Counter {
         ?>
         <div class="wsb-sales-counter <?php echo esc_attr( $size_class ); ?>"
              data-wsb-module="sales_counter"
-             style="<?php echo $css; ?>"
+             style="<?php echo esc_attr( $css ); ?>"
              role="status">
 
             <?php if ( ! empty( $icon ) ) : ?>
@@ -97,15 +109,52 @@ class WSB_Module_Sales_Counter {
         return true;
     }
 
+    /**
+     * Distinct completed/processing orders containing the product (its
+     * variations included). One indexed query on WooCommerce's order lookup
+     * table, cached 6 hours; falls back to total_sales without that table.
+     */
+    public static function order_count( int $product_id ): int {
+        global $wpdb;
+        $key    = 'wsb_slc_' . $product_id;
+        $cached = get_transient( $key );
+        if ( false !== $cached ) {
+            return (int) $cached;
+        }
+
+        $lookup = $wpdb->prefix . 'wc_order_product_lookup';
+        $stats  = $wpdb->prefix . 'wc_order_stats';
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $lookup ) ) === $lookup ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $count = (int) $wpdb->get_var( $wpdb->prepare(
+                "SELECT COUNT(DISTINCT l.order_id)
+                 FROM {$lookup} l
+                 INNER JOIN {$stats} st ON st.order_id = l.order_id
+                 WHERE l.product_id = %d AND st.status IN ('wc-completed','wc-processing')",
+                $product_id
+            ) );
+        } else {
+            $p     = wc_get_product( $product_id );
+            $count = $p ? (int) $p->get_total_sales() : 0;
+        }
+
+        set_transient( $key, $count, 6 * HOUR_IN_SECONDS );
+        return $count;
+    }
+
+    /**
+     * Never rounds up: a shop with 247 sales does not claim "250+".
+     */
     private function format_count( int $count, string $format ): string {
         if ( 'rounded' === $format ) {
-            if ( $count >= 1000000 ) return round( $count / 1000000, 1 ) . 'M';
-            if ( $count >= 1000 ) return round( $count / 1000, 1 ) . 'K';
-            if ( $count >= 100 ) return (string) ( (int) round( $count / 10 ) * 10 ) . '+';
+            if ( $count >= 1000000 ) return number_format_i18n( floor( $count / 100000 ) / 10, 1 ) . 'M';
+            if ( $count >= 1000 ) return number_format_i18n( floor( $count / 100 ) / 10, 1 ) . 'K';
+            if ( $count >= 100 ) return number_format_i18n( (int) floor( $count / 10 ) * 10 ) . '+';
             return (string) $count;
         }
         if ( 'friendly' === $format ) {
-            return number_format( $count );
+            return number_format_i18n( $count ); // 1,247 / 1.247 per the site language
         }
         return (string) $count;
     }

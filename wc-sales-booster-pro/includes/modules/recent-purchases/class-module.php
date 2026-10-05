@@ -32,15 +32,21 @@ class WSB_Module_Recent_Purchases {
             'product_filter'    => 'current_category',
             'popup_position'    => 'bottom-left',
             'message_template'  => __( '{name} from {city} bought {product}', 'wsb-pro' ),
+            'message_no_city'   => __( '{name} bought {product}', 'wsb-pro' ),
             'show_image'        => true,
             'show_time'         => true,
             'show_close'        => true,
             'initial_delay'     => 3,
-            'data_source'       => 'auto',
+            // Real orders only by default: simulated purchases shown as real
+            // are deceptive advertising (EU UCPD, FTC). Demo is opt-in.
+            'data_source'       => 'real_only',
             'demo_names'        => 'Maria, Carlos, Ana, Pedro, Sofia, Juan, Laura, Diego, Valentina, Luis',
             'demo_cities'       => 'Madrid, Barcelona, Buenos Aires, Mexico City, Bogota, Lima, Santiago, Miami',
             'time_seconds'      => __( '{n} seconds ago', 'wsb-pro' ),
             'time_minutes'      => __( '{n} minutes ago', 'wsb-pro' ),
+            'time_minute'       => __( '1 minute ago', 'wsb-pro' ),
+            'time_hour'         => __( '1 hour ago', 'wsb-pro' ),
+            'time_day'          => __( '1 day ago', 'wsb-pro' ),
             'time_hours'        => __( '{n} hours ago', 'wsb-pro' ),
             'time_days'         => __( '{n} days ago', 'wsb-pro' ),
             'time_just_now'     => __( 'just now', 'wsb-pro' ),
@@ -106,21 +112,26 @@ class WSB_Module_Recent_Purchases {
             'showTime'         => (bool) $s['show_time'],
             'showClose'        => (bool) $s['show_close'],
             'messageTemplate'  => $s['message_template'],
+            'messageNoCity'    => $s['message_no_city'],
+            'now'              => time(),
             'timeFormats'      => array(
                 'just_now' => $s['time_just_now'],
                 'seconds'  => $s['time_seconds'],
                 'minutes'  => $s['time_minutes'],
+                'minute'   => $s['time_minute'],
+                'hour'     => $s['time_hour'],
+                'day'      => $s['time_day'],
                 'hours'    => $s['time_hours'],
                 'days'     => $s['time_days'],
             ),
         ) );
 
         ?>
-        <div class="wsb-recent-purchases wsb-recent-purchases--<?php echo $pos; ?>"
+        <div class="wsb-recent-purchases wsb-recent-purchases--<?php echo esc_attr( $pos ); ?>"
              data-wsb-module="recent_purchases"
              data-wsb-product="<?php echo esc_attr( $product->get_id() ); ?>"
              data-wsb-config="<?php echo esc_attr( $container_data ); ?>"
-             style="<?php echo $css; ?>display:none;"
+             style="<?php echo esc_attr( $css ); ?>display:none;"
              aria-live="polite"
              aria-label="<?php esc_attr_e( 'Recent purchase notifications', 'wsb-pro' ); ?>">
             <div class="wsb-recent-purchases__notification">
@@ -166,53 +177,92 @@ class WSB_Module_Recent_Purchases {
         return $cached;
     }
 
+    /**
+     * Latest real purchases (one notification per order line, newest first),
+     * matching the product filter, within the time window.
+     *
+     * One indexed query on WooCommerce's order-product lookup table finds the
+     * matching orders across the whole window (previously only the 20 newest
+     * orders of the store were examined, so a product filter rarely matched);
+     * only the ≤ 10 orders shown are then loaded.
+     */
     private function query_recent_purchases( $product, array $s ): array {
+        global $wpdb;
 
-        $time_window = absint( $s['time_window'] );
-        $date_after  = gmdate( 'Y-m-d H:i:s', time() - $time_window );
-        $anonymize   = (bool) $s['anonymize'];
+        $since     = gmdate( 'Y-m-d H:i:s', time() - max( 3600, absint( $s['time_window'] ) ) );
+        $anonymize = (bool) $s['anonymize'];
+        $filter    = $s['product_filter'];
+        $lookup    = $wpdb->prefix . 'wc_order_product_lookup';
+        $stats     = $wpdb->prefix . 'wc_order_stats';
+        $rows      = null;
 
-        $orders = wc_get_orders( array(
-            'status'       => array( 'wc-completed', 'wc-processing' ),
-            'date_created' => '>' . $date_after,
-            'limit'        => 20,
-            'orderby'      => 'date',
-            'order'        => 'DESC',
-            'return'       => 'objects',
-        ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $lookup ) ) === $lookup ) {
+            $where  = '';
+            $params = array( $since );
+            if ( 'current_product' === $filter ) {
+                $where    = ' AND l.product_id = %d';
+                $params[] = $product->get_id();
+            } elseif ( 'current_category' === $filter && $product->get_category_ids() ) {
+                $cats     = array_map( 'intval', $product->get_category_ids() );
+                $where    = " AND l.product_id IN (
+                    SELECT tr.object_id FROM {$wpdb->term_relationships} tr
+                    INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+                    WHERE tt.taxonomy = 'product_cat' AND tt.term_id IN (" . implode( ',', array_fill( 0, count( $cats ), '%d' ) ) . ') )';
+                $params   = array_merge( $params, $cats );
+            }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $rows = $wpdb->get_results( $wpdb->prepare(
+                "SELECT l.order_id, l.product_id
+                 FROM {$lookup} l
+                 INNER JOIN {$stats} st ON st.order_id = l.order_id
+                 WHERE st.date_created_gmt >= %s
+                   AND st.status IN ('wc-completed','wc-processing')
+                   {$where}
+                 ORDER BY st.date_created_gmt DESC
+                 LIMIT 30",
+                ...$params
+            ) );
+        }
+
+        // No analytics tables: read recent orders through the CRUD.
+        if ( null === $rows ) {
+            $rows = array();
+            foreach ( wc_get_orders( array(
+                'status' => array( 'wc-completed', 'wc-processing' ), 'date_created' => '>' . $since,
+                'limit' => 50, 'orderby' => 'date', 'order' => 'DESC', 'return' => 'objects',
+            ) ) as $order ) {
+                foreach ( $order->get_items() as $item ) {
+                    if ( $this->matches_filter( (int) $item->get_product_id(), $product, $filter ) ) {
+                        $rows[] = (object) array( 'order_id' => $order->get_id(), 'product_id' => $item->get_product_id() );
+                    }
+                }
+            }
+        }
 
         $purchases = array();
         $seen      = array();
-
-        foreach ( $orders as $order ) {
+        foreach ( $rows as $row ) {
             if ( count( $purchases ) >= 10 ) break;
-            foreach ( $order->get_items() as $item ) {
-                if ( count( $purchases ) >= 10 ) break 2;
+            if ( isset( $seen[ $row->order_id ] ) ) continue; // one per order
+            $order = wc_get_order( $row->order_id );
+            $p     = wc_get_product( $row->product_id );
+            if ( ! $order || ! $p || ! $order->get_date_created() ) continue;
+            $seen[ $row->order_id ] = true;
 
-                $pid = $item->get_product_id();
-                if ( ! $this->matches_filter( $pid, $product, $s['product_filter'] ) ) continue;
-                if ( isset( $seen[ $pid ] ) ) continue;
-                $seen[ $pid ] = true;
-
-                $p = wc_get_product( $pid );
-                if ( ! $p ) continue;
-
-                $name = $order->get_billing_first_name();
-                $city = $order->get_billing_city() ?: __( 'Unknown', 'wsb-pro' );
-                if ( $anonymize ) {
-                    $name = $name ? mb_substr( $name, 0, 1 ) . '***' : __( 'Someone', 'wsb-pro' );
-                }
-
-                $img_id = $p->get_image_id();
-
-                $purchases[] = array(
-                    'name'         => $name,
-                    'city'         => $city,
-                    'product_name' => $p->get_name(),
-                    'ts'           => $order->get_date_created()->getTimestamp(),
-                    'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
-                );
+            $name = trim( (string) $order->get_billing_first_name() );
+            if ( $anonymize || '' === $name ) {
+                $name = '' !== $name ? mb_substr( $name, 0, 1 ) . '***' : __( 'Someone', 'wsb-pro' );
             }
+            $img_id = $p->get_image_id();
+
+            $purchases[] = array(
+                'name'         => $name,
+                'city'         => trim( (string) $order->get_billing_city() ),
+                'product_name' => $p->get_name(),
+                'ts'           => $order->get_date_created()->getTimestamp(),
+                'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
+            );
         }
 
         return $purchases;
@@ -305,6 +355,7 @@ class WSB_Module_Recent_Purchases {
                 'city'         => $city,
                 'product_name' => $p->get_name(),
                 'seconds_ago'  => $time,
+                'ts'           => time() - $time,
                 'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
             );
         }
