@@ -1143,6 +1143,13 @@ const sales_counter = {
             hint: 'Use {count} for the number. Example: "{count} personas ya compraron esto"',
         },
         {
+            key: 'message_one',
+            label: 'Message (exactly 1)',
+            type: 'text',
+            default: '1 customer bought this product',
+            hint: 'Singular form. Example: "1 persona ya compró esto"',
+        },
+        {
             key: 'format',
             label: 'Number Format',
             type: 'select',
@@ -1362,7 +1369,7 @@ const best_seller_badge = {
             label: 'Manual Override: Product IDs',
             type: 'text',
             default: '',
-            hint: 'Comma-separated IDs that always show as #1 Best Seller.',
+            hint: 'Comma-separated IDs that always show the generic badge text (without a rank). Use it only for products that really are best sellers, e.g. counting sales outside this store.',
         },
         {
             key: 'min_sales',
@@ -1475,6 +1482,14 @@ const satisfaction_rate = {
             showWhen: { key: 'show_review_count', value: true },
         },
         {
+            key: 'count_text_one',
+            label: 'Review Count Text (exactly 1)',
+            type: 'text',
+            default: 'Based on 1 review',
+            hint: 'Example: "Basado en 1 opinión"',
+            showWhen: { key: 'show_review_count', value: true },
+        },
+        {
             key: 'show_icon',
             label: 'Show Icon',
             type: 'toggle',
@@ -1533,29 +1548,26 @@ const satisfaction_rate = {
         },
         // ── Preview Mode ──
         {
-            key: 'preview_mode',
-            label: 'Preview / Demo Mode',
-            type: 'toggle',
-            default: false,
-            hint: 'Shows a simulated satisfaction rate when the product has no reviews yet. Useful for previewing the design or new stores.',
+            key: '_preview_info',
+            label: '',
+            type: 'info',
+            text: 'The values below are used only in this admin preview when the sample product has too few reviews. Shoppers always see the real rate — or nothing, when a product has fewer reviews than the minimum.',
         },
         {
             key: 'preview_rate',
-            label: 'Preview: Satisfaction %',
+            label: 'Admin preview: satisfaction %',
             type: 'number',
             default: 95,
             min: 1,
             max: 100,
-            showWhen: { key: 'preview_mode', value: true },
         },
         {
             key: 'preview_count',
-            label: 'Preview: Review Count',
+            label: 'Admin preview: review count',
             type: 'number',
             default: 48,
             min: 1,
             hint: 'Simulated number of reviews.',
-            showWhen: { key: 'preview_mode', value: true },
         },
     ],
     design: [

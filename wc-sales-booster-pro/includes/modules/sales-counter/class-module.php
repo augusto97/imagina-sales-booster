@@ -15,6 +15,7 @@ class WSB_Module_Sales_Counter {
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'message'       => __( '{count} customers bought this product', 'wsb-pro' ),
+            'message_one'   => __( '1 customer bought this product', 'wsb-pro' ),
             'format'        => 'friendly',
             // orders = distinct orders (customers) · units = WooCommerce total_sales
             'count_basis'   => 'orders',
@@ -56,7 +57,9 @@ class WSB_Module_Sales_Counter {
         }
 
         $formatted = $this->format_count( $total, $s['format'] );
-        $message   = str_replace( '{count}', $formatted, $s['message'] );
+        $message   = 1 === $total && '' !== trim( (string) $s['message_one'] )
+            ? str_replace( '{count}', '1', $s['message_one'] )
+            : str_replace( '{count}', $formatted, $s['message'] );
 
         $icons = array(
             'check'  => '✅',

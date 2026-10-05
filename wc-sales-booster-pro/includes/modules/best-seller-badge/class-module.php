@@ -52,7 +52,10 @@ class WSB_Module_Best_Seller_Badge {
         // Build badge label based on toggles — each variant has its own editable text.
         $cat_name = $category_name ?: $s['fallback_category'];
 
-        if ( $s['show_rank'] && $s['show_category'] && ! empty( $cat_name ) ) {
+        if ( null === $rank ) {
+            // Manually selected: generic label only.
+            $badge_label = $s['badge_text'];
+        } elseif ( $s['show_rank'] && $s['show_category'] && ! empty( $cat_name ) ) {
             // Full: "#1 in Television"
             $badge_label = str_replace(
                 array( '{rank}', '{category}' ),
@@ -87,7 +90,7 @@ class WSB_Module_Best_Seller_Badge {
         ?>
         <div class="wsb-bsb <?php echo esc_attr( $style_class . ' ' . $size_class ); ?>"
              data-wsb-module="best_seller_badge"
-             style="<?php echo $css; ?>">
+             style="<?php echo esc_attr( $css ); ?>">
             <?php if ( $s['show_icon'] ) : ?>
             <span class="wsb-bsb__icon" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
@@ -125,12 +128,13 @@ class WSB_Module_Best_Seller_Badge {
     }
 
     private function find_rank( int $product_id, array $s ): ?array {
-        // Manual override — always rank #1.
+        // Manual override: badge without a rank. A hand-picked product has no
+        // real position, and several products all reading "#1" would mislead.
         $manual = (string) ( $s['manual_ids'] ?? '' );
         if ( '' !== $manual ) {
             $ids = array_map( 'absint', array_filter( array_map( 'trim', explode( ',', $manual ) ) ) );
             if ( in_array( $product_id, $ids, true ) ) {
-                return array( 'rank' => 1, 'category' => $this->get_primary_category( $product_id ) );
+                return array( 'rank' => null, 'category' => $this->get_primary_category( $product_id ) );
             }
         }
 

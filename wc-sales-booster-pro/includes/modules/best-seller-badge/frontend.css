@@ -116,11 +116,23 @@
 .wsb-bsb--size-large .wsb-bsb__icon svg { width: 17px; height: 17px; }
 
 /* ── Catalog / archive ── */
-.woocommerce ul.products .wsb-bsb {
+/* Over the image's top-left corner: classic loops and block grids
+   (Product Collection / Products blocks). */
+ul.products li.product,
+.wc-block-product,
+.wp-block-woocommerce-product-template > li,
+.wc-block-components-product-image { position: relative; }
+
+.woocommerce ul.products .wsb-bsb,
+ul.products li.product .wsb-bsb,
+.wc-block-product .wsb-bsb,
+.wp-block-woocommerce-product-template > li .wsb-bsb,
+.wc-block-components-product-image > .wsb-bsb {
     position: absolute;
     top: 8px;
     left: 8px;
     z-index: 2;
+    max-width: calc(100% - 16px);
 }
 
 @media (max-width: 480px) { .wsb-bsb { font-size: 11px; } }
