@@ -211,6 +211,24 @@
 /* ═══════════════════════════════════════
    Responsive
    ═══════════════════════════════════════ */
+/* Not enough room for one row (narrow product column): a 2-column grid
+   instead of wrapping, which would start a line with a lone separator.
+   Container queries measure the space the bar really has. */
+.wsb-usp-wrap { container-type: inline-size; }
+
+@container (max-width: 620px) {
+    .wsb-usp--horizontal.wsb-usp--n4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+    .wsb-usp--horizontal.wsb-usp--n4 .wsb-usp__sep { display: none; }
+    .wsb-usp--horizontal.wsb-usp--n4 .wsb-usp__item { justify-content: flex-start; min-width: 0; }
+    .wsb-usp--horizontal.wsb-usp--n4 .wsb-usp__text { white-space: normal; }
+}
+@container (max-width: 470px) {
+    .wsb-usp--horizontal.wsb-usp--n3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+    .wsb-usp--horizontal.wsb-usp--n3 .wsb-usp__sep { display: none; }
+    .wsb-usp--horizontal.wsb-usp--n3 .wsb-usp__item { justify-content: flex-start; min-width: 0; }
+    .wsb-usp--horizontal.wsb-usp--n3 .wsb-usp__text { white-space: normal; }
+}
+
 @media (max-width: 768px) {
     /* A hidden-scrollbar strip cut the last benefit off with no hint that it
        scrolls; a two-column grid shows every item on small screens. */
