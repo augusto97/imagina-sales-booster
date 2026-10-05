@@ -2,8 +2,11 @@
 /**
  * Savings Calculator Module
  *
- * Shows savings amount and percentage when product is on sale.
- * Reads from $config['settings'] and $config['design'].
+ * Shows the saving (amount and/or percentage) of a product on sale.
+ * Prices are the ones the shop displays (incl./excl. tax as configured);
+ * percentages are rounded down so a saving is never overstated.
+ * Variable products: the range on load, then the chosen variation's own
+ * saving (messages are prepared here, with WooCommerce's price format).
  *
  * @package WSB
  */
@@ -13,9 +16,12 @@ defined( 'ABSPATH' ) || exit;
 class WSB_Module_Savings_Calculator {
 
     public function render( $product, array $config ): void {
+        if ( ! $product instanceof WC_Product || ! $product->is_on_sale() ) return;
+
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'message'         => __( 'You save {savings_amount} ({savings_percent}%)', 'wsb-pro' ),
             'range_message'   => __( 'Save between {min_amount} and {max_amount}', 'wsb-pro' ),
+            'upto_message'    => __( 'Save up to {max_amount} ({max_percent}%)', 'wsb-pro' ),
             'show_icon'       => true,
             'icon'            => 'tag',
             'size'            => 'medium',
@@ -36,83 +42,44 @@ class WSB_Module_Savings_Calculator {
             'padding'       => '8px 12px',
         ) );
 
-        if ( ! $product->is_on_sale() ) return;
+        $data = self::calculate( $product );
+        if ( ! $data ) return;
 
-        $savings = $this->calculate( $product );
-        if ( ! $savings ) return;
+        $message = self::message( $data, $s );
+        if ( '' === $message ) return;
 
-        // Build message.
-        if ( 'variable' === $savings['type'] && $savings['is_range'] ) {
-            $message = str_replace(
-                array( '{min_amount}', '{max_amount}', '{min_percent}', '{max_percent}' ),
-                array( $savings['formatted_min'], $savings['formatted_max'], $savings['min_percent'], $savings['max_percent'] ),
-                $s['range_message']
-            );
-        } else {
-            $message = str_replace(
-                array( '{savings_amount}', '{savings_percent}', '{regular_price}', '{sale_price}' ),
-                array(
-                    $savings['formatted_amount'] ?? $savings['formatted_max'] ?? '',
-                    $savings['savings_percent'] ?? $savings['max_percent'] ?? 0,
-                    isset( $savings['regular_price'] ) ? wp_strip_all_tags( wc_price( $savings['regular_price'] ) ) : '',
-                    isset( $savings['sale_price'] ) ? wp_strip_all_tags( wc_price( $savings['sale_price'] ) ) : '',
-                ),
-                $s['message']
-            );
+        // Variable product: each on-sale variation's own message ('' = hide).
+        $variations = array();
+        if ( $product->is_type( 'variable' ) ) {
+            foreach ( $data['variations'] as $vid => $v ) {
+                $variations[ $vid ] = $v ? self::fill( $s['message'], $v ) : '';
+            }
         }
 
         $icons = array( 'tag' => '🏷️', 'percent' => '💰', 'check' => '✅', 'fire' => '🔥' );
-        $icon  = ( $s['show_icon'] ?? true ) ? ( $icons[ $s['icon'] ] ?? '🏷️' ) : '';
+        $icon  = ! empty( $s['show_icon'] ) ? ( $icons[ $s['icon'] ] ?? '🏷️' ) : '';
 
-        $style_class = 'wsb-savings--' . sanitize_html_class( $d['style'] );
-        $size_class  = 'wsb-savings--size-' . sanitize_html_class( $s['size'] );
-        $width_css   = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
+        // Size scales the chosen font size (small −2px, large +2px).
+        $font  = max( 9, absint( $d['font_size'] ) ?: 13 ) + ( array( 'small' => -2, 'large' => 2 )[ $s['size'] ] ?? 0 );
+        $pad   = preg_match( '/^(\d+(\.\d+)?(px|em|rem)?\s*){1,4}$/', trim( (string) $d['padding'] ) ) ? trim( $d['padding'] ) : '8px 12px';
+        $width = 'full' === $s['width'] ? 'width:100%;' : '';
 
         $css = sprintf(
-            '--wsb-sc-bg:%s;--wsb-sc-text:%s;--wsb-sc-icon:%s;--wsb-sc-border:%s;border-radius:%spx;font-size:%spx;font-weight:%s;padding:%s;margin-top:%dpx;margin-bottom:%dpx;%s',
-            esc_attr( $d['bg_color'] ), esc_attr( $d['text_color'] ),
-            esc_attr( $d['icon_color'] ), esc_attr( $d['border_color'] ),
-            absint( $d['border_radius'] ), absint( $d['font_size'] ),
-            esc_attr( $d['font_weight'] ), esc_attr( $d['padding'] ),
-            absint( $s['margin_top'] ), absint( $s['margin_bottom'] ),
-            $width_css
+            '--wsb-sc-bg:%s;--wsb-sc-text:%s;--wsb-sc-icon:%s;--wsb-sc-border:%s;border-radius:%dpx;font-size:%dpx;font-weight:%d;padding:%s;margin-top:%dpx;margin-bottom:%dpx;%s',
+            $d['bg_color'], $d['text_color'], $d['icon_color'], $d['border_color'],
+            absint( $d['border_radius'] ), $font, absint( $d['font_weight'] ) ?: 600, $pad,
+            absint( $s['margin_top'] ), absint( $s['margin_bottom'] ), $width
         );
 
-        // JS data for variable products.
-        $is_variable = $product->is_type( 'variable' );
-        $js_data     = '';
-        if ( $is_variable ) {
-            $var_prices = array();
-            foreach ( $product->get_children() as $vid ) {
-                $v = wc_get_product( $vid );
-                if ( ! $v ) continue;
-                $r = (float) $v->get_regular_price();
-                $sp = $v->get_sale_price();
-                $var_prices[ $vid ] = array( 'regular' => $r, 'sale' => '' !== $sp ? (float) $sp : $r );
-            }
-            $js_data = wp_json_encode( array(
-                'variations'   => $var_prices,
-                'message'      => $s['message'],
-                'currencyArgs' => array(
-                    'symbol' => get_woocommerce_currency_symbol(),
-                    'decimal_sep' => wc_get_price_decimal_separator(),
-                    'thousand_sep' => wc_get_price_thousand_separator(),
-                    'decimals' => wc_get_price_decimals(),
-                ),
-            ) );
-        }
-
+        $classes = 'wsb-savings wsb-savings--' . ( sanitize_html_class( $d['style'] ) ?: 'card' ) . ' wsb-savings--size-' . ( sanitize_html_class( $s['size'] ) ?: 'medium' );
         ?>
-        <div class="wsb-savings <?php echo esc_attr( trim( "$style_class $size_class" ) ); ?>"
+        <div class="<?php echo esc_attr( $classes ); ?>"
              data-wsb-module="savings_calculator"
-             data-is-variable="<?php echo $is_variable ? '1' : '0'; ?>"
-             <?php if ( $is_variable ) echo 'data-savings-config="' . esc_attr( $js_data ) . '"'; ?>
-             style="<?php echo $css; ?>">
-
-            <?php if ( ! empty( $icon ) ) : ?>
-            <span class="wsb-savings__icon"><?php echo $icon; ?></span>
+             <?php if ( $variations ) : ?>data-wsb-savings-variations="<?php echo esc_attr( wp_json_encode( $variations ) ); ?>"<?php endif; ?>
+             style="<?php echo esc_attr( $css ); ?>">
+            <?php if ( $icon ) : ?>
+            <span class="wsb-savings__icon" aria-hidden="true"><?php echo esc_html( $icon ); ?></span>
             <?php endif; ?>
-
             <span class="wsb-savings__text" data-wsb-savings-text><?php echo esc_html( $message ); ?></span>
         </div>
         <?php
@@ -124,38 +91,91 @@ class WSB_Module_Savings_Calculator {
 
     public function is_critical(): bool { return true; }
 
-    private function calculate( $product ): ?array {
+    /**
+     * Message for the product as a whole.
+     */
+    public static function message( array $data, array $s ): string {
+        if ( 'variable' !== $data['type'] ) {
+            return self::fill( $s['message'], $data );
+        }
+        // Some variations not on sale: "between X and Y" would be false.
+        if ( ! $data['all_on_sale'] ) {
+            return self::fill( $s['upto_message'], $data );
+        }
+        if ( $data['is_range'] ) {
+            return self::fill( $s['range_message'], $data );
+        }
+        return self::fill( $s['message'], $data['single'] );
+    }
+
+    private static function fill( string $tpl, array $v ): string {
+        $p = static function ( $n ) { return html_entity_decode( wp_strip_all_tags( wc_price( $n ) ), ENT_QUOTES, 'UTF-8' ); };
+        $map = array();
+        if ( isset( $v['saving'] ) ) {
+            $map['{savings_amount}']  = $p( $v['saving'] );
+            $map['{savings_percent}'] = $v['percent'];
+            $map['{regular_price}']   = $p( $v['regular'] );
+            $map['{sale_price}']      = $p( $v['sale'] );
+        }
+        if ( isset( $v['max_saving'] ) ) {
+            $map['{min_amount}']  = $p( $v['min_saving'] );
+            $map['{max_amount}']  = $p( $v['max_saving'] );
+            $map['{min_percent}'] = $v['min_percent'];
+            $map['{max_percent}'] = $v['max_percent'];
+        }
+        return trim( strtr( $tpl, $map ) );
+    }
+
+    private static function one( float $regular, float $sale ): ?array {
+        if ( $regular <= 0 || $sale >= $regular ) return null;
+        $saving = round( $regular - $sale, wc_get_price_decimals() );
+        if ( $saving <= 0 ) return null;
+        return array(
+            'regular' => $regular,
+            'sale'    => $sale,
+            'saving'  => $saving,
+            // Rounded down (+ epsilon for float noise): never overstated.
+            'percent' => (int) floor( $saving / $regular * 100 + 1e-9 ),
+        );
+    }
+
+    /**
+     * Savings in display prices.
+     */
+    public static function calculate( $product ): ?array {
         if ( $product->is_type( 'variable' ) ) {
-            $prices = $product->get_variation_prices( true );
+            $prices = $product->get_variation_prices( true ); // display prices, visible variations
             if ( empty( $prices['regular_price'] ) ) return null;
-            $min_s = PHP_FLOAT_MAX; $max_s = 0; $min_p = 100; $max_p = 0;
+
+            $vars = array(); $on = array();
             foreach ( $prices['regular_price'] as $vid => $rp ) {
-                $r = (float) $rp;
-                $sp = isset( $prices['sale_price'][ $vid ] ) ? (float) $prices['sale_price'][ $vid ] : $r;
-                if ( $r <= 0 || $sp >= $r ) continue;
-                $sv = $r - $sp; $pct = round( ( $sv / $r ) * 100 );
-                $min_s = min( $min_s, $sv ); $max_s = max( $max_s, $sv );
-                $min_p = min( $min_p, $pct ); $max_p = max( $max_p, $pct );
+                $one = self::one( (float) $rp, (float) ( $prices['price'][ $vid ] ?? $rp ) );
+                $vars[ $vid ] = $one;
+                if ( $one ) $on[ $vid ] = $one;
             }
-            if ( $max_s <= 0 ) return null;
+            if ( ! $on ) return null;
+
+            $savings  = wp_list_pluck( $on, 'saving' );
+            $percents = wp_list_pluck( $on, 'percent' );
             return array(
-                'type' => 'variable', 'is_range' => abs( $min_s - $max_s ) > 0.01,
-                'min_savings' => $min_s, 'max_savings' => $max_s,
-                'min_percent' => $min_p, 'max_percent' => $max_p,
-                'formatted_min' => wp_strip_all_tags( wc_price( $min_s ) ),
-                'formatted_max' => wp_strip_all_tags( wc_price( $max_s ) ),
+                'type'        => 'variable',
+                'variations'  => $vars,
+                'all_on_sale' => count( $on ) === count( $vars ),
+                'is_range'    => max( $savings ) - min( $savings ) > 0.001,
+                'single'      => reset( $on ),
+                'min_saving'  => min( $savings ),
+                'max_saving'  => max( $savings ),
+                'min_percent' => min( $percents ),
+                'max_percent' => max( $percents ),
             );
         }
 
-        $r = (float) $product->get_regular_price();
-        $sp = (float) $product->get_sale_price();
-        if ( $r <= 0 ) return null;
-        $sv = $r - $sp;
-        return array(
-            'type' => 'simple', 'savings_amount' => $sv,
-            'savings_percent' => round( ( $sv / $r ) * 100 ),
-            'regular_price' => $r, 'sale_price' => $sp,
-            'formatted_amount' => wp_strip_all_tags( wc_price( $sv ) ),
+        $regular = (float) $product->get_regular_price();
+        if ( $regular <= 0 ) return null;
+        $one = self::one(
+            (float) wc_get_price_to_display( $product, array( 'price' => $regular ) ),
+            (float) wc_get_price_to_display( $product )
         );
+        return $one ? array( 'type' => 'simple' ) + $one : null;
     }
 }

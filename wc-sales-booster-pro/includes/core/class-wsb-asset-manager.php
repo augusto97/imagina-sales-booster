@@ -195,7 +195,12 @@ class WSB_Asset_Manager {
         }
 
         ksort( $this->critical_files );
-        $cache_key = 'wsb_ccss_' . md5( WSB_VERSION . '|' . implode( ',', array_keys( $this->critical_files ) ) );
+        // File times in the key: an edited stylesheet is never served stale.
+        $stamp = '';
+        foreach ( $this->critical_files as $file ) {
+            $stamp .= '|' . (int) @filemtime( $file );
+        }
+        $cache_key = 'wsb_ccss_' . md5( WSB_VERSION . '|' . implode( ',', array_keys( $this->critical_files ) ) . $stamp );
 
         $css = get_transient( $cache_key );
 

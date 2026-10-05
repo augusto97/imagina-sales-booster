@@ -429,6 +429,9 @@ export default function ModulePage() {
                                 </div>
                             );
                         })()}
+                        {field.type === 'category_rules' && (
+                            <CategoryRulesField value={value} onChange={(v) => setValue(field.key, v)} />
+                        )}
                         {field.hint && field.type !== 'text' && <div style={s.hint}>{field.hint}</div>}
                     </>
                 )}
@@ -822,5 +825,44 @@ export default function ModulePage() {
                 )}
             </ContentArea>
         </>
+    );
+}
+
+/**
+ * Repeater of { category, days, text } rows (Return Policy per-category rules).
+ */
+function CategoryRulesField({ value, onChange }) {
+    const [categories, setCategories] = useState([]);
+    useEffect(() => { apiFetch('categories').then(d => setCategories(d || [])).catch(() => {}); }, []);
+    const rows = Array.isArray(value) ? value : [];
+    const update = (i, patch) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+    const remove = (i) => onChange(rows.filter((_, j) => j !== i));
+    const add = () => onChange([...rows, { category: '', days: 30, text: '' }]);
+
+    // Indented tree order so subcategories are recognisable.
+    const ordered = [];
+    const walk = (parent, depth) => categories
+        .filter(c => (c.parent || 0) === parent)
+        .forEach(c => { ordered.push({ ...c, depth }); walk(c.id, depth + 1); });
+    walk(0, 0);
+
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {rows.map((r, i) => (
+                <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <select className="wsb-select" aria-label="Category" value={r.category || ''} onChange={(e) => update(i, { category: parseInt(e.target.value, 10) || '' })} style={{ flex: '1 1 160px' }}>
+                        <option value="">Choose a category…</option>
+                        {ordered.map(c => (
+                            <option key={c.id} value={c.id}>{'\u2014 '.repeat(c.depth) + c.name}</option>
+                        ))}
+                    </select>
+                    <input className="wsb-input" type="number" aria-label="Return days" min={0} max={730} value={r.days ?? ''} onChange={(e) => update(i, { days: Math.max(0, parseInt(e.target.value, 10) || 0) })} style={{ width: 90 }} />
+                    <span style={{ fontSize: 12, color: '#6B7280' }}>{Number(r.days) === 0 ? 'final sale' : 'days'}</span>
+                    <input className="wsb-input" type="text" aria-label="Custom text (optional)" placeholder="Custom text (optional)" value={r.text || ''} onChange={(e) => update(i, { text: e.target.value })} style={{ flex: '2 1 200px' }} />
+                    <button type="button" className="wsb-btn wsb-btn--sm" onClick={() => remove(i)} aria-label="Remove rule">×</button>
+                </div>
+            ))}
+            <div><button type="button" className="wsb-btn wsb-btn--sm" onClick={add}>+ Add category rule</button></div>
+        </div>
     );
 }
