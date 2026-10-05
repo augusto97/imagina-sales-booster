@@ -1,76 +1,94 @@
 /**
  * Delivery Estimator — Frontend JS
- * Live countdown, single line update every minute.
+ *
+ * Dates are computed on the server in the store's timezone and language
+ * (business days, holidays, cutoff). This script only:
+ * - keeps "{time_remaining}" ticking and switches to the after-cutoff
+ *   message when the cutoff passes;
+ * - asks the server again when the data is from an earlier day (a page
+ *   served from cache), so the promised date is never stale;
+ * - hides itself for a chosen variation that is out of stock or on
+ *   backorder.
  */
 ( function () {
     'use strict';
 
-    function init() {
-        document.querySelectorAll( '[data-wsb-delivery]' ).forEach( setup );
+    function remaining( secs ) {
+        var total = Math.max( 1, Math.ceil( Math.max( 0, secs ) / 60 ) ); // whole minutes, rounded up
+        var h = Math.floor( total / 60 );
+        var m = total % 60;
+        return ( h > 0 ? h + 'h ' : '' ) + m + 'm';
     }
 
     function setup( el ) {
-        var cutoff     = el.dataset.cutoffTime || '14:00';
-        var days       = parseInt( el.dataset.shippingDays, 10 ) || 2;
-        var noWe       = el.dataset.excludeWeekends === '1';
-        var msgBefore  = el.dataset.messageBefore || '';
-        var msgAfter   = el.dataset.messageAfter || '';
-        var nonBiz     = [];
-        try { nonBiz = JSON.parse( el.dataset.nonBusiness || '[]' ); } catch ( e ) {}
-
         var textEl = el.querySelector( '[data-wsb-de-message]' );
         if ( ! textEl ) return;
 
-        function update() {
-            var now    = new Date();
-            var co     = getCutoff( cutoff );
-            var remain = co.getTime() - now.getTime();
+        var state;
+        try { state = JSON.parse( el.getAttribute( 'data-state' ) || '{}' ); } catch ( e ) { return; }
+        var fetching = false;
+        // Device clock vs. server clock, learned from a fresh server answer
+        // (the page itself may come from a cache, so its "now" is not used).
+        var skew = 0;
 
-            if ( remain > 0 ) {
-                var h  = Math.floor( remain / 3600000 );
-                var m  = Math.floor( ( remain % 3600000 ) / 60000 );
-                var ts = ( h > 0 ? h + 'h ' : '' ) + m + 'm';
-                var dd = calcDate( now, days, noWe, nonBiz );
-                var msg = msgBefore
-                    .replace( '{time_remaining}', '<strong>' + ts + '</strong>' )
-                    .replace( '{delivery_date}', '<strong>' + fmtDate( dd ) + '</strong>' );
-                textEl.innerHTML = msg;
+        function nowSec() { return Math.floor( Date.now() / 1000 - skew ); }
+
+        // Messages come from the server (store settings, escaped dates).
+        function paint() {
+            if ( state.hidden ) { el.hidden = true; return; }
+            var now = nowSec();
+
+            if ( state.valid_until && now >= state.valid_until ) {
+                refresh();
+                return;
+            }
+            if ( state.cutoff && now < state.cutoff ) {
+                textEl.innerHTML = state.before.replace( '{time_remaining}', '<strong>' + remaining( state.cutoff - now ) + '</strong>' );
             } else {
-                var tom = new Date( now );
-                tom.setDate( tom.getDate() + 1 );
-                var dd2 = calcDate( tom, days, noWe, nonBiz );
-                textEl.innerHTML = ( msgAfter || '{delivery_date}' )
-                    .replace( '{delivery_date}', '<strong>' + fmtDate( dd2 ) + '</strong>' );
+                textEl.innerHTML = state.after;
             }
         }
 
-        update();
-        setInterval( update, 60000 );
-    }
-
-    function getCutoff( t ) {
-        var p = t.split( ':' ), d = new Date();
-        d.setHours( parseInt( p[0], 10 ) || 14, parseInt( p[1], 10 ) || 0, 0, 0 );
-        return d;
-    }
-
-    function calcDate( start, days, noWe, nonBiz ) {
-        var d = new Date( start ), added = 0, i = 0;
-        while ( added < days && i < days + 60 ) {
-            d.setDate( d.getDate() + 1 ); i++;
-            var dow = d.getDay();
-            if ( noWe && ( dow === 0 || dow === 6 ) ) continue;
-            var iso = d.getFullYear() + '-' + String( d.getMonth() + 1 ).padStart( 2, '0' ) + '-' + String( d.getDate() ).padStart( 2, '0' );
-            if ( nonBiz.indexOf( iso ) !== -1 ) continue;
-            added++;
+        function refresh() {
+            if ( fetching || typeof wsbData === 'undefined' || ! wsbData.ajaxUrl ) return;
+            fetching = true;
+            var fd = new FormData();
+            fd.append( 'action', 'wsb_dynamic_data' );
+            fd.append( 'nonce', wsbData.nonce || '' );
+            fd.append( 'product_id', el.getAttribute( 'data-wsb-product' ) || wsbData.productId || 0 );
+            fd.append( 'modules[]', 'delivery_estimator' );
+            fetch( wsbData.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
+                .then( function ( r ) { return r.json(); } )
+                .then( function ( res ) {
+                    var d = res && res.success && res.data && res.data.delivery_estimator;
+                    if ( d ) {
+                        if ( d.now ) skew = Date.now() / 1000 - d.now;
+                        state = d;
+                        paint();
+                    }
+                } )
+                .catch( function () {} )
+                .then( function () { fetching = false; } );
         }
-        return d;
+
+        // Variable product: a variation that cannot ship now has no date.
+        var form = document.querySelector( 'form.variations_form' );
+        if ( form && window.jQuery ) {
+            window.jQuery( form )
+                .on( 'found_variation', function ( e, v ) {
+                    var backorder = /available-on-backorder|out-of-stock/.test( v.availability_html || '' );
+                    el.hidden = ! v.is_in_stock || backorder || !! v.is_virtual || !! v.is_downloadable;
+                } )
+                .on( 'reset_data', function () { el.hidden = !! state.hidden; } );
+        }
+
+        paint();
+        setInterval( paint, 30000 );
+        document.addEventListener( 'visibilitychange', function () { if ( ! document.hidden ) paint(); } );
     }
 
-    function fmtDate( d ) {
-        try {
-            return d.toLocaleDateString( undefined, { weekday: 'long', month: 'long', day: 'numeric' } );
-        } catch ( e ) { return d.toDateString(); }
+    function init() {
+        document.querySelectorAll( '[data-wsb-delivery]' ).forEach( setup );
     }
 
     if ( document.readyState === 'loading' ) {

@@ -223,3 +223,4 @@
         font-size: 13px;
     }
 }
+.wsb-de[hidden] { display: none !important; }
