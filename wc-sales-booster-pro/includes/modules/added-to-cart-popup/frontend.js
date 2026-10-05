@@ -144,6 +144,9 @@
                     window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
                 }
 
+                // Let other modules react (e.g. a clipped coupon now applies).
+                document.dispatchEvent( new CustomEvent( 'wsb:cart-updated' ) );
+
                 // Update floating cart button.
                 updateFloatingCart();
 

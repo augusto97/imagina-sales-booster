@@ -94,34 +94,9 @@ class WSB_Loader {
         add_action( 'wp_ajax_wsb_mini_cart', $mini_cart_handler );
         add_action( 'wp_ajax_nopriv_wsb_mini_cart', $mini_cart_handler );
 
-        // Clip Coupon: AJAX handler for applying coupons.
-        $clip_coupon_handler = function () {
-            check_ajax_referer( 'wsb_clip_coupon', 'nonce' );
-            $code = isset( $_POST['coupon_code'] ) ? wc_format_coupon_code( wp_unslash( $_POST['coupon_code'] ) ) : '';
-            if ( empty( $code ) ) wp_send_json_error();
-
-            if ( ! function_exists( 'WC' ) || ! WC()->cart ) wp_send_json_error();
-
-            wc_clear_notices();
-            WC()->cart->apply_coupon( $code );
-            wc_clear_notices();
-
-            // Record the clip for the analytics dashboard.
-            $coupon = new WC_Coupon( $code );
-            if ( $coupon->get_id() ) {
-                WSB_DB::clip_coupon(
-                    $coupon->get_id(),
-                    (string) ( WC()->session ? WC()->session->get_customer_id() : '' ),
-                    get_current_user_id()
-                );
-            }
-
-            // Don't try to read cart state — it's unreliable in AJAX.
-            // JS will reload the page to get the real state.
-            wp_send_json_success();
-        };
-        add_action( 'wp_ajax_wsb_clip_coupon', $clip_coupon_handler );
-        add_action( 'wp_ajax_nopriv_wsb_clip_coupon', $clip_coupon_handler );
+        // Clip Coupon: clip endpoint + applying clipped coupons to the cart.
+        require_once WSB_PLUGIN_DIR . 'includes/modules/clip-coupon/class-module.php';
+        WSB_Module_Clip_Coupon::register_hooks();
 
         // Initialize frontend hooks.
         if ( ! is_admin() || wp_doing_ajax() ) {
