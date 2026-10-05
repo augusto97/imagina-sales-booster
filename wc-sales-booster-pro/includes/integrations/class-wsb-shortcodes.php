@@ -95,7 +95,7 @@ class WSB_Shortcodes {
 			}
 
 			ob_start();
-			$module_manager->render_module( $module_id );
+			$module_manager->render_module( $module_id, false );
 			$output = ob_get_clean();
 
 			// Restore original product if we swapped it.

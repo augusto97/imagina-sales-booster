@@ -22,26 +22,34 @@
 
     /* ── Show / Hide ── */
 
+    // A toast ("notification" style) must not lock scrolling or steal focus.
+    function isModal() {
+        return config.style !== 'notification';
+    }
+
     function showPopup() {
         if ( ! popup ) return;
-        previousFocus = document.activeElement;
+        stopAutoClose();
+        if ( ! popup.classList.contains( 'wsb-atc-popup--active' ) ) previousFocus = document.activeElement;
         popup.removeAttribute( 'hidden' );
         void popup.offsetWidth;
         popup.classList.add( 'wsb-atc-popup--active' );
         popup.setAttribute( 'aria-hidden', 'false' );
-        document.body.style.overflow = 'hidden';
-        var closeBtn = popup.querySelector( '[data-wsb-atc-close]' );
-        if ( closeBtn ) setTimeout( function () { closeBtn.focus(); }, 100 );
+        if ( isModal() ) {
+            document.body.style.overflow = 'hidden';
+            var closeBtn = popup.querySelector( '[data-wsb-atc-close]' );
+            if ( closeBtn ) setTimeout( function () { closeBtn.focus( { preventScroll: true } ); }, 100 );
+        }
         startAutoClose();
     }
 
     function hidePopup() {
-        if ( ! popup ) return;
+        if ( ! popup || ! popup.classList.contains( 'wsb-atc-popup--active' ) ) return;
         popup.classList.remove( 'wsb-atc-popup--active' );
         popup.setAttribute( 'aria-hidden', 'true' );
         document.body.style.overflow = '';
         stopAutoClose();
-        if ( previousFocus && typeof previousFocus.focus === 'function' ) previousFocus.focus();
+        if ( isModal() && previousFocus && typeof previousFocus.focus === 'function' ) previousFocus.focus( { preventScroll: true } );
         setTimeout( function () {
             if ( ! popup.classList.contains( 'wsb-atc-popup--active' ) ) popup.setAttribute( 'hidden', '' );
         }, 350 );
@@ -70,23 +78,161 @@
     /* ── Focus trap ── */
 
     function trapFocus( e ) {
-        if ( ! popup || ! popup.classList.contains( 'wsb-atc-popup--active' ) ) return;
+        if ( ! popup || ! isModal() || ! popup.classList.contains( 'wsb-atc-popup--active' ) ) return;
         if ( e.key !== 'Tab' ) return;
-        var focusable = popup.querySelectorAll( 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])' );
+        var focusable = Array.prototype.filter.call(
+            popup.querySelectorAll( 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])' ),
+            function ( el ) { return el.offsetParent !== null; }
+        );
         if ( ! focusable.length ) return;
         var first = focusable[0], last = focusable[ focusable.length - 1 ];
         if ( e.shiftKey ) { if ( document.activeElement === first ) { e.preventDefault(); last.focus(); } }
         else { if ( document.activeElement === last ) { e.preventDefault(); first.focus(); } }
     }
 
+    /* ── Rendering ── */
+
+    function ajaxUrl() {
+        return ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) ? wsbData.ajaxUrl : '/wp-admin/admin-ajax.php';
+    }
+
+    // Product names and prices are store data: built with DOM APIs, never HTML.
+    function itemRow( item ) {
+        var row = document.createElement( 'div' );
+        row.className = 'wsb-atc-popup__product';
+
+        if ( config.showImage !== false && item.image ) {
+            var imgBox = document.createElement( 'div' );
+            imgBox.className = 'wsb-atc-popup__image';
+            var img = document.createElement( 'img' );
+            img.className = 'wsb-atc-popup__img';
+            img.src = item.image;
+            img.alt = '';
+            img.loading = 'lazy';
+            imgBox.appendChild( img );
+            row.appendChild( imgBox );
+        }
+
+        var details = document.createElement( 'div' );
+        details.className = 'wsb-atc-popup__details';
+
+        var nameEl = document.createElement( 'h4' );
+        nameEl.className = 'wsb-atc-popup__name';
+        nameEl.textContent = item.name || '';
+        if ( item.qty > 1 ) {
+            var qtyEl = document.createElement( 'span' );
+            qtyEl.className = 'wsb-atc-popup__qty';
+            qtyEl.textContent = ' ×' + item.qty;
+            nameEl.appendChild( qtyEl );
+        }
+        details.appendChild( nameEl );
+
+        var priceEl = document.createElement( 'span' );
+        priceEl.className = 'wsb-atc-popup__price';
+        priceEl.textContent = item.price || '';
+        details.appendChild( priceEl );
+
+        row.appendChild( details );
+        return row;
+    }
+
+    function setSummary( data ) {
+        var subtotalEl = popup.querySelector( '[data-wsb-atc-subtotal]' );
+        if ( subtotalEl && data.subtotal !== undefined ) subtotalEl.textContent = data.subtotal;
+        var countEl = popup.querySelector( '[data-wsb-atc-count]' );
+        if ( countEl && data.count !== undefined ) {
+            countEl.textContent = ( config.countText || '({count})' ).replace( '{count}', data.count );
+        }
+        updateFloatingCount( data.count );
+    }
+
+    function setTitle( text ) {
+        var title = popup.querySelector( '[data-wsb-atc-title]' );
+        if ( title ) title.textContent = text || '';
+        popup.classList.toggle( 'wsb-atc-popup--cart-view', text === config.cartTitle );
+    }
+
+    // "Added" view: only what was just added.
+    function showAdded( items, summary ) {
+        var added = popup.querySelector( '[data-wsb-atc-added]' );
+        var list  = popup.querySelector( '[data-wsb-atc-cart-list]' );
+        if ( added ) {
+            added.textContent = '';
+            items.forEach( function ( item ) { added.appendChild( itemRow( item ) ); } );
+            added.hidden = false;
+        }
+        if ( list ) list.hidden = true;
+        setTitle( config.successText );
+        setSummary( summary );
+        showPopup();
+    }
+
+    // "Cart" view: every line, opened from the floating button.
+    function showCart( data ) {
+        var added = popup.querySelector( '[data-wsb-atc-added]' );
+        var list  = popup.querySelector( '[data-wsb-atc-cart-list]' );
+        if ( list ) {
+            list.textContent = '';
+            if ( data.items && data.items.length ) {
+                data.items.forEach( function ( item ) { list.appendChild( itemRow( item ) ); } );
+            } else {
+                var empty = document.createElement( 'p' );
+                empty.className = 'wsb-atc-popup__empty';
+                empty.textContent = config.emptyText || '';
+                list.appendChild( empty );
+            }
+            list.hidden = false;
+        }
+        if ( added ) added.hidden = true;
+        setTitle( config.cartTitle );
+        setSummary( data );
+        showPopup();
+    }
+
+    function fetchCart() {
+        var fd = new FormData();
+        fd.append( 'action', 'wsb_mini_cart' );
+        if ( typeof wsbData !== 'undefined' && wsbData.nonce ) fd.append( 'nonce', wsbData.nonce );
+        return fetch( ajaxUrl(), { method: 'POST', body: fd, credentials: 'same-origin' } )
+            .then( function ( r ) { return r.json(); } )
+            .then( function ( res ) {
+                if ( ! res || ! res.success || ! res.data ) throw new Error( 'cart' );
+                return res.data;
+            } );
+    }
+
     /* ═══════════════════════════════════════════════════
-       FLOW 1: Add to Cart → AJAX → Show Popup (no reload)
-       This is the ORIGINAL flow that worked.
+       FLOW 1: product form → lightweight AJAX → popup
        ═══════════════════════════════════════════════════ */
+
+    var ownTrigger = false;
+
+    function showFormError( form, messages ) {
+        var box = form.parentNode.querySelector( '.wsb-atc-error' );
+        if ( ! box ) {
+            box = document.createElement( 'div' );
+            box.className = 'wsb-atc-error';
+            box.setAttribute( 'role', 'alert' );
+            form.parentNode.insertBefore( box, form );
+        }
+        box.textContent = '';
+        messages.forEach( function ( m ) {
+            var p = document.createElement( 'p' );
+            p.textContent = m;
+            box.appendChild( p );
+        } );
+        box.hidden = false;
+        box.scrollIntoView( { behavior: 'smooth', block: 'center' } );
+    }
+
+    function clearFormError( form ) {
+        var box = form.parentNode.querySelector( '.wsb-atc-error' );
+        if ( box ) box.hidden = true;
+    }
 
     function interceptFormSubmit() {
         var form = document.querySelector( 'form.cart' );
-        if ( ! form ) return;
+        if ( ! form || ! config.endpoint ) return;
 
         // External/affiliate products use a GET form that leaves the store.
         if ( ( form.getAttribute( 'method' ) || 'get' ).toLowerCase() !== 'post' ) return;
@@ -111,185 +257,152 @@
 
         form.addEventListener( 'submit', function ( e ) {
             var btn = e.submitter || form.querySelector( '.single_add_to_cart_button' );
-            if ( ! btn ) return;
-            if ( btn.classList.contains( 'disabled' ) || btn.hasAttribute( 'disabled' ) ) return;
+            // Other submit buttons in the form (e.g. "Buy now" from another
+            // plugin) keep their own behaviour.
+            if ( ! btn || ! btn.classList.contains( 'single_add_to_cart_button' ) ) return;
+            if ( btn.classList.contains( 'disabled' ) || btn.hasAttribute( 'disabled' ) || btn.classList.contains( 'loading' ) ) return;
 
             e.preventDefault();
             btn.classList.add( 'loading' );
+            clearFormError( form );
+
+            // WooCommerce's convention: announce the add first. The block
+            // Mini-Cart loads its code on this, so it can refresh afterwards.
+            ownTrigger = true;
+            if ( window.jQuery ) {
+                window.jQuery( document.body ).trigger( 'adding_to_cart', [ window.jQuery( btn ), {} ] );
+            } else {
+                document.body.dispatchEvent( new CustomEvent( 'wc-blocks_adding_to_cart', { bubbles: true, cancelable: true } ) );
+            }
+            ownTrigger = false;
 
             var fd = new FormData( form );
             if ( ! fd.has( 'add-to-cart' ) && btn.name === 'add-to-cart' && btn.value ) {
                 fd.append( 'add-to-cart', btn.value );
             }
 
-            fetch( window.location.href, {
-                method: 'POST',
-                body: fd,
-                credentials: 'same-origin',
-            } )
-            .then( function ( response ) {
-                if ( ! response.ok ) throw new Error( 'Failed' );
-                return response.text();
-            } )
-            .then( function ( html ) {
-                // WooCommerce refused the item (stock, required options…):
-                // submit normally so the shopper sees WooCommerce's own notice.
-                if ( html.indexOf( 'woocommerce-error' ) !== -1 || html.indexOf( 'notice-banner is-error' ) !== -1 ) throw new Error( 'Rejected' );
+            fetch( config.endpoint, { method: 'POST', body: fd, credentials: 'same-origin' } )
+                .then( function ( r ) {
+                    if ( ! r.ok ) throw new Error( 'http' );
+                    return r.json();
+                } )
+                .then( function ( res ) {
+                    btn.classList.remove( 'loading' );
+                    if ( ! res || ! res.success ) {
+                        // WooCommerce refused it (stock, options…): its message, in place.
+                        showFormError( form, ( res && res.messages ) || [] );
+                        return;
+                    }
 
-                btn.classList.remove( 'loading' );
-                btn.classList.add( 'added' );
+                    btn.classList.add( 'added' );
+                    setTimeout( function () { btn.classList.remove( 'added' ); }, 2000 );
 
-                // Refresh WC cart fragments (mini-cart widgets).
-                if ( window.jQuery ) {
-                    window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
-                }
+                    // Same event WooCommerce fires, with fresh fragments, so
+                    // mini-carts (classic and block) update without a reload.
+                    ownTrigger = true;
+                    // Classic mini-carts update from the fragments; WooCommerce
+                    // relays the jQuery event to the block Mini-Cart as
+                    // `wc-blocks_added_to_cart`. Without jQuery, send that directly.
+                    if ( window.jQuery ) {
+                        window.jQuery( document.body ).trigger( 'added_to_cart', [ res.fragments || {}, res.cart_hash || '', window.jQuery( btn ) ] );
+                    } else {
+                        document.body.dispatchEvent( new CustomEvent( 'wc-blocks_added_to_cart', { bubbles: true, cancelable: true, detail: { preserveCartData: false } } ) );
+                    }
+                    document.dispatchEvent( new CustomEvent( 'wsb:cart-updated' ) );
+                    ownTrigger = false;
 
-                // Let other modules react (e.g. a clipped coupon now applies).
-                document.dispatchEvent( new CustomEvent( 'wsb:cart-updated' ) );
-
-                // Update floating cart button.
-                updateFloatingCart();
-
-                // Show the popup.
-                showPopup();
-
-                // Update subtotal in popup.
-                fetchCartSubtotal();
-
-                setTimeout( function () { btn.classList.remove( 'added' ); }, 2000 );
-            } )
-            .catch( function () {
-                btn.classList.remove( 'loading' );
-                nativeSubmit( btn );
-            } );
+                    showAdded( res.items || [], res );
+                } )
+                .catch( function () {
+                    // Endpoint unreachable: a normal submit still adds the product.
+                    btn.classList.remove( 'loading' );
+                    nativeSubmit( btn );
+                } );
         } );
     }
 
-    /* Update just subtotal + count in popup (not replace products) */
-    function fetchCartSubtotal() {
-        var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) ? wsbData.ajaxUrl : '/wp-admin/admin-ajax.php';
-        var fd = new FormData();
-        fd.append( 'action', 'wsb_mini_cart' );
-        if ( typeof wsbData !== 'undefined' && wsbData.nonce ) fd.append( 'nonce', wsbData.nonce );
+    /* FLOW 1b: added by another button (related products, shop loop, plugins). */
 
-        fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
-            .then( function ( r ) { return r.json(); } )
-            .then( function ( res ) {
-                if ( ! res.success || ! res.data ) return;
-                var subtotalEl = popup.querySelector( '[data-wsb-atc-subtotal]' );
-                if ( subtotalEl ) subtotalEl.textContent = res.data.subtotal || '';
-                var countEl = popup.querySelector( '[data-wsb-atc-count]' );
-                if ( countEl ) countEl.textContent = '(' + ( res.data.count || 0 ) + ')';
-            } )
-            .catch( function () {} );
+    // Product of the last add-to-cart button clicked — block buttons fire
+    // `wc-blocks_added_to_cart` without saying which product it was.
+    var lastClicked = { pid: 0, qty: 1 };
+    var lastShown   = 0;
+
+    function productFromButton( btn ) {
+        if ( ! btn ) return { pid: 0, qty: 1 };
+        var pid = parseInt( btn.getAttribute( 'data-product_id' ) || '', 10 );
+        if ( ! pid ) {
+            var m = ( btn.getAttribute( 'href' ) || '' ).match( /[?&]add-to-cart=(\d+)/ );
+            if ( m ) pid = parseInt( m[1], 10 );
+        }
+        if ( ! pid ) {
+            try { pid = parseInt( JSON.parse( btn.getAttribute( 'data-wc-context' ) || '{}' ).productId, 10 ) || 0; } catch ( e ) { pid = 0; }
+        }
+        return { pid: pid || 0, qty: parseInt( btn.getAttribute( 'data-quantity' ) || '1', 10 ) || 1 };
+    }
+
+    function onNativeAdded( e, fragments, hash, $button ) {
+        if ( ownTrigger ) return;
+        // jQuery and block events can both fire for one add.
+        if ( Date.now() - lastShown < 1000 ) return;
+        lastShown = Date.now();
+
+        var info = $button && $button[0] ? productFromButton( $button[0] ) : lastClicked;
+        var pid  = info.pid;
+        var qty  = info.qty;
+
+        fetchCart().then( function ( data ) {
+            var match = ( data.items || [] ).filter( function ( it ) {
+                return pid && ( it.product_id === pid || it.variation_id === pid );
+            } );
+            if ( match.length ) {
+                var item = Object.assign( {}, match[ match.length - 1 ] );
+                // Show the quantity just added, priced per unit × that quantity.
+                if ( item.qty > 0 && qty > 0 && qty !== item.qty ) {
+                    if ( window.WSB && WSB.formatPrice && typeof item.unit === 'number' ) item.price = WSB.formatPrice( item.unit * qty );
+                }
+                item.qty = qty;
+                showAdded( [ item ], data );
+            } else {
+                showCart( data );
+            }
+        } ).catch( function () {} );
     }
 
     /* ═══════════════════════════════════════════════════
-       FLOW 2: Floating Cart Button → Load ALL items → Show
+       FLOW 2: floating cart button → whole cart
        ═══════════════════════════════════════════════════ */
 
     function openCartPopup() {
         if ( ! popup ) return;
-
-        var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) ? wsbData.ajaxUrl : '/wp-admin/admin-ajax.php';
-        var fd = new FormData();
-        fd.append( 'action', 'wsb_mini_cart' );
-        if ( typeof wsbData !== 'undefined' && wsbData.nonce ) fd.append( 'nonce', wsbData.nonce );
-
-        fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
-            .then( function ( r ) { return r.json(); } )
-            .then( function ( res ) {
-                if ( ! res.success || ! res.data || ! res.data.items || res.data.items.length === 0 ) return;
-                var d = res.data;
-
-                // Update subtotal + count.
-                var subtotalEl = popup.querySelector( '[data-wsb-atc-subtotal]' );
-                if ( subtotalEl ) subtotalEl.textContent = d.subtotal || '';
-                var countEl = popup.querySelector( '[data-wsb-atc-count]' );
-                if ( countEl ) countEl.textContent = '(' + ( d.count || 0 ) + ')';
-
-                // Replace product section with all cart items.
-                var productEl = popup.querySelector( '.wsb-atc-popup__product' );
-                if ( productEl ) {
-                    var container = document.createElement( 'div' );
-                    container.className = 'wsb-atc-popup__cart-items';
-                    container.style.maxHeight = '240px';
-                    container.style.overflowY = 'auto';
-
-                    d.items.forEach( function ( item ) {
-                        var row = document.createElement( 'div' );
-                        row.className = 'wsb-atc-popup__product';
-
-                        // Build with DOM APIs — product names and prices are
-                        // author-controlled data and must never be parsed as HTML.
-                        if ( item.image ) {
-                            var imgBox = document.createElement( 'div' );
-                            imgBox.className = 'wsb-atc-popup__image';
-                            var img = document.createElement( 'img' );
-                            img.className = 'wsb-atc-popup__img';
-                            img.src = item.image;
-                            img.alt = '';
-                            imgBox.appendChild( img );
-                            row.appendChild( imgBox );
-                        }
-
-                        var details = document.createElement( 'div' );
-                        details.className = 'wsb-atc-popup__details';
-
-                        var nameEl = document.createElement( 'h4' );
-                        nameEl.className = 'wsb-atc-popup__name';
-                        nameEl.textContent = item.name || '';
-                        if ( item.qty > 1 ) {
-                            var qtyEl = document.createElement( 'span' );
-                            qtyEl.style.color = '#6B7280';
-                            qtyEl.style.fontWeight = '400';
-                            qtyEl.textContent = ' ×' + item.qty;
-                            nameEl.appendChild( qtyEl );
-                        }
-                        details.appendChild( nameEl );
-
-                        var priceEl = document.createElement( 'span' );
-                        priceEl.className = 'wsb-atc-popup__price';
-                        priceEl.textContent = item.subtotal || '';
-                        details.appendChild( priceEl );
-
-                        row.appendChild( details );
-                        container.appendChild( row );
-                    } );
-
-                    productEl.parentNode.replaceChild( container, productEl );
-                }
-
-                showPopup();
-            } )
-            .catch( function () { showPopup(); } );
+        fetchCart().then( showCart ).catch( function () {
+            var floatEl = document.querySelector( '[data-wsb-atc-float]' );
+            if ( floatEl && floatEl.dataset.wsbCartUrl ) window.location.href = floatEl.dataset.wsbCartUrl;
+        } );
     }
 
-    /* ── Floating Cart Button ── */
+    /* ── Floating cart button ── */
 
-    function updateFloatingCart() {
+    function updateFloatingCount( count ) {
         var floatEl = document.querySelector( '[data-wsb-atc-float]' );
-        if ( ! floatEl ) return;
+        if ( ! floatEl || count === undefined ) return;
+        var countEl = floatEl.querySelector( '[data-wsb-atc-float-count]' );
+        if ( countEl ) countEl.textContent = count;
+        var hidden = count <= 0;
+        var wasHidden = floatEl.classList.contains( 'wsb-atc-float--hidden' );
+        floatEl.classList.toggle( 'wsb-atc-float--hidden', hidden );
+        if ( ! hidden && ! wasHidden ) {
+            floatEl.classList.remove( 'wsb-atc-float--bounce' );
+            void floatEl.offsetWidth;
+            floatEl.classList.add( 'wsb-atc-float--bounce' );
+            setTimeout( function () { floatEl.classList.remove( 'wsb-atc-float--bounce' ); }, 500 );
+        }
+    }
 
-        floatEl.classList.remove( 'wsb-atc-float--hidden' );
-        floatEl.classList.add( 'wsb-atc-float--bounce' );
-        setTimeout( function () { floatEl.classList.remove( 'wsb-atc-float--bounce' ); }, 500 );
-
-        var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) ? wsbData.ajaxUrl : '/wp-admin/admin-ajax.php';
-        var fd = new FormData();
-        fd.append( 'action', 'wsb_mini_cart' );
-        if ( typeof wsbData !== 'undefined' && wsbData.nonce ) fd.append( 'nonce', wsbData.nonce );
-
-        fetch( ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' } )
-            .then( function ( r ) { return r.json(); } )
-            .then( function ( res ) {
-                if ( res && res.success && res.data ) {
-                    var countEl = floatEl.querySelector( '[data-wsb-atc-float-count]' );
-                    if ( countEl ) countEl.textContent = res.data.count || '0';
-                    if ( ( res.data.count || 0 ) <= 0 ) floatEl.classList.add( 'wsb-atc-float--hidden' );
-                }
-            } )
-            .catch( function () {} );
+    // Cart changed elsewhere (mini-cart removal, bundles…): keep the badge right.
+    function refreshFloatingCount() {
+        if ( ! document.querySelector( '[data-wsb-atc-float]' ) ) return;
+        fetchCart().then( function ( data ) { updateFloatingCount( data.count ); } ).catch( function () {} );
     }
 
     /* ── Bind all events ── */
@@ -327,14 +440,22 @@
         // FLOW 1: Intercept form.cart for AJAX add-to-cart + popup.
         interceptFormSubmit();
 
-        // FLOW 1b: WooCommerce jQuery event (archive pages with native AJAX).
+        // FLOW 1b: WooCommerce's own AJAX buttons (related products, shop loop).
+        document.addEventListener( 'click', function ( e ) {
+            var t = e.target && e.target.nodeType === 1 ? e.target : null;
+            var btn = t && t.closest( '.add_to_cart_button, .ajax_add_to_cart, [data-product_id]' );
+            if ( btn ) lastClicked = productFromButton( btn );
+        }, true );
+        document.body.addEventListener( 'wc-blocks_added_to_cart', function () {
+            if ( ! ownTrigger ) onNativeAdded( null, null, null, null );
+        } );
         if ( window.jQuery ) {
-            window.jQuery( document.body ).on( 'added_to_cart', function () {
-                updateFloatingCart();
-                showPopup();
-                fetchCartSubtotal();
-            } );
+            window.jQuery( document.body ).on( 'added_to_cart', onNativeAdded );
+            window.jQuery( document.body ).on( 'removed_from_cart', refreshFloatingCount );
         }
+        document.addEventListener( 'wsb:cart-updated', function () {
+            if ( ! ownTrigger ) refreshFloatingCount();
+        } );
 
         // FLOW 2: Floating cart button.
         var floatBtn = document.querySelector( '[data-wsb-atc-float-btn]' );

@@ -15,6 +15,118 @@ class WSB_Module_Added_To_Cart_Popup {
 
     const MODULE_ID = 'added_to_cart_popup';
 
+    /** Endpoint (wc-ajax) used by the product form when the popup is active. */
+    const ENDPOINT = 'wsb_add_to_cart';
+
+    /** @var array Cart item keys added during this request => quantity added. */
+    private static $added = array();
+
+    /**
+     * The product form is posted to ?wc-ajax=wsb_add_to_cart. WooCommerce's
+     * own form handler adds the item on `wp_loaded` exactly as for a normal
+     * submit (variations, grouped, add-ons plugins…), then this endpoint
+     * answers with JSON instead of rendering the whole product page.
+     */
+    public static function register_hooks(): void {
+        add_action( 'wc_ajax_' . self::ENDPOINT, array( __CLASS__, 'ajax_add_to_cart' ) );
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- routing only.
+        if ( isset( $_GET['wc-ajax'] ) && self::ENDPOINT === $_GET['wc-ajax'] ) {
+            // Never redirect this request (cart redirect option, plugins).
+            add_filter( 'woocommerce_add_to_cart_redirect', '__return_false', PHP_INT_MAX );
+            add_filter( 'pre_option_woocommerce_cart_redirect_after_add', static function () { return 'no'; } );
+            add_action( 'woocommerce_add_to_cart', static function ( $key, $product_id, $quantity ) {
+                self::$added[ $key ] = ( self::$added[ $key ] ?? 0 ) + (int) $quantity;
+            }, 10, 3 );
+        }
+    }
+
+    public static function ajax_add_to_cart(): void {
+        $errors = function_exists( 'wc_get_notices' ) ? wc_get_notices( 'error' ) : array();
+        wc_clear_notices(); // the popup replaces WooCommerce's notices
+
+        if ( $errors || ! self::$added || ! WC()->cart ) {
+            $messages = array();
+            foreach ( $errors as $notice ) {
+                $messages[] = trim( html_entity_decode( wp_strip_all_tags( is_array( $notice ) ? ( $notice['notice'] ?? '' ) : (string) $notice ), ENT_QUOTES, 'UTF-8' ) );
+            }
+            if ( ! $messages ) {
+                $messages[] = __( 'The product could not be added to your cart.', 'wsb-pro' );
+            }
+            wp_send_json( array( 'success' => false, 'messages' => array_values( array_filter( $messages ) ) ) );
+        }
+
+        $items = array();
+        foreach ( self::$added as $key => $qty ) {
+            $item = WC()->cart->get_cart_item( $key );
+            if ( $item ) {
+                $items[] = self::describe_item( $item, $qty );
+                do_action( 'woocommerce_ajax_added_to_cart', $item['product_id'] );
+            }
+        }
+
+        wp_send_json( array_merge( array( 'success' => true, 'items' => $items ), self::cart_summary( true ) ) );
+    }
+
+    /**
+     * One cart line as the popup shows it. Prices follow the store's
+     * "display prices incl./excl. tax" setting, like the cart page.
+     *
+     * @param array    $item Cart item.
+     * @param int|null $qty  Quantity to describe (defaults to the line's).
+     */
+    public static function describe_item( array $item, $qty = null ): array {
+        $product = $item['data'];
+        $qty     = null === $qty ? (int) $item['quantity'] : (int) $qty;
+        $name    = wp_strip_all_tags( $product->get_name() );
+
+        // Variations with many attributes are named after the parent only.
+        if ( $product->is_type( 'variation' ) && false === strpos( $name, ' - ' ) ) {
+            $attrs = wc_get_formatted_variation( $product, true, false, false );
+            if ( $attrs ) {
+                $name .= ' - ' . wp_strip_all_tags( $attrs );
+            }
+        }
+
+        return array(
+            'key'          => $item['key'] ?? '',
+            'product_id'   => (int) $item['product_id'],
+            'variation_id' => (int) ( $item['variation_id'] ?? 0 ),
+            'name'         => $name,
+            'qty'          => $qty,
+            'price'        => self::plain_price( WC()->cart->get_product_subtotal( $product, $qty ) ),
+            'unit'         => (float) wc_get_price_to_display( $product ),
+            'image'        => wp_get_attachment_image_url( $product->get_image_id() ?: ( wc_get_product( $item['product_id'] ) ? wc_get_product( $item['product_id'] )->get_image_id() : 0 ), 'woocommerce_gallery_thumbnail' ) ?: wc_placeholder_img_src( 'woocommerce_gallery_thumbnail' ),
+            'url'          => $product->get_permalink(),
+        );
+    }
+
+    /**
+     * Count, subtotal and — optionally — WooCommerce cart fragments, so mini
+     * cart widgets update without the extra request WooCommerce would make.
+     */
+    public static function cart_summary( bool $with_fragments = false ): array {
+        $cart = WC()->cart;
+        $out  = array(
+            'count'    => $cart->get_cart_contents_count(),
+            'subtotal' => self::plain_price( $cart->get_cart_subtotal() ),
+        );
+        if ( $with_fragments ) {
+            ob_start();
+            woocommerce_mini_cart();
+            $mini = ob_get_clean();
+            $out['fragments'] = apply_filters( 'woocommerce_add_to_cart_fragments', array(
+                'div.widget_shopping_cart_content' => '<div class="widget_shopping_cart_content">' . $mini . '</div>',
+            ) );
+            $out['cart_hash'] = $cart->get_cart_hash();
+        }
+        return $out;
+    }
+
+    private static function plain_price( string $html ): string {
+        return trim( html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES, 'UTF-8' ) );
+    }
+
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'style'              => 'modal',
@@ -26,6 +138,8 @@ class WSB_Module_Added_To_Cart_Popup {
             'auto_close'         => 5,
             'show_auto_close'    => true,
             'success_message'    => __( 'Added to cart!', 'wsb-pro' ),
+            'cart_title'         => __( 'Your cart', 'wsb-pro' ),
+            'empty_text'         => __( 'Your cart is empty.', 'wsb-pro' ),
             'subtotal_label'     => __( 'Cart subtotal', 'wsb-pro' ),
             'item_count_text'    => __( '({count} items)', 'wsb-pro' ),
             'continue_text'      => __( 'Continue Shopping', 'wsb-pro' ),
@@ -116,6 +230,12 @@ class WSB_Module_Added_To_Cart_Popup {
             'checkoutUrl'    => $checkout_url,
             'cartUrl'        => wc_get_cart_url(),
             'showAutoClose'  => (bool) $s['show_auto_close'],
+            'endpoint'       => WC_AJAX::get_endpoint( self::ENDPOINT ),
+            'successText'    => $s['success_message'],
+            'cartTitle'      => $s['cart_title'],
+            'emptyText'      => $s['empty_text'],
+            'countText'      => $s['item_count_text'],
+            'showImage'      => (bool) $s['show_image'],
         ) );
 
         // Classes.
@@ -133,9 +253,9 @@ class WSB_Module_Added_To_Cart_Popup {
              data-wsb-atc-popup
              data-wsb-product="<?php echo esc_attr( $product_id ); ?>"
              data-wsb-atc-config="<?php echo esc_attr( $popup_data ); ?>"
-             style="<?php echo $css; ?>"
+             style="<?php echo esc_attr( $css ); ?>"
              role="dialog"
-             aria-modal="true"
+             aria-modal="<?php echo 'notification' === $style ? 'false' : 'true'; ?>"
              aria-label="<?php esc_attr_e( 'Product added to cart', 'wsb-pro' ); ?>"
              aria-hidden="true"
              hidden>
@@ -158,11 +278,12 @@ class WSB_Module_Added_To_Cart_Popup {
                     <span class="wsb-atc-popup__check" aria-hidden="true">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     </span>
-                    <span class="wsb-atc-popup__success-text">
+                    <span class="wsb-atc-popup__success-text" data-wsb-atc-title>
                         <?php echo esc_html( $s['success_message'] ); ?>
                     </span>
                 </div>
 
+                <div class="wsb-atc-popup__added" data-wsb-atc-added>
                 <div class="wsb-atc-popup__product">
                     <?php if ( $s['show_image'] ) : ?>
                         <div class="wsb-atc-popup__image" data-wsb-atc-image>
@@ -174,6 +295,9 @@ class WSB_Module_Added_To_Cart_Popup {
                         <span class="wsb-atc-popup__price" data-wsb-atc-price><?php echo wp_kses_post( wc_price( $product->get_price() ) ); ?></span>
                     </div>
                 </div>
+                </div>
+
+                <div class="wsb-atc-popup__cart-items" data-wsb-atc-cart-list hidden></div>
 
                 <?php if ( $s['show_subtotal'] ) : ?>
                     <div class="wsb-atc-popup__subtotal">

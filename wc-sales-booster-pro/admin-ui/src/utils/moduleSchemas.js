@@ -2428,6 +2428,20 @@ const added_to_cart_popup = {
             hint: 'Example: "¡Agregado al carrito!", "Product added!"',
         },
         {
+            key: 'cart_title',
+            label: 'Cart View Title',
+            type: 'text',
+            default: 'Your cart',
+            hint: 'Title when the popup is opened from the floating cart button. Example: "Tu carrito"',
+        },
+        {
+            key: 'empty_text',
+            label: 'Empty Cart Text',
+            type: 'text',
+            default: 'Your cart is empty.',
+            hint: 'Example: "Tu carrito está vacío."',
+        },
+        {
             key: 'subtotal_label',
             label: 'Subtotal Label',
             type: 'text',

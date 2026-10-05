@@ -1208,8 +1208,9 @@
 }
 
 /* ── Positions with independent X/Y offsets ── */
-.wsb-atc-float--bottom-right { bottom: var(--wsb-float-y, 24px); right: var(--wsb-float-x, 24px); }
-.wsb-atc-float--bottom-left { bottom: var(--wsb-float-y, 24px); left: var(--wsb-float-x, 24px); }
+/* --wsb-bottom-offset: height of the sticky add-to-cart bar while it is shown. */
+.wsb-atc-float--bottom-right { bottom: calc(var(--wsb-float-y, 24px) + var(--wsb-bottom-offset, 0px)); right: var(--wsb-float-x, 24px); }
+.wsb-atc-float--bottom-left { bottom: calc(var(--wsb-float-y, 24px) + var(--wsb-bottom-offset, 0px)); left: var(--wsb-float-x, 24px); }
 .wsb-atc-float--top-right { top: calc(var(--wsb-float-y, 24px) + 32px); right: var(--wsb-float-x, 24px); }
 .wsb-atc-float--top-left { top: calc(var(--wsb-float-y, 24px) + 32px); left: var(--wsb-float-x, 24px); }
 
@@ -1309,3 +1310,26 @@
     .wsb-atc-float__text { display: none; }
     .wsb-atc-float__btn:has(.wsb-atc-float__text) { border-radius: 50%; padding: 0; }
 }
+
+/* ── Added / cart views ── */
+.wsb-atc-popup [hidden] { display: none !important; }
+.wsb-atc-popup__added .wsb-atc-popup__product + .wsb-atc-popup__product { margin-top: 10px; }
+.wsb-atc-popup__cart-items { max-height: 260px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+.wsb-atc-popup__qty { color: #6B7280; font-weight: 400; }
+.wsb-atc-popup__empty { margin: 8px 0; color: #6B7280; text-align: center; }
+.wsb-atc-popup--cart-view .wsb-atc-popup__check { display: none; }
+
+/* ── Inline error above the product form (stock, missing options…) ── */
+.wsb-atc-error {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border: 1px solid #FCA5A5;
+    border-left: 4px solid #EF4444;
+    border-radius: 6px;
+    background: #FEF2F2;
+    color: #991B1B;
+    font-size: 14px;
+    line-height: 1.4;
+}
+.wsb-atc-error p { margin: 0; }
+.wsb-atc-error p + p { margin-top: 4px; }
