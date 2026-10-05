@@ -84,8 +84,19 @@ class WSB_Module_Flash_Sale_Scheduler {
 
         // The campaign's prices are on this product (a large campaign is
         // applied in batches: a product still waiting is not discounted yet).
-        if ( ! $product->is_on_sale() || ( $end_ts && $end_ts <= time() ) ) {
+        // A real campaign (the preview passes a sample one without an ID).
+        $is_real = ! empty( $sale['id'] );
+        if ( ( $is_real && ! $product->is_on_sale() ) || ( $end_ts && $end_ts <= time() ) ) {
             return;
+        }
+        // …and the price on sale is the campaign's (a product already cheaper
+        // through its own sale keeps that one and gets no flash banner).
+        if ( $is_real ) {
+            $origs   = (array) get_post_meta( $sale['id'], '_wsb_fs_original_prices', true );
+            $targets = $product->is_type( 'variable' ) ? $product->get_children() : array( $product->get_id() );
+            if ( ! array_intersect( array_map( 'intval', $targets ), array_map( 'intval', array_keys( $origs ) ) ) ) {
+                return;
+            }
         }
 
         // Savings: the best one across variations on variable products.
@@ -97,6 +108,12 @@ class WSB_Module_Flash_Sale_Scheduler {
             if ( $regular > 0 && $current > 0 ) {
                 $savings = max( $savings, (int) round( ( $regular - $current ) / $regular * 100 ) );
             }
+        }
+
+        if ( ! $savings && ! $is_real ) {
+            $regular = (float) $product->get_regular_price();
+            $current = (float) $product->get_price();
+            $savings = $regular > 0 && $current > 0 && $current < $regular ? (int) round( ( $regular - $current ) / $regular * 100 ) : 0;
         }
 
         // Countdown printed with the real remaining time.
@@ -116,7 +133,7 @@ class WSB_Module_Flash_Sale_Scheduler {
             // price was applied vs. stock now (summed over variations).
             $initial = 0;
             $stock   = null;
-            $origs   = isset( $sale['id'] ) ? (array) get_post_meta( $sale['id'], '_wsb_fs_original_prices', true ) : array();
+            $origs   = ! empty( $sale['id'] ) ? (array) get_post_meta( $sale['id'], '_wsb_fs_original_prices', true ) : array();
             foreach ( $product->is_type( 'variable' ) ? $product->get_children() : array( $product->get_id() ) as $tid ) {
                 $t = wc_get_product( $tid );
                 if ( isset( $origs[ $tid ]['stock'] ) && $t && $t->managing_stock() ) {
@@ -499,7 +516,23 @@ class WSB_Module_Flash_Sale_Scheduler {
         foreach ( array_slice( $pending, 0, self::BATCH ) as $tid ) {
             $done[] = $tid;
             $t      = wc_get_product( $tid );
-            $price  = $t ? self::price_for( $t, $rule ) : null;
+            // The product's own sale running at the time, from before the
+            // campaign touched it.
+            $own    = null;
+            if ( $t ) {
+                $prev = $originals[ $tid ] ?? array(
+                    'sale_price'        => $t->get_sale_price( 'edit' ),
+                    'date_on_sale_from' => $t->get_date_on_sale_from( 'edit' ) ? $t->get_date_on_sale_from( 'edit' )->getTimestamp() : '',
+                    'date_on_sale_to'   => $t->get_date_on_sale_to( 'edit' ) ? $t->get_date_on_sale_to( 'edit' )->getTimestamp() : '',
+                );
+                $now  = time();
+                if ( '' !== (string) $prev['sale_price']
+                    && ( empty( $prev['date_on_sale_from'] ) || $prev['date_on_sale_from'] <= $now )
+                    && ( empty( $prev['date_on_sale_to'] ) || $prev['date_on_sale_to'] > $now ) ) {
+                    $own = (float) $prev['sale_price'];
+                }
+            }
+            $price  = $t ? self::price_for( $t, $rule, $own ) : null;
             if ( null === $price ) {
                 // Not a discount (no regular price, or a fixed price at/above
                 // it). If an earlier rule had changed it, put it back now.
@@ -671,13 +704,17 @@ class WSB_Module_Flash_Sale_Scheduler {
      * Campaign price for one product/variation, or null when it would not be
      * a discount (no regular price, or a fixed price at/above it).
      */
-    private static function price_for( WC_Product $t, array $rule ): ?string {
+    private static function price_for( WC_Product $t, array $rule, ?float $own_sale = null ): ?string {
         $regular = (float) $t->get_regular_price( 'edit' );
         if ( $regular <= 0 ) return null;
         $price = 'percent' === $rule['type']
             ? round( $regular * ( 1 - $rule['value'] / 100 ), wc_get_price_decimals() )
             : (float) $rule['value'];
         if ( $price <= 0 || $price >= $regular ) return null;
+        // Never more expensive than the product's own running sale (the
+        // campaign would raise its price). $current is ours on a re-apply,
+        // so compare with the price captured before the campaign.
+        if ( null !== $own_sale && $own_sale > 0 && $price >= $own_sale ) return null;
         return wc_format_decimal( $price, wc_get_price_decimals(), true );
     }
 
