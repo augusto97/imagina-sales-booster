@@ -31,7 +31,7 @@
 
         // Click to play — event delegation.
         document.addEventListener( 'click', function ( e ) {
-            var target = e.target.closest( '[data-wsb-pv-play]' ) || e.target.closest( '[data-wsb-pv-poster]' );
+            var target = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-pv-play]' ) || ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-pv-poster]' );
             if ( target ) {
                 e.preventDefault();
                 var el = target.closest( '[data-wsb-module="product_video"]' );

@@ -50,6 +50,14 @@ function wsb_uninstall_site(): void {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->query( "DELETE FROM {$wpdb->termmeta} WHERE meta_key LIKE '\_wsb\_%'" );
 
+	// Order meta on HPOS stores (conversion-attribution marker).
+	$orders_meta = $wpdb->prefix . 'wc_orders_meta';
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $orders_meta ) ) === $orders_meta ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "DELETE FROM {$orders_meta} WHERE meta_key LIKE '\_wsb\_%'" );
+	}
+
 	// Custom post types, deleted in batches so a large install cannot exhaust
 	// memory on a single unbounded query.
 	$cpts = array( 'wsb_size_guide', 'wsb_faq_set', 'wsb_aplus_template', 'wsb_flash_sale' );

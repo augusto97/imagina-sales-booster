@@ -24,9 +24,9 @@
             return amount.toFixed( 2 );
         }
 
-        const decimals    = currencyArgs.decimals || 2;
+        const decimals    = ( currencyArgs.decimals !== undefined && currencyArgs.decimals !== '' ) ? parseInt( currencyArgs.decimals, 10 ) : 2;
         const decimalSep  = currencyArgs.decimal_sep || '.';
-        const thousandSep = currencyArgs.thousand_sep || ',';
+        const thousandSep = currencyArgs.thousand_sep !== undefined ? currencyArgs.thousand_sep : ',';
         const symbol      = currencyArgs.symbol || '$';
         const format      = currencyArgs.price_format || '%1$s%2$s';
 

@@ -145,11 +145,28 @@ class WSB_Module_Recent_Purchases {
      * Fetch recent purchases.
      */
     private function get_recent_purchases( $product, array $s ): array {
-        $cache_key = 'rp_' . $product->get_id() . '_' . $s['product_filter'];
+        // Every setting that changes the result is part of the key; the
+        // product only matters when the list is filtered by it.
+        $scope     = 'all_store' === $s['product_filter'] || ! in_array( $s['product_filter'], array( 'current_product', 'current_category' ), true )
+            ? 'all'
+            : $product->get_id();
+        $cache_key = 'rp_' . md5( wp_json_encode( array( $scope, $s['product_filter'], absint( $s['time_window'] ), (bool) $s['anonymize'] ) ) );
         $cached    = get_transient( 'wsb_' . $cache_key );
-        if ( false !== $cached ) {
-            return $cached;
+        if ( false === $cached ) {
+            $cached = $this->query_recent_purchases( $product, $s );
+            set_transient( 'wsb_' . $cache_key, $cached, 5 * MINUTE_IN_SECONDS );
         }
+
+        // "x minutes ago" is computed now, not when the list was cached.
+        foreach ( $cached as &$row ) {
+            $row['seconds_ago'] = max( 0, time() - (int) ( $row['ts'] ?? time() ) );
+        }
+        unset( $row );
+
+        return $cached;
+    }
+
+    private function query_recent_purchases( $product, array $s ): array {
 
         $time_window = absint( $s['time_window'] );
         $date_after  = gmdate( 'Y-m-d H:i:s', time() - $time_window );
@@ -192,13 +209,12 @@ class WSB_Module_Recent_Purchases {
                     'name'         => $name,
                     'city'         => $city,
                     'product_name' => $p->get_name(),
-                    'seconds_ago'  => time() - $order->get_date_created()->getTimestamp(),
+                    'ts'           => $order->get_date_created()->getTimestamp(),
                     'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
                 );
             }
         }
 
-        set_transient( 'wsb_' . $cache_key, $purchases, 5 * MINUTE_IN_SECONDS );
         return $purchases;
     }
 

@@ -50,28 +50,28 @@
      */
     function init() {
         document.addEventListener( 'mouseenter', function ( e ) {
-            const item = e.target.closest( '.wsb-trust-badges__item' );
+            const item = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '.wsb-trust-badges__item' );
             if ( item ) {
                 showTooltip( item );
             }
         }, true );
 
         document.addEventListener( 'mouseleave', function ( e ) {
-            const item = e.target.closest( '.wsb-trust-badges__item' );
+            const item = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '.wsb-trust-badges__item' );
             if ( item ) {
                 hideTooltip( item );
             }
         }, true );
 
         document.addEventListener( 'focusin', function ( e ) {
-            const item = e.target.closest( '.wsb-trust-badges__item' );
+            const item = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '.wsb-trust-badges__item' );
             if ( item ) {
                 showTooltip( item );
             }
         } );
 
         document.addEventListener( 'focusout', function ( e ) {
-            const item = e.target.closest( '.wsb-trust-badges__item' );
+            const item = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '.wsb-trust-badges__item' );
             if ( item ) {
                 hideTooltip( item );
             }

@@ -212,16 +212,26 @@
    Responsive
    ═══════════════════════════════════════ */
 @media (max-width: 768px) {
+    /* A hidden-scrollbar strip cut the last benefit off with no hint that it
+       scrolls; a two-column grid shows every item on small screens. */
     .wsb-usp--horizontal {
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        justify-content: flex-start;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 8px;
+        justify-content: stretch;
     }
 
-    .wsb-usp--horizontal::-webkit-scrollbar {
+    .wsb-usp--horizontal .wsb-usp__sep {
         display: none;
+    }
+
+    .wsb-usp--horizontal .wsb-usp__item {
+        justify-content: flex-start;
+        min-width: 0;
+    }
+
+    .wsb-usp--horizontal .wsb-usp__text {
+        white-space: normal;
     }
 
     .wsb-usp {

@@ -79,7 +79,7 @@ class WSB_Module_Flash_Sale_Scheduler {
         }
 
         $end_time = $sale['end'];
-        $end_ts   = strtotime( $end_time );
+        $end_ts   = WSB_Time::to_timestamp( $end_time );
         $title    = $sale['title'];
 
         // Calculate savings.
@@ -126,7 +126,7 @@ class WSB_Module_Flash_Sale_Scheduler {
         ?>
         <div class="wsb-flash-sale"
              data-wsb-module="flash_sale_scheduler"
-             data-end-time="<?php echo esc_attr( $end_time ); ?>"
+             data-end-time="<?php echo esc_attr( WSB_Time::to_iso( $end_time ) ); ?>"
              data-ended-text="<?php echo esc_attr( $s['ended_text'] ); ?>"
              style="<?php echo $css; ?>">
 
@@ -178,31 +178,61 @@ class WSB_Module_Flash_Sale_Scheduler {
      * @return array|null Sale data or null.
      */
     private function get_active_sale_for_product( int $product_id ): ?array {
-        $active_sales = get_posts( array(
+        $now = time();
+        foreach ( self::get_active_sales() as $sale ) {
+            $end = $sale['end'] ? (int) WSB_Time::to_timestamp( $sale['end'] ) : 0;
+            // Ended but the hourly cron has not restored prices yet: hide it.
+            if ( $end && $end <= $now ) {
+                continue;
+            }
+            if ( in_array( $product_id, $sale['product_ids'], true ) ) {
+                return $sale;
+            }
+        }
+        return null;
+    }
+
+    /** Transient holding the active campaigns (primed with the other wsb_ ones). */
+    const ACTIVE_CACHE = 'wsb_fs_active';
+
+    /**
+     * Active campaigns, cached so product pages do not run a meta query.
+     * Invalidated whenever a campaign's meta changes (see WSB_Cron_Manager).
+     *
+     * @return array[]
+     */
+    public static function get_active_sales(): array {
+        $sales = get_transient( self::ACTIVE_CACHE );
+        if ( is_array( $sales ) ) {
+            return $sales;
+        }
+
+        $ids = get_posts( array(
             'post_type'      => 'wsb_flash_sale',
-            'posts_per_page' => 10,
+            'posts_per_page' => 20,
             'meta_query'     => array(
                 array(
                     'key'   => '_wsb_fs_status',
                     'value' => 'active',
                 ),
             ),
-            'fields' => 'ids',
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
         ) );
 
-        foreach ( $active_sales as $sale_id ) {
+        $sales = array();
+        foreach ( $ids as $sale_id ) {
             $pids = get_post_meta( $sale_id, '_wsb_fs_product_ids', true );
-            if ( is_array( $pids ) && in_array( $product_id, $pids, true ) ) {
-                return array(
-                    'id'          => $sale_id,
-                    'title'       => get_the_title( $sale_id ),
-                    'product_ids' => $pids,
-                    'end'         => get_post_meta( $sale_id, '_wsb_fs_end', true ),
-                );
-            }
+            $sales[] = array(
+                'id'          => (int) $sale_id,
+                'title'       => get_the_title( $sale_id ),
+                'product_ids' => array_map( 'intval', is_array( $pids ) ? $pids : array() ),
+                'end'         => get_post_meta( $sale_id, '_wsb_fs_end', true ),
+            );
         }
 
-        return null;
+        set_transient( self::ACTIVE_CACHE, $sales, HOUR_IN_SECONDS );
+        return $sales;
     }
 
     /**
@@ -222,8 +252,8 @@ class WSB_Module_Flash_Sale_Scheduler {
             return new \WP_Error( 'wsb_invalid_products', __( 'No products provided.', 'wsb-pro' ) );
         }
 
-        $start_ts = strtotime( $start );
-        $end_ts   = strtotime( $end );
+        $start_ts = WSB_Time::to_timestamp( $start );
+        $end_ts   = WSB_Time::to_timestamp( $end );
 
         if ( ! $start_ts || ! $end_ts || $end_ts <= $start_ts ) {
             return new \WP_Error( 'wsb_invalid_dates', __( 'Invalid start or end date.', 'wsb-pro' ) );
@@ -319,7 +349,7 @@ class WSB_Module_Flash_Sale_Scheduler {
             return;
         }
 
-        $end_ts = strtotime( $end );
+        $end_ts = WSB_Time::to_timestamp( $end );
 
         foreach ( $product_ids as $pid ) {
             $product = wc_get_product( absint( $pid ) );
@@ -396,7 +426,7 @@ class WSB_Module_Flash_Sale_Scheduler {
 
         foreach ( $active_sales as $sale_id ) {
             $end    = get_post_meta( $sale_id, '_wsb_fs_end', true );
-            $end_ts = strtotime( $end );
+            $end_ts = WSB_Time::to_timestamp( $end );
 
             if ( $end_ts && $end_ts <= $now ) {
                 $this->restore_original_prices( $sale_id );
@@ -418,7 +448,7 @@ class WSB_Module_Flash_Sale_Scheduler {
 
         foreach ( $scheduled_sales as $sale_id ) {
             $start    = get_post_meta( $sale_id, '_wsb_fs_start', true );
-            $start_ts = strtotime( $start );
+            $start_ts = WSB_Time::to_timestamp( $start );
 
             if ( $start_ts && $start_ts <= $now ) {
                 $this->apply_sale_prices( $sale_id );

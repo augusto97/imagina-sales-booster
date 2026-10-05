@@ -1,7 +1,7 @@
 /**
  * Sticky Add to Cart — Frontend Script
  *
- * IntersectionObserver to show/hide sticky bar when original
+ * Shows/hides the sticky bar once the original
  * add-to-cart scrolls out of view. Syncs qty & variations
  * between sticky bar and original form.
  */
@@ -28,23 +28,38 @@
 
     /* ── Show / Hide ── */
     function setupObserver( bar, target ) {
-        if ( ! ( 'IntersectionObserver' in window ) ) {
-            window.addEventListener( 'scroll', function () {
-                toggleBar( bar, target.getBoundingClientRect().bottom < 0 );
-            }, { passive: true } );
-            return;
+        // A scroll check (rAF-throttled) rather than an IntersectionObserver:
+        // a jump straight past the button — anchor links to reviews, restored
+        // scroll position, "back to top" — never crosses the viewport, so an
+        // observer would not fire and the bar would stay hidden.
+        var ticking = false;
+        function check() {
+            ticking = false;
+            toggleBar( bar, target.getBoundingClientRect().bottom < 0 );
         }
-
-        new IntersectionObserver( function ( entries ) {
-            entries.forEach( function ( entry ) {
-                toggleBar( bar, ! entry.isIntersecting );
-            } );
-        }, { threshold: 0 } ).observe( target );
+        function onScroll() {
+            if ( ! ticking ) {
+                ticking = true;
+                window.requestAnimationFrame( check );
+            }
+        }
+        window.addEventListener( 'scroll', onScroll, { passive: true } );
+        window.addEventListener( 'resize', onScroll, { passive: true } );
+        check();
     }
 
     function toggleBar( bar, show ) {
         bar.classList.toggle( VIS_CLS, show );
         bar.setAttribute( 'aria-hidden', show ? 'false' : 'true' );
+
+        // Publish the bar's height so other floating elements (purchase
+        // notifications, chat, floating cart) sit above it instead of under it.
+        var root = document.documentElement.style;
+        if ( show && bar.classList.contains( 'wsb-satc--bottom' ) ) {
+            root.setProperty( '--wsb-bottom-offset', bar.offsetHeight + 'px' );
+        } else {
+            root.removeProperty( '--wsb-bottom-offset' );
+        }
     }
 
     /* ── Quantity ── */

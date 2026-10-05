@@ -108,48 +108,84 @@ class WSB_Module_Visitors_Counter {
         <?php
     }
 
-    public function get_ajax_data( $product ): array {
-        return array( 'count' => $this->get_visitor_count( $product->get_id(), array( 'min_count' => 5 ) ) );
+    /**
+     * AJAX heartbeat: registers this visitor as viewing the product and
+     * returns the live count. Writing happens here — never during page render.
+     */
+    public function get_ajax_data( $product, array $config = array() ): array {
+        $s = wp_parse_args( $config['settings'] ?? array(), array( 'min_count' => 5 ) );
+
+        $product_id = $product->get_id();
+        $viewers    = $this->get_viewers( $product_id );
+        $visitor    = $this->get_visitor_id();
+        $now        = time();
+
+        // Refresh at most every 30 s per visitor to keep writes rare.
+        if ( ! isset( $viewers[ $visitor ] ) || $now - $viewers[ $visitor ] > 30 ) {
+            $viewers[ $visitor ] = $now;
+            arsort( $viewers );
+            $viewers = array_slice( $viewers, 0, self::MAX_TRACKED, true );
+            set_transient( self::key( $product_id ), $viewers, 2 * self::WINDOW );
+        }
+
+        return array( 'count' => max( count( $viewers ), absint( $s['min_count'] ) ) );
     }
 
     public function is_critical(): bool {
         return false;
     }
 
-    private function get_visitor_count( int $product_id, array $s ): int {
-        $visitor_id = $this->get_visitor_id();
-        $viewer_key = 'wsb_vw_' . $product_id . '_' . $visitor_id;
-        $count_key  = 'wsb_visitors_' . $product_id;
-        $ttl        = 900; // 15 min
+    /** Seconds a viewer counts as "viewing now" after their last heartbeat. */
+    const WINDOW = 300;
 
-        if ( false === get_transient( $viewer_key ) ) {
-            set_transient( $viewer_key, 1, $ttl );
-            $current = max( 0, (int) get_transient( $count_key ) ) + 1;
-            set_transient( $count_key, $current, $ttl );
+    /** Upper bound on tracked viewers per product (keeps the transient small). */
+    const MAX_TRACKED = 500;
+
+    private static function key( int $product_id ): string {
+        return 'wsb_vc_' . $product_id;
+    }
+
+    /**
+     * Active viewers of a product: visitor hash => last heartbeat timestamp.
+     *
+     * @return array<string,int>
+     */
+    private function get_viewers( int $product_id ): array {
+        $viewers = get_transient( self::key( $product_id ) );
+        if ( ! is_array( $viewers ) ) {
+            return array();
         }
+        $cutoff = time() - self::WINDOW;
+        return array_filter( $viewers, static function ( $ts ) use ( $cutoff ) {
+            return (int) $ts >= $cutoff;
+        } );
+    }
 
-        $count     = max( 0, (int) get_transient( $count_key ) );
-        $min_count = absint( $s['min_count'] ?? 5 );
-
-        return max( $count, $min_count );
+    /**
+     * Read-only count for page render (the current visitor is included).
+     */
+    private function get_visitor_count( int $product_id, array $s ): int {
+        $viewers = $this->get_viewers( $product_id );
+        $viewers[ $this->get_visitor_id() ] = time();
+        return max( count( $viewers ), absint( $s['min_count'] ?? 5 ) );
     }
 
     private function get_visitor_id(): string {
-        if ( isset( $_COOKIE['wsb_vid'] ) ) {
-            return sanitize_text_field( wp_unslash( $_COOKIE['wsb_vid'] ) );
-        }
-        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-        $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
-        return substr( md5( $ip . $ua ), 0, 12 );
+        $ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+        $ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
+        // Hashed: no IP address is ever stored.
+        return substr( wp_hash( $ip . '|' . $ua ), 0, 12 );
     }
 
     private function format_count( int $count, array $s ): string {
         $fmt = $s['display_format'] ?? 'exact';
         if ( 'rounded' === $fmt ) {
-            return $count >= 100 ? (string) ( round( $count / 10 ) * 10 ) . '+' : ( $count >= 10 ? (string) ( round( $count / 5 ) * 5 ) . '+' : (string) $count );
+            return $count >= 100 ? (string) ( floor( $count / 10 ) * 10 ) . '+' : ( $count >= 10 ? (string) ( floor( $count / 5 ) * 5 ) . '+' : (string) $count );
         }
         if ( 'range' === $fmt ) {
-            return max( 1, $count - wp_rand( 2, 5 ) ) . '-' . ( $count + wp_rand( 2, 5 ) );
+            // Deterministic bucket of 5: 47 → "45-50".
+            $low = (int) ( floor( $count / 5 ) * 5 );
+            return max( 1, $low ) . '-' . ( $low + 5 );
         }
         return (string) $count;
     }

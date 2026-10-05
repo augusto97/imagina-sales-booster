@@ -172,7 +172,7 @@ class WSB_Rule_Engine {
         // Day of week (1=Mon, 7=Sun).
         if ( ! empty( $schedule['days'] ) ) {
             $current_day = (int) current_time( 'N' );
-            if ( ! in_array( $current_day, (array) $schedule['days'], true ) ) {
+            if ( ! in_array( $current_day, array_map( 'intval', (array) $schedule['days'] ), true ) ) {
                 return false;
             }
         }
@@ -716,8 +716,12 @@ class WSB_Rule_Engine {
         $this->evaluators['day_of_week'] = static function ( $product, $op, $value, $ctx = array() ) {
             $day_map = array( 'mon' => 1, 'tue' => 2, 'wed' => 3, 'thu' => 4, 'fri' => 5, 'sat' => 6, 'sun' => 7 );
             $current = (int) current_time( 'N' );
+            // The admin panel stores ISO day numbers (1-7); older configs use 'mon'..'sun'.
             $days = array_map( static function ( $d ) use ( $day_map ) {
-                return $day_map[ $d ] ?? 0;
+                if ( is_numeric( $d ) ) {
+                    return (int) $d;
+                }
+                return $day_map[ strtolower( substr( (string) $d, 0, 3 ) ) ] ?? 0;
             }, (array) $value );
             $match = in_array( $current, $days, true );
             return 'is_not' === $op ? ! $match : $match;
@@ -728,6 +732,10 @@ class WSB_Rule_Engine {
             $now  = current_time( 'H:i' );
             $from = $value['start'] ?? $value['from'] ?? '00:00';
             $to   = $value['end'] ?? $value['to'] ?? '23:59';
+            // A window like 22:00-02:00 crosses midnight.
+            if ( $from > $to ) {
+                return $now >= $from || $now <= $to;
+            }
             return $now >= $from && $now <= $to;
         };
 

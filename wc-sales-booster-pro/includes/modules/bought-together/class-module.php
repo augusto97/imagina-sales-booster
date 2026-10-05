@@ -30,7 +30,7 @@ class WSB_Module_Bought_Together {
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
-            'style'         => 'amazon',
+            'style'         => 'default',
             'layout'        => 'horizontal',
             'bg_color'      => '#FFFFFF',
             'border_color'  => '#E5E7EB',
@@ -60,16 +60,38 @@ class WSB_Module_Bought_Together {
         foreach ( $all_products as $p ) $total += floatval( $p->get_price() );
         $final_total = $discount > 0 ? $total - ( $total * $discount / 100 ) : $total;
         $save_text   = str_replace( '{percent}', $discount, $s['save_text'] );
-        $style       = $d['style'] ?? 'amazon';
+        $style       = in_array( $d['style'], array( 'default', 'amazon', 'temu', 'aliexpress', 'mercadolibre' ), true ) ? $d['style'] : 'default';
+        $layout      = 'vertical' === $d['layout'] ? 'vertical' : 'horizontal';
         $width_css   = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
 
         $css = sprintf( 'margin-top:%dpx;margin-bottom:%dpx;%s', absint( $s['margin_top'] ), absint( $s['margin_bottom'] ), $width_css );
 
+        // Custom colours drive the "default" style; platform presets keep their own palette.
+        if ( 'default' === $style ) {
+            $vars = array(
+                '--wsb-bt-bg'       => $d['bg_color'],
+                '--wsb-bt-border'   => $d['border_color'],
+                '--wsb-bt-text'     => $d['text_color'],
+                '--wsb-bt-price'    => $d['price_color'],
+                '--wsb-bt-accent'   => $d['accent_color'],
+                '--wsb-bt-btn-bg'   => $d['btn_bg'],
+                '--wsb-bt-btn-text' => $d['btn_text'],
+            );
+            foreach ( $vars as $var => $value ) {
+                $color = sanitize_hex_color( $value );
+                if ( $color ) {
+                    $css .= $var . ':' . $color . ';';
+                }
+            }
+            $css .= '--wsb-bt-radius:' . absint( $d['border_radius'] ) . 'px;';
+            $css .= '--wsb-bt-padding:' . ( in_array( $d['padding'], array( '8px', '16px', '24px' ), true ) ? $d['padding'] : '16px' ) . ';';
+        }
+
         ?>
-        <div class="wsb-bt wsb-bt--<?php echo esc_attr( $style ); ?> wsb-bt--size-<?php echo esc_attr( $s['size'] ); ?>"
+        <div class="wsb-bt wsb-bt--<?php echo esc_attr( $style ); ?> wsb-bt--<?php echo esc_attr( $layout ); ?> wsb-bt--size-<?php echo esc_attr( $s['size'] ); ?>"
              data-wsb-module="bought_together"
              data-wsb-bt-discount="<?php echo esc_attr( $discount ); ?>"
-             style="<?php echo $css; ?>">
+             style="<?php echo esc_attr( $css ); ?>">
 
             <h3 class="wsb-bt__title"><?php echo esc_html( $s['section_title'] ); ?></h3>
 
@@ -80,6 +102,7 @@ class WSB_Module_Bought_Together {
                 ?>
                     <?php if ( $i > 0 ) : ?><span class="wsb-bt__plus">+</span><?php endif; ?>
                     <div class="wsb-bt__card<?php echo $is_current ? ' wsb-bt__card--current' : ''; ?>"
+                         <?php if ( $is_current && $p->is_type( 'variable' ) ) echo 'data-wsb-bt-variable="1"'; ?>
                          data-wsb-bt-product-id="<?php echo esc_attr( $p->get_id() ); ?>"
                          data-wsb-bt-price="<?php echo esc_attr( $p->get_price() ); ?>">
                         <label class="wsb-bt__check">
@@ -100,6 +123,7 @@ class WSB_Module_Bought_Together {
                     $is_current = $p->get_id() === $product->get_id();
                 ?>
                     <div class="wsb-bt__card<?php echo $is_current ? ' wsb-bt__card--current' : ''; ?>"
+                         <?php if ( $is_current && $p->is_type( 'variable' ) ) echo 'data-wsb-bt-variable="1"'; ?>
                          data-wsb-bt-product-id="<?php echo esc_attr( $p->get_id() ); ?>"
                          data-wsb-bt-price="<?php echo esc_attr( $p->get_price() ); ?>">
                         <div class="wsb-bt__img"><?php echo $p->get_image( 'woocommerce_thumbnail' ); // phpcs:ignore ?></div>
@@ -115,6 +139,7 @@ class WSB_Module_Bought_Together {
                     $is_current = $p->get_id() === $product->get_id();
                 ?>
                     <div class="wsb-bt__item<?php echo $is_current ? ' wsb-bt__item--current' : ''; ?>"
+                         <?php if ( $is_current && $p->is_type( 'variable' ) ) echo 'data-wsb-bt-variable="1"'; ?>
                          data-wsb-bt-product-id="<?php echo esc_attr( $p->get_id() ); ?>"
                          data-wsb-bt-price="<?php echo esc_attr( $p->get_price() ); ?>">
                         <label class="wsb-bt__check">
@@ -138,6 +163,7 @@ class WSB_Module_Bought_Together {
                 ?>
                     <?php if ( $i > 0 ) : ?><span class="wsb-bt__plus">+</span><?php endif; ?>
                     <div class="wsb-bt__card<?php echo $is_current ? ' wsb-bt__card--current' : ''; ?>"
+                         <?php if ( $is_current && $p->is_type( 'variable' ) ) echo 'data-wsb-bt-variable="1"'; ?>
                          data-wsb-bt-product-id="<?php echo esc_attr( $p->get_id() ); ?>"
                          data-wsb-bt-price="<?php echo esc_attr( $p->get_price() ); ?>">
                         <div class="wsb-bt__img"><?php echo $p->get_image( 'woocommerce_thumbnail' ); // phpcs:ignore ?></div>
@@ -156,6 +182,7 @@ class WSB_Module_Bought_Together {
                     <span class="wsb-bt__save"><?php echo esc_html( $save_text ); ?></span>
                     <?php endif; ?>
                 </div>
+                <p class="wsb-bt__note" data-wsb-bt-note hidden><?php esc_html_e( 'Choose the product options above first.', 'wsb-pro' ); ?></p>
                 <button type="button" class="wsb-bt__btn" data-wsb-bt-add
                     data-wsb-bt-nonce="<?php echo esc_attr( wp_create_nonce( 'wsb_bt_add' ) ); ?>"
                     data-wsb-bt-adding="<?php echo esc_attr( $s['adding_text'] ); ?>"
@@ -183,7 +210,7 @@ class WSB_Module_Bought_Together {
             $out = array();
             foreach ( $ids as $id ) {
                 $p = wc_get_product( $id );
-                if ( $p && $p->is_visible() ) $out[] = $p;
+                if ( self::can_bundle( $p ) ) $out[] = $p;
             }
             if ( ! empty( $out ) ) return $out;
         }
@@ -194,7 +221,7 @@ class WSB_Module_Bought_Together {
         $out = array();
         foreach ( $co as $id ) {
             $p = wc_get_product( $id );
-            if ( $p && $p->is_visible() && $p->is_in_stock() ) $out[] = $p;
+            if ( self::can_bundle( $p ) ) $out[] = $p;
         }
         if ( ! empty( $out ) ) return $out;
 
@@ -204,7 +231,7 @@ class WSB_Module_Bought_Together {
         $out = array();
         foreach ( $cross as $id ) {
             $p = wc_get_product( $id );
-            if ( $p && $p->is_visible() && $p->is_in_stock() ) $out[] = $p;
+            if ( self::can_bundle( $p ) ) $out[] = $p;
         }
         if ( ! empty( $out ) ) return $out;
 
@@ -215,12 +242,25 @@ class WSB_Module_Bought_Together {
             $out = array();
             foreach ( $related as $id ) {
                 $p = wc_get_product( $id );
-                if ( $p && $p->is_visible() ) $out[] = $p;
+                if ( self::can_bundle( $p ) ) $out[] = $p;
             }
             return $out;
         }
 
         return array();
+    }
+
+    /**
+     * Whether a suggestion can be added with one click: visible, purchasable,
+     * in stock and addable through WooCommerce's AJAX endpoint (simple
+     * products — a variable one needs options chosen first).
+     */
+    private static function can_bundle( $p ): bool {
+        return $p instanceof WC_Product
+            && $p->is_visible()
+            && $p->is_purchasable()
+            && $p->is_in_stock()
+            && $p->supports( 'ajax_add_to_cart' );
     }
 
     private function get_copurchased( int $pid, int $max, int $days ): array {

@@ -22,15 +22,15 @@
         var format = config.displayFormat || 'exact';
 
         function formatCount(count) {
+            // Must match WSB_Module_Visitors_Counter::format_count().
             if (format === 'rounded') {
-                if (count >= 100) return String(Math.round(count / 10) * 10) + '+';
-                if (count >= 10) return String(Math.round(count / 5) * 5) + '+';
+                if (count >= 100) return String(Math.floor(count / 10) * 10) + '+';
+                if (count >= 10) return String(Math.floor(count / 5) * 5) + '+';
                 return String(count);
             }
             if (format === 'range') {
-                var low = Math.max(1, count - Math.floor(Math.random() * 4 + 2));
-                var high = count + Math.floor(Math.random() * 4 + 2);
-                return low + '-' + high;
+                var low = Math.floor(count / 5) * 5;
+                return Math.max(1, low) + '-' + (low + 5);
             }
             return String(count);
         }
@@ -39,6 +39,7 @@
             var textEl = el.querySelector('[data-wsb-vc-text]');
             if (!textEl) return;
             var msg = message.replace('{count}', formatCount(count));
+            if (textEl.textContent === msg) return;
             textEl.classList.add('wsb-visitors-counter__text--fading');
             setTimeout(function () {
                 textEl.textContent = msg;
@@ -46,9 +47,11 @@
             }, 300);
         }
 
-        // Poll via AJAX.
+        // Heartbeat: registers this visitor right away, then keeps the count
+        // live. Also corrects a count frozen by a full-page cache.
         if (productId && typeof wsbData !== 'undefined' && wsbData.ajaxUrl) {
-            setInterval(function () {
+            var ping = function () {
+                if (document.hidden) return; // background tabs don't count as viewing
                 var fd = new FormData();
                 fd.append('action', 'wsb_dynamic_data');
                 fd.append('nonce', wsbData.nonce || '');
@@ -63,7 +66,9 @@
                         }
                     })
                     .catch(function () {});
-            }, interval);
+            };
+            ping();
+            setInterval(ping, Math.max(15000, interval));
         }
     }
 

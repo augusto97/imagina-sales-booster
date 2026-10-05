@@ -194,6 +194,21 @@ class WSB_Preview {
 			$demo      = true;
 		}
 
+		// A product with no sales in the period would never rank; show it as #1.
+		if ( 'best_seller_badge' === $module_id ) {
+			$cb = static function ( $rank ) use ( $product ) {
+				if ( $rank ) {
+					return $rank;
+				}
+				$cats = $product->get_category_ids();
+				$term = $cats ? get_term( $cats[0], 'product_cat' ) : null;
+				return array( 'rank' => 1, 'category' => ( $term && ! is_wp_error( $term ) ) ? $term->name : '' );
+			};
+			add_filter( 'wsb/best_seller_badge/rank', $cb );
+			$filters[] = array( 'wsb/best_seller_badge/rank', $cb );
+			$demo      = true;
+		}
+
 		if ( isset( $needs_siblings[ $module_id ] ) ) {
 			list( $hook, $minimum, $want ) = $needs_siblings[ $module_id ];
 

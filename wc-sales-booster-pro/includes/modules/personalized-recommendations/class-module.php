@@ -136,7 +136,7 @@ class WSB_Module_Personalized_Recommendations {
                                     <?php endif; ?>
                                 </div>
                             </a>
-                            <?php if ( $s['show_button'] && $rec->is_purchasable() && $rec->is_in_stock() ) : ?>
+                            <?php if ( $s['show_button'] && $rec->is_purchasable() && $rec->is_in_stock() && $rec->supports( 'ajax_add_to_cart' ) ) : ?>
                                 <button class="wsb-recs__btn"
                                         data-wsb-add-to-cart="<?php echo esc_attr( $rec->get_id() ); ?>">
                                     <?php echo esc_html( $s['button_text'] ); ?>

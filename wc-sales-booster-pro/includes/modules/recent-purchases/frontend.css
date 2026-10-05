@@ -18,8 +18,8 @@
 }
 
 /* Position variants */
-.wsb-recent-purchases--bottom-left  { bottom: 20px; left: 20px; }
-.wsb-recent-purchases--bottom-right { bottom: 20px; right: 20px; }
+.wsb-recent-purchases--bottom-left  { bottom: calc(20px + var(--wsb-bottom-offset, 0px)); left: 20px; }
+.wsb-recent-purchases--bottom-right { bottom: calc(20px + var(--wsb-bottom-offset, 0px)); right: 20px; }
 .wsb-recent-purchases--top-left     { top: 20px; left: 20px; }
 .wsb-recent-purchases--top-right    { top: 20px; right: 20px; }
 
@@ -133,7 +133,7 @@
 @media (max-width: 480px) {
     .wsb-recent-purchases { width: calc(100vw - 24px); }
     .wsb-recent-purchases--bottom-left,
-    .wsb-recent-purchases--bottom-right { bottom: 12px; left: 12px; right: auto; }
+    .wsb-recent-purchases--bottom-right { bottom: calc(12px + var(--wsb-bottom-offset, 0px)); left: 12px; right: auto; }
     .wsb-recent-purchases--top-left,
     .wsb-recent-purchases--top-right { top: 12px; left: 12px; right: auto; }
     .wsb-recent-purchases__notification { padding: 10px 12px; gap: 10px; }

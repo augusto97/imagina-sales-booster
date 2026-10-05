@@ -45,7 +45,7 @@
      */
     function init() {
         document.addEventListener( 'click', function ( e ) {
-            const header = e.target.closest( '[data-wsb-gb-toggle]' );
+            const header = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-gb-toggle]' );
             if ( header ) {
                 e.preventDefault();
                 toggleItem( header );
@@ -57,7 +57,7 @@
                 return;
             }
 
-            const header = e.target.closest( '[data-wsb-gb-toggle]' );
+            const header = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-gb-toggle]' );
             if ( header ) {
                 e.preventDefault();
                 toggleItem( header );

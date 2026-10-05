@@ -79,7 +79,7 @@
 
     function init() {
         document.addEventListener( 'submit', function ( e ) {
-            var form = e.target.closest( '[data-wsb-bis-form]' );
+            var form = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-bis-form]' );
             if ( form ) {
                 e.preventDefault();
                 handleSubmit( form );
