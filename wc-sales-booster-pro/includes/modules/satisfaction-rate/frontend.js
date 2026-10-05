@@ -41,7 +41,7 @@
      * Initialize all satisfaction rate elements on the page.
      */
     function init() {
-        var elements = document.querySelectorAll( '[data-wsb-satisfaction-rate]' );
+        var elements = document.querySelectorAll( '[data-wsb-module="satisfaction_rate"]' );
 
         if ( ! elements.length ) {
             return;

@@ -139,6 +139,14 @@ class WSB_Preview {
 			$demo      = true;
 		}
 
+		// Satisfaction Rate: a product without enough reviews previews with the
+		// sample values from its settings (never used on the storefront).
+		if ( 'satisfaction_rate' === $module_id ) {
+			add_filter( 'wsb/satisfaction_rate/sample', '__return_true' );
+			$filters[] = array( 'wsb/satisfaction_rate/sample', '__return_true' );
+			$demo      = true;
+		}
+
 		// Visitors Counter: the admin is the only viewer; preview a sample figure.
 		if ( 'visitors_counter' === $module_id ) {
 			$cb = static function ( $count ) {

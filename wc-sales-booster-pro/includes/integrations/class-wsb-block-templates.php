@@ -85,6 +85,11 @@ class WSB_Block_Templates {
 		add_action( 'woocommerce_single_product_summary', array( $this, 'mark_classic' ), 1 );
 
 		add_filter( 'render_block', array( $this, 'inject_modules' ), 10, 2 );
+
+		// Product grids built from blocks (related products under a product,
+		// Product Collection anywhere) do not fire the classic loop hooks:
+		// put the Best Seller badge on each card's image.
+		add_filter( 'render_block_woocommerce/product-image', array( $this, 'badge_on_grid_image' ), 10, 3 );
 	}
 
 	/**
@@ -108,6 +113,13 @@ class WSB_Block_Templates {
 
 		$block_name = $block['blockName'] ?? '';
 		if ( '' === $block_name || 0 !== strpos( $block_name, 'woocommerce/' ) ) {
+			return $block_content;
+		}
+
+		// Only the single product's own blocks: not shop/category grids, nor
+		// the related-products collection under a product (their price and
+		// add-to-cart blocks belong to other products).
+		if ( ! is_product() || ! empty( $block['attrs']['isDescendentOfQueryLoop'] ) ) {
 			return $block_content;
 		}
 
@@ -160,6 +172,43 @@ class WSB_Block_Templates {
 		}
 
 		return $before . $block_content . $after;
+	}
+
+	/**
+	 * Best Seller badge over a grid card's image (block-built product grids).
+	 *
+	 * @param string   $html     Rendered image block.
+	 * @param array    $parsed   Parsed block.
+	 * @param WP_Block $instance Block instance (its context holds the product ID).
+	 * @return string
+	 */
+	public function badge_on_grid_image( $html, $parsed, $instance = null ) {
+		if ( empty( $parsed['attrs']['isDescendentOfQueryLoop'] ) || ! $instance || empty( $instance->context['postId'] ) ) {
+			return $html;
+		}
+		$config = $this->module_manager->get_config( 'best_seller_badge' );
+		if ( empty( $config['enabled'] ) || ! ( $config['settings']['show_on_catalog'] ?? true ) ) {
+			return $html;
+		}
+		$card = wc_get_product( (int) $instance->context['postId'] );
+		if ( ! $card ) {
+			return $html;
+		}
+
+		global $product;
+		$previous = $product;
+		$product  = $card;
+		ob_start();
+		$this->module_manager->render_module( 'best_seller_badge' ); // once per product
+		$badge   = (string) ob_get_clean();
+		$product = $previous;
+
+		if ( '' === trim( $badge ) ) {
+			return $html;
+		}
+		// Inside the image wrapper so it sits on the picture's corner.
+		$pos = strrpos( $html, '</div>' );
+		return false === $pos ? $badge . $html : substr( $html, 0, $pos ) . $badge . substr( $html, $pos );
 	}
 
 	/**

@@ -650,8 +650,9 @@ class WSB_Module_Manager {
                 // Product-template hook: single product pages only.
                 if ( ! $is_single ) {
                     // Best Seller Badge opts into the catalog separately.
+                    // Same default as the hook registration: on unless turned off.
                     $catalog_optin = 'best_seller_badge' === $module_id
-                        && ! empty( $config['settings']['show_on_catalog'] );
+                        && ( $config['settings']['show_on_catalog'] ?? true );
                     if ( ! $catalog_optin || ! $is_archive ) {
                         continue;
                     }

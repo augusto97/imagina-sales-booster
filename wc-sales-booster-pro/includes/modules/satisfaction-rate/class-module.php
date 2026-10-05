@@ -20,6 +20,7 @@ class WSB_Module_Satisfaction_Rate {
             'show_bar'          => true,
             'show_review_count' => true,
             'count_text'        => __( 'Based on {count} reviews', 'wsb-pro' ),
+            'count_text_one'    => __( 'Based on 1 review', 'wsb-pro' ),
             'show_icon'         => true,
             'icon'              => 'thumbsup',
             'size'              => 'medium',
@@ -47,19 +48,25 @@ class WSB_Module_Satisfaction_Rate {
             'padding'       => '10px 14px',
         ) );
 
-        $product_id   = $product->get_id();
-        $review_count = $product->get_review_count();
+        $product_id = $product->get_id();
 
-        // Try real data first.
-        $rate = null;
-        if ( $review_count >= absint( $s['min_reviews'] ) ) {
-            $rate = $this->calculate_rate( $product_id, $s['formula'] );
+        // Rate and count from the same set: approved reviews with a rating.
+        $stats        = $this->calculate( $product_id, $s['formula'] );
+        $rate         = $stats['rate'];
+        $review_count = $stats['total'];
+        if ( null !== $rate && $review_count < max( 1, absint( $s['min_reviews'] ) ) ) {
+            $rate = null;
         }
 
-        // Preview mode: use configured values when no real data.
+        /**
+         * Whether sample values may stand in for missing reviews. Only the
+         * admin preview turns this on: shoppers never see invented figures.
+         *
+         * @param bool $sample Default false.
+         */
         if ( null === $rate ) {
-            if ( $s['preview_mode'] ) {
-                $rate         = absint( $s['preview_rate'] );
+            if ( apply_filters( 'wsb/satisfaction_rate/sample', false ) ) {
+                $rate         = min( 100, absint( $s['preview_rate'] ) );
                 $review_count = absint( $s['preview_count'] );
             } else {
                 return;
@@ -67,7 +74,9 @@ class WSB_Module_Satisfaction_Rate {
         }
 
         $message    = str_replace( '{rate}', $rate, $s['message'] );
-        $count_text = str_replace( '{count}', $review_count, $s['count_text'] );
+        $count_text = 1 === $review_count && '' !== trim( (string) $s['count_text_one'] )
+            ? $s['count_text_one']
+            : str_replace( '{count}', number_format_i18n( $review_count ), $s['count_text'] );
 
         // Icons.
         $icons = array(
@@ -104,7 +113,7 @@ class WSB_Module_Satisfaction_Rate {
         ?>
         <div class="wsb-satisfaction-rate <?php echo esc_attr( $size_class . ' ' . $style_class ); ?>"
              data-wsb-module="satisfaction_rate"
-             style="<?php echo $css; ?>"
+             style="<?php echo esc_attr( $css ); ?>"
              role="status">
 
             <div class="wsb-satisfaction-rate__header">
@@ -128,48 +137,50 @@ class WSB_Module_Satisfaction_Rate {
     }
 
     public function get_ajax_data( $product ): array {
-        return array( 'rate' => $this->calculate_rate( $product->get_id(), 'percentage_4plus' ) );
+        return $this->calculate( $product->get_id(), 'percentage_4plus' );
     }
 
     public function is_critical(): bool {
         return true;
     }
 
-    private function calculate_rate( int $product_id, string $formula ): ?int {
-        // Keyed by formula too: both are cached independently. Cleared when the
-        // product's review count changes (see WSB_Cron_Manager).
+    /**
+     * Satisfaction rate and the number of rated reviews behind it.
+     *
+     * @return array{rate: ?int, total: int}
+     */
+    private function calculate( int $product_id, string $formula ): array {
+        // Keyed by formula; cleared when the product's reviews change
+        // (wp_update_comment_count, see WSB_Cron_Manager).
         $cache_key = 'wsb_satisfaction_' . $product_id . '_' . ( 'average_converted' === $formula ? 'avg' : 'pct' );
         $cached    = get_transient( $cache_key );
-        if ( false !== $cached ) {
-            return (int) $cached;
+        if ( is_array( $cached ) && array_key_exists( 'rate', $cached ) ) {
+            return $cached;
         }
 
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $row = $wpdb->get_row( $wpdb->prepare(
+            "SELECT COUNT(*) AS total,
+                    SUM(CASE WHEN CAST(cm.meta_value AS UNSIGNED) >= 4 THEN 1 ELSE 0 END) AS positive,
+                    AVG(CAST(cm.meta_value AS DECIMAL(3,2))) AS average
+             FROM {$wpdb->comments} c
+             INNER JOIN {$wpdb->commentmeta} cm ON c.comment_ID = cm.comment_id AND cm.meta_key = 'rating'
+             WHERE c.comment_post_ID = %d AND c.comment_approved = '1' AND c.comment_type = 'review'
+               AND CAST(cm.meta_value AS UNSIGNED) BETWEEN 1 AND 5",
+            $product_id
+        ) );
 
-        if ( 'average_converted' === $formula ) {
-            $avg = $wpdb->get_var( $wpdb->prepare(
-                "SELECT AVG(CAST(cm.meta_value AS DECIMAL(3,2)))
-                 FROM {$wpdb->comments} c
-                 INNER JOIN {$wpdb->commentmeta} cm ON c.comment_ID = cm.comment_id AND cm.meta_key = 'rating'
-                 WHERE c.comment_post_ID = %d AND c.comment_approved = '1' AND c.comment_type = 'review'",
-                $product_id
-            ) );
-            $rate = null !== $avg ? (int) round( ( (float) $avg / 5 ) * 100 ) : null;
-        } else {
-            $row = $wpdb->get_row( $wpdb->prepare(
-                "SELECT COUNT(*) AS total, SUM(CASE WHEN cm.meta_value >= 4 THEN 1 ELSE 0 END) AS positive
-                 FROM {$wpdb->comments} c
-                 INNER JOIN {$wpdb->commentmeta} cm ON c.comment_ID = cm.comment_id AND cm.meta_key = 'rating'
-                 WHERE c.comment_post_ID = %d AND c.comment_approved = '1' AND c.comment_type = 'review'",
-                $product_id
-            ) );
-            $rate = ( $row && (int) $row->total > 0 ) ? (int) round( ( (int) $row->positive / (int) $row->total ) * 100 ) : null;
+        $total = $row ? (int) $row->total : 0;
+        $rate  = null;
+        if ( $total > 0 ) {
+            $rate = 'average_converted' === $formula
+                ? (int) round( (float) $row->average / 5 * 100 )
+                : (int) round( (int) $row->positive / $total * 100 );
         }
 
-        if ( null !== $rate ) {
-            set_transient( $cache_key, $rate, 6 * HOUR_IN_SECONDS );
-        }
-
-        return $rate;
+        $out = array( 'rate' => $rate, 'total' => $total );
+        set_transient( $cache_key, $out, 6 * HOUR_IN_SECONDS );
+        return $out;
     }
 }
