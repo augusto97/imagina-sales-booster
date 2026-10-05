@@ -9,11 +9,18 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Bought_Together {
 
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    const ENDPOINT = 'wsb_bt_add';
+
+    /** Cart item key holding { id, pct, size } for items added as a bundle. */
+    const ITEM_KEY = 'wsb_bundle';
+
+    /** Defaults shared by render() and the endpoint. */
+    private static function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'max_products'       => 3,
             'analysis_period'    => '90',
             'discount_percent'   => 0,
+            'fee_label'          => __( 'Bundle discount', 'wsb-pro' ),
             'section_title'      => __( 'Frequently Bought Together', 'wsb-pro' ),
             'this_item_text'     => __( 'This item', 'wsb-pro' ),
             'total_text'         => __( 'Total:', 'wsb-pro' ),
@@ -28,6 +35,177 @@ class WSB_Module_Bought_Together {
             'margin_top'         => 16,
             'margin_bottom'      => 16,
         ) );
+    }
+
+    private static function config(): array {
+        $config = json_decode( (string) get_option( 'wsb_module_bought_together', '{}' ), true );
+        return is_array( $config ) ? $config : array();
+    }
+
+    /**
+     * Bundle endpoint + the discount that the block advertises.
+     */
+    public static function register_hooks(): void {
+        add_action( 'wc_ajax_' . self::ENDPOINT, array( __CLASS__, 'ajax_add_bundle' ) );
+        add_action( 'woocommerce_cart_calculate_fees', array( __CLASS__, 'apply_bundle_discount' ) );
+    }
+
+    /**
+     * Add the current product and the selected suggestions in one request.
+     *
+     * Only products this block actually suggests for the main product are
+     * accepted, so the bundle discount cannot be claimed for arbitrary items.
+     */
+    public static function ajax_add_bundle(): void {
+        check_ajax_referer( 'wsb_bt_add', 'nonce' );
+
+        $config = self::config();
+        $main   = isset( $_POST['main'] ) ? wc_get_product( absint( $_POST['main'] ) ) : null;
+        if ( empty( $config['enabled'] ) || ! $main || ! function_exists( 'WC' ) || ! WC()->cart ) {
+            wp_send_json( array( 'success' => false, 'messages' => array( __( 'These products could not be added.', 'wsb-pro' ) ) ) );
+        }
+
+        $s       = self::settings( $config );
+        // Every product the block could have shown for this product. Related
+        // products come back in random order, so re-running the selection
+        // would not reproduce what the shopper saw.
+        /** This filter is documented in render(). */
+        $suggested = apply_filters( 'wsb/bought_together/suggestions', ( new self() )->get_suggestion_products( $main, $s ), $main );
+        $allowed   = array_merge(
+            array_map( static function ( $p ) { return $p->get_id(); }, (array) $suggested ),
+            ( new self() )->candidate_ids( $main, $s )
+        );
+        $ids     = isset( $_POST['ids'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['ids'] ) ) : array();
+        $ids     = array_values( array_unique( array_intersect( $ids, $allowed ) ) );
+        // Only one-click products (simple, in stock): never a variable parent
+        // without a variation.
+        $ids     = array_values( array_filter( $ids, static function ( $id ) {
+            return self::can_bundle( wc_get_product( $id ) );
+        } ) );
+
+        // The current product, as the variation chosen in the page's form.
+        $variation_id = 0;
+        $variation    = array();
+        if ( $main->is_type( 'variable' ) ) {
+            $variation_id = isset( $_POST['variation_id'] ) ? absint( $_POST['variation_id'] ) : 0;
+            $v            = $variation_id ? wc_get_product( $variation_id ) : null;
+            if ( ! $v || $v->get_parent_id() !== $main->get_id() ) {
+                wp_send_json( array( 'success' => false, 'messages' => array( __( 'Please choose the product options first.', 'wsb-pro' ) ) ) );
+            }
+            foreach ( (array) wp_unslash( $_POST['variation'] ?? array() ) as $k => $val ) {
+                if ( 0 === strpos( (string) $k, 'attribute_' ) ) {
+                    $variation[ sanitize_title( $k ) ] = wc_clean( $val );
+                }
+            }
+        }
+
+        $pct    = max( 0, min( 90, floatval( $s['discount_percent'] ) ) );
+        $bundle = array( 'id' => wp_generate_uuid4(), 'pct' => $pct, 'size' => 1 + count( $ids ) );
+        $data   = $pct > 0 && $ids ? array( self::ITEM_KEY => $bundle ) : array();
+
+        wc_clear_notices();
+        $keys  = array();
+        $lines = array_merge( array( array( $main->get_id(), $variation_id, $variation ) ), array_map( static function ( $id ) { return array( $id, 0, array() ); }, $ids ) );
+        foreach ( $lines as $line ) {
+            list( $pid, $vid, $attrs ) = $line;
+            if ( ! apply_filters( 'woocommerce_add_to_cart_validation', true, $pid, 1, $vid, $attrs ) ) {
+                continue;
+            }
+            $key = WC()->cart->add_to_cart( $pid, 1, $vid, $attrs, $data );
+            if ( $key ) {
+                $keys[ $key ] = 1;
+                do_action( 'woocommerce_ajax_added_to_cart', $pid );
+            } elseif ( ! $keys ) {
+                break; // the current product could not be added: add nothing
+            }
+        }
+
+        $errors = wc_get_notices( 'error' );
+        wc_clear_notices();
+        if ( ! $keys ) {
+            $messages = array();
+            foreach ( $errors as $n ) {
+                $messages[] = trim( html_entity_decode( wp_strip_all_tags( is_array( $n ) ? ( $n['notice'] ?? '' ) : (string) $n ), ENT_QUOTES, 'UTF-8' ) );
+            }
+            wp_send_json( array( 'success' => false, 'messages' => $messages ?: array( __( 'These products could not be added.', 'wsb-pro' ) ) ) );
+        }
+
+        // Partially added: the discount needs the whole bundle.
+        if ( $data && count( $keys ) < $bundle['size'] ) {
+            foreach ( array_keys( $keys ) as $key ) {
+                if ( isset( WC()->cart->cart_contents[ $key ][ self::ITEM_KEY ] ) ) {
+                    unset( WC()->cart->cart_contents[ $key ][ self::ITEM_KEY ] );
+                }
+            }
+            WC()->cart->set_session();
+        }
+
+        $items = array();
+        if ( class_exists( 'WSB_Module_Added_To_Cart_Popup' ) ) {
+            foreach ( array_keys( $keys ) as $key ) {
+                $item = WC()->cart->get_cart_item( $key );
+                if ( $item ) {
+                    $items[] = WSB_Module_Added_To_Cart_Popup::describe_item( $item, 1 );
+                }
+            }
+            $summary = WSB_Module_Added_To_Cart_Popup::cart_summary( true );
+        } else {
+            $summary = array( 'count' => WC()->cart->get_cart_contents_count() );
+        }
+
+        wp_send_json( array_merge( array( 'success' => true, 'items' => $items, 'partial' => count( $keys ) < count( $lines ) ), $summary ) );
+    }
+
+    /**
+     * The advertised bundle discount, as a cart fee: applies while every item
+     * of the bundle is still in the cart, on one unit of each.
+     *
+     * @param WC_Cart $cart Cart.
+     */
+    public static function apply_bundle_discount( $cart ): void {
+        $groups = array();
+        foreach ( $cart->get_cart() as $item ) {
+            if ( empty( $item[ self::ITEM_KEY ]['id'] ) ) {
+                continue;
+            }
+            $b = $item[ self::ITEM_KEY ];
+            $groups[ $b['id'] ]['bundle']  = $b;
+            $groups[ $b['id'] ]['items'][] = $item;
+        }
+
+        $amount = 0.0;
+        foreach ( $groups as $g ) {
+            if ( count( $g['items'] ) < (int) $g['bundle']['size'] ) {
+                continue; // something was removed: no bundle any more
+            }
+            foreach ( $g['items'] as $item ) {
+                $amount += (float) wc_get_price_excluding_tax( $item['data'] ) * (float) $g['bundle']['pct'] / 100;
+            }
+        }
+
+        if ( $amount > 0 ) {
+            $s = self::settings( self::config() );
+            // Taxable: WooCommerce reduces the tax in proportion, so the
+            // shopper saves exactly the advertised percentage.
+            $cart->add_fee( $s['fee_label'], -1 * round( $amount, wc_get_price_decimals() ), true );
+        }
+    }
+
+    /**
+     * Price shown and summed in the block, following the "display prices
+     * including/excluding tax" setting like the rest of the shop.
+     */
+    private static function display_price( WC_Product $p ): float {
+        return (float) wc_get_price_to_display( $p );
+    }
+
+    public function render( $product, array $config ): void {
+        // The current product is always part of the bundle.
+        if ( ! $product->is_purchasable() || ! $product->is_in_stock() || $product->is_type( array( 'grouped', 'external' ) ) ) {
+            return;
+        }
+
+        $s = self::settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'default',
@@ -57,7 +235,7 @@ class WSB_Module_Bought_Together {
         $discount     = floatval( $s['discount_percent'] );
         $all_products = array_merge( array( $product ), $suggestions );
         $total        = 0.0;
-        foreach ( $all_products as $p ) $total += floatval( $p->get_price() );
+        foreach ( $all_products as $p ) $total += self::display_price( $p );
         $final_total = $discount > 0 ? $total - ( $total * $discount / 100 ) : $total;
         $save_text   = str_replace( '{percent}', $discount, $s['save_text'] );
         $style       = in_array( $d['style'], array( 'default', 'amazon', 'temu', 'aliexpress', 'mercadolibre' ), true ) ? $d['style'] : 'default';
@@ -104,7 +282,7 @@ class WSB_Module_Bought_Together {
                     <div class="wsb-bt__card<?php echo $is_current ? ' wsb-bt__card--current' : ''; ?>"
                          <?php if ( $is_current && $p->is_type( 'variable' ) ) echo 'data-wsb-bt-variable="1"'; ?>
                          data-wsb-bt-product-id="<?php echo esc_attr( $p->get_id() ); ?>"
-                         data-wsb-bt-price="<?php echo esc_attr( $p->get_price() ); ?>">
+                         data-wsb-bt-price="<?php echo esc_attr( self::display_price( $p ) ); ?>">
                         <label class="wsb-bt__check">
                             <input type="checkbox" data-wsb-bt-check checked <?php if ( $is_current ) echo 'disabled'; ?>>
                         </label>
@@ -125,9 +303,9 @@ class WSB_Module_Bought_Together {
                     <div class="wsb-bt__card<?php echo $is_current ? ' wsb-bt__card--current' : ''; ?>"
                          <?php if ( $is_current && $p->is_type( 'variable' ) ) echo 'data-wsb-bt-variable="1"'; ?>
                          data-wsb-bt-product-id="<?php echo esc_attr( $p->get_id() ); ?>"
-                         data-wsb-bt-price="<?php echo esc_attr( $p->get_price() ); ?>">
+                         data-wsb-bt-price="<?php echo esc_attr( self::display_price( $p ) ); ?>">
                         <div class="wsb-bt__img"><?php echo $p->get_image( 'woocommerce_thumbnail' ); // phpcs:ignore ?></div>
-                        <span class="wsb-bt__price"><?php echo wp_kses_post( wc_price( $p->get_price() ) ); ?></span>
+                        <span class="wsb-bt__price"><?php echo wp_kses_post( wc_price( self::display_price( $p ) ) ); ?></span>
                         <?php if ( $is_current ) : ?><span class="wsb-bt__tag"><?php echo esc_html( $s['this_item_text'] ); ?></span><?php endif; ?>
                     </div>
                 <?php endforeach; ?>
@@ -141,7 +319,7 @@ class WSB_Module_Bought_Together {
                     <div class="wsb-bt__item<?php echo $is_current ? ' wsb-bt__item--current' : ''; ?>"
                          <?php if ( $is_current && $p->is_type( 'variable' ) ) echo 'data-wsb-bt-variable="1"'; ?>
                          data-wsb-bt-product-id="<?php echo esc_attr( $p->get_id() ); ?>"
-                         data-wsb-bt-price="<?php echo esc_attr( $p->get_price() ); ?>">
+                         data-wsb-bt-price="<?php echo esc_attr( self::display_price( $p ) ); ?>">
                         <label class="wsb-bt__check">
                             <input type="checkbox" data-wsb-bt-check checked <?php if ( $is_current ) echo 'disabled'; ?>>
                         </label>
@@ -165,7 +343,7 @@ class WSB_Module_Bought_Together {
                     <div class="wsb-bt__card<?php echo $is_current ? ' wsb-bt__card--current' : ''; ?>"
                          <?php if ( $is_current && $p->is_type( 'variable' ) ) echo 'data-wsb-bt-variable="1"'; ?>
                          data-wsb-bt-product-id="<?php echo esc_attr( $p->get_id() ); ?>"
-                         data-wsb-bt-price="<?php echo esc_attr( $p->get_price() ); ?>">
+                         data-wsb-bt-price="<?php echo esc_attr( self::display_price( $p ) ); ?>">
                         <div class="wsb-bt__img"><?php echo $p->get_image( 'woocommerce_thumbnail' ); // phpcs:ignore ?></div>
                         <p class="wsb-bt__name"><?php echo esc_html( $p->get_name() ); ?></p>
                         <span class="wsb-bt__price"><?php echo wp_kses_post( $p->get_price_html() ); ?></span>
@@ -177,6 +355,9 @@ class WSB_Module_Bought_Together {
             <div class="wsb-bt__footer">
                 <div class="wsb-bt__total">
                     <span class="wsb-bt__total-label"><?php echo esc_html( $s['total_text'] ); ?></span>
+                    <?php if ( $discount > 0 ) : ?>
+                    <del class="wsb-bt__total-regular" data-wsb-bt-regular><?php echo wp_kses_post( wc_price( $total ) ); ?></del>
+                    <?php endif; ?>
                     <span class="wsb-bt__total-amount" data-wsb-bt-total><?php echo wp_kses_post( wc_price( $final_total ) ); ?></span>
                     <?php if ( $discount > 0 ) : ?>
                     <span class="wsb-bt__save"><?php echo esc_html( $save_text ); ?></span>
@@ -184,6 +365,8 @@ class WSB_Module_Bought_Together {
                 </div>
                 <p class="wsb-bt__note" data-wsb-bt-note hidden><?php esc_html_e( 'Choose the product options above first.', 'wsb-pro' ); ?></p>
                 <button type="button" class="wsb-bt__btn" data-wsb-bt-add
+                    data-wsb-bt-main="<?php echo esc_attr( $product->get_id() ); ?>"
+                    data-wsb-bt-endpoint="<?php echo esc_attr( WC_AJAX::get_endpoint( self::ENDPOINT ) ); ?>"
                     data-wsb-bt-nonce="<?php echo esc_attr( wp_create_nonce( 'wsb_bt_add' ) ); ?>"
                     data-wsb-bt-adding="<?php echo esc_attr( $s['adding_text'] ); ?>"
                     data-wsb-bt-added="<?php echo esc_attr( $s['added_text'] ); ?>">
@@ -197,7 +380,7 @@ class WSB_Module_Bought_Together {
     public function get_ajax_data( $product ): array { return array(); }
     public function is_critical(): bool { return false; }
 
-    private function get_suggestion_products( $product, array $s ): array {
+    public function get_suggestion_products( $product, array $s ): array {
         $max = absint( $s['max_products'] );
         $pid = $product->get_id();
 
@@ -251,6 +434,22 @@ class WSB_Module_Bought_Together {
     }
 
     /**
+     * All products the block may suggest for a product (any source, no
+     * random sampling) — used to validate a bundle request.
+     *
+     * @return int[]
+     */
+    private function candidate_ids( $product, array $s ): array {
+        $pid = $product->get_id();
+        $ids = array_map( 'absint', array_filter( explode( ',', (string) ( $s['manual_product_ids'] ?? '' ) ) ) );
+        $ids = array_merge( $ids, $this->get_copurchased( $pid, 20, absint( $s['analysis_period'] ) ), $product->get_cross_sell_ids() );
+        if ( ! empty( $s['show_related'] ) ) {
+            $ids = array_merge( $ids, wc_get_related_products( $pid, 100 ) );
+        }
+        return array_values( array_unique( array_diff( array_map( 'intval', $ids ), array( $pid ) ) ) );
+    }
+
+    /**
      * Whether a suggestion can be added with one click: visible, purchasable,
      * in stock and addable through WooCommerce's AJAX endpoint (simple
      * products — a variable one needs options chosen first).
@@ -263,30 +462,61 @@ class WSB_Module_Bought_Together {
             && $p->supports( 'ajax_add_to_cart' );
     }
 
+    /**
+     * Products most often bought in the same orders as this one.
+     *
+     * One indexed query on WooCommerce's order-product lookup table (all
+     * orders of the period, HPOS-safe); falls back to the order CRUD on
+     * stores without analytics tables. Cached 6 hours.
+     */
     private function get_copurchased( int $pid, int $max, int $days ): array {
+        global $wpdb;
+
         $key = 'wsb_bt_' . $pid . '_' . $days;
         $cached = get_transient( $key );
-        if ( false !== $cached ) return array_slice( $cached, 0, $max );
+        if ( is_array( $cached ) ) return array_slice( $cached, 0, $max );
 
-        $after = gmdate( 'Y-m-d', strtotime( "-{$days} days" ) );
-        $orders = wc_get_orders( array(
-            'status' => array( 'wc-completed', 'wc-processing' ),
-            'date_after' => $after, 'limit' => 200, 'return' => 'ids',
-        ) );
+        $since  = gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS );
+        $lookup = $wpdb->prefix . 'wc_order_product_lookup';
+        $stats  = $wpdb->prefix . 'wc_order_stats';
+        $result = array();
 
-        $co = array();
-        foreach ( $orders as $oid ) {
-            $order = wc_get_order( $oid );
-            if ( ! $order ) continue;
-            $pids = array();
-            foreach ( $order->get_items() as $item ) $pids[] = $item->get_product_id();
-            if ( ! in_array( $pid, $pids, true ) ) continue;
-            foreach ( $pids as $p ) {
-                if ( $p !== $pid ) $co[ $p ] = ( $co[ $p ] ?? 0 ) + 1;
-            }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $lookup ) ) === $lookup ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $result = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
+                "SELECT l.product_id
+                 FROM {$lookup} l
+                 INNER JOIN {$lookup} mine ON mine.order_id = l.order_id AND mine.product_id = %d
+                 INNER JOIN {$stats} s ON s.order_id = l.order_id
+                 WHERE l.product_id <> %d
+                   AND l.date_created >= %s
+                   AND s.status IN ('wc-completed','wc-processing')
+                 GROUP BY l.product_id
+                 ORDER BY COUNT(DISTINCT l.order_id) DESC
+                 LIMIT 20",
+                $pid, $pid, $since
+            ) ) );
         }
-        arsort( $co );
-        $result = array_keys( $co );
+
+        if ( ! $result ) {
+            $orders = wc_get_orders( array(
+                'status' => array( 'wc-completed', 'wc-processing' ),
+                'date_after' => gmdate( 'Y-m-d', time() - $days * DAY_IN_SECONDS ), 'limit' => 200, 'return' => 'objects',
+            ) );
+            $co = array();
+            foreach ( $orders as $order ) {
+                $pids = array();
+                foreach ( $order->get_items() as $item ) $pids[] = (int) $item->get_product_id();
+                if ( ! in_array( $pid, $pids, true ) ) continue;
+                foreach ( array_unique( $pids ) as $p ) {
+                    if ( $p !== $pid ) $co[ $p ] = ( $co[ $p ] ?? 0 ) + 1;
+                }
+            }
+            arsort( $co );
+            $result = array_slice( array_keys( $co ), 0, 20 );
+        }
+
         set_transient( $key, $result, 6 * HOUR_IN_SECONDS );
         return array_slice( $result, 0, $max );
     }

@@ -1599,7 +1599,14 @@ const bought_together = {
             default: 0,
             min: 0,
             max: 50,
-            hint: '0 = no discount. When set, shows a "Save X%" badge.',
+            hint: '0 = no discount. When set, the block shows the discounted total and the discount is applied in the cart when the bundle is added.',
+        },
+        {
+            key: 'fee_label',
+            label: 'Discount Label in Cart',
+            type: 'text',
+            default: 'Bundle discount',
+            hint: 'Name of the discount line in cart and checkout. Applied while every product of the bundle stays in the cart. Example: "Descuento por paquete"',
         },
         // ── Texts (all editable) ──
         {
@@ -1652,7 +1659,7 @@ const bought_together = {
         },
         {
             key: 'manual_product_ids',
-            label: 'Manual Product IDs (fallback)',
+            label: 'Manual Product IDs',
             type: 'text',
             default: '',
             hint: 'Comma-separated IDs. Used first if set, otherwise shows co-purchased or cross-sell products.',
