@@ -3527,7 +3527,7 @@ const clip_coupon = {
         {
             key: 'info_setup',
             type: 'info',
-            text: 'To use this module: Go to Marketing > Coupons > Edit a coupon > check "✂️ Show as Clip Coupon". That coupon will appear as a clippable checkbox on product pages where it\'s valid.',
+            text: 'To use this module: Go to Marketing > Coupons > Edit a coupon > check "✂️ Show as Clip Coupon". It appears on product pages where it is valid. One click clips it without reloading: it is applied to the cart right away, or automatically as soon as the cart qualifies (product added, minimum spend reached).',
         },
         { key: 'divider_texts', label: 'Texts', type: 'divider' },
         {
@@ -3550,6 +3550,27 @@ const clip_coupon = {
             type: 'text',
             default: 'Could not apply coupon',
             hint: 'Shown if the coupon fails to apply. Example: "No se pudo aplicar el cupón"',
+        },
+        {
+            key: 'text_pending',
+            label: 'Clipped Text (applies at checkout)',
+            type: 'text',
+            default: 'Coupon clipped! Discount applied at checkout',
+            hint: 'Shown when the coupon is clipped but the cart is still empty: it is applied automatically when the product is added. Example: "¡Cupón guardado! Se aplica al pagar"',
+        },
+        {
+            key: 'text_min',
+            label: 'Minimum Spend Text',
+            type: 'text',
+            default: 'Coupon clipped! Add {amount} more to activate',
+            hint: '{amount} = what is still missing to reach the coupon\'s minimum spend. Example: "¡Guardado! Agrega {amount} más para activarlo"',
+        },
+        {
+            key: 'text_exhausted',
+            label: 'Exhausted Text',
+            type: 'text',
+            default: 'Coupon exhausted',
+            hint: 'Shown (disabled) when the coupon has reached its usage limit. Example: "Cupón agotado"',
         },
         { key: 'divider_style_texts', label: 'Style-specific Texts', type: 'divider' },
         {

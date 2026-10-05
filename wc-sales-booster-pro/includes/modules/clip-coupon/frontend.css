@@ -106,7 +106,7 @@
 
 /* ── Spinner ── */
 .wsb-cc__spinner {
-    display: inline-block;
+    display: none;
     width: 14px;
     height: 14px;
     border: 2px solid var(--wsb-cc-border, #86EFAC);
@@ -119,6 +119,17 @@
 
 @keyframes wsb-cc-spin { to { transform: rotate(360deg); } }
 .wsb-cc--loading { opacity: .7; pointer-events: none; }
+.wsb-cc--loading .wsb-cc__spinner { display: inline-block; }
+
+/* Clipped, waiting for the cart to qualify (empty cart / minimum spend). */
+.wsb-cc--pending .wsb-cc__text { font-weight: 600; }
+
+/* Usage limit reached: shown, but not clippable. */
+.wsb-cc--exhausted { opacity: .6; filter: grayscale(1); cursor: not-allowed; border-style: dashed; }
+.wsb-cc--exhausted .wsb-cc__label { cursor: not-allowed; }
+
+.wsb-cc--error { border-color: #EF4444; }
+.wsb-cc--error .wsb-cc__text { color: #B91C1C; }
 
 
 /* ═══════════════════════════════════════════════════════
