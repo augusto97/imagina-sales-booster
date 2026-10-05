@@ -151,3 +151,19 @@
 @media (max-width: 480px) {
     .wsb-fsb { font-size: 12px; }
 }
+
+.wsb-fsb[hidden] { display: none; }
+
+/* Threshold just reached (cart changed on the page): a short pop. */
+@keyframes wsb-fsb-pop {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.03); }
+    100% { transform: scale(1); }
+}
+.wsb-fsb--celebrate { animation: wsb-fsb-pop .5s ease-out; }
+.wsb-fsb--celebrate .wsb-fsb__icon { display: inline-block; animation: wsb-fsb-pop .5s ease-out 2; }
+
+@media (prefers-reduced-motion: reduce) {
+    .wsb-fsb__fill { transition: none; }
+    .wsb-fsb--celebrate, .wsb-fsb--celebrate .wsb-fsb__icon { animation: none; }
+}

@@ -1,194 +1,95 @@
 /**
- * Free Shipping Bar – Frontend JavaScript
+ * Free Shipping Bar — Frontend JS
  *
- * Polls for cart updates via WSB AJAX endpoint, updates progress bar
- * and message dynamically. Listens for WooCommerce added_to_cart event.
- * Vanilla ES6+, no jQuery.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * The bar is rendered by PHP with the cart as it was on page load. Whenever
+ * the cart changes on the page (AJAX add to cart, popup, sticky bar, bundles,
+ * coupons, mini-cart removal) it asks the server for the new state — computed
+ * exactly like WooCommerce's Free Shipping rule — and updates in place.
+ * No polling: it also refreshes when the shopper returns to the tab or comes
+ * back via the browser's back button, the two ways the cart can change
+ * elsewhere.
  */
-
 ( function () {
     'use strict';
 
-    /** @type {number|null} Poll interval ID. */
-    let pollInterval = null;
+    var timer = null;
 
-    /** @type {boolean} Whether the threshold was previously met. */
-    let wasMet = false;
-
-    /**
-     * Find all free shipping bar instances on the page.
-     *
-     * @return {NodeList}
-     */
-    function getBars() {
+    function bars() {
         return document.querySelectorAll( '[data-wsb-fsb]' );
     }
 
-    /**
-     * Update a single free shipping bar with new data.
-     *
-     * @param {HTMLElement} bar  The bar container element.
-     * @param {Object}      data The update data from AJAX.
-     */
-    function updateBar( bar, data ) {
-        const fill    = bar.querySelector( '[data-wsb-fsb-fill]' );
-        const message = bar.querySelector( '[data-wsb-fsb-message]' );
-        const isMet   = data.is_met;
-
-        // Update progress bar width.
-        if ( fill ) {
-            fill.style.width = data.progress + '%';
-            fill.setAttribute( 'aria-valuenow', data.progress );
-        }
-
-        // Update message text.
-        if ( message && data.message ) {
-            message.innerHTML = data.message;
-        }
-
-        // Toggle complete class.
-        if ( isMet ) {
-            bar.classList.add( 'wsb-shipping-bar--complete' );
-        } else {
-            bar.classList.remove( 'wsb-shipping-bar--complete' );
-        }
-
-        // Trigger celebration if threshold was just reached.
-        if ( isMet && ! wasMet ) {
-            triggerCelebration( bar );
-        }
-
-        wasMet = isMet;
-    }
-
-    /**
-     * Trigger the celebration animation when threshold is reached.
-     *
-     * @param {HTMLElement} bar The bar container element.
-     */
-    function triggerCelebration( bar ) {
-        // Remove existing celebration if any.
-        const existing = bar.querySelector( '[data-wsb-fsb-celebration]' );
-        if ( existing ) {
-            existing.remove();
-        }
-
-        // Create sparkle elements.
-        const celebration = document.createElement( 'div' );
-        celebration.className = 'wsb-shipping-bar__celebration';
-        celebration.setAttribute( 'data-wsb-fsb-celebration', '' );
-        celebration.setAttribute( 'aria-hidden', 'true' );
-
-        for ( let i = 0; i < 3; i++ ) {
-            const sparkle = document.createElement( 'span' );
-            sparkle.className = 'wsb-shipping-bar__sparkle';
-            celebration.appendChild( sparkle );
-        }
-
-        bar.appendChild( celebration );
-
-        // Remove celebration after animation completes.
-        setTimeout( function () {
-            if ( celebration.parentNode ) {
-                celebration.remove();
-            }
-        }, 2000 );
-    }
-
-    /**
-     * Fetch updated shipping bar data via the WSB AJAX endpoint.
-     */
-    function fetchUpdate() {
-        const bars = getBars();
-        if ( ! bars.length ) {
+    function update( bar, data ) {
+        if ( data.hidden ) {
+            bar.hidden = true;
             return;
         }
+        bar.hidden = false;
 
-        const bar       = bars[0];
-        const productId = bar.getAttribute( 'data-product-id' ) || '0';
+        var fill    = bar.querySelector( '[data-wsb-fsb-fill]' );
+        var track   = bar.querySelector( '[data-wsb-fsb-track]' );
+        var message = bar.querySelector( '[data-wsb-fsb-message]' );
+        var wasMet  = bar.classList.contains( 'wsb-fsb--complete' );
 
-        // Use the consolidated WSB AJAX endpoint.
-        const ajaxUrl = ( typeof wsb_ajax !== 'undefined' && wsb_ajax.url )
-            ? wsb_ajax.url
-            : '/wp-admin/admin-ajax.php';
+        if ( fill ) fill.style.width = data.progress + '%';
+        if ( track ) track.setAttribute( 'aria-valuenow', Math.round( data.progress ) );
+        // Server-side sanitised (wp_kses_post) — may contain <strong>.
+        if ( message && typeof data.message === 'string' ) message.innerHTML = data.message;
 
-        const nonce = ( typeof wsb_ajax !== 'undefined' && wsb_ajax.nonce )
-            ? wsb_ajax.nonce
-            : '';
+        bar.classList.toggle( 'wsb-fsb--complete', !! data.is_met );
+        var color = data.is_met ? bar.dataset.colorComplete : bar.dataset.colorFill;
+        if ( color ) bar.style.setProperty( '--wsb-fsb-bar-fill', color );
 
-        const body = new FormData();
-        body.append( 'action', 'wsb_dynamic_data' );
-        body.append( 'nonce', nonce );
-        body.append( 'data', JSON.stringify( {
-            product_id: parseInt( productId, 10 ),
-            modules: [ 'free_shipping_bar' ]
-        } ) );
-
-        fetch( ajaxUrl, {
-            method: 'POST',
-            credentials: 'same-origin',
-            body: body
-        } )
-            .then( function ( response ) {
-                return response.json();
-            } )
-            .then( function ( json ) {
-                if ( json.success && json.data && json.data.free_shipping_bar ) {
-                    bars.forEach( function ( b ) {
-                        updateBar( b, json.data.free_shipping_bar );
-                    } );
-                }
-            } )
-            .catch( function () {
-                // Silently fail; the bar remains in its current state.
-            } );
+        if ( data.is_met && ! wasMet ) {
+            bar.classList.remove( 'wsb-fsb--celebrate' );
+            void bar.offsetWidth; // restart the animation
+            bar.classList.add( 'wsb-fsb--celebrate' );
+        }
     }
 
-    /**
-     * Initialize the free shipping bar module.
-     */
+    function refresh() {
+        var list = bars();
+        if ( ! list.length || typeof wsbData === 'undefined' || ! wsbData.ajaxUrl ) return;
+
+        var fd = new FormData();
+        fd.append( 'action', 'wsb_dynamic_data' );
+        fd.append( 'nonce', wsbData.nonce || '' );
+        fd.append( 'product_id', list[ 0 ].dataset.wsbProduct || wsbData.productId || 0 );
+        fd.append( 'modules[]', 'free_shipping_bar' );
+
+        fetch( wsbData.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd } )
+            .then( function ( r ) { return r.json(); } )
+            .then( function ( res ) {
+                var data = res && res.success && res.data && res.data.free_shipping_bar;
+                if ( ! data ) return;
+                list.forEach( function ( bar ) { update( bar, data ); } );
+            } )
+            .catch( function () { /* keep the current state */ } );
+    }
+
+    // Several cart events can fire for one action — coalesce them.
+    function schedule() {
+        clearTimeout( timer );
+        timer = setTimeout( refresh, 300 );
+    }
+
     function init() {
-        const bars = getBars();
-        if ( ! bars.length ) {
-            return;
+        if ( ! bars().length ) return;
+
+        // WooCommerce fires these through jQuery, which native listeners never see.
+        if ( window.jQuery ) {
+            window.jQuery( document.body ).on(
+                'added_to_cart removed_from_cart updated_cart_totals wc_fragments_refreshed applied_coupon removed_coupon',
+                schedule
+            );
         }
+        // Sales Booster modules (popup add to cart, bundles, recommendations…).
+        document.addEventListener( 'wsb:cart-updated', schedule );
 
-        // Track initial state.
-        wasMet = bars[0].classList.contains( 'wsb-shipping-bar--complete' );
-
-        // Listen for WooCommerce added_to_cart event (custom event from WC AJAX).
-        document.body.addEventListener( 'added_to_cart', function () {
-            fetchUpdate();
-        } );
-
-        // Also listen for removed_from_cart and updated_cart_totals if dispatched.
-        document.body.addEventListener( 'removed_from_cart', function () {
-            fetchUpdate();
-        } );
-
-        document.body.addEventListener( 'updated_cart_totals', function () {
-            fetchUpdate();
-        } );
-
-        // Poll every 30 seconds for cart changes from other tabs.
-        pollInterval = setInterval( fetchUpdate, 30000 );
-
-        // Stop polling when page is hidden to save resources.
         document.addEventListener( 'visibilitychange', function () {
-            if ( document.hidden ) {
-                if ( pollInterval ) {
-                    clearInterval( pollInterval );
-                    pollInterval = null;
-                }
-            } else {
-                fetchUpdate();
-                if ( ! pollInterval ) {
-                    pollInterval = setInterval( fetchUpdate, 30000 );
-                }
-            }
+            if ( ! document.hidden ) schedule();
+        } );
+        window.addEventListener( 'pageshow', function ( e ) {
+            if ( e.persisted ) schedule();
         } );
     }
 

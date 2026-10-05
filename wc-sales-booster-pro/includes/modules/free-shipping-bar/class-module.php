@@ -38,16 +38,11 @@ class WSB_Module_Free_Shipping_Bar {
             'padding'       => '12px 14px',
         ) );
 
-        $threshold = $this->resolve_threshold( $s );
-        if ( $threshold <= 0 ) return;
+        $state = self::compute( $s );
+        if ( ! $state ) return;
 
-        $cart_total = $this->get_cart_total();
-        $remaining  = max( 0, $threshold - $cart_total );
-        $progress   = min( 100, ( $cart_total / $threshold ) * 100 );
-        $is_met     = $remaining <= 0;
-
-        $formatted_remaining = function_exists( 'wc_price' ) ? wp_strip_all_tags( wc_price( $remaining ) ) : '$' . number_format( $remaining, 2 );
-        $message = $is_met ? $s['message_after'] : str_replace( '{remaining}', '<strong>' . $formatted_remaining . '</strong>', $s['message_before'] );
+        $is_met = $state['is_met'];
+        $message = $state['message'];
 
         $icons = array( 'truck' => '🚚', 'gift' => '🎁', 'star' => '⭐', 'check' => '✅' );
         $icon  = ( $s['show_icon'] ?? true ) ? ( $icons[ $s['icon'] ] ?? '🚚' ) : '';
@@ -70,68 +65,194 @@ class WSB_Module_Free_Shipping_Bar {
         ?>
         <div class="wsb-fsb <?php echo esc_attr( trim( "$style_class $size_class" ) ); ?><?php echo $is_met ? ' wsb-fsb--complete' : ''; ?>"
              data-wsb-module="free_shipping_bar"
-             data-threshold="<?php echo esc_attr( $threshold ); ?>"
-             style="<?php echo $css; ?>">
+             data-wsb-fsb
+             data-wsb-product="<?php echo esc_attr( $product->get_id() ); ?>"
+             data-color-fill="<?php echo esc_attr( $d['bar_fill'] ); ?>"
+             data-color-complete="<?php echo esc_attr( $d['bar_complete'] ); ?>"
+             style="<?php echo esc_attr( $css ); ?>">
 
             <div class="wsb-fsb__header">
                 <?php if ( ! empty( $icon ) ) : ?>
                 <span class="wsb-fsb__icon"><?php echo $icon; ?></span>
                 <?php endif; ?>
-                <span class="wsb-fsb__message" data-wsb-fsb-message><?php echo wp_kses_post( $message ); ?></span>
+                <span class="wsb-fsb__message" data-wsb-fsb-message aria-live="polite"><?php echo wp_kses_post( $message ); ?></span>
             </div>
 
-            <div class="wsb-fsb__track">
+            <div class="wsb-fsb__track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                 aria-valuenow="<?php echo esc_attr( (int) $state['progress'] ); ?>" data-wsb-fsb-track>
                 <div class="wsb-fsb__fill" data-wsb-fsb-fill
-                     style="width:<?php echo esc_attr( round( $progress, 1 ) ); ?>%;">
+                     style="width:<?php echo esc_attr( $state['progress'] ); ?>%;">
                 </div>
             </div>
         </div>
         <?php
     }
 
-    public function get_ajax_data( $product ): array {
-        return array( 'cart_total' => $this->get_cart_total() );
+    /**
+     * Live state for the AJAX refresh after the cart changes on the page.
+     */
+    public function get_ajax_data( $product, array $config = array() ): array {
+        $state = self::compute( wp_parse_args( $config['settings'] ?? array(), array(
+            'threshold'      => 0,
+            'message_before' => __( 'Add {remaining} more for <strong>FREE shipping</strong>!', 'wsb-pro' ),
+            'message_after'  => __( '🎉 You qualify for FREE shipping!', 'wsb-pro' ),
+        ) ) );
+        if ( ! $state ) {
+            return array( 'hidden' => true );
+        }
+        $state['message'] = wp_kses_post( $state['message'] );
+        return $state;
     }
 
     public function is_critical(): bool { return false; }
 
-    private function resolve_threshold( array $s ): float {
-        $t = floatval( $s['threshold'] ?? 0 );
-        if ( $t > 0 ) return $t;
-
-        $cached = get_transient( 'wsb_free_shipping_threshold' );
-        if ( false !== $cached ) return floatval( $cached );
-
-        $t = $this->detect_wc_threshold();
-        set_transient( 'wsb_free_shipping_threshold', $t, HOUR_IN_SECONDS );
-        return $t;
+    /**
+     * Invalidate the detected threshold when shipping settings change.
+     */
+    public static function register_hooks(): void {
+        $flush = static function () {
+            delete_transient( 'wsb_fsb_thresholds' );
+        };
+        add_action( 'woocommerce_shipping_zone_method_added', $flush );
+        add_action( 'woocommerce_shipping_zone_method_deleted', $flush );
+        add_action( 'woocommerce_shipping_zone_method_status_toggled', $flush );
+        add_action( 'woocommerce_delete_shipping_zone', $flush );
+        add_action( 'woocommerce_update_options_shipping', $flush );
+        add_action( 'updated_option', static function ( $option ) use ( $flush ) {
+            if ( 0 === strpos( $option, 'woocommerce_free_shipping_' ) ) {
+                $flush();
+            }
+        } );
     }
 
-    private function detect_wc_threshold(): float {
-        if ( ! function_exists( 'WC' ) || ! class_exists( 'WC_Shipping_Zones' ) ) return 0;
-
-        $zones = WC_Shipping_Zones::get_zones();
-        $default = WC_Shipping_Zones::get_zone( 0 );
-        if ( $default ) {
-            $zones[] = array( 'shipping_methods' => $default->get_shipping_methods() );
+    /**
+     * Everything the bar shows, computed the way WooCommerce's Free Shipping
+     * method decides eligibility — so the bar never promises free shipping
+     * that checkout then refuses.
+     *
+     * @return array|null Null when there is no threshold (nothing to show).
+     */
+    public static function compute( array $s ): ?array {
+        $rule = self::resolve_rule( $s );
+        if ( ! $rule || $rule['amount'] <= 0 ) {
+            return null;
         }
 
-        $min = 0;
+        $threshold = (float) $rule['amount'];
+        $total     = self::qualifying_total( $rule['ignore_discounts'] );
+        $remaining = max( 0, $threshold - $total );
+        $is_met    = $remaining <= 0;
+        $progress  = round( min( 100, max( 0, $total / $threshold * 100 ) ), 1 );
+
+        $formatted = html_entity_decode( wp_strip_all_tags( wc_price( $remaining ) ), ENT_QUOTES, 'UTF-8' );
+        $message   = $is_met
+            ? $s['message_after']
+            : str_replace( '{remaining}', '<strong>' . esc_html( $formatted ) . '</strong>', $s['message_before'] );
+
+        return array(
+            'threshold' => $threshold,
+            'total'     => $total,
+            'remaining' => $remaining,
+            'progress'  => $progress,
+            'is_met'    => $is_met,
+            'message'   => $message,
+        );
+    }
+
+    /**
+     * Threshold + whether coupons count, from the manual setting or from the
+     * Free Shipping method of the shopper's shipping zone.
+     *
+     * @return array|null { amount: float, ignore_discounts: bool }
+     */
+    private static function resolve_rule( array $s ): ?array {
+        $manual = floatval( $s['threshold'] ?? 0 );
+        if ( $manual > 0 ) {
+            return array( 'amount' => $manual, 'ignore_discounts' => false );
+        }
+        if ( ! function_exists( 'WC' ) || ! class_exists( 'WC_Shipping_Zones' ) ) {
+            return null;
+        }
+
+        // Per-zone rules, detected once and cached (cleared when shipping
+        // settings change — see register_hooks()).
+        $rules = get_transient( 'wsb_fsb_thresholds' );
+        if ( ! is_array( $rules ) ) {
+            $rules = self::detect_rules();
+            set_transient( 'wsb_fsb_thresholds', $rules, DAY_IN_SECONDS );
+        }
+        if ( empty( $rules['zones'] ) ) {
+            return null;
+        }
+
+        // The shopper's zone, when their address is known (WooCommerce
+        // geolocation or a previous checkout); otherwise the lowest threshold.
+        $zone_id  = null;
+        $customer = WC()->customer;
+        if ( $customer && $customer->get_shipping_country() ) {
+            $zone    = WC_Shipping_Zones::get_zone_matching_package( array(
+                'destination' => array(
+                    'country'  => $customer->get_shipping_country(),
+                    'state'    => $customer->get_shipping_state(),
+                    'postcode' => $customer->get_shipping_postcode(),
+                    'city'     => $customer->get_shipping_city(),
+                ),
+            ) );
+            $zone_id = $zone ? (int) $zone->get_id() : null;
+        }
+
+        if ( null !== $zone_id ) {
+            // A zone without free shipping: nothing to promise.
+            return $rules['zones'][ $zone_id ] ?? null;
+        }
+        return $rules['lowest'];
+    }
+
+    /**
+     * @return array{zones: array<int,array>, lowest: ?array}
+     */
+    private static function detect_rules(): array {
+        $zones = WC_Shipping_Zones::get_zones();
+        $zones[] = array( 'id' => 0, 'shipping_methods' => WC_Shipping_Zones::get_zone( 0 )->get_shipping_methods() );
+
+        $out    = array( 'zones' => array(), 'lowest' => null );
         foreach ( $zones as $z ) {
+            $zone_id = (int) ( $z['id'] ?? $z['zone_id'] ?? 0 );
             foreach ( ( $z['shipping_methods'] ?? array() ) as $m ) {
                 if ( 'free_shipping' !== $m->id || 'yes' !== $m->enabled ) continue;
-                $req = $m->get_option( 'requires', '' );
-                if ( in_array( $req, array( 'min_amount', 'either', 'both' ), true ) ) {
-                    $amt = floatval( $m->get_option( 'min_amount', 0 ) );
-                    if ( $amt > 0 && ( 0 === $min || $amt < $min ) ) $min = $amt;
+                if ( ! in_array( $m->get_option( 'requires', '' ), array( 'min_amount', 'either', 'both' ), true ) ) continue;
+                $amount = floatval( $m->get_option( 'min_amount', 0 ) );
+                if ( $amount <= 0 ) continue;
+
+                $rule = array( 'amount' => $amount, 'ignore_discounts' => 'yes' === $m->get_option( 'ignore_discounts', 'no' ) );
+                if ( ! isset( $out['zones'][ $zone_id ] ) || $amount < $out['zones'][ $zone_id ]['amount'] ) {
+                    $out['zones'][ $zone_id ] = $rule;
+                }
+                if ( ! $out['lowest'] || $amount < $out['lowest']['amount'] ) {
+                    $out['lowest'] = $rule;
                 }
             }
         }
-        return $min;
+        return $out;
     }
 
-    private function get_cart_total(): float {
-        if ( ! function_exists( 'WC' ) || ! WC()->cart ) return 0;
-        return floatval( WC()->cart->get_displayed_subtotal() );
+    /**
+     * Cart amount compared against the threshold, as WC_Shipping_Free_Shipping
+     * does: displayed subtotal, minus coupon discounts unless the method is set
+     * to ignore them.
+     */
+    private static function qualifying_total( bool $ignore_discounts ): float {
+        if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+            return 0.0;
+        }
+        $cart  = WC()->cart;
+        $total = (float) $cart->get_displayed_subtotal();
+        if ( ! $ignore_discounts ) {
+            $total -= (float) $cart->get_discount_total();
+            if ( $cart->display_prices_including_tax() ) {
+                $total -= (float) $cart->get_discount_tax();
+            }
+        }
+        return max( 0.0, round( $total, wc_get_price_decimals() ) );
     }
 }
