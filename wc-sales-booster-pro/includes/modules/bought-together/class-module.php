@@ -57,7 +57,11 @@ class WSB_Module_Bought_Together {
      * accepted, so the bundle discount cannot be claimed for arbitrary items.
      */
     public static function ajax_add_bundle(): void {
-        check_ajax_referer( 'wsb_bt_add', 'nonce' );
+        // Guests: no nonce required (it goes stale on page-cached pages and
+        // the action then failed; WooCommerce's own add-to-cart works the same way).
+        if ( is_user_logged_in() && ! check_ajax_referer( 'wsb_bt_add', 'nonce', false ) ) {
+            wp_send_json_error( array( 'message' => __( 'Your session has expired. Please reload the page.', 'wsb-pro' ) ), 403 );
+        }
 
         $config = self::config();
         $main   = isset( $_POST['main'] ) ? wc_get_product( absint( $_POST['main'] ) ) : null;

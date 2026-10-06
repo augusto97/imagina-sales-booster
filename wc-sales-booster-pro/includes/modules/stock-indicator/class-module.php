@@ -136,6 +136,14 @@ class WSB_Module_Stock_Indicator {
         );
     }
 
+    /** Low stock now (variable products: decided per variation in the browser). */
+    public function has_content( $product, array $config ): bool {
+        if ( $product->is_type( 'variable' ) ) return true;
+        $s = self::settings( $config['settings'] ?? array() );
+        return $product->managing_stock() && 'instock' === $product->get_stock_status()
+            && (int) $product->get_stock_quantity() > 0 && (int) $product->get_stock_quantity() <= absint( $s['threshold'] );
+    }
+
     public function get_ajax_data( $product ): array {
         return array(
             'stock_quantity' => $product->get_stock_quantity(),

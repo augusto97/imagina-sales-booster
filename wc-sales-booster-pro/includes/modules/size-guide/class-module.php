@@ -164,6 +164,11 @@ L, 97-102, 81-86', 'wsb-pro' ),
         <?php
     }
 
+    public function has_content( $product, array $config ): bool {
+        $guide = $this->resolve_guide( $product, wp_parse_args( $config['settings'] ?? array(), array( 'guide_id' => 0 ) ) );
+        return $guide && ! empty( $guide['table'] );
+    }
+
     public function get_ajax_data( $product ) { return array(); }
     public function is_critical() { return false; }
 

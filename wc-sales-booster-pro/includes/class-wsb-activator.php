@@ -44,6 +44,13 @@ class WSB_Activator {
         // unchanged, so a file-replacement update does not leave it stale.
         if ( get_option( 'wsb_version' ) !== WSB_VERSION ) {
             update_option( 'wsb_version', WSB_VERSION );
+            // New version: drop cached critical CSS (files, and the old
+            // ~30 KB transients earlier versions kept in wp_options).
+            if ( class_exists( 'WSB_Asset_Manager' ) ) {
+                WSB_Asset_Manager::clear_cache_dir();
+            }
+            global $wpdb;
+            $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_wsb\\_ccss\\_%' OR option_name LIKE '\\_transient\\_timeout\\_wsb\\_ccss\\_%' LIMIT 1000" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
         }
 
         $installed = get_option( 'wsb_db_version', '0' );

@@ -85,6 +85,10 @@ class WSB_Module_Savings_Calculator {
         <?php
     }
 
+    public function has_content( $product, array $config ): bool {
+        return $product->is_on_sale();
+    }
+
     public function get_ajax_data( $product ): array {
         return array( 'on_sale' => $product->is_on_sale() );
     }

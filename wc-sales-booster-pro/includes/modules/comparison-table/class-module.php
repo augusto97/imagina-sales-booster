@@ -64,6 +64,12 @@ class WSB_Module_Comparison_Table {
 
         $attr_slugs = $this->attribute_rows( $products, (string) $s['attributes'] );
 
+        // WooCommerce's AJAX add-to-cart script is not always on product
+        // pages; the buttons below need it (printed in the footer).
+        if ( $s['show_button'] && wp_script_is( 'wc-add-to-cart', 'registered' ) ) {
+            wp_enqueue_script( 'wc-add-to-cart' );
+        }
+
         $style = sanitize_html_class( $d['style'] ) ?: 'default';
         $css = sprintf(
             '--wsb-ct-bg:%s;--wsb-ct-border:%s;--wsb-ct-text:%s;--wsb-ct-header:%s;--wsb-ct-hl-bg:%s;--wsb-ct-hl-border:%s;--wsb-ct-btn-bg:%s;--wsb-ct-btn-text:%s;margin-top:%dpx;margin-bottom:%dpx;',

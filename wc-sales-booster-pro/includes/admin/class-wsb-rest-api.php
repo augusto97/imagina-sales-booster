@@ -530,7 +530,7 @@ class WSB_Rest_API {
         $data = $request->get_json_params();
 
         if ( ! empty( $data['settings'] ) ) {
-            update_option( 'wsb_global_settings', wp_json_encode( $data['settings'] ), true );
+            update_option( 'wsb_global_settings', wp_json_encode( $this->sanitize_settings( (array) $data['settings'] ) ), true );
         }
 
         if ( ! empty( $data['modules'] ) && is_array( $data['modules'] ) ) {
@@ -1123,11 +1123,26 @@ class WSB_Rest_API {
         }
 
         if ( isset( $data['design'] ) && is_array( $data['design'] ) ) {
-            // Design values are colours, sizes and style keys — never markup.
-            $sanitized['design'] = map_deep( $data['design'], 'sanitize_text_field' );
+            // Design values are colours, sizes and style keys — never markup,
+            // and never something that can escape a CSS declaration.
+            $sanitized['design'] = map_deep( map_deep( $data['design'], 'sanitize_text_field' ), array( __CLASS__, 'css_value' ) );
         }
 
         return $sanitized;
+    }
+
+    /**
+     * A value that ends up inside a style attribute: drop what could close
+     * the declaration or load something (";", braces, quotes, url(),
+     * expression(), @import, comments).
+     *
+     * @param mixed $value Value.
+     * @return mixed
+     */
+    public static function css_value( $value ) {
+        if ( ! is_string( $value ) ) return $value;
+        $value = preg_replace( '/url\s*\(|expression\s*\(|@import|javascript:|\/\*|\*\//i', '', $value );
+        return trim( str_replace( array( ';', '{', '}', '<', '>', '"', "'", '\\' ), '', $value ) );
     }
 
     /**
@@ -1164,7 +1179,9 @@ class WSB_Rest_API {
 
             $value = (string) $value;
 
-            if ( $this->is_html_setting( $key ) ) {
+            if ( preg_match( '/(^|_)(color|bg)$/', $key ) ) {
+                $clean[ $key ] = self::css_value( sanitize_text_field( $value ) ); // colours used in style attributes
+            } elseif ( $this->is_html_setting( $key ) ) {
                 $clean[ $key ] = wp_kses( $value, $allowed_html );
             } elseif ( 0 === strpos( $key, 'url' ) || false !== strpos( $key, '_url' ) ) {
                 $clean[ $key ] = esc_url_raw( $value );

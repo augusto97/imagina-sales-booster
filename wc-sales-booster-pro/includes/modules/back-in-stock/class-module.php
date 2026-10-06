@@ -137,6 +137,16 @@ class WSB_Module_Back_In_Stock {
         <?php
     }
 
+    /** Something to wait for: out of stock, or an out-of-stock variation. */
+    public function has_content( $product, array $config ): bool {
+        if ( ! $product->is_type( 'variable' ) ) return 'outofstock' === $product->get_stock_status();
+        foreach ( $product->get_children() as $vid ) {
+            $v = wc_get_product( $vid );
+            if ( $v && 'outofstock' === $v->get_stock_status() ) return true;
+        }
+        return false;
+    }
+
     public static function defaults(): array {
         $privacy = get_privacy_policy_url();
         return array(

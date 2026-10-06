@@ -139,6 +139,14 @@ class WSB_Module_Product_Video {
         <?php
     }
 
+    public function has_content( $product, array $config ): bool {
+        $id = $product->get_id();
+        $legacy = get_post_meta( $id, '_wsb_video', true );
+        return '' !== (string) get_post_meta( $id, '_wsb_video_url', true )
+            || ( is_array( $legacy ) && ! empty( $legacy['url'] ) )
+            || ! empty( $config['settings']['video_url'] );
+    }
+
     public function get_ajax_data( $product ) { return array(); }
     public function is_critical() { return false; }
 

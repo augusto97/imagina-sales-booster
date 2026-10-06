@@ -221,7 +221,8 @@ JS;
 				$original_product = $product;
 				$product          = wc_get_product( $product_id );
 
-				if ( ! $product ) {
+				// Published products only (no drafts / private data in posts).
+				if ( ! $product || ( 'publish' !== get_post_status( $product->get_parent_id() ?: $product->get_id() ) && ! current_user_can( 'edit_post', $product->get_id() ) ) ) {
 					$product = $original_product;
 					return '';
 				}

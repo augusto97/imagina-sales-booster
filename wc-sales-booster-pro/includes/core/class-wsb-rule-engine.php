@@ -906,9 +906,12 @@ class WSB_Rule_Engine {
             }
         }
 
-        // 4. WooCommerce GeoIP / MaxMind.
+        // 4. WooCommerce GeoIP / MaxMind — local database only. With its
+        // defaults geolocate_ip() asks external services (public IP + geo
+        // API) when there is no database: seconds of latency and a
+        // transient written per new visitor IP during the page load.
         if ( class_exists( 'WC_Geolocation' ) ) {
-            $geo = WC_Geolocation::geolocate_ip();
+            $geo = WC_Geolocation::geolocate_ip( '', false, false );
             if ( ! empty( $geo['country'] ) ) {
                 $data['country_code'] = sanitize_text_field( $geo['country'] );
                 $data['state']        = sanitize_text_field( $geo['state'] ?? '' );

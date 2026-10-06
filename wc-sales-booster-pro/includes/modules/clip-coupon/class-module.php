@@ -51,7 +51,11 @@ class WSB_Module_Clip_Coupon {
      * Clip a coupon. Responds with the new state so the block updates in place.
      */
     public static function ajax_clip(): void {
-        check_ajax_referer( 'wsb_clip_coupon', 'nonce' );
+        // Guests: no nonce required (it goes stale on page-cached pages and
+        // the action then failed; WooCommerce's own add-to-cart works the same way).
+        if ( is_user_logged_in() && ! check_ajax_referer( 'wsb_clip_coupon', 'nonce', false ) ) {
+            wp_send_json_error( array( 'message' => __( 'Your session has expired. Please reload the page.', 'wsb-pro' ) ), 403 );
+        }
 
         $code   = isset( $_POST['coupon_code'] ) ? wc_format_coupon_code( wp_unslash( $_POST['coupon_code'] ) ) : '';
         $coupon = $code ? new WC_Coupon( $code ) : null;
@@ -91,7 +95,11 @@ class WSB_Module_Clip_Coupon {
      * Current state of the given codes (after the cart changes on the page).
      */
     public static function ajax_state(): void {
-        check_ajax_referer( 'wsb_clip_coupon', 'nonce' );
+        // Guests: no nonce required (it goes stale on page-cached pages and
+        // the action then failed; WooCommerce's own add-to-cart works the same way).
+        if ( is_user_logged_in() && ! check_ajax_referer( 'wsb_clip_coupon', 'nonce', false ) ) {
+            wp_send_json_error( array( 'message' => __( 'Your session has expired. Please reload the page.', 'wsb-pro' ) ), 403 );
+        }
         $codes = isset( $_POST['codes'] ) ? array_map( 'wc_format_coupon_code', (array) wp_unslash( $_POST['codes'] ) ) : array();
         $out   = array();
         foreach ( array_slice( array_filter( $codes ), 0, 5 ) as $code ) {

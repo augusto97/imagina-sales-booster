@@ -103,11 +103,20 @@ class WSB_Cache_Manager {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
         $rows = $wpdb->get_results(
             $wpdb->prepare(
+                // Small shared values only: never large blobs or per-visitor
+                // rate-limit counters (a store can have thousands of those).
                 "SELECT option_name, option_value FROM {$wpdb->options}
-                 WHERE option_name LIKE %s OR option_name LIKE %s
+                 WHERE ( option_name LIKE %s OR option_name LIKE %s )
+                   AND option_name NOT LIKE %s AND option_name NOT LIKE %s
+                   AND option_name NOT LIKE %s AND option_name NOT LIKE %s
+                   AND LENGTH( option_value ) < 8192
                  LIMIT 200",
                 $wpdb->esc_like( '_transient_wsb_' ) . '%',
-                $wpdb->esc_like( '_transient_timeout_wsb_' ) . '%'
+                $wpdb->esc_like( '_transient_timeout_wsb_' ) . '%',
+                '%' . $wpdb->esc_like( 'wsb_ccss_' ) . '%',
+                '%' . $wpdb->esc_like( 'wsb_bis_' ) . '%',
+                '%' . $wpdb->esc_like( 'wsb_vc_' ) . '%',
+                '%' . $wpdb->esc_like( 'wsb_slc_' ) . '%'
             ),
             ARRAY_A
         );

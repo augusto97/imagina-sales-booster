@@ -96,6 +96,15 @@ class WSB_Module_Chat_Button {
         <?php
     }
 
+    /** Configured channel (number / email / link). */
+    public function has_content( $product, array $config ): bool {
+        $s = (array) ( $config['settings'] ?? array() );
+        $c = $s['channel'] ?? 'whatsapp';
+        if ( 'email' === $c ) return '' !== sanitize_email( (string) ( $s['email_address'] ?? '' ) );
+        if ( 'link' === $c ) return '' !== trim( (string) ( $s['link_url'] ?? '' ) );
+        return '' !== preg_replace( '/[^0-9]/', '', (string) ( $s['whatsapp_number'] ?? '' ) );
+    }
+
     public function get_ajax_data( $product ) { return array(); }
     public function is_critical() { return false; }
 
