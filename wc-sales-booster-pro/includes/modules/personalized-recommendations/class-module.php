@@ -191,7 +191,7 @@ class WSB_Module_Personalized_Recommendations {
         // cache the product IDs; any product change bumps WooCommerce's
         // product cache version and with it this key.
         if ( 'browsing_history' !== $s['source'] && class_exists( 'WC_Cache_Helper' ) ) {
-            $key = 'wsb_recs_' . md5( wp_json_encode( array( $product->get_id(), (string) $product->get_date_modified(), $s['source'], $s['fallback'], absint( $s['count'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
+            $key = 'wsb_recs_' . md5( wp_json_encode( array( $product->get_id(), $product->get_category_ids(), $product->get_tag_ids(), $s['source'], $s['fallback'], absint( $s['count'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
             $ids = get_transient( $key );
             if ( ! is_array( $ids ) ) {
                 $ids = array_map( static function ( $p ) { return $p->get_id(); }, $this->find_recommendations( $product, $s ) );
