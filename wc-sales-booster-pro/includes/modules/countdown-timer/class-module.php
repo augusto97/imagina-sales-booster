@@ -12,15 +12,9 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Countdown_Timer {
 
-    /**
-     * Render the countdown timer.
-     *
-     * @param WC_Product $product Product.
-     * @param array      $config  Full module config from DB.
-     */
-    public function render( $product, array $config ): void {
-        // Admin saves under $config['settings'] and $config['design'].
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'timer_type'       => 'fixed',
             'evergreen_hours'  => 24,
             'custom_end_date'  => '',
@@ -43,6 +37,17 @@ class WSB_Module_Countdown_Timer {
             'margin_top'       => 16,
             'margin_bottom'    => 16,
         ) );
+    }
+
+    /**
+     * Render the countdown timer.
+     *
+     * @param WC_Product $product Product.
+     * @param array      $config  Full module config from DB.
+     */
+    public function render( $product, array $config ): void {
+        // Admin saves under $config['settings'] and $config['design'].
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'design_style' => 'flip-clock',
@@ -219,6 +224,16 @@ class WSB_Module_Countdown_Timer {
      * @param WC_Product $product Product.
      * @return array
      */
+    /** A deadline to count down to that has not passed (or a message for it). */
+    public function has_content( $product, array $config ): bool {
+        $s   = $this->settings( $config );
+        $end = $this->get_end_time( $product, $s );
+        if ( empty( $end ) ) return false;
+        if ( 'evergreen' === $end ) return true;
+        $ts = (int) WSB_Time::to_timestamp( $end );
+        return ! ( $ts && $ts <= time() && 'message' !== $s['expired_action'] );
+    }
+
     public function get_ajax_data( $product ): array {
         $sale_end = $product->get_date_on_sale_to();
         return array(

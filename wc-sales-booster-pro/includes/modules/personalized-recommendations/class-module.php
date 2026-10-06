@@ -15,8 +15,9 @@ class WSB_Module_Personalized_Recommendations {
 
     const MODULE_ID = 'personalized_recommendations';
 
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'title'          => __( 'Recommended for You', 'wsb-pro' ),
             'count'          => 6,
             'columns'        => 4,
@@ -38,6 +39,10 @@ class WSB_Module_Personalized_Recommendations {
             'margin_top'       => 24,
             'margin_bottom'    => 24,
         ) );
+    }
+
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'card',
@@ -178,6 +183,10 @@ class WSB_Module_Personalized_Recommendations {
         <?php
     }
 
+    public function has_content( $product, array $config ): bool {
+        return (bool) $this->get_recommendations( $product, $this->settings( $config ) );
+    }
+
     public function get_ajax_data( $product ) {
         return array( 'product_ids' => array() );
     }
@@ -186,7 +195,17 @@ class WSB_Module_Personalized_Recommendations {
         return false;
     }
 
+    /** Memoised per request: has_content() and render() share the result. */
     private function get_recommendations( $product, $s ) {
+        static $memo = array();
+        $k = $product->get_id() . '|' . md5( wp_json_encode( array( $s, array( $product->get_category_ids(), $product->get_tag_ids() ) ) ) );
+        if ( ! array_key_exists( $k, $memo ) ) {
+            $memo[ $k ] = $this->get_recommendations_uncached( $product, $s );
+        }
+        return $memo[ $k ];
+    }
+
+    private function get_recommendations_uncached( $product, $s ) {
         // The choice only depends on the catalogue (except browsing history):
         // cache the product IDs; any product change bumps WooCommerce's
         // product cache version and with it this key.

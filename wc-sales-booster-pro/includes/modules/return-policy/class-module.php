@@ -90,6 +90,10 @@ class WSB_Module_Return_Policy {
         <?php
     }
 
+    public function has_content( $product, array $config ): bool {
+        return ! $product->is_type( 'external' );
+    }
+
     public function get_ajax_data( $product ) { return array(); }
     public function is_critical() { return false; }
 

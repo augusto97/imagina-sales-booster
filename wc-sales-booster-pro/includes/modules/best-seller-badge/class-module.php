@@ -12,8 +12,9 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Best_Seller_Badge {
 
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'top_n'             => 10,
             'period'            => 'month',
             'badge_text'        => __( 'Best Seller', 'wsb-pro' ),
@@ -30,6 +31,10 @@ class WSB_Module_Best_Seller_Badge {
             'size'              => 'medium',
             'width'             => 'auto',
         ) );
+    }
+
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'amazon',
@@ -99,6 +104,13 @@ class WSB_Module_Best_Seller_Badge {
             <span class="wsb-bsb__text"><?php echo esc_html( $badge_label ); ?></span>
         </div>
         <?php
+    }
+
+    /** Also used on related-product grids of the page: only skipped when catalog badges are off. */
+    public function has_content( $product, array $config ): bool {
+        $s = $this->settings( $config );
+        if ( $s['show_on_catalog'] ?? true ) return true;
+        return null !== $this->get_rank( $product->get_id(), $s );
     }
 
     public function get_ajax_data( $product ): array {

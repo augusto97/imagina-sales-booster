@@ -33,8 +33,9 @@ class WSB_Module_Sticky_Add_To_Cart {
         }, 99 );
     }
 
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'position'          => 'bottom',
             'show_image'        => true,
             'show_name'         => true,
@@ -55,6 +56,10 @@ class WSB_Module_Sticky_Add_To_Cart {
             'hide_tablet'       => false,
             'hide_mobile'       => false,
         ) );
+    }
+
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'          => 'default',
@@ -269,6 +274,12 @@ class WSB_Module_Sticky_Add_To_Cart {
             </div>
         </div>
         <?php
+    }
+
+    public function has_content( $product, array $config ): bool {
+        if ( ! $product->is_purchasable() && ! $product->is_type( array( 'external', 'grouped' ) ) ) return false;
+        if ( ! $product->is_in_stock() ) return false;
+        return true;
     }
 
     public function get_ajax_data( $product ) {

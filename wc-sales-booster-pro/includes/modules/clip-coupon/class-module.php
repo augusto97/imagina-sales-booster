@@ -366,6 +366,13 @@ class WSB_Module_Clip_Coupon {
         <?php endforeach;
     }
 
+    /** Cheap: the store has clippable coupons at all (cached ID list). */
+    public function has_content( $product, array $config ): bool {
+        if ( has_filter( 'wsb/clip_coupon/coupons' ) ) return true;
+        $ids = get_transient( 'wsb_clip_coupon_ids' );
+        return ! is_array( $ids ) || ! empty( $ids );
+    }
+
     public function get_ajax_data( $product ) {
         return array();
     }

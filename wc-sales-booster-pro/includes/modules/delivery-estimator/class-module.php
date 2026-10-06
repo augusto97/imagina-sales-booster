@@ -175,6 +175,10 @@ class WSB_Module_Delivery_Estimator {
     }
 
     /** Fresh data for a page served from a cache of an earlier day. */
+    public function has_content( $product, array $config ): bool {
+        return self::applies_to( $product );
+    }
+
     public function get_ajax_data( $product, array $config = array() ) {
         if ( ! self::applies_to( $product ) ) {
             return array( 'hidden' => true );

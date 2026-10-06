@@ -32,8 +32,9 @@ class WSB_Module_Trust_Badges {
         'large'  => array( 'w' => 72, 'h' => 48 ),
     );
 
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'title'          => '',
             'show_visa'      => false,
             'show_mastercard' => false,
@@ -58,6 +59,10 @@ class WSB_Module_Trust_Badges {
             'margin_top'     => 10,
             'margin_bottom'  => 10,
         ) );
+    }
+
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'alignment'     => 'center',
@@ -143,6 +148,10 @@ class WSB_Module_Trust_Badges {
 
     /** Badge definitions (used by the admin preview's sample). */
     public static function registry(): array { return self::$badge_registry; }
+
+    public function has_content( $product, array $config ): bool {
+        return (bool) $this->resolve_badges( $this->settings( $config ) );
+    }
 
     public function get_ajax_data( $product ): array { return array(); }
     public function is_critical(): bool { return false; }

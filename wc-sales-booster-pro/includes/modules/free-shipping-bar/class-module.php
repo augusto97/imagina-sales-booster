@@ -12,8 +12,9 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Free_Shipping_Bar {
 
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'threshold'       => 0,
             'message_before'  => __( 'Add {remaining} more for <strong>FREE shipping</strong>!', 'wsb-pro' ),
             'message_after'   => __( '🎉 You qualify for FREE shipping!', 'wsb-pro' ),
@@ -24,6 +25,10 @@ class WSB_Module_Free_Shipping_Bar {
             'margin_top'      => 10,
             'margin_bottom'   => 10,
         ) );
+    }
+
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'card',
@@ -91,6 +96,11 @@ class WSB_Module_Free_Shipping_Bar {
     /**
      * Live state for the AJAX refresh after the cart changes on the page.
      */
+    /** A free-shipping threshold exists for this shopper. */
+    public function has_content( $product, array $config ): bool {
+        return null !== self::compute( $this->settings( $config ) );
+    }
+
     public function get_ajax_data( $product, array $config = array() ): array {
         $state = self::compute( wp_parse_args( $config['settings'] ?? array(), array(
             'threshold'      => 0,

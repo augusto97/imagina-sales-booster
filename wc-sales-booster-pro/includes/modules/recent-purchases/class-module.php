@@ -16,14 +16,9 @@ class WSB_Module_Recent_Purchases {
         return false;
     }
 
-    /**
-     * Render the popup container with purchase data for JS.
-     *
-     * @param WC_Product $product Product.
-     * @param array      $config  Full module config from DB.
-     */
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'time_window'       => '86400',
             'max_per_session'   => 5,
             'rotation_interval' => 8,
@@ -51,6 +46,16 @@ class WSB_Module_Recent_Purchases {
             'time_days'         => __( '{n} days ago', 'wsb-pro' ),
             'time_just_now'     => __( 'just now', 'wsb-pro' ),
         ) );
+    }
+
+    /**
+     * Render the popup container with purchase data for JS.
+     *
+     * @param WC_Product $product Product.
+     * @param array      $config  Full module config from DB.
+     */
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'bg_color'      => '#FFFFFF',
@@ -146,6 +151,13 @@ class WSB_Module_Recent_Purchases {
             </div>
         </div>
         <?php
+    }
+
+    /** Purchases to show (demo ones only when the data source allows them). */
+    public function has_content( $product, array $config ): bool {
+        $s = $this->settings( $config );
+        if ( 'demo' === $s['data_source'] || 'real_only' !== $s['data_source'] ) return true;
+        return (bool) $this->get_recent_purchases( $product, $s );
     }
 
     public function get_ajax_data( $product ): array {

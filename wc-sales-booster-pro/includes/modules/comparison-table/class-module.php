@@ -16,8 +16,9 @@ class WSB_Module_Comparison_Table {
 
     const MODULE_ID = 'comparison_table';
 
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'title'              => __( 'Compare Products', 'wsb-pro' ),
             'max_products'       => 4,
             'source'             => 'upsells_category',
@@ -35,6 +36,10 @@ class WSB_Module_Comparison_Table {
             'margin_top'         => 24,
             'margin_bottom'      => 24,
         ) );
+    }
+
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'            => 'default',
@@ -188,6 +193,11 @@ class WSB_Module_Comparison_Table {
         <?php
     }
 
+    public function has_content( $product, array $config ): bool {
+        $products = apply_filters( 'wsb/comparison_table/products', $this->get_products( $product, $this->settings( $config ) ), $product );
+        return count( $products ) >= 2;
+    }
+
     public function get_ajax_data( $product ) {
         return array();
     }
@@ -196,13 +206,23 @@ class WSB_Module_Comparison_Table {
         return false;
     }
 
+    /** Memoised per request: has_content() and render() share the result. */
+    private function get_products( $product, $s ) {
+        static $memo = array();
+        $k = $product->get_id() . '|' . md5( wp_json_encode( array( $s, $product->get_upsell_ids() ) ) );
+        if ( ! array_key_exists( $k, $memo ) ) {
+            $memo[ $k ] = $this->get_products_uncached( $product, $s );
+        }
+        return $memo[ $k ];
+    }
+
     /**
      * Products to compare: the current one first, then (by default) its
      * Upsells — the products the store linked for comparison in
      * Product data → Linked Products — topped up with best sellers from its
      * most specific category.
      */
-    private function get_products( $product, $s ) {
+    private function get_products_uncached( $product, $s ) {
         // Cached product IDs; its upsells / categories changing and WooCommerce product cache changes
         // refresh it.
         if ( class_exists( 'WC_Cache_Helper' ) ) {
