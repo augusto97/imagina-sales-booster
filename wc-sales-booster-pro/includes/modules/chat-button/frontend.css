@@ -70,6 +70,8 @@ html:has(.wsb-atc-float--bottom-right:not(.wsb-atc-float--hidden)) .wsb-cb--floa
     border-radius: 50%;
     flex-shrink: 0;
     margin-left: 2px;
+    border: 2px solid rgba(255,255,255,.95); /* visible on a green button too */
+    box-sizing: content-box;
 }
 
 .wsb-cb__dot--on {
