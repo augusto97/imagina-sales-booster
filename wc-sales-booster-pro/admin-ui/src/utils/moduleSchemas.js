@@ -424,7 +424,15 @@ const offer_bar = {
             key: 'text',
             label: 'Offer Text',
             type: 'text',
-            default: 'Free shipping on orders over $50!',
+            default: 'Free shipping on orders over {free_shipping_min}',
+            hint: '{free_shipping_min} = the shopper\'s real free-shipping minimum (the bar is hidden if the store has no free shipping). {countdown} = time left until the end date below. Example: "Rebajas de verano: termina en {countdown}"',
+        },
+        {
+            key: 'end_at',
+            label: 'Offer Ends (optional)',
+            type: 'datetime',
+            default: '',
+            hint: 'Store time zone. The bar disappears at this moment; needed for {countdown}.',
         },
         {
             key: 'show_icon',
@@ -459,7 +467,7 @@ const offer_bar = {
             label: 'Button Link URL',
             type: 'text',
             default: '',
-            hint: 'Full URL. Leave empty to link to the current product.',
+            hint: 'Full URL (e.g. your sale category). Without a URL the button is not shown.',
         },
         {
             key: 'cta_style',

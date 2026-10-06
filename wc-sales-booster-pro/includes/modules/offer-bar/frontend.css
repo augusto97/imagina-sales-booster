@@ -246,3 +246,16 @@
         height: 24px;
     }
 }
+
+/* === Room for the bar (never covers the theme header / footer) === */
+html.wsb-has-ob-top body { padding-top: var(--wsb-ob-top, 44px); }
+html.wsb-has-ob-bottom body { padding-bottom: var(--wsb-ob-bottom, 44px); }
+
+.wsb-offer-bar[hidden] { display: none; }
+.wsb-offer-bar--hidden { animation: none; }
+
+.wsb-offer-bar__countdown { font-variant-numeric: tabular-nums; white-space: nowrap; margin: 0 .25em; }
+
+@media (prefers-reduced-motion: reduce) {
+    .wsb-offer-bar { animation: none !important; transition: none; }
+}

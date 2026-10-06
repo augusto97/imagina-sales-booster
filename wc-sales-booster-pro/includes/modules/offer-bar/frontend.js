@@ -1,86 +1,73 @@
 /**
  * Offer Bar — Frontend Script
  *
- * Handles dismiss functionality with cookie persistence and
- * checks cookie on load to hide previously dismissed bars.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * - Makes room for the bar: publishes its height as --wsb-ob-top /
+ *   --wsb-ob-bottom on <html> (the page is padded by it, and other fixed
+ *   bars such as Sticky Add to Cart sit next to it). Back to 0 when closed.
+ * - Dismiss: hides this offer (by id) for N hours.
+ * - {countdown}: ticks to the end date and removes the bar when it ends.
+ * (A dismissed offer is removed before paint by a tiny inline script.)
  */
 ( function () {
     'use strict';
 
-    const BAR_SELECTOR   = '[data-wsb-offer-bar]';
-    const CLOSE_SELECTOR = '[data-wsb-ob-close]';
-    const HIDDEN_CLASS   = 'wsb-offer-bar--hidden';
-    const COOKIE_NAME    = 'wsb_offer_bar_dismissed';
+    var COOKIE = 'wsb_ob_dismissed';
+    var root = document.documentElement;
 
-    /**
-     * Set a cookie with a given name, value, and expiry in hours.
-     *
-     * @param {string} name  Cookie name.
-     * @param {string} value Cookie value.
-     * @param {number} hours Expiry in hours.
-     */
-    function setCookie( name, value, hours ) {
-        const date = new Date();
-        date.setTime( date.getTime() + hours * 60 * 60 * 1000 );
-        document.cookie = name + '=' + encodeURIComponent( value ) +
-            ';expires=' + date.toUTCString() +
-            ';path=/;SameSite=Lax';
+    function pad( n ) { return ( n < 10 ? '0' : '' ) + n; }
+
+    function left( secs, dfmt ) {
+        secs = Math.max( 0, secs );
+        var d = Math.floor( secs / 86400 );
+        var hms = pad( Math.floor( secs % 86400 / 3600 ) ) + ':' + pad( Math.floor( secs % 3600 / 60 ) ) + ':' + pad( secs % 60 );
+        return d > 0 ? ( dfmt || '%dd' ).replace( '%d', d ) + ' ' + hms : hms;
     }
 
-    /**
-     * Get a cookie value by name.
-     *
-     * @param {string} name Cookie name.
-     * @return {string|null} Cookie value or null.
-     */
-    function getCookie( name ) {
-        const match = document.cookie.match(
-            new RegExp( '(^|;\\s*)' + name + '=([^;]*)' )
-        );
-        return match ? decodeURIComponent( match[ 2 ] ) : null;
-    }
+    function setup( bar ) {
+        var pos = bar.getAttribute( 'data-wsb-ob-position' ) === 'bottom' ? 'bottom' : 'top';
+        var prop = '--wsb-ob-' + pos;
 
-    /**
-     * Initialise all offer bars on the page.
-     */
-    function init() {
-        const bars = document.querySelectorAll( BAR_SELECTOR );
+        function publish() {
+            root.style.setProperty( prop, bar.isConnected && ! bar.classList.contains( 'wsb-offer-bar--hidden' ) ? bar.offsetHeight + 'px' : '0px' );
+        }
+        publish();
+        if ( 'ResizeObserver' in window ) new ResizeObserver( publish ).observe( bar );
+        else window.addEventListener( 'resize', publish, { passive: true } );
 
-        bars.forEach( function ( bar ) {
-            // If previously dismissed, hide immediately (no animation).
-            if ( getCookie( COOKIE_NAME ) === '1' ) {
-                bar.style.display = 'none';
-                return;
-            }
+        function remove() {
+            bar.classList.add( 'wsb-offer-bar--hidden' );
+            root.style.setProperty( prop, '0px' );
+            root.classList.remove( 'wsb-has-ob-' + pos );
+            setTimeout( function () { bar.hidden = true; }, 400 );
+        }
 
-            // Bind close button.
-            const closeBtn = bar.querySelector( CLOSE_SELECTOR );
-            if ( closeBtn ) {
-                closeBtn.addEventListener( 'click', function () {
-                    const hours = parseInt(
-                        bar.getAttribute( 'data-wsb-ob-dismiss-hours' ) || '24',
-                        10
-                    );
-
-                    bar.classList.add( HIDDEN_CLASS );
-                    setCookie( COOKIE_NAME, '1', hours );
-
-                    // Remove from DOM after transition completes.
-                    bar.addEventListener( 'transitionend', function handler() {
-                        bar.removeEventListener( 'transitionend', handler );
-                        bar.style.display = 'none';
-                    } );
-                } );
-            }
+        var close = bar.querySelector( '[data-wsb-ob-close]' );
+        if ( close ) close.addEventListener( 'click', function () {
+            var hours = parseInt( bar.getAttribute( 'data-wsb-ob-dismiss-hours' ), 10 ) || 24;
+            var exp = new Date( Date.now() + hours * 3600000 ).toUTCString();
+            document.cookie = COOKIE + '=' + encodeURIComponent( bar.getAttribute( 'data-wsb-ob-id' ) || '1' ) + ';expires=' + exp + ';path=/;SameSite=Lax';
+            remove();
         } );
+
+        var end = parseInt( bar.getAttribute( 'data-wsb-ob-end' ), 10 );
+        if ( end ) {
+            var slots = bar.querySelectorAll( '[data-wsb-ob-countdown]' );
+            var dfmt = bar.getAttribute( 'data-wsb-ob-dfmt' );
+            var tick = function () {
+                var secs = end - Math.floor( Date.now() / 1000 );
+                if ( secs <= 0 ) { clearInterval( timer ); remove(); return; }
+                var t = left( secs, dfmt );
+                slots.forEach( function ( s ) { if ( s.textContent !== t ) s.textContent = t; } );
+            };
+            var timer = setInterval( tick, 1000 );
+            tick();
+        }
     }
 
-    /* -----------------------------------------------------------
-       Boot
-       ----------------------------------------------------------- */
+    function init() {
+        document.querySelectorAll( '[data-wsb-offer-bar]' ).forEach( setup );
+    }
+
     if ( document.readyState === 'loading' ) {
         document.addEventListener( 'DOMContentLoaded', init );
     } else {
