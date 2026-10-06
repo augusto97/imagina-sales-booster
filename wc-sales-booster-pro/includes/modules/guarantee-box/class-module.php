@@ -175,6 +175,30 @@ class WSB_Module_Guarantee_Box {
      * Per-zone minimums are cached a day and cleared with the Free Shipping
      * Bar's threshold cache when shipping settings change.
      */
+    /**
+     * The shopper's shipping zone ID when their address is known, else null.
+     * Resolved once per request and shared (Free Shipping Bar, Guarantee
+     * Box, USP and Offer bars all need it; each lookup is a zone query).
+     */
+    public static function shopper_zone_id(): ?int {
+        static $memo = array();
+        $customer = function_exists( 'WC' ) ? WC()->customer : null;
+        if ( ! $customer || ! $customer->get_shipping_country() || ! class_exists( 'WC_Shipping_Zones' ) ) return null;
+        $dest = array(
+            'country'  => $customer->get_shipping_country(),
+            'state'    => $customer->get_shipping_state(),
+            'postcode' => $customer->get_shipping_postcode(),
+            'city'     => $customer->get_shipping_city(),
+        );
+        $k = implode( '|', $dest );
+        if ( ! array_key_exists( $k, $memo ) ) {
+            $zone       = WC_Shipping_Zones::get_zone_matching_package( array( 'destination' => $dest ) );
+            $memo[ $k ] = $zone ? (int) $zone->get_id() : null;
+        }
+        $zid = $memo[ $k ];
+        return $zid;
+    }
+
     public static function free_shipping_min(): ?float {
         $map = get_transient( 'wsb_gb_free_shipping' );
         if ( ! is_array( $map ) || ! isset( $map['zones'] ) ) {
@@ -197,20 +221,9 @@ class WSB_Module_Guarantee_Box {
         }
         if ( empty( $map['zones'] ) ) return null;
 
-        $customer = function_exists( 'WC' ) ? WC()->customer : null;
-        if ( $customer && $customer->get_shipping_country() ) {
-            $zone = WC_Shipping_Zones::get_zone_matching_package( array(
-                'destination' => array(
-                    'country'  => $customer->get_shipping_country(),
-                    'state'    => $customer->get_shipping_state(),
-                    'postcode' => $customer->get_shipping_postcode(),
-                    'city'     => $customer->get_shipping_city(),
-                ),
-            ) );
-            if ( $zone ) {
-                $zid = (int) $zone->get_id();
-                return isset( $map['zones'][ $zid ] ) ? (float) $map['zones'][ $zid ] : null;
-            }
+        $zid = self::shopper_zone_id();
+        if ( null !== $zid ) {
+            return isset( $map['zones'][ $zid ] ) ? (float) $map['zones'][ $zid ] : null;
         }
         return (float) min( $map['zones'] );
     }

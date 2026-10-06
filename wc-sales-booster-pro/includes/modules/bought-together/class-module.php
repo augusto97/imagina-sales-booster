@@ -539,6 +539,6 @@ class WSB_Module_Bought_Together {
         if ( empty( $ids ) ) {
             return;
         }
-        _prime_post_caches( $ids, false, true );
+        _prime_post_caches( $ids, true, true ); // terms too: product objects read their categories
     }
 }

@@ -109,6 +109,7 @@ class WSB_Cache_Manager {
                  WHERE ( option_name LIKE %s OR option_name LIKE %s )
                    AND option_name NOT LIKE %s AND option_name NOT LIKE %s
                    AND option_name NOT LIKE %s AND option_name NOT LIKE %s
+                   AND option_name NOT LIKE %s AND option_name NOT LIKE %s
                    AND LENGTH( option_value ) < 8192
                  LIMIT 200",
                 $wpdb->esc_like( '_transient_wsb_' ) . '%',
@@ -116,7 +117,9 @@ class WSB_Cache_Manager {
                 '%' . $wpdb->esc_like( 'wsb_ccss_' ) . '%',
                 '%' . $wpdb->esc_like( 'wsb_bis_' ) . '%',
                 '%' . $wpdb->esc_like( 'wsb_vc_' ) . '%',
-                '%' . $wpdb->esc_like( 'wsb_slc_' ) . '%'
+                '%' . $wpdb->esc_like( 'wsb_slc_' ) . '%',
+                '%' . $wpdb->esc_like( 'wsb_recs_' ) . '%',
+                '%' . $wpdb->esc_like( 'wsb_ctab_' ) . '%'
             ),
             ARRAY_A
         );

@@ -188,19 +188,8 @@ class WSB_Module_Free_Shipping_Bar {
 
         // The shopper's zone, when their address is known (WooCommerce
         // geolocation or a previous checkout); otherwise the lowest threshold.
-        $zone_id  = null;
-        $customer = WC()->customer;
-        if ( $customer && $customer->get_shipping_country() ) {
-            $zone    = WC_Shipping_Zones::get_zone_matching_package( array(
-                'destination' => array(
-                    'country'  => $customer->get_shipping_country(),
-                    'state'    => $customer->get_shipping_state(),
-                    'postcode' => $customer->get_shipping_postcode(),
-                    'city'     => $customer->get_shipping_city(),
-                ),
-            ) );
-            $zone_id = $zone ? (int) $zone->get_id() : null;
-        }
+        require_once WSB_PLUGIN_DIR . 'includes/modules/guarantee-box/class-module.php';
+        $zone_id = WSB_Module_Guarantee_Box::shopper_zone_id();
 
         if ( null !== $zone_id ) {
             // A zone without free shipping: nothing to promise.

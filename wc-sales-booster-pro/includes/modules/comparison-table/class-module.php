@@ -203,6 +203,28 @@ class WSB_Module_Comparison_Table {
      * most specific category.
      */
     private function get_products( $product, $s ) {
+        // Cached product IDs; any product change (upsells, stock, sales…)
+        // bumps WooCommerce's product cache version and with it this key.
+        if ( class_exists( 'WC_Cache_Helper' ) ) {
+            $key = 'wsb_ctab_' . md5( wp_json_encode( array( $product->get_id(), $s['source'], absint( $s['max_products'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
+            $ids = get_transient( $key );
+            if ( ! is_array( $ids ) ) {
+                $ids = array_map( static function ( $p ) { return $p->get_id(); }, $this->find_products( $product, $s ) );
+                set_transient( $key, $ids, 12 * HOUR_IN_SECONDS );
+            }
+            _prime_post_caches( array_map( "absint", $ids ), true, true ); // posts, terms and meta in bulk
+            $out = array( $product );
+            foreach ( $ids as $id ) {
+                if ( (int) $id === $product->get_id() ) continue;
+                $p = wc_get_product( $id );
+                if ( $p && $p->is_visible() ) $out[] = $p;
+            }
+            return $out;
+        }
+        return $this->find_products( $product, $s );
+    }
+
+    private function find_products( $product, $s ) {
         $max      = min( 5, max( 2, absint( $s['max_products'] ) ) );
         $products = array( $product );
         $seen     = array( $product->get_id() => true );

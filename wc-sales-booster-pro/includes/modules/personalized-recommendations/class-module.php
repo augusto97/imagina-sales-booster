@@ -187,6 +187,25 @@ class WSB_Module_Personalized_Recommendations {
     }
 
     private function get_recommendations( $product, $s ) {
+        // The choice only depends on the catalogue (except browsing history):
+        // cache the product IDs; any product change bumps WooCommerce's
+        // product cache version and with it this key.
+        if ( 'browsing_history' !== $s['source'] && class_exists( 'WC_Cache_Helper' ) ) {
+            $key = 'wsb_recs_' . md5( wp_json_encode( array( $product->get_id(), $s['source'], $s['fallback'], absint( $s['count'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
+            $ids = get_transient( $key );
+            if ( ! is_array( $ids ) ) {
+                $ids = array_map( static function ( $p ) { return $p->get_id(); }, $this->find_recommendations( $product, $s ) );
+                set_transient( $key, $ids, 12 * HOUR_IN_SECONDS );
+            }
+            _prime_post_caches( array_map( "absint", $ids ), true, true ); // posts, terms and meta in bulk
+            return array_values( array_filter( array_map( 'wc_get_product', $ids ), static function ( $p ) {
+                return $p && $p->is_visible() && $p->is_in_stock();
+            } ) );
+        }
+        return $this->find_recommendations( $product, $s );
+    }
+
+    private function find_recommendations( $product, $s ) {
         $count      = absint( $s['count'] );
         $exclude_id = $product->get_id();
         $products   = array();

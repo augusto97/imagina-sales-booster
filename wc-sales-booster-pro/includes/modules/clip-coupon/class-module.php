@@ -401,6 +401,9 @@ class WSB_Module_Clip_Coupon {
             return array();
         }
 
+        // All coupon posts + meta in two queries instead of two per coupon.
+        _prime_post_caches( array_map( 'absint', $ids ), false, true );
+
         $result = array();
         foreach ( $ids as $coupon_id ) {
             $coupon = new WC_Coupon( $coupon_id );
