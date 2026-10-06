@@ -238,3 +238,10 @@
         width: 100%;
     }
 }
+
+.wsb-bis[hidden], .wsb-bis__form[hidden], .wsb-bis__msg[hidden] { display: none; }
+.wsb-bis__hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.wsb-bis .screen-reader-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wsb-bis__privacy { font-size: 11px; margin: 8px 0 0; color: var(--wsb-bis-text, #92400E); opacity: .75; }
+.wsb-bis__privacy a { color: inherit; text-decoration: underline; }
+.wsb-bis__btn[aria-busy="true"] { opacity: .7; cursor: progress; }

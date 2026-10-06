@@ -2707,6 +2707,7 @@ const added_to_cart_popup = {
 
 const back_in_stock = {
     positions: [],
+    customUI: 'waitlist',
     general: [
         {
             key: 'heading',
@@ -2787,13 +2788,20 @@ const back_in_stock = {
             type: 'text',
             default: 'You are already on the waitlist for this product.',
         },
+        {
+            key: 'privacy_text',
+            label: 'Privacy Note',
+            type: 'text',
+            default: 'We will only use your email for this notification.',
+            hint: 'Small text under the form (links allowed). By default it links to your WordPress privacy policy page when one is set. Leave empty to hide.',
+        },
         { key: 'divider_extra', label: 'Extra', type: 'divider' },
         {
             key: 'show_waitlist_count',
             label: 'Show Waitlist Count',
             type: 'toggle',
             default: false,
-            hint: 'Shows "X people waiting" below the form.',
+            hint: 'Shows the real number of people waiting below the form (hidden when nobody is waiting; not shown on variable products).',
         },
         {
             key: 'waitlist_text',
@@ -2807,13 +2815,13 @@ const back_in_stock = {
         {
             key: 'info_email',
             type: 'info',
-            text: 'When the product is back in stock, subscribers receive an email with this content. The email uses your WooCommerce email template (header + footer).',
+            text: 'When the product (or the chosen variation) is back in stock, subscribers receive one email with this content, sent from your WooCommerce sender name/address with your WooCommerce email template. Variable products: shoppers subscribe to the exact out-of-stock variation.',
         },
         {
             key: 'email_subject',
             label: 'Email Subject',
             type: 'text',
-            default: '🔔 {product_name} is back in stock!',
+            default: '{product_name} is back in stock!',
             hint: 'Use {product_name} for the product name. Example: "🔔 {product_name} ya está disponible!"',
         },
         {
@@ -2827,7 +2835,7 @@ const back_in_stock = {
             key: 'email_body',
             label: 'Email Body Text',
             type: 'textarea',
-            default: "The product you were waiting for is back in stock. Don't miss it this time!",
+            default: 'The product you were waiting for is back in stock.',
             hint: 'Main paragraph of the email. Example: "El producto que esperabas ya está disponible. ¡No te lo pierdas!"',
         },
         {
@@ -2841,7 +2849,7 @@ const back_in_stock = {
             key: 'email_footer',
             label: 'Email Footer Text',
             type: 'text',
-            default: 'You received this email because you subscribed to a back-in-stock notification.',
+            default: 'You received this one-time email because you asked to be notified when this product was available again.',
             hint: 'Small print at bottom of email.',
         },
     ],
