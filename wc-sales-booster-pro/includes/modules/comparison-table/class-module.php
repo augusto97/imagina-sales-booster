@@ -20,6 +20,8 @@ class WSB_Module_Comparison_Table {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'title'              => __( 'Compare Products', 'wsb-pro' ),
             'max_products'       => 4,
+            'source'             => 'upsells_category',
+            'attributes'         => '',
             'show_price'         => true,
             'show_rating'        => true,
             'show_button'        => true,
@@ -60,113 +62,112 @@ class WSB_Module_Comparison_Table {
         // Auto-detect shared attributes.
         $attr_slugs = $this->detect_shared_attributes( $products );
 
-        $style = sanitize_html_class( $d['style'] );
+        $attr_slugs = $this->attribute_rows( $products, (string) $s['attributes'] );
+
+        $style = sanitize_html_class( $d['style'] ) ?: 'default';
         $css = sprintf(
             '--wsb-ct-bg:%s;--wsb-ct-border:%s;--wsb-ct-text:%s;--wsb-ct-header:%s;--wsb-ct-hl-bg:%s;--wsb-ct-hl-border:%s;--wsb-ct-btn-bg:%s;--wsb-ct-btn-text:%s;margin-top:%dpx;margin-bottom:%dpx;',
-            esc_attr( $d['bg_color'] ), esc_attr( $d['border_color'] ),
-            esc_attr( $d['text_color'] ), esc_attr( $d['header_bg'] ),
-            esc_attr( $d['highlight_bg'] ), esc_attr( $d['highlight_border'] ),
-            esc_attr( $d['button_bg'] ), esc_attr( $d['button_text'] ),
+            $d['bg_color'], $d['border_color'], $d['text_color'], $d['header_bg'],
+            $d['highlight_bg'], $d['highlight_border'], $d['button_bg'], $d['button_text'],
             (int) $s['margin_top'], (int) $s['margin_bottom']
         );
 
-        $hl = (bool) $s['highlight_current'];
-        $pid = $product->get_id();
-
+        $hl       = (bool) $s['highlight_current'];
+        $pid      = $product->get_id();
+        $title_id = 'wsb-ct-' . $pid;
+        $hl_cls   = static function ( $p, $extra = '' ) use ( $hl, $pid ) {
+            return $hl && $p->get_id() === $pid ? ' wsb-ct__cell--hl' . $extra : '';
+        };
         ?>
         <div class="wsb-ct wsb-ct--<?php echo esc_attr( $style ); ?>"
              data-wsb-module="comparison_table"
-             style="<?php echo $css; ?>">
+             style="<?php echo esc_attr( $css ); ?>">
 
             <?php if ( ! empty( $s['title'] ) ) : ?>
-                <h3 class="wsb-ct__title"><?php echo esc_html( $s['title'] ); ?></h3>
+                <h3 class="wsb-ct__title" id="<?php echo esc_attr( $title_id ); ?>"><?php echo esc_html( $s['title'] ); ?></h3>
             <?php endif; ?>
 
-            <div class="wsb-ct__scroll">
+            <div class="wsb-ct__scroll" tabindex="0" role="region" aria-label="<?php echo esc_attr( $s['title'] ?: __( 'Compare Products', 'wsb-pro' ) ); ?>">
                 <table class="wsb-ct__table">
+                    <?php if ( ! empty( $s['title'] ) ) : ?><caption class="screen-reader-text"><?php echo esc_html( $s['title'] ); ?></caption><?php endif; ?>
                     <thead>
                         <tr>
-                            <th class="wsb-ct__label">&nbsp;</th>
-                            <?php foreach ( $products as $p ) :
-                                $cur = $p->get_id() === $pid;
-                                $cls = $hl && $cur ? ' wsb-ct__cell--hl wsb-ct__cell--hl-top' : '';
-                            ?>
-                                <td class="wsb-ct__cell wsb-ct__cell--img<?php echo esc_attr( $cls ); ?>">
-                                    <?php echo $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-ct__img' ) ); // phpcs:ignore ?>
-                                </td>
+                            <td class="wsb-ct__label"><span class="screen-reader-text"><?php echo esc_html( $s['label_product'] ); ?></span></td>
+                            <?php foreach ( $products as $p ) : $cur = $p->get_id() === $pid; ?>
+                                <th scope="col" class="wsb-ct__cell wsb-ct__cell--head<?php echo esc_attr( $hl_cls( $p, ' wsb-ct__cell--hl-top' ) ); ?>"<?php echo $cur ? ' aria-current="page"' : ''; ?>>
+                                    <?php if ( $cur ) : ?>
+                                        <?php echo $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-ct__img', 'alt' => '' ) ); // phpcs:ignore ?>
+                                        <span class="wsb-ct__link"><?php echo esc_html( $p->get_name() ); ?></span>
+                                        <?php if ( $hl ) : ?><span class="wsb-ct__badge"><?php echo esc_html( $s['this_item_text'] ); ?></span><?php endif; ?>
+                                    <?php else : ?>
+                                        <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__imglink" tabindex="-1" aria-hidden="true"><?php echo $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-ct__img', 'alt' => '' ) ); // phpcs:ignore ?></a>
+                                        <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__link"><?php echo esc_html( $p->get_name() ); ?></a>
+                                    <?php endif; ?>
+                                </th>
                             <?php endforeach; ?>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php // Name row ?>
-                        <tr>
-                            <th class="wsb-ct__label"><?php echo esc_html( $s['label_product'] ); ?></th>
-                            <?php foreach ( $products as $p ) :
-                                $cur = $p->get_id() === $pid;
-                                $cls = $hl && $cur ? ' wsb-ct__cell--hl' : '';
-                            ?>
-                                <td class="wsb-ct__cell<?php echo esc_attr( $cls ); ?>">
-                                    <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__link"><?php echo esc_html( $p->get_name() ); ?></a>
-                                    <?php if ( $cur && $hl ) : ?>
-                                        <span class="wsb-ct__badge"><?php echo esc_html( $s['this_item_text'] ); ?></span>
-                                    <?php endif; ?>
-                                </td>
-                            <?php endforeach; ?>
-                        </tr>
-
                         <?php if ( $s['show_price'] ) : ?>
                         <tr>
-                            <th class="wsb-ct__label"><?php echo esc_html( $s['label_price'] ); ?></th>
-                            <?php foreach ( $products as $p ) :
-                                $cls = $hl && $p->get_id() === $pid ? ' wsb-ct__cell--hl' : '';
-                            ?>
-                                <td class="wsb-ct__cell wsb-ct__cell--price<?php echo esc_attr( $cls ); ?>"><?php echo wp_kses_post( $p->get_price_html() ); ?></td>
+                            <th scope="row" class="wsb-ct__label"><?php echo esc_html( $s['label_price'] ); ?></th>
+                            <?php foreach ( $products as $p ) : ?>
+                                <td class="wsb-ct__cell wsb-ct__cell--price<?php echo esc_attr( $hl_cls( $p ) ); ?>"><?php echo wp_kses_post( $p->get_price_html() ); ?></td>
                             <?php endforeach; ?>
                         </tr>
                         <?php endif; ?>
 
                         <?php if ( $s['show_rating'] ) : ?>
                         <tr>
-                            <th class="wsb-ct__label"><?php echo esc_html( $s['label_rating'] ); ?></th>
+                            <th scope="row" class="wsb-ct__label"><?php echo esc_html( $s['label_rating'] ); ?></th>
                             <?php foreach ( $products as $p ) :
-                                $cls = $hl && $p->get_id() === $pid ? ' wsb-ct__cell--hl' : '';
-                                $avg = $p->get_average_rating();
+                                $avg = (float) $p->get_average_rating();
+                                $cnt = (int) $p->get_review_count();
                             ?>
-                                <td class="wsb-ct__cell<?php echo esc_attr( $cls ); ?>">
-                                    <?php echo $avg > 0 ? '⭐ ' . esc_html( number_format( (float) $avg, 1 ) ) . ' <span class="wsb-ct__rc">(' . $p->get_review_count() . ')</span>' : '—'; ?>
+                                <td class="wsb-ct__cell<?php echo esc_attr( $hl_cls( $p ) ); ?>">
+                                    <?php if ( $avg > 0 ) : ?>
+                                        <?php /* translators: 1: average rating, 2: number of reviews */ ?>
+                                        <span aria-label="<?php echo esc_attr( sprintf( __( 'Rated %1$s out of 5 (%2$s reviews)', 'wsb-pro' ), number_format_i18n( $avg, 1 ), number_format_i18n( $cnt ) ) ); ?>">
+                                            <span aria-hidden="true">⭐ <?php echo esc_html( number_format_i18n( $avg, 1 ) ); ?> <span class="wsb-ct__rc">(<?php echo esc_html( number_format_i18n( $cnt ) ); ?>)</span></span>
+                                        </span>
+                                    <?php else : ?>
+                                        <span aria-label="<?php esc_attr_e( 'No reviews yet', 'wsb-pro' ); ?>">—</span>
+                                    <?php endif; ?>
                                 </td>
                             <?php endforeach; ?>
                         </tr>
                         <?php endif; ?>
 
-                        <?php foreach ( $attr_slugs as $slug ) :
-                            $label = wc_attribute_label( $slug );
-                        ?>
+                        <?php foreach ( $attr_slugs as $slug ) : ?>
                         <tr>
-                            <th class="wsb-ct__label"><?php echo esc_html( $label ); ?></th>
-                            <?php foreach ( $products as $p ) :
-                                $cls = $hl && $p->get_id() === $pid ? ' wsb-ct__cell--hl' : '';
-                                $val = $p->get_attribute( $slug );
-                            ?>
-                                <td class="wsb-ct__cell<?php echo esc_attr( $cls ); ?>"><?php echo $val ? esc_html( $val ) : '—'; ?></td>
+                            <th scope="row" class="wsb-ct__label"><?php echo esc_html( wc_attribute_label( $slug ) ); ?></th>
+                            <?php foreach ( $products as $p ) : $val = $p->get_attribute( $slug ); ?>
+                                <td class="wsb-ct__cell<?php echo esc_attr( $hl_cls( $p ) ); ?>"><?php echo '' !== $val ? esc_html( $val ) : '<span aria-label="' . esc_attr__( 'Not specified', 'wsb-pro' ) . '">—</span>'; ?></td>
                             <?php endforeach; ?>
                         </tr>
                         <?php endforeach; ?>
 
                         <?php if ( $s['show_button'] ) : ?>
                         <tr>
-                            <th class="wsb-ct__label">&nbsp;</th>
-                            <?php foreach ( $products as $p ) :
-                                $cur = $p->get_id() === $pid;
-                                $cls = $hl && $cur ? ' wsb-ct__cell--hl wsb-ct__cell--hl-bottom' : '';
-                            ?>
-                                <td class="wsb-ct__cell wsb-ct__cell--action<?php echo esc_attr( $cls ); ?>">
-                                    <?php if ( $p->is_in_stock() && $p->is_type( 'simple' ) ) : ?>
-                                        <a href="<?php echo esc_url( $p->add_to_cart_url() ); ?>" class="wsb-ct__btn" data-product_id="<?php echo esc_attr( $p->get_id() ); ?>">
+                            <td class="wsb-ct__label"></td>
+                            <?php foreach ( $products as $p ) : ?>
+                                <td class="wsb-ct__cell wsb-ct__cell--action<?php echo esc_attr( $hl_cls( $p, ' wsb-ct__cell--hl-bottom' ) ); ?>">
+                                    <?php if ( $p->is_type( 'simple' ) && $p->is_purchasable() && $p->is_in_stock() ) : ?>
+                                        <?php // WooCommerce's own AJAX add-to-cart button: its script adds it and fires "added_to_cart" (theme mini cart, Added-to-Cart popup); without JS the link still works. ?>
+                                        <a href="<?php echo esc_url( $p->add_to_cart_url() ); ?>"
+                                           class="wsb-ct__btn button add_to_cart_button ajax_add_to_cart"
+                                           data-product_id="<?php echo esc_attr( $p->get_id() ); ?>"
+                                           data-product_sku="<?php echo esc_attr( $p->get_sku() ); ?>"
+                                           data-quantity="1"
+                                           rel="nofollow"
+                                           <?php /* translators: %s: product name */ ?>
+                                           aria-label="<?php echo esc_attr( sprintf( __( 'Add “%s” to your cart', 'wsb-pro' ), wp_strip_all_tags( $p->get_name() ) ) ); ?>">
                                             <?php echo esc_html( $s['button_text'] ); ?>
                                         </a>
-                                    <?php else : ?>
-                                        <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__btn wsb-ct__btn--outline">
+                                    <?php elseif ( $p->get_id() !== $pid ) : ?>
+                                        <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__btn wsb-ct__btn--outline"
+                                           <?php /* translators: %s: product name */ ?>
+                                           aria-label="<?php echo esc_attr( sprintf( __( 'View %s', 'wsb-pro' ), wp_strip_all_tags( $p->get_name() ) ) ); ?>">
                                             <?php echo esc_html( $s['view_text'] ); ?>
                                         </a>
                                     <?php endif; ?>
@@ -189,31 +190,76 @@ class WSB_Module_Comparison_Table {
         return false;
     }
 
+    /**
+     * Products to compare: the current one first, then (by default) its
+     * Upsells — the products the store linked for comparison in
+     * Product data → Linked Products — topped up with best sellers from its
+     * most specific category.
+     */
     private function get_products( $product, $s ) {
-        $max = min( 5, max( 2, absint( $s['max_products'] ) ) );
+        $max      = min( 5, max( 2, absint( $s['max_products'] ) ) );
         $products = array( $product );
+        $seen     = array( $product->get_id() => true );
+        $pid      = $product->get_parent_id() ?: $product->get_id();
 
-        $cat_ids = $product->get_category_ids();
-        if ( empty( $cat_ids ) ) return $products;
+        $add = static function ( $p ) use ( &$products, &$seen, $max ) {
+            if ( count( $products ) >= $max || ! $p instanceof WC_Product || isset( $seen[ $p->get_id() ] ) ) return;
+            if ( 'publish' !== $p->get_status() || ! $p->is_visible() ) return;
+            $products[]             = $p;
+            $seen[ $p->get_id() ] = true;
+        };
 
-        $term = get_term( $cat_ids[0], 'product_cat' );
-        if ( ! $term || is_wp_error( $term ) ) return $products;
+        $source = in_array( $s['source'], array( 'upsells_category', 'upsells', 'category' ), true ) ? $s['source'] : 'upsells_category';
 
-        $related = wc_get_products( array(
-            'status'   => 'publish',
-            'limit'    => $max,
-            'exclude'  => array( $product->get_id() ),
-            'category' => array( $term->slug ),
-            'orderby'  => 'popularity',
-            'order'    => 'DESC',
-        ) );
+        if ( 'category' !== $source ) {
+            foreach ( wc_get_product( $pid )->get_upsell_ids() as $id ) $add( wc_get_product( $id ) );
+            if ( 'upsells' === $source ) return $products;
+        }
 
-        foreach ( $related as $p ) {
-            if ( count( $products ) >= $max ) break;
-            if ( $p->is_visible() ) $products[] = $p;
+        if ( count( $products ) < $max ) {
+            // The deepest of the product's categories ("Shirts", not "Clothing").
+            $cats  = wc_get_product_term_ids( $pid, 'product_cat' );
+            $depth = array();
+            foreach ( $cats as $c ) $depth[ $c ] = count( get_ancestors( $c, 'product_cat', 'taxonomy' ) );
+            arsort( $depth );
+            $cat = key( $depth );
+            $term = $cat ? get_term( $cat, 'product_cat' ) : null;
+            if ( $term && ! is_wp_error( $term ) ) {
+                foreach ( wc_get_products( array(
+                    'status'     => 'publish',
+                    'visibility' => 'catalog',
+                    'limit'      => $max + 2,
+                    'exclude'    => array_keys( $seen ),
+                    'category'   => array( $term->slug ),
+                    'orderby'    => 'popularity',
+                    'order'      => 'DESC',
+                ) ) as $p ) {
+                    $add( $p );
+                }
+            }
         }
 
         return $products;
+    }
+
+    /**
+     * Attribute rows: the ones chosen in the settings (slugs, comma
+     * separated) or, by default, attributes at least two products share.
+     */
+    private function attribute_rows( array $products, string $chosen ): array {
+        $chosen = array_filter( array_map( 'sanitize_title', array_map( 'trim', explode( ',', $chosen ) ) ) );
+        if ( $chosen ) {
+            $rows = array();
+            foreach ( $chosen as $slug ) {
+                foreach ( array_unique( array( 0 === strpos( $slug, 'pa_' ) ? $slug : 'pa_' . $slug, $slug ) ) as $try ) { // global attribute first (proper label)
+                    foreach ( $products as $p ) {
+                        if ( '' !== $p->get_attribute( $try ) ) { $rows[] = $try; break 2; }
+                    }
+                }
+            }
+            return array_values( array_unique( $rows ) );
+        }
+        return $this->detect_shared_attributes( $products );
     }
 
     private function detect_shared_attributes( $products ) {

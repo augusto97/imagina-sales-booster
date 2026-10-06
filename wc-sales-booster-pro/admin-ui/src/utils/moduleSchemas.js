@@ -3330,7 +3330,26 @@ const comparison_table = {
                 { value: '5', label: '5 products' },
             ],
             default: '4',
-            hint: 'Current product + similar products from the same category.',
+            hint: 'Current product + the products below.',
+        },
+        {
+            key: 'source',
+            label: 'Products to Compare',
+            type: 'select',
+            options: [
+                { value: 'upsells_category', label: 'Upsells first, then best sellers of its category' },
+                { value: 'upsells', label: 'Only Upsells (Product data → Linked Products)' },
+                { value: 'category', label: 'Best sellers of its category' },
+            ],
+            default: 'upsells_category',
+            hint: 'Upsells are the products you link to each product in WooCommerce — the way to choose exactly what to compare. The category is the most specific one of the product.',
+        },
+        {
+            key: 'attributes',
+            label: 'Attribute Rows (optional)',
+            type: 'text',
+            default: '',
+            hint: 'Attribute slugs, comma separated, in order (e.g. color, material, weight). Empty = attributes shared by at least two of the products.',
         },
         {
             key: 'info_attrs',
