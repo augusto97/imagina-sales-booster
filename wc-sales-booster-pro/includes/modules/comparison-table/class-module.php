@@ -203,10 +203,10 @@ class WSB_Module_Comparison_Table {
      * most specific category.
      */
     private function get_products( $product, $s ) {
-        // Cached product IDs; any product change (upsells, stock, sales…)
-        // bumps WooCommerce's product cache version and with it this key.
+        // Cached product IDs; this product's own edits (upsells…) and WooCommerce product cache changes
+        // refresh it.
         if ( class_exists( 'WC_Cache_Helper' ) ) {
-            $key = 'wsb_ctab_' . md5( wp_json_encode( array( $product->get_id(), $s['source'], absint( $s['max_products'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
+            $key = 'wsb_ctab_' . md5( wp_json_encode( array( $product->get_id(), (string) $product->get_date_modified(), $s['source'], absint( $s['max_products'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
             $ids = get_transient( $key );
             if ( ! is_array( $ids ) ) {
                 $ids = array_map( static function ( $p ) { return $p->get_id(); }, $this->find_products( $product, $s ) );
