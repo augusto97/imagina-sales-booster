@@ -3434,7 +3434,7 @@ const product_video = {
             label: 'Default Video URL (fallback)',
             type: 'text',
             default: '',
-            hint: 'YouTube, Vimeo, or MP4 URL. Used for products that don\'t have their own video set. Leave empty if every product has its own.',
+            hint: 'YouTube (also Shorts), Vimeo (also unlisted links) or video file (MP4, WebM, MOV) URL. Shown on EVERY product that has no video of its own (set per product in Product data → General) — leave empty unless it is a general store video.',
         },
         {
             key: 'thumbnail',
@@ -3476,7 +3476,7 @@ const product_video = {
             label: 'Start Muted',
             type: 'toggle',
             default: true,
-            hint: 'Required for autoplay. Users can unmute manually.',
+            hint: 'Only for autoplay on page load (browsers require it). A shopper who clicks play always gets sound.',
         },
         {
             key: 'clean_ui',
@@ -3489,8 +3489,8 @@ const product_video = {
             key: 'hide_controls',
             label: 'Hide YouTube Controls',
             type: 'toggle',
-            default: true,
-            hint: 'Removes the entire YouTube control bar (play, progress, volume, fullscreen). Video looks like a self-hosted player. Users click the video to pause/play.',
+            default: false,
+            hint: 'Removes the player\'s control bar (YouTube / Vimeo). Shoppers can still click to pause, but cannot change the volume or go full screen — keep it off for product videos with sound.',
         },
         { key: 'divider_overlay', label: 'Overlay', type: 'divider' },
         {

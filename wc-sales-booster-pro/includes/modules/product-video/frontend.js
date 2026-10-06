@@ -1,97 +1,95 @@
 /**
  * Product Video — Frontend JS
  *
- * Zero performance impact:
- * 1. IntersectionObserver loads the thumbnail only when section is visible
- * 2. Iframe/video only loads when user clicks play
- * No resources loaded until needed.
+ * Zero cost until wanted:
+ * 1. The poster image loads when the block comes near the viewport.
+ * 2. The player (iframe / <video>) loads only when the shopper clicks play,
+ *    and then plays WITH sound (the click allows it; "muted" is only for
+ *    autoplay on load).
  */
 ( function () {
     'use strict';
+
+    function loadPoster( el ) {
+        var poster = el.querySelector( '[data-wsb-pv-poster]' );
+        if ( ! poster || poster.querySelector( '.wsb-pv__thumb' ) ) return;
+        var src = poster.getAttribute( 'data-wsb-pv-thumb' );
+        if ( ! src ) return;
+
+        var img = document.createElement( 'img' );
+        img.className = 'wsb-pv__thumb';
+        img.alt = '';
+        img.decoding = 'async';
+        img.src = src;
+        poster.insertBefore( img, poster.firstChild );
+
+        // YouTube HD frame: use it only if it really exists (a missing one
+        // comes back as a 120×90 grey placeholder).
+        var hd = poster.getAttribute( 'data-wsb-pv-thumb-hd' );
+        if ( hd ) {
+            var probe = new Image();
+            probe.onload = function () { if ( probe.naturalWidth > 120 ) img.src = hd; };
+            probe.src = hd;
+        }
+    }
+
+    function loadVideo( el ) {
+        var wrapper = el.querySelector( '.wsb-pv__wrapper' );
+        var poster  = el.querySelector( '[data-wsb-pv-poster]' );
+        var source  = el.getAttribute( 'data-wsb-pv-source' );
+        var embed   = el.getAttribute( 'data-wsb-pv-embed' );
+        var label   = el.getAttribute( 'data-wsb-pv-label' ) || '';
+        if ( ! wrapper || ! embed ) return;
+        if ( poster ) poster.remove();
+
+        var player;
+        if ( source === 'file' ) {
+            player = document.createElement( 'video' );
+            player.className = 'wsb-pv__video';
+            player.src = embed;
+            player.controls = true;
+            player.playsInline = true;
+            player.loop = el.getAttribute( 'data-wsb-pv-loop' ) === '1';
+            player.setAttribute( 'aria-label', label );
+            wrapper.appendChild( player );
+            var p = player.play();
+            if ( p && p.catch ) p.catch( function () {} );
+        } else {
+            var sep = embed.indexOf( '?' ) !== -1 ? '&' : '?';
+            player = document.createElement( 'iframe' );
+            player.className = 'wsb-pv__iframe';
+            player.src = embed.replace( /([?&])(mute|muted)=1(&|$)/, '$1' ).replace( /[?&]$/, '' ) + ( embed.indexOf( 'autoplay=1' ) === -1 ? sep + 'autoplay=1' : '' );
+            player.title = label;
+            player.setAttribute( 'allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media' );
+            player.setAttribute( 'allowfullscreen', '' );
+            wrapper.appendChild( player );
+        }
+        player.focus( { preventScroll: true } );
+    }
 
     function init() {
         var els = document.querySelectorAll( '[data-wsb-module="product_video"]' );
         if ( ! els.length ) return;
 
-        // Lazy-load posters when visible.
         if ( 'IntersectionObserver' in window ) {
-            var observer = new IntersectionObserver( function ( entries ) {
+            var io = new IntersectionObserver( function ( entries ) {
                 entries.forEach( function ( entry ) {
-                    if ( entry.isIntersecting ) {
-                        loadPoster( entry.target );
-                        observer.unobserve( entry.target );
-                    }
+                    if ( entry.isIntersecting ) { loadPoster( entry.target ); io.unobserve( entry.target ); }
                 } );
             }, { rootMargin: '200px' } );
-
-            els.forEach( function ( el ) { observer.observe( el ); } );
+            els.forEach( function ( el ) { io.observe( el ); } );
         } else {
             els.forEach( loadPoster );
         }
 
-        // Click to play — event delegation.
         document.addEventListener( 'click', function ( e ) {
-            var target = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-pv-play]' ) || ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-pv-poster]' );
-            if ( target ) {
-                e.preventDefault();
-                var el = target.closest( '[data-wsb-module="product_video"]' );
-                if ( el ) loadVideo( el );
-            }
+            var t = e.target && e.target.closest ? e.target.closest( '[data-wsb-pv-play], [data-wsb-pv-poster]' ) : null;
+            if ( ! t ) return;
+            var el = t.closest( '[data-wsb-module="product_video"]' );
+            if ( ! el ) return;
+            e.preventDefault();
+            loadVideo( el );
         } );
-    }
-
-    /**
-     * Load the thumbnail image into the poster (only when visible).
-     */
-    function loadPoster( el ) {
-        var poster = el.querySelector( '[data-wsb-pv-poster]' );
-        if ( ! poster ) return;
-
-        var thumbUrl = poster.dataset.wsbPvThumb;
-        if ( ! thumbUrl ) return;
-
-        // Create and insert the image.
-        var img = document.createElement( 'img' );
-        img.className = 'wsb-pv__thumb';
-        img.src = thumbUrl;
-        img.alt = '';
-        img.decoding = 'async';
-        poster.insertBefore( img, poster.firstChild );
-    }
-
-    /**
-     * Replace poster with actual video embed.
-     */
-    function loadVideo( el ) {
-        var wrapper = el.querySelector( '.wsb-pv__wrapper' );
-        var poster  = el.querySelector( '[data-wsb-pv-poster]' );
-        var source  = el.dataset.wsbPvSource;
-        var embed   = el.dataset.wsbPvEmbed;
-        var loop    = el.dataset.wsbPvLoop === '1';
-        var muted   = el.dataset.wsbPvMuted === '1';
-        if ( ! wrapper || ! embed ) return;
-        if ( poster ) poster.remove();
-
-        if ( source === 'mp4' ) {
-            var v = document.createElement( 'video' );
-            v.className = 'wsb-pv__video';
-            v.src = embed;
-            v.controls = true;
-            v.playsInline = true;
-            v.autoplay = true;
-            if ( loop ) v.loop = true;
-            if ( muted ) v.muted = true;
-            wrapper.appendChild( v );
-        } else {
-            var sep = embed.indexOf( '?' ) !== -1 ? '&' : '?';
-            var iframe = document.createElement( 'iframe' );
-            iframe.className = 'wsb-pv__iframe';
-            iframe.src = embed + sep + 'autoplay=1';
-            iframe.setAttribute( 'frameborder', '0' );
-            iframe.setAttribute( 'allow', 'autoplay; fullscreen; picture-in-picture' );
-            iframe.setAttribute( 'allowfullscreen', '' );
-            wrapper.appendChild( iframe );
-        }
     }
 
     if ( document.readyState === 'loading' ) {

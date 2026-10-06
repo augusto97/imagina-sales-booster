@@ -138,14 +138,15 @@ class WSB_Loader {
                     'id'          => '_wsb_video_url',
                     'label'       => __( '🎬 Product Video URL', 'wsb-pro' ),
                     'desc_tip'    => true,
-                    'description' => __( 'Paste a YouTube, Vimeo, or MP4 URL for this product.', 'wsb-pro' ),
+                    'description' => __( 'Paste a YouTube (also Shorts), Vimeo or video file (MP4, WebM, MOV) URL for this product.', 'wsb-pro' ),
                     'placeholder' => 'https://www.youtube.com/watch?v=...',
                 ) );
                 echo '</div>';
             } );
             add_action( 'woocommerce_process_product_meta', function ( $post_id ) {
                 $url = isset( $_POST['_wsb_video_url'] ) ? esc_url_raw( wp_unslash( $_POST['_wsb_video_url'] ) ) : '';
-                update_post_meta( $post_id, '_wsb_video_url', $url );
+                // No empty meta row on every product save.
+                $url ? update_post_meta( $post_id, '_wsb_video_url', $url ) : delete_post_meta( $post_id, '_wsb_video_url' );
             } );
 
             // Size Guide: per-product simple table + guide ID fields.
