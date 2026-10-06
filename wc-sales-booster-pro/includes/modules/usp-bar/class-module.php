@@ -35,9 +35,9 @@ class WSB_Module_Usp_Bar {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'items_count'      => 4,
             'item1_icon'       => 'local_shipping',
-            'item1_text'       => __( '24h Shipping', 'wsb-pro' ),
+            'item1_text'       => __( 'Free shipping over {free_shipping_min}', 'wsb-pro' ),
             'item2_icon'       => 'replay',
-            'item2_text'       => __( 'Free Returns', 'wsb-pro' ),
+            'item2_text'       => __( 'Easy returns', 'wsb-pro' ),
             'item3_icon'       => 'star',
             'item3_text'       => __( '{rating}/5 Stars', 'wsb-pro' ),
             'item4_icon'       => 'lock',
@@ -66,9 +66,16 @@ class WSB_Module_Usp_Bar {
         $items = array();
 
         for ( $i = 1; $i <= $count; $i++ ) {
-            $text = $s[ "item{$i}_text" ] ?? '';
-            if ( empty( $text ) ) continue;
-            $text = str_replace( array_keys( $merge_tags ), array_values( $merge_tags ), $text );
+            $text = trim( (string) ( $s[ "item{$i}_text" ] ?? '' ) );
+            if ( '' === $text ) continue;
+            // An item built on a merge tag with no real value is left out
+            // ("0.0/5 stars" with no reviews, "0 sold", no free shipping...).
+            foreach ( $merge_tags as $tag => $value ) {
+                if ( false !== strpos( $text, $tag ) && null === $value ) continue 2;
+            }
+            // Never claim an encrypted checkout on a site served over http.
+            if ( ! is_ssl() && preg_match( '/\b(ssl|encrypt|cifrad)/i', $text ) ) continue;
+            $text = strtr( $text, array_filter( $merge_tags, 'is_string' ) );
             $items[] = array(
                 'icon' => $s[ "item{$i}_icon" ] ?? '',
                 'text' => $text,
@@ -81,28 +88,29 @@ class WSB_Module_Usp_Bar {
         $layout     = sanitize_html_class( $s['layout'] );
         $sep        = sanitize_html_class( $s['separator'] );
         $size_class = 'wsb-usp--size-' . sanitize_html_class( $s['size'] );
-        $width_css  = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : '' );
+        $width_css  = 'full' === $s['width'] ? '' : 'width:fit-content;max-width:100%;';
 
         $css = sprintf(
             '--wsb-usp-bg:%s;--wsb-usp-text:%s;--wsb-usp-icon:%s;--wsb-usp-sep:%s;--wsb-usp-border:%s;--wsb-usp-radius:%spx;margin-top:%dpx;margin-bottom:%dpx;%s',
-            esc_attr( $d['bg_color'] ),
-            esc_attr( $d['text_color'] ),
-            esc_attr( $d['icon_color'] ),
-            esc_attr( $d['sep_color'] ),
-            esc_attr( $d['border_color'] ),
+            $d['bg_color'],
+            $d['text_color'],
+            $d['icon_color'],
+            $d['sep_color'],
+            $d['border_color'],
             (int) $d['border_radius'],
             (int) $s['margin_top'],
             (int) $s['margin_bottom'],
             $width_css
         );
 
-        $classes = array( 'wsb-usp', 'wsb-usp--' . $style, 'wsb-usp--' . $layout, 'wsb-usp--sep-' . $sep, $size_class );
+        $classes = array( 'wsb-usp', 'wsb-usp--' . $style, 'wsb-usp--' . $layout, 'wsb-usp--sep-' . $sep, $size_class, 'wsb-usp--n' . count( $items ) );
 
         ?>
+        <div class="wsb-usp-wrap">
         <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"
              data-wsb-module="usp_bar"
              data-wsb-usp-bar
-             style="<?php echo $css; ?>"
+             style="<?php echo esc_attr( $css ); ?>"
              role="list"
              aria-label="<?php esc_attr_e( 'Product benefits', 'wsb-pro' ); ?>">
 
@@ -120,6 +128,7 @@ class WSB_Module_Usp_Bar {
                 <?php endif; ?>
             <?php endforeach; ?>
         </div>
+        </div>
         <?php
     }
 
@@ -135,15 +144,26 @@ class WSB_Module_Usp_Bar {
         return true;
     }
 
+    /**
+     * Merge tag values; null = no real value (the item is not shown).
+     */
     private function build_merge_tags( $product ) {
-        $rating = $product->get_average_rating();
-        $stock  = $product->get_stock_quantity();
-        $sold   = $product->get_total_sales();
+        $rating  = (float) $product->get_average_rating();
+        $reviews = (int) $product->get_review_count();
+        $stock   = $product->managing_stock() && $product->is_in_stock() ? (int) $product->get_stock_quantity() : 0;
+        $sold    = (int) $product->get_total_sales();
+
+        // Shopper's free-shipping minimum (cached; shared with the Guarantee Box).
+        require_once WSB_PLUGIN_DIR . 'includes/modules/guarantee-box/class-module.php';
+        $fs  = WSB_Module_Guarantee_Box::free_shipping_min();
+        $min = null !== $fs && $fs > 0 ? html_entity_decode( wp_strip_all_tags( wc_price( $fs ) ), ENT_QUOTES, 'UTF-8' ) : null;
 
         return array(
-            '{rating}'     => $rating ? number_format( (float) $rating, 1 ) : '0.0',
-            '{stock}'      => null !== $stock ? absint( $stock ) : __( 'In stock', 'wsb-pro' ),
-            '{sold_count}' => number_format( absint( $sold ) ),
+            '{rating}'            => $reviews > 0 && $rating > 0 ? number_format_i18n( $rating, 1 ) : null,
+            '{review_count}'      => $reviews > 0 ? number_format_i18n( $reviews ) : null,
+            '{stock}'             => $stock > 0 ? number_format_i18n( $stock ) : null,
+            '{sold_count}'        => $sold > 0 ? number_format_i18n( $sold ) : null,
+            '{free_shipping_min}' => $min,
         );
     }
 

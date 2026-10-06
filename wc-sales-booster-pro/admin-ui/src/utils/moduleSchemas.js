@@ -299,7 +299,7 @@ const stock_indicator = {
             default: 15,
             min: 1,
             max: 500,
-            hint: 'The indicator only appears when stock quantity is below this number.',
+            hint: 'Shown when the real stock is at or below this number (only for products that track stock, are in stock and not on backorder).',
         },
         {
             key: 'message_template',
@@ -313,7 +313,7 @@ const stock_indicator = {
             label: 'Show "X% Sold" Instead',
             type: 'toggle',
             default: false,
-            hint: 'Display as percentage sold (e.g., "87% sold — 4 left").',
+            hint: 'Real share sold: units sold ÷ (units sold + units left), e.g. "87% sold — 4 left". Not used for variations (WooCommerce does not count sales per variation) or products without sales.',
         },
         {
             key: 'sold_message',
@@ -328,7 +328,7 @@ const stock_indicator = {
             label: 'Green Level (stock above)',
             type: 'number',
             default: 10,
-            hint: 'Stock above this number shows green bar.',
+            hint: 'Stock above this number shows the green bar.',
         },
         {
             key: 'color_yellow_above',
@@ -2889,19 +2889,19 @@ const usp_bar = {
         // ── Item 1 ──
         { key: 'divider_item1', label: 'Item 1', type: 'divider' },
         { key: 'item1_icon', label: 'Item 1: Icon', type: 'select', options: ICON_OPTIONS, default: 'local_shipping' },
-        { key: 'item1_text', label: 'Item 1: Text', type: 'text', default: '24h Shipping', hint: 'Example: "Envío en 24h". Merge tags: {rating}, {stock}, {sold_count}' },
+        { key: 'item1_text', label: 'Item 1: Text', type: 'text', default: 'Free shipping over {free_shipping_min}', hint: 'Only promise what you deliver. Example: "Envío gratis desde {free_shipping_min}". Merge tags: {rating}, {review_count}, {stock}, {sold_count}, {free_shipping_min}. An item whose merge tag has no real value is hidden (no reviews, no sales, no free shipping…).' },
         // ── Item 2 ──
         { key: 'divider_item2', label: 'Item 2', type: 'divider' },
         { key: 'item2_icon', label: 'Item 2: Icon', type: 'select', options: ICON_OPTIONS, default: 'replay' },
-        { key: 'item2_text', label: 'Item 2: Text', type: 'text', default: 'Free Returns', hint: 'Example: "Devoluciones gratis"' },
+        { key: 'item2_text', label: 'Item 2: Text', type: 'text', default: 'Easy returns', hint: 'Example: "Devoluciones fáciles". Merge tags: {rating}, {review_count}, {stock}, {sold_count}, {free_shipping_min}. An item whose merge tag has no real value is hidden (no reviews, no sales, no free shipping…).' },
         // ── Item 3 ──
         { key: 'divider_item3', label: 'Item 3', type: 'divider' },
         { key: 'item3_icon', label: 'Item 3: Icon', type: 'select', options: ICON_OPTIONS, default: 'star' },
-        { key: 'item3_text', label: 'Item 3: Text', type: 'text', default: '{rating}/5 Stars', hint: '{rating} = average rating. Example: "{rating}/5 Estrellas"' },
+        { key: 'item3_text', label: 'Item 3: Text', type: 'text', default: '{rating}/5 Stars', hint: 'Example: "{rating}/5 ({review_count} reseñas)". Merge tags: {rating}, {review_count}, {stock}, {sold_count}, {free_shipping_min}. An item whose merge tag has no real value is hidden (no reviews, no sales, no free shipping…).' },
         // ── Item 4 ──
         { key: 'divider_item4', label: 'Item 4', type: 'divider' },
         { key: 'item4_icon', label: 'Item 4: Icon', type: 'select', options: ICON_OPTIONS, default: 'lock' },
-        { key: 'item4_text', label: 'Item 4: Text', type: 'text', default: 'Secure Payment', hint: 'Example: "Pago seguro"' },
+        { key: 'item4_text', label: 'Item 4: Text', type: 'text', default: 'Secure Payment', hint: 'Example: "Pago seguro". Mentions of SSL/encryption are dropped if your site is not served over https. Merge tags: {rating}, {review_count}, {stock}, {sold_count}, {free_shipping_min}. An item whose merge tag has no real value is hidden (no reviews, no sales, no free shipping…).' },
         // ── Layout & spacing ──
         { key: 'divider_layout', label: 'Layout', type: 'divider' },
         {
