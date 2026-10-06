@@ -263,7 +263,7 @@ class WSB_Module_Back_In_Stock {
         // Basic flood protection: max 5 stored subscriptions per IP per hour.
         // The counter is only incremented on a real insert below, so a visitor
         // re-submitting an address they already registered does not burn quota.
-        $ip_key = 'wsb_bis_' . md5( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) );
+        $ip_key = 'wsb_bis_' . md5( WSB_Ajax_Handler::client_ip() ); // real visitor IP behind Cloudflare too
         $hits   = (int) get_transient( $ip_key );
         if ( $hits >= 5 ) {
             wp_send_json_error( array( 'message' => __( 'Too many requests. Please try again later.', 'wsb-pro' ) ) );

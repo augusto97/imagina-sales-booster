@@ -101,6 +101,61 @@ class WSB_Ajax_Handler {
     }
 
     /**
+     * Cloudflare's published edge ranges (cloudflare.com/ips). Filterable
+     * with wsb/cloudflare_ranges should they change.
+     */
+    const CLOUDFLARE_RANGES = array(
+        '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22',
+        '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20',
+        '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+        '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+        '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32',
+        '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
+    );
+
+    /**
+     * The visitor's IP for rate limits.
+     *
+     * REMOTE_ADDR, except behind Cloudflare: when the connection comes from
+     * one of Cloudflare's own addresses, the visitor is in CF-Connecting-IP.
+     * The header is only trusted from Cloudflare — anyone connecting to the
+     * server directly could forge it. Other proxies: wsb/client_ip filter.
+     */
+    public static function client_ip(): string {
+        $remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+        $ip     = $remote;
+        if ( $remote && ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
+            $cf = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) );
+            if ( filter_var( $cf, FILTER_VALIDATE_IP ) ) {
+                foreach ( (array) apply_filters( 'wsb/cloudflare_ranges', self::CLOUDFLARE_RANGES ) as $range ) {
+                    if ( self::ip_in_range( $remote, (string) $range ) ) {
+                        $ip = $cf;
+                        break;
+                    }
+                }
+            }
+        }
+        /** Visitor IP for rate limits (e.g. for another proxy / CDN). */
+        return (string) apply_filters( 'wsb/client_ip', apply_filters( 'wsb/analytics/client_ip', $ip ) );
+    }
+
+    /** Whether an IPv4/IPv6 address is inside a CIDR range. */
+    public static function ip_in_range( string $ip, string $cidr ): bool {
+        if ( false === strpos( $cidr, '/' ) ) return $ip === $cidr;
+        list( $net, $bits ) = explode( '/', $cidr, 2 );
+        $ip_bin  = @inet_pton( $ip );  // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        $net_bin = @inet_pton( $net ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        if ( false === $ip_bin || false === $net_bin || strlen( $ip_bin ) !== strlen( $net_bin ) ) return false;
+        $bits  = (int) $bits;
+        $bytes = intdiv( $bits, 8 );
+        if ( substr( $ip_bin, 0, $bytes ) !== substr( $net_bin, 0, $bytes ) ) return false;
+        $rest = $bits % 8;
+        if ( 0 === $rest ) return true;
+        $mask = chr( ( 0xff << ( 8 - $rest ) ) & 0xff );
+        return ( $ip_bin[ $bytes ] & $mask ) === ( $net_bin[ $bytes ] & $mask );
+    }
+
+    /**
      * Whether this visitor may send another analytics beacon: at most
      * wsb/analytics/rate_limit beacons (default 100) per 10 minutes per IP.
      * A real visitor sends one per page view plus one per first click on a
@@ -111,12 +166,7 @@ class WSB_Ajax_Handler {
         $limit = (int) apply_filters( 'wsb/analytics/rate_limit', 100 );
         if ( $limit <= 0 ) return true;
 
-        /**
-         * IP used for the analytics limit. REMOTE_ADDR by default (headers
-         * such as X-Forwarded-For can be forged); behind a proxy / CDN,
-         * return the real client IP from the header it sets.
-         */
-        $ip = (string) apply_filters( 'wsb/analytics/client_ip', isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '' );
+        $ip = self::client_ip();
         if ( '' === $ip ) return true;
 
         $window = 10 * MINUTE_IN_SECONDS;
