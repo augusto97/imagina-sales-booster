@@ -31,8 +31,9 @@ class WSB_Module_Usp_Bar {
         'gift'           => '<path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 12 7.4l3.38 4.6L17 10.83 14.92 8H20v6z"/>',
     );
 
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'items_count'      => 4,
             'item1_icon'       => 'local_shipping',
             'item1_text'       => __( 'Free shipping over {free_shipping_min}', 'wsb-pro' ),
@@ -49,6 +50,10 @@ class WSB_Module_Usp_Bar {
             'margin_top'       => 10,
             'margin_bottom'    => 10,
         ) );
+    }
+
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'        => 'bordered',
@@ -60,27 +65,7 @@ class WSB_Module_Usp_Bar {
             'border_radius' => '6',
         ) );
 
-        // Build items array.
-        $count = min( 4, max( 2, absint( $s['items_count'] ) ) );
-        $merge_tags = $this->build_merge_tags( $product );
-        $items = array();
-
-        for ( $i = 1; $i <= $count; $i++ ) {
-            $text = trim( (string) ( $s[ "item{$i}_text" ] ?? '' ) );
-            if ( '' === $text ) continue;
-            // An item built on a merge tag with no real value is left out
-            // ("0.0/5 stars" with no reviews, "0 sold", no free shipping...).
-            foreach ( $merge_tags as $tag => $value ) {
-                if ( false !== strpos( $text, $tag ) && null === $value ) continue 2;
-            }
-            // Never claim an encrypted checkout on a site served over http.
-            if ( ! is_ssl() && preg_match( '/\b(ssl|encrypt|cifrad)/i', $text ) ) continue;
-            $text = strtr( $text, array_filter( $merge_tags, 'is_string' ) );
-            $items[] = array(
-                'icon' => $s[ "item{$i}_icon" ] ?? '',
-                'text' => $text,
-            );
-        }
+        $items = $this->build_items( $product, $s );
 
         if ( empty( $items ) ) return;
 
@@ -147,6 +132,35 @@ class WSB_Module_Usp_Bar {
     /**
      * Merge tag values; null = no real value (the item is not shown).
      */
+    /** Items to show (text + icon), merge tags filled; none for empty ones. */
+    private function build_items( $product, array $s ): array {
+            $count = min( 4, max( 2, absint( $s['items_count'] ) ) );
+            $merge_tags = $this->build_merge_tags( $product );
+            $items = array();
+
+            for ( $i = 1; $i <= $count; $i++ ) {
+                $text = trim( (string) ( $s[ "item{$i}_text" ] ?? '' ) );
+                if ( '' === $text ) continue;
+                // An item built on a merge tag with no real value is left out
+                // ("0.0/5 stars" with no reviews, "0 sold", no free shipping...).
+                foreach ( $merge_tags as $tag => $value ) {
+                    if ( false !== strpos( $text, $tag ) && null === $value ) continue 2;
+                }
+                // Never claim an encrypted checkout on a site served over http.
+                if ( ! is_ssl() && preg_match( '/\b(ssl|encrypt|cifrad)/i', $text ) ) continue;
+                $text = strtr( $text, array_filter( $merge_tags, 'is_string' ) );
+                $items[] = array(
+                    'icon' => $s[ "item{$i}_icon" ] ?? '',
+                    'text' => $text,
+                );
+            }
+        return $items;
+    }
+
+    public function has_content( $product, array $config ): bool {
+        return (bool) $this->build_items( $product, $this->settings( $config ) );
+    }
+
     private function build_merge_tags( $product ) {
         $rating  = (float) $product->get_average_rating();
         $reviews = (int) $product->get_review_count();

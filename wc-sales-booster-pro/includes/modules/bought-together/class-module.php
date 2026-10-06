@@ -382,9 +382,24 @@ class WSB_Module_Bought_Together {
     }
 
     public function get_ajax_data( $product ): array { return array(); }
+    public function has_content( $product, array $config ): bool {
+        if ( ! $product->is_purchasable() || ! $product->is_in_stock() || $product->is_type( array( 'grouped', 'external' ) ) ) return false;
+        return (bool) apply_filters( 'wsb/bought_together/suggestions', $this->get_suggestion_products( $product, self::settings( $config ) ), $product );
+    }
+
     public function is_critical(): bool { return false; }
 
+    /** Memoised per request: has_content() and render() share the result. */
     public function get_suggestion_products( $product, array $s ): array {
+        static $memo = array();
+        $k = $product->get_id() . '|' . md5( wp_json_encode( array( $s, array( $product->get_upsell_ids(), $product->get_cross_sell_ids() ) ) ) );
+        if ( ! array_key_exists( $k, $memo ) ) {
+            $memo[ $k ] = $this->get_suggestion_products_uncached( $product, $s );
+        }
+        return $memo[ $k ];
+    }
+
+    public function get_suggestion_products_uncached( $product, array $s ): array {
         $max = absint( $s['max_products'] );
         $pid = $product->get_id();
 

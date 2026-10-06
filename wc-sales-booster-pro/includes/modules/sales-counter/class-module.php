@@ -12,8 +12,9 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Sales_Counter {
 
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'message'       => __( '{count} customers bought this product', 'wsb-pro' ),
             'message_one'   => __( '1 customer bought this product', 'wsb-pro' ),
             'format'        => 'friendly',
@@ -28,6 +29,10 @@ class WSB_Module_Sales_Counter {
             'margin_top'    => 6,
             'margin_bottom' => 6,
         ) );
+    }
+
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'text_color'    => '#166534',
@@ -102,6 +107,13 @@ class WSB_Module_Sales_Counter {
             <span class="wsb-sales-counter__text"><?php echo esc_html( $message ); ?></span>
         </div>
         <?php
+    }
+
+    public function has_content( $product, array $config ): bool {
+        $s    = $this->settings( $config );
+        $real = 'units' === $s['count_basis'] ? (int) $product->get_total_sales() : self::order_count( $product->get_id() );
+        $real = (int) apply_filters( 'wsb/sales_counter/count', $real, $product );
+        return $real + absint( $s['base_offset'] ) >= absint( $s['min_to_show'] );
     }
 
     public function get_ajax_data( $product ): array {

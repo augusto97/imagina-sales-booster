@@ -12,8 +12,9 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Satisfaction_Rate {
 
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'formula'           => 'percentage_4plus',
             'message'           => __( '{rate}% buyer satisfaction', 'wsb-pro' ),
             'min_reviews'       => 3,
@@ -31,6 +32,10 @@ class WSB_Module_Satisfaction_Rate {
             'preview_rate'      => 95,
             'preview_count'     => 48,
         ) );
+    }
+
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'card',
@@ -134,6 +139,13 @@ class WSB_Module_Satisfaction_Rate {
             <?php endif; ?>
         </div>
         <?php
+    }
+
+    /** Enough real reviews to show a rate. */
+    public function has_content( $product, array $config ): bool {
+        $s     = $this->settings( $config );
+        $stats = $this->calculate( $product->get_id(), $s['formula'] );
+        return null !== $stats['rate'] && $stats['total'] >= max( 1, absint( $s['min_reviews'] ) );
     }
 
     public function get_ajax_data( $product ): array {

@@ -296,7 +296,7 @@ class WSB_Asset_Manager {
             return;
         }
 
-        echo '<style id="wsb-critical-css">';
+        echo '<style id="wsb-critical-css" data-wsb-modules="' . esc_attr( implode( ',', array_keys( $this->critical_files ) ) ) . '">';
         echo $css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo '</style>';
     }

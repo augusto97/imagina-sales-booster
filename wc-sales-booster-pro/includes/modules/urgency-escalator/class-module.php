@@ -19,14 +19,9 @@ class WSB_Module_Urgency_Escalator {
         'fire'    => '<path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/>',
     );
 
-    /**
-     * Render the urgency escalator.
-     *
-     * @param WC_Product $product Product.
-     * @param array      $config  Full module config from DB.
-     */
-    public function render( $product, array $config ): void {
-        $s = wp_parse_args( $config['settings'] ?? array(), array(
+    /** Settings with their defaults (shared by render() and has_content()). */
+    public function settings( array $config ): array {
+        return wp_parse_args( $config['settings'] ?? array(), array(
             'source'          => 'sale_end',
             'custom_end_date' => '',
             'level_1_message' => __( 'Sale ending soon', 'wsb-pro' ),
@@ -43,6 +38,16 @@ class WSB_Module_Urgency_Escalator {
             'margin_top'      => 8,
             'margin_bottom'   => 8,
         ) );
+    }
+
+    /**
+     * Render the urgency escalator.
+     *
+     * @param WC_Product $product Product.
+     * @param array      $config  Full module config from DB.
+     */
+    public function render( $product, array $config ): void {
+        $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             // Level colors (text/icon for each level).
@@ -216,6 +221,12 @@ class WSB_Module_Urgency_Escalator {
             }
         }
         return $ends;
+    }
+
+    public function has_content( $product, array $config ): bool {
+        $s  = $this->settings( $config );
+        $ts = (int) $this->get_end_timestamp( $product, $s );
+        return $ts && ! ( $ts <= time() && 'hide' === $s['expired_action'] );
     }
 
     public function get_ajax_data( $product ): array {
