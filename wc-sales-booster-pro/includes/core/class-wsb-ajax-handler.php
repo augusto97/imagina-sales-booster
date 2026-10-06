@@ -60,6 +60,12 @@ class WSB_Ajax_Handler {
             wp_send_json_success();
         }
 
+        // Per-IP limit, so a script cannot inflate the numbers or flood the
+        // table. Over the limit the beacon is dropped quietly.
+        if ( ! self::track_allowed() ) {
+            wp_send_json_success();
+        }
+
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- decoded and validated field by field below.
         $raw    = isset( $_POST['events'] ) ? json_decode( wp_unslash( (string) $_POST['events'] ), true ) : array();
         $known  = $this->module_manager->get_registry();
@@ -75,10 +81,55 @@ class WSB_Ajax_Handler {
             $events[ $module . ':' . $pid . ':' . $type ] = array( 'module' => $module, 'product_id' => $pid, 'event_type' => $type );
         }
 
+        // Only real, published products (0 = not product-specific): invented
+        // IDs would each create table rows.
+        $pids = array_values( array_unique( array_filter( wp_list_pluck( $events, 'product_id' ) ) ) );
+        if ( $pids ) {
+            global $wpdb;
+            $in   = implode( ',', array_fill( 0, count( $pids ), '%d' ) );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.PreparedSQL
+            $real = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE ID IN ($in) AND post_type IN ('product','product_variation') AND post_status = 'publish' LIMIT 40", $pids ) ) );
+            $events = array_filter( $events, static function ( $ev ) use ( $real ) {
+                return 0 === $ev['product_id'] || in_array( $ev['product_id'], $real, true );
+            } );
+        }
+
         if ( $events ) {
             WSB_DB::record_events_batch( array_values( $events ) );
         }
         wp_send_json_success();
+    }
+
+    /**
+     * Whether this visitor may send another analytics beacon: at most
+     * wsb/analytics/rate_limit beacons (default 100) per 10 minutes per IP.
+     * A real visitor sends one per page view plus one per first click on a
+     * module. Counted in the object cache when there is a persistent one,
+     * else in a short-lived transient.
+     */
+    public static function track_allowed(): bool {
+        $limit = (int) apply_filters( 'wsb/analytics/rate_limit', 100 );
+        if ( $limit <= 0 ) return true;
+
+        /**
+         * IP used for the analytics limit. REMOTE_ADDR by default (headers
+         * such as X-Forwarded-For can be forged); behind a proxy / CDN,
+         * return the real client IP from the header it sets.
+         */
+        $ip = (string) apply_filters( 'wsb/analytics/client_ip', isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '' );
+        if ( '' === $ip ) return true;
+
+        $window = 10 * MINUTE_IN_SECONDS;
+        $key    = 'wsb_trk_' . md5( $ip . '|' . floor( time() / $window ) );
+
+        if ( wp_using_ext_object_cache() ) {
+            wp_cache_add( $key, 0, 'wsb', $window );
+            $n = (int) wp_cache_incr( $key, 1, 'wsb' );
+        } else {
+            $n = (int) get_transient( $key ) + 1;
+            set_transient( $key, $n, $window );
+        }
+        return $n <= $limit;
     }
 
     /**
