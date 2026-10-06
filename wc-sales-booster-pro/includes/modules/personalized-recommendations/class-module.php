@@ -187,6 +187,25 @@ class WSB_Module_Personalized_Recommendations {
     }
 
     private function get_recommendations( $product, $s ) {
+        // The choice only depends on the catalogue (except browsing history):
+        // cache the product IDs; any product change bumps WooCommerce's
+        // product cache version and with it this key.
+        if ( 'browsing_history' !== $s['source'] && class_exists( 'WC_Cache_Helper' ) ) {
+            $key = 'wsb_recs_' . md5( wp_json_encode( array( $product->get_id(), (string) $product->get_date_modified(), $s['source'], $s['fallback'], absint( $s['count'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
+            $ids = get_transient( $key );
+            if ( ! is_array( $ids ) ) {
+                $ids = array_map( static function ( $p ) { return $p->get_id(); }, $this->find_recommendations( $product, $s ) );
+                set_transient( $key, $ids, 12 * HOUR_IN_SECONDS );
+            }
+            _prime_post_caches( array_map( "absint", $ids ), true, true ); // posts, terms and meta in bulk
+            return array_values( array_filter( array_map( 'wc_get_product', $ids ), static function ( $p ) {
+                return $p && $p->is_visible() && $p->is_in_stock();
+            } ) );
+        }
+        return $this->find_recommendations( $product, $s );
+    }
+
+    private function find_recommendations( $product, $s ) {
         $count      = absint( $s['count'] );
         $exclude_id = $product->get_id();
         $products   = array();
@@ -202,7 +221,12 @@ class WSB_Module_Personalized_Recommendations {
                 $products = $this->query_products( $exclude_id, $count, array(), $product->get_tag_ids() );
                 break;
             case 'mixed':
-                $products = $this->query_products( $exclude_id, $count, $product->get_category_ids(), $product->get_tag_ids() );
+                // Same category first, then products sharing a tag.
+                $products = $this->query_products( $exclude_id, $count, $product->get_category_ids(), array() );
+                if ( count( $products ) < $count ) {
+                    $have     = array_map( static function ( $p ) { return $p->get_id(); }, $products );
+                    $products = array_merge( $products, $this->query_products( $exclude_id, $count - count( $products ), array(), $product->get_tag_ids(), $have ) );
+                }
                 break;
         }
 
@@ -211,7 +235,7 @@ class WSB_Module_Personalized_Recommendations {
             foreach ( $products as $p ) $ids[] = $p->get_id();
             $remaining = $count - count( $products );
             $products = array_merge( $products, wc_get_products( array(
-                'status' => 'publish', 'limit' => $remaining, 'exclude' => $ids,
+                'status' => 'publish', 'visibility' => 'catalog', 'stock_status' => 'instock', 'limit' => $remaining, 'exclude' => $ids,
                 'orderby' => 'popular' === $s['fallback'] ? 'popularity' : 'date', 'order' => 'DESC',
             ) ) );
         }
@@ -219,19 +243,27 @@ class WSB_Module_Personalized_Recommendations {
         return array_slice( $products, 0, $count );
     }
 
-    private function query_products( $exclude_id, $count, $cat_ids, $tag_ids ) {
+    private function query_products( $exclude_id, $count, $cat_ids, $tag_ids, array $also_exclude = array() ) {
         if ( empty( $cat_ids ) && empty( $tag_ids ) ) return array();
 
         $args = array(
-            'status'  => 'publish',
-            'limit'   => $count,
-            'exclude' => array( $exclude_id ),
-            'orderby' => 'popularity',
-            'order'   => 'DESC',
+            'status'     => 'publish',
+            'visibility' => 'catalog', 'stock_status' => 'instock',
+            'limit'      => $count,
+            'exclude'    => array_merge( array( $exclude_id ), $also_exclude ),
+            'orderby'    => 'popularity',
+            'order'      => 'DESC',
         );
 
-        if ( ! empty( $cat_ids ) ) $args['category'] = $cat_ids;
-        if ( ! empty( $tag_ids ) ) $args['tag'] = $tag_ids;
+        // wc_get_products() matches term slugs, not IDs (with IDs it found nothing).
+        $slugs = static function ( array $ids, string $tax ): array {
+            $ids   = array_filter( array_map( 'absint', $ids ) );
+            $terms = $ids ? get_terms( array( 'taxonomy' => $tax, 'include' => $ids, 'fields' => 'id=>slug', 'hide_empty' => false ) ) : array();
+            return is_array( $terms ) ? array_values( $terms ) : array();
+        };
+        if ( ! empty( $cat_ids ) ) $args['category'] = $slugs( (array) $cat_ids, 'product_cat' );
+        if ( ! empty( $tag_ids ) ) $args['tag'] = $slugs( (array) $tag_ids, 'product_tag' );
+        if ( empty( $args['category'] ) && empty( $args['tag'] ) ) return array();
 
         return wc_get_products( $args );
     }

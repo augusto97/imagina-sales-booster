@@ -424,7 +424,15 @@ const offer_bar = {
             key: 'text',
             label: 'Offer Text',
             type: 'text',
-            default: 'Free shipping on orders over $50!',
+            default: 'Free shipping on orders over {free_shipping_min}',
+            hint: '{free_shipping_min} = the shopper\'s real free-shipping minimum (the bar is hidden if the store has no free shipping). {countdown} = time left until the end date below. Example: "Rebajas de verano: termina en {countdown}"',
+        },
+        {
+            key: 'end_at',
+            label: 'Offer Ends (optional)',
+            type: 'datetime',
+            default: '',
+            hint: 'Store time zone. The bar disappears at this moment; needed for {countdown}.',
         },
         {
             key: 'show_icon',
@@ -459,7 +467,7 @@ const offer_bar = {
             label: 'Button Link URL',
             type: 'text',
             default: '',
-            hint: 'Full URL. Leave empty to link to the current product.',
+            hint: 'Full URL (e.g. your sale category). Without a URL the button is not shown.',
         },
         {
             key: 'cta_style',
@@ -2707,6 +2715,7 @@ const added_to_cart_popup = {
 
 const back_in_stock = {
     positions: [],
+    customUI: 'waitlist',
     general: [
         {
             key: 'heading',
@@ -2787,13 +2796,20 @@ const back_in_stock = {
             type: 'text',
             default: 'You are already on the waitlist for this product.',
         },
+        {
+            key: 'privacy_text',
+            label: 'Privacy Note',
+            type: 'text',
+            default: 'We will only use your email for this notification.',
+            hint: 'Small text under the form (links allowed). By default it links to your WordPress privacy policy page when one is set. Leave empty to hide.',
+        },
         { key: 'divider_extra', label: 'Extra', type: 'divider' },
         {
             key: 'show_waitlist_count',
             label: 'Show Waitlist Count',
             type: 'toggle',
             default: false,
-            hint: 'Shows "X people waiting" below the form.',
+            hint: 'Shows the real number of people waiting below the form (hidden when nobody is waiting; not shown on variable products).',
         },
         {
             key: 'waitlist_text',
@@ -2807,13 +2823,13 @@ const back_in_stock = {
         {
             key: 'info_email',
             type: 'info',
-            text: 'When the product is back in stock, subscribers receive an email with this content. The email uses your WooCommerce email template (header + footer).',
+            text: 'When the product (or the chosen variation) is back in stock, subscribers receive one email with this content, sent from your WooCommerce sender name/address with your WooCommerce email template. Variable products: shoppers subscribe to the exact out-of-stock variation.',
         },
         {
             key: 'email_subject',
             label: 'Email Subject',
             type: 'text',
-            default: '🔔 {product_name} is back in stock!',
+            default: '{product_name} is back in stock!',
             hint: 'Use {product_name} for the product name. Example: "🔔 {product_name} ya está disponible!"',
         },
         {
@@ -2827,7 +2843,7 @@ const back_in_stock = {
             key: 'email_body',
             label: 'Email Body Text',
             type: 'textarea',
-            default: "The product you were waiting for is back in stock. Don't miss it this time!",
+            default: 'The product you were waiting for is back in stock.',
             hint: 'Main paragraph of the email. Example: "El producto que esperabas ya está disponible. ¡No te lo pierdas!"',
         },
         {
@@ -2841,7 +2857,7 @@ const back_in_stock = {
             key: 'email_footer',
             label: 'Email Footer Text',
             type: 'text',
-            default: 'You received this email because you subscribed to a back-in-stock notification.',
+            default: 'You received this one-time email because you asked to be notified when this product was available again.',
             hint: 'Small print at bottom of email.',
         },
     ],
@@ -3314,7 +3330,26 @@ const comparison_table = {
                 { value: '5', label: '5 products' },
             ],
             default: '4',
-            hint: 'Current product + similar products from the same category.',
+            hint: 'Current product + the products below.',
+        },
+        {
+            key: 'source',
+            label: 'Products to Compare',
+            type: 'select',
+            options: [
+                { value: 'upsells_category', label: 'Upsells first, then best sellers of its category' },
+                { value: 'upsells', label: 'Only Upsells (Product data → Linked Products)' },
+                { value: 'category', label: 'Best sellers of its category' },
+            ],
+            default: 'upsells_category',
+            hint: 'Upsells are the products you link to each product in WooCommerce — the way to choose exactly what to compare. The category is the most specific one of the product.',
+        },
+        {
+            key: 'attributes',
+            label: 'Attribute Rows (optional)',
+            type: 'text',
+            default: '',
+            hint: 'Attribute slugs, comma separated, in order (e.g. color, material, weight). Empty = attributes shared by at least two of the products.',
         },
         {
             key: 'info_attrs',
@@ -3418,7 +3453,7 @@ const product_video = {
             label: 'Default Video URL (fallback)',
             type: 'text',
             default: '',
-            hint: 'YouTube, Vimeo, or MP4 URL. Used for products that don\'t have their own video set. Leave empty if every product has its own.',
+            hint: 'YouTube (also Shorts), Vimeo (also unlisted links) or video file (MP4, WebM, MOV) URL. Shown on EVERY product that has no video of its own (set per product in Product data → General) — leave empty unless it is a general store video.',
         },
         {
             key: 'thumbnail',
@@ -3460,7 +3495,7 @@ const product_video = {
             label: 'Start Muted',
             type: 'toggle',
             default: true,
-            hint: 'Required for autoplay. Users can unmute manually.',
+            hint: 'Only for autoplay on page load (browsers require it). A shopper who clicks play always gets sound.',
         },
         {
             key: 'clean_ui',
@@ -3473,8 +3508,8 @@ const product_video = {
             key: 'hide_controls',
             label: 'Hide YouTube Controls',
             type: 'toggle',
-            default: true,
-            hint: 'Removes the entire YouTube control bar (play, progress, volume, fullscreen). Video looks like a self-hosted player. Users click the video to pause/play.',
+            default: false,
+            hint: 'Removes the player\'s control bar (YouTube / Vimeo). Shoppers can still click to pause, but cannot change the volume or go full screen — keep it off for product videos with sound.',
         },
         { key: 'divider_overlay', label: 'Overlay', type: 'divider' },
         {
@@ -3828,6 +3863,8 @@ const return_policy = {
     ],
 };
 
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => ({ value: `${String(h).padStart(2, '0')}:00`, label: `${String(h).padStart(2, '0')}:00` }));
+
 const chat_button = {
     positions: [],
     general: [
@@ -3915,18 +3952,25 @@ const chat_button = {
             label: 'Show Online/Offline Indicator',
             type: 'toggle',
             default: false,
-            hint: 'Shows a green/gray dot based on business hours.',
+            hint: 'A dot plus a short text ("Online now" / "Offline…") based on your opening hours, in the store time zone (Settings → General), whatever the visitor\'s time zone.',
+        },
+        {
+            key: 'avail_days',
+            label: 'Open On',
+            type: 'select',
+            options: [
+                { value: 'all', label: 'Every day' },
+                { value: 'weekdays', label: 'Monday to Friday' },
+                { value: 'mon_sat', label: 'Monday to Saturday' },
+            ],
+            default: 'all',
+            showWhen: { key: 'show_availability', value: true },
         },
         {
             key: 'avail_from',
             label: 'Available From',
             type: 'select',
-            options: [
-                { value: '07:00', label: '7:00 AM' },
-                { value: '08:00', label: '8:00 AM' },
-                { value: '09:00', label: '9:00 AM' },
-                { value: '10:00', label: '10:00 AM' },
-            ],
+            options: HOUR_OPTIONS,
             default: '09:00',
             showWhen: { key: 'show_availability', value: true },
         },
@@ -3934,15 +3978,24 @@ const chat_button = {
             key: 'avail_to',
             label: 'Available Until',
             type: 'select',
-            options: [
-                { value: '17:00', label: '5:00 PM' },
-                { value: '18:00', label: '6:00 PM' },
-                { value: '19:00', label: '7:00 PM' },
-                { value: '20:00', label: '8:00 PM' },
-                { value: '22:00', label: '10:00 PM' },
-                { value: '23:59', label: '11:59 PM' },
-            ],
+            options: [...HOUR_OPTIONS.slice(1), { value: '23:59', label: '23:59' }],
             default: '18:00',
+            hint: 'An earlier time than "From" means overnight (e.g. 20:00 → 02:00). Same time = all day.',
+            showWhen: { key: 'show_availability', value: true },
+        },
+        {
+            key: 'online_text',
+            label: 'Online Text',
+            type: 'text',
+            default: 'Online now',
+            showWhen: { key: 'show_availability', value: true },
+        },
+        {
+            key: 'offline_text',
+            label: 'Offline Text',
+            type: 'text',
+            default: "Offline — we'll reply as soon as we're back",
+            hint: 'Example: "Fuera de horario — respondemos desde las 9:00"',
             showWhen: { key: 'show_availability', value: true },
         },
     ],

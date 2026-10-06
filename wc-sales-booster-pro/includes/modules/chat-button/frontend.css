@@ -10,9 +10,13 @@
 /* ── Floating ── */
 .wsb-cb--floating {
     position: fixed;
-    bottom: calc(24px + var(--wsb-bottom-offset, 0px));
+    bottom: calc(24px + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px));
     right: 24px;
     z-index: 9998;
+}
+/* The floating cart button uses the same corner: stack above it. */
+html:has(.wsb-atc-float--bottom-right:not(.wsb-atc-float--hidden)) .wsb-cb--floating {
+    bottom: calc(96px + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px));
 }
 
 .wsb-cb--floating .wsb-cb__link {
@@ -66,6 +70,8 @@
     border-radius: 50%;
     flex-shrink: 0;
     margin-left: 2px;
+    border: 2px solid rgba(255,255,255,.95); /* visible on a green button too */
+    box-sizing: content-box;
 }
 
 .wsb-cb__dot--on {
@@ -80,6 +86,13 @@
     0%,100% { box-shadow: 0 0 0 2px rgba(16,185,129,0.3); }
     50% { box-shadow: 0 0 0 5px rgba(16,185,129,0); }
 }
+
+/* ── Status text (not colour alone) ── */
+.wsb-cb__status { display: block; margin-top: 4px; font-size: 12px; color: #374151; }
+.wsb-cb--floating .wsb-cb__status { text-align: right; text-shadow: 0 0 3px #fff; }
+.wsb-cb .screen-reader-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wsb-cb__link:focus-visible { outline: 2px solid var(--wsb-cb-bg, #25D366); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .wsb-cb__dot--on { animation: none; } .wsb-cb__link:hover { transform: none; } }
 
 /* ── Response Time ── */
 .wsb-cb__response {
@@ -99,7 +112,9 @@
 @media (max-width: 600px) {
     .wsb-cb__link { padding: 8px 16px; font-size: 13px; gap: 6px; }
     .wsb-cb__icon svg { width: 18px; height: 18px; }
-    .wsb-cb--floating { bottom: calc(16px + var(--wsb-bottom-offset, 0px)); right: 16px; }
+    .wsb-cb--floating { bottom: calc(16px + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px)); right: 16px; }
+    html:has(.wsb-atc-float--bottom-right:not(.wsb-atc-float--hidden)) .wsb-cb--floating { bottom: calc(84px + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px)); }
+    .wsb-cb--floating .wsb-cb__status, .wsb-cb--floating .wsb-cb__response { display: none; }
     .wsb-cb--floating .wsb-cb__text { display: none; }
     .wsb-cb--floating .wsb-cb__link { padding: 14px; border-radius: 50%; }
 }

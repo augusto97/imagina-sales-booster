@@ -430,7 +430,16 @@ class WSB_Module_Manager {
             // Impressions are reported by the browser (see WSB_Ajax_Handler::
             // handle_track), so rendering never writes to the database and
             // pages served from a full-page cache are still counted.
+            ob_start();
             $instance->render( $product, $config );
+            $html = (string) ob_get_clean();
+            echo $html; // phpcs:ignore WordPress.Security.EscapeOutput -- module markup, escaped by each module.
+
+            // Rendered somewhere the asset manager did not plan for (a
+            // shortcode / block on a regular page): load its CSS/JS late.
+            if ( '' !== trim( $html ) ) {
+                do_action( 'wsb_module_rendered', $module_id, $instance );
+            }
         }
     }
 
@@ -668,6 +677,13 @@ class WSB_Module_Manager {
             }
 
             $instance = $this->get_module( $module_id );
+
+            // A module that has nothing to show for this product (cheap check,
+            // e.g. back-in-stock on a product in stock) loads no CSS/JS.
+            if ( $instance && $product instanceof WC_Product && method_exists( $instance, 'has_content' )
+                && ! $instance->has_content( $product, $config ) ) {
+                continue;
+            }
             if ( $instance ) {
                 $this->active_for_page[ $module_id ] = $instance;
             }

@@ -32,6 +32,7 @@ class WSB_Asset_Manager {
         add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_frontend_assets' ), 20 );
         add_filter( 'script_loader_tag', array( $this, 'add_defer_attribute' ), 10, 2 );
         add_action( 'wp_head', array( $this, 'print_critical_css' ), 99 );
+        add_action( 'wsb_module_rendered', array( $this, 'late_enqueue' ), 10, 2 );
     }
 
     /**
@@ -65,7 +66,14 @@ class WSB_Asset_Manager {
         // (it is registered lazily by the first module that ships JS).
         if ( wp_script_is( 'wsb-frontend-core', 'registered' ) ) {
             wp_enqueue_script( 'wsb-frontend-core' );
-            wp_localize_script( 'wsb-frontend-core', 'wsbData', array(
+            wp_localize_script( 'wsb-frontend-core', 'wsbData', $this->frontend_data() );
+        }
+    }
+
+    /** Data for the frontend scripts (window.wsbData). */
+    private function frontend_data(): array {
+        $track = $this->module_manager->analytics_enabled();
+        return array(
                 'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
                 'nonce'     => wp_create_nonce( 'wsb_frontend' ),
                 'productId' => is_product() ? get_queried_object_id() : 0,
@@ -79,7 +87,37 @@ class WSB_Asset_Manager {
                     'thousand_sep' => wc_get_price_thousand_separator(),
                     'price_format' => html_entity_decode( get_woocommerce_price_format(), ENT_QUOTES, 'UTF-8' ),
                 ),
-            ) );
+            );
+    }
+
+    /** @var array Modules whose assets are already enqueued. */
+    private $enqueued = array();
+
+    /**
+     * A module rendered outside the planned surfaces (shortcode / block on
+     * a regular page): enqueue its stylesheet and script now. WordPress
+     * prints late styles and footer scripts at wp_footer.
+     */
+    public function late_enqueue( string $module_id, $module ): void {
+        if ( isset( $this->enqueued[ $module_id ] ) || did_action( 'wp_footer' ) ) return;
+        $this->enqueued[ $module_id ] = true;
+
+        $slug = str_replace( '_', '-', $module_id );
+        $dir  = WSB_PLUGIN_DIR . 'includes/modules/' . $slug . '/';
+        $url  = WSB_PLUGIN_URL . 'includes/modules/' . $slug . '/';
+        if ( file_exists( $dir . 'frontend.css' ) && ! isset( $this->critical_files[ $module_id ] ) ) {
+            wp_enqueue_style( 'wsb-' . $module_id, $url . 'frontend.css', array(), WSB_VERSION );
+        }
+        if ( file_exists( $dir . 'frontend.js' ) ) {
+            if ( ! wp_script_is( 'wsb-frontend-core', 'registered' ) ) {
+                wp_register_script( 'wsb-frontend-core', WSB_PLUGIN_URL . 'assets/frontend/js/core.js', array(), WSB_VERSION, true );
+            }
+            if ( ! wp_script_is( 'wsb-frontend-core', 'enqueued' ) ) {
+                wp_enqueue_script( 'wsb-frontend-core' );
+                wp_localize_script( 'wsb-frontend-core', 'wsbData', $this->frontend_data() );
+            }
+            wp_enqueue_script( 'wsb-' . $module_id, $url . 'frontend.js', array( 'wsb-frontend-core' ), WSB_VERSION, true );
+            wp_script_add_data( 'wsb-' . $module_id, 'strategy', 'defer' );
         }
     }
 
@@ -90,6 +128,7 @@ class WSB_Asset_Manager {
      * @param object $module    Module instance.
      */
     private function enqueue_module_assets( string $module_id, $module ): void {
+        $this->enqueued[ $module_id ] = true;
         $module_dir = WSB_PLUGIN_DIR . 'includes/modules/' . str_replace( '_', '-', $module_id ) . '/';
         $module_url = WSB_PLUGIN_URL . 'includes/modules/' . str_replace( '_', '-', $module_id ) . '/';
 
@@ -185,6 +224,35 @@ class WSB_Asset_Manager {
      */
     const BASE_CSS = '[data-wsb-module]+.woocommerce-product-rating{margin-top:0}';
 
+    /**
+     * uploads/wsb-cache (created on demand), or '' when not writable.
+     */
+    public static function cache_dir(): string {
+        static $dir = null;
+        if ( null !== $dir ) return $dir;
+        $up  = wp_upload_dir( null, false );
+        $dir = empty( $up['error'] ) ? trailingslashit( $up['basedir'] ) . 'wsb-cache' : '';
+        if ( $dir && ! is_dir( $dir ) ) {
+            if ( wp_mkdir_p( $dir ) ) {
+                @file_put_contents( $dir . '/index.php', "<?php // Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+            } else {
+                $dir = '';
+            }
+        }
+        if ( $dir && ! wp_is_writable( $dir ) ) $dir = '';
+        return $dir;
+    }
+
+    /** Remove cached files (plugin update / uninstall). */
+    public static function clear_cache_dir(): void {
+        $up  = wp_upload_dir( null, false );
+        $dir = empty( $up['error'] ) ? trailingslashit( $up['basedir'] ) . 'wsb-cache' : '';
+        if ( ! $dir || ! is_dir( $dir ) ) return;
+        foreach ( (array) glob( $dir . '/ccss-*.css' ) as $f ) {
+            @unlink( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        }
+    }
+
     public function print_critical_css(): void {
         if ( ! $this->has_modules ) {
             return;
@@ -200,20 +268,28 @@ class WSB_Asset_Manager {
         foreach ( $this->critical_files as $file ) {
             $stamp .= '|' . (int) @filemtime( $file );
         }
-        $cache_key = 'wsb_ccss_' . md5( WSB_VERSION . '|' . implode( ',', array_keys( $this->critical_files ) ) . $stamp );
+        $hash = md5( WSB_VERSION . '|' . implode( ',', array_keys( $this->critical_files ) ) . $stamp );
 
-        $css = get_transient( $cache_key );
+        // Cached as a static file (no database read or write on the visitor
+        // page; before, each module combination was a ~30 KB transient).
+        $file = self::cache_dir() ? self::cache_dir() . '/ccss-' . $hash . '.css' : '';
+        $css  = $file && is_readable( $file ) ? (string) file_get_contents( $file ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions
 
-        if ( ! is_string( $css ) ) {
-            $css = '';
-            foreach ( $this->critical_files as $file ) {
-                $raw = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        if ( '' === $css ) {
+            foreach ( $this->critical_files as $f ) {
+                $raw = file_get_contents( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions
                 if ( false !== $raw ) {
                     $css .= self::minify_css( $raw );
                 }
             }
             $css = self::BASE_CSS . $css;
-            set_transient( $cache_key, $css, WEEK_IN_SECONDS );
+            if ( $file ) {
+                // Atomic write: a concurrent request never reads half a file.
+                $tmp = $file . '.' . wp_generate_password( 6, false ) . '.tmp';
+                if ( false !== @file_put_contents( $tmp, $css ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+                    @rename( $tmp, $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+                }
+            }
         }
 
         if ( '' === $css ) {

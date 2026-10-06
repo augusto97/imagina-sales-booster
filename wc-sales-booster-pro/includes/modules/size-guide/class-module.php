@@ -48,11 +48,14 @@ L, 97-102, 81-86', 'wsb-pro' ),
         } );
 
         add_action( 'woocommerce_process_product_meta', function ( $post_id ) {
+            // Empty fields remove the meta (no empty rows on every product save).
             if ( isset( $_POST['_wsb_size_table'] ) ) {
-                update_post_meta( $post_id, '_wsb_size_table', sanitize_textarea_field( wp_unslash( $_POST['_wsb_size_table'] ) ) );
+                $csv = trim( sanitize_textarea_field( wp_unslash( $_POST['_wsb_size_table'] ) ) );
+                $csv ? update_post_meta( $post_id, '_wsb_size_table', $csv ) : delete_post_meta( $post_id, '_wsb_size_table' );
             }
             if ( isset( $_POST['_wsb_size_guide_id'] ) ) {
-                update_post_meta( $post_id, '_wsb_size_guide_id', absint( $_POST['_wsb_size_guide_id'] ) );
+                $gid = absint( $_POST['_wsb_size_guide_id'] );
+                $gid ? update_post_meta( $post_id, '_wsb_size_guide_id', $gid ) : delete_post_meta( $post_id, '_wsb_size_guide_id' );
             }
         } );
     }
@@ -86,6 +89,11 @@ L, 97-102, 81-86', 'wsb-pro' ),
 
         $display  = in_array( $s['display'], array( 'modal', 'expandable' ), true ) ? $s['display'] : 'modal';
         $modal_id = 'wsb-sg-' . $product->get_id();
+        $title_id = $modal_id . '-title';
+
+        // The cm / inches switch only when some column is a measurement.
+        $base_unit = self::table_unit( $guide['table'] );
+        $show_units = ! empty( $s['show_units'] ) && $base_unit;
 
         $css = sprintf(
             '--wsb-sg-link:%s;--wsb-sg-bg:%s;--wsb-sg-border:%s;--wsb-sg-text:%s;--wsb-sg-header:%s;',
@@ -99,28 +107,30 @@ L, 97-102, 81-86', 'wsb-pro' ),
         <div class="wsb-sg wsb-sg--<?php echo esc_attr( $display ); ?><?php echo esc_attr( $style_class ); ?>"
              data-wsb-module="size_guide"
              data-wsb-sg-display="<?php echo esc_attr( $display ); ?>"
-             style="<?php echo $css; ?>">
+             data-wsb-sg-in-label="<?php echo esc_attr( $s['unit_in_label'] ); ?>"
+             data-wsb-sg-cm-label="<?php echo esc_attr( $s['unit_cm_label'] ); ?>"
+             style="<?php echo esc_attr( $css ); ?>">
 
-            <a href="#<?php echo esc_attr( $modal_id ); ?>" class="wsb-sg__link" data-wsb-sg-trigger role="button" aria-expanded="false">
-                <?php if ( $s['show_icon'] ) : ?>
-                    <span class="wsb-sg__link-icon">📏</span>
+            <button type="button" class="wsb-sg__link" data-wsb-sg-trigger aria-expanded="false" aria-controls="<?php echo esc_attr( $modal_id ); ?>"<?php echo 'modal' === $display ? ' aria-haspopup="dialog"' : ''; ?>>
+                <?php if ( $s['show_icon'] && false === strpos( $s['link_text'], '📏' ) ) : ?>
+                    <span class="wsb-sg__link-icon" aria-hidden="true">📏</span>
                 <?php endif; ?>
                 <?php echo esc_html( $s['link_text'] ); ?>
-            </a>
+            </button>
 
-            <div class="wsb-sg__content" id="<?php echo esc_attr( $modal_id ); ?>" data-wsb-sg-content aria-hidden="true">
+            <div class="wsb-sg__content" id="<?php echo esc_attr( $modal_id ); ?>" data-wsb-sg-content hidden<?php echo 'modal' === $display ? ' role="dialog" aria-modal="true" aria-labelledby="' . esc_attr( $title_id ) . '"' : ''; ?>>
                 <?php if ( 'modal' === $display ) : ?>
                     <div class="wsb-sg__overlay" data-wsb-sg-overlay></div>
                 <?php endif; ?>
 
                 <div class="wsb-sg__panel">
                     <div class="wsb-sg__header">
-                        <h3 class="wsb-sg__title"><?php echo esc_html( $guide['title'] ?: $s['title'] ); ?></h3>
+                        <h3 class="wsb-sg__title" id="<?php echo esc_attr( $title_id ); ?>"><?php echo esc_html( $guide['title'] ?: $s['title'] ); ?></h3>
 
-                        <?php if ( $s['show_units'] ) : ?>
-                            <div class="wsb-sg__units" data-wsb-sg-units>
-                                <button type="button" class="wsb-sg__unit wsb-sg__unit--active" data-wsb-sg-unit="cm"><?php echo esc_html( $s['unit_cm_label'] ); ?></button>
-                                <button type="button" class="wsb-sg__unit" data-wsb-sg-unit="in"><?php echo esc_html( $s['unit_in_label'] ); ?></button>
+                        <?php if ( $show_units ) : ?>
+                            <div class="wsb-sg__units" data-wsb-sg-units role="group" aria-label="<?php esc_attr_e( 'Units', 'wsb-pro' ); ?>">
+                                <button type="button" class="wsb-sg__unit<?php echo 'cm' === $base_unit ? ' wsb-sg__unit--active' : ''; ?>" data-wsb-sg-unit="cm" aria-pressed="<?php echo 'cm' === $base_unit ? 'true' : 'false'; ?>"><?php echo esc_html( $s['unit_cm_label'] ); ?></button>
+                                <button type="button" class="wsb-sg__unit<?php echo 'in' === $base_unit ? ' wsb-sg__unit--active' : ''; ?>" data-wsb-sg-unit="in" aria-pressed="<?php echo 'in' === $base_unit ? 'true' : 'false'; ?>"><?php echo esc_html( $s['unit_in_label'] ); ?></button>
                             </div>
                         <?php endif; ?>
 
@@ -144,7 +154,7 @@ L, 97-102, 81-86', 'wsb-pro' ),
                         <?php if ( ! empty( $guide['fit_notes'] ) ) : ?>
                             <div class="wsb-sg__notes">
                                 <h4 class="wsb-sg__subtitle"><?php echo esc_html( $s['fit_title'] ); ?></h4>
-                                <p><?php echo esc_html( $guide['fit_notes'] ); ?></p>
+                                <?php echo wp_kses_post( wpautop( esc_html( $guide['fit_notes'] ) ) ); ?>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -152,6 +162,11 @@ L, 97-102, 81-86', 'wsb-pro' ),
             </div>
         </div>
         <?php
+    }
+
+    public function has_content( $product, array $config ): bool {
+        $guide = $this->resolve_guide( $product, wp_parse_args( $config['settings'] ?? array(), array( 'guide_id' => 0 ) ) );
+        return $guide && ! empty( $guide['table'] );
     }
 
     public function get_ajax_data( $product ) { return array(); }
@@ -180,9 +195,15 @@ L, 97-102, 81-86', 'wsb-pro' ),
             if ( $guide ) return $guide;
         }
 
-        // Level 2: Category — check each category for a guide.
-        foreach ( $product->get_category_ids() as $cat_id ) {
-            // Category simple CSV.
+        // Level 2: Category — the product's categories, then their parents
+        // (a guide on "Clothing" also covers "Clothing › Shirts").
+        $pid   = $product->get_parent_id() ?: $product->get_id();
+        $cats  = wc_get_product_term_ids( $pid, 'product_cat' );
+        $chain = $cats;
+        foreach ( $cats as $cat_id ) {
+            $chain = array_merge( $chain, get_ancestors( $cat_id, 'product_cat', 'taxonomy' ) );
+        }
+        foreach ( array_unique( array_map( 'intval', $chain ) ) as $cat_id ) {
             $cat_csv = get_term_meta( $cat_id, '_wsb_size_table', true );
             if ( ! empty( $cat_csv ) ) {
                 return array(
@@ -190,7 +211,6 @@ L, 97-102, 81-86', 'wsb-pro' ),
                     'image' => '', 'conversion' => array(), 'fit_notes' => '',
                 );
             }
-            // Category CPT guide.
             $cat_guide_id = get_term_meta( $cat_id, '_wsb_size_guide_id', true );
             if ( $cat_guide_id ) {
                 $guide = $this->load_cpt_guide( absint( $cat_guide_id ) );
@@ -245,21 +265,42 @@ L, 97-102, 81-86', 'wsb-pro' ),
         );
     }
 
+    /** Unit of a column from its header: "Chest (cm)" → cm, "Waist (in)" / "inches" → in. */
+    public static function column_unit( string $header ): string {
+        if ( preg_match( '/\b(cm|centimet(er|re)s?|centímetros?)\b/iu', $header ) ) return 'cm';
+        if ( preg_match( '/(\bin\b|\binch(es)?\b|pulgadas?|")/iu', $header ) ) return 'in';
+        return '';
+    }
+
+    /** The table's measurement unit ('' = no measurement columns). */
+    public static function table_unit( array $table ): string {
+        foreach ( (array) ( $table['headers'] ?? array() ) as $h ) {
+            $u = self::column_unit( (string) $h );
+            if ( $u ) return $u;
+        }
+        return '';
+    }
+
     private function render_table( $table ) {
         if ( empty( $table['headers'] ) || empty( $table['rows'] ) ) return;
+        $units = array_map( array( __CLASS__, 'column_unit' ), array_map( 'strval', $table['headers'] ) );
         ?>
-        <div class="wsb-sg__table-wrap">
+        <div class="wsb-sg__table-wrap" tabindex="0">
             <table class="wsb-sg__table">
                 <thead><tr>
-                    <?php foreach ( $table['headers'] as $h ) : ?>
-                        <th class="wsb-sg__th"><?php echo esc_html( $h ); ?></th>
+                    <?php foreach ( $table['headers'] as $i => $h ) : ?>
+                        <th class="wsb-sg__th" scope="col"<?php echo $units[ $i ] ? ' data-wsb-sg-col="' . esc_attr( $units[ $i ] ) . '"' : ''; ?>><?php echo esc_html( $h ); ?></th>
                     <?php endforeach; ?>
                 </tr></thead>
                 <tbody>
                     <?php foreach ( $table['rows'] as $row ) : ?>
                         <tr>
-                            <?php foreach ( $row as $cell ) : ?>
-                                <td class="wsb-sg__td"><?php echo esc_html( $cell ); ?></td>
+                            <?php foreach ( array_values( (array) $row ) as $i => $cell ) : ?>
+                                <?php if ( 0 === $i ) : ?>
+                                    <th class="wsb-sg__td wsb-sg__td--first" scope="row"><?php echo esc_html( $cell ); ?></th>
+                                <?php else : ?>
+                                    <td class="wsb-sg__td"<?php echo ! empty( $units[ $i ] ) ? ' data-wsb-sg-col="' . esc_attr( $units[ $i ] ) . '"' : ''; ?>><?php echo esc_html( $cell ); ?></td>
+                                <?php endif; ?>
                             <?php endforeach; ?>
                         </tr>
                     <?php endforeach; ?>

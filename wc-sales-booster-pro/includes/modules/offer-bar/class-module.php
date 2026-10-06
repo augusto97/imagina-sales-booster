@@ -2,8 +2,14 @@
 /**
  * Sticky Offer Bar Module
  *
- * Fixed bar at top or bottom of viewport promoting an offer.
- * Reads settings from admin config stored under 'settings' and 'design' keys.
+ * Fixed bar at the top or bottom of the viewport promoting an offer.
+ * - Merge tags: {free_shipping_min} (the shopper's real free-shipping
+ *   minimum; the bar is not shown when the store has none) and
+ *   {countdown} (time left until the optional end date; the bar is not
+ *   shown once it has ended).
+ * - The page makes room for it (it never covers the theme header) and
+ *   other fixed bars (Sticky Add to Cart) sit next to it, not under it.
+ * - "Dismiss" hides this offer for N hours; a new offer shows again.
  *
  * @package WSB
  */
@@ -12,16 +18,11 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Offer_Bar {
 
-    /**
-     * Render the offer bar.
-     *
-     * @param WC_Product $product Product.
-     * @param array      $config  Full module config from DB.
-     */
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
             'bar_position'  => 'top',
-            'text'          => __( 'Free shipping on orders over $50!', 'wsb-pro' ),
+            'text'          => __( 'Free shipping on orders over {free_shipping_min}', 'wsb-pro' ),
+            'end_at'        => '',
             'cta_text'      => __( 'Shop Now', 'wsb-pro' ),
             'cta_url'       => '',
             'dismissible'   => true,
@@ -43,92 +44,120 @@ class WSB_Module_Offer_Bar {
             'border_radius'     => '0',
         ) );
 
-        // Validate position.
-        $position = in_array( $s['bar_position'], array( 'top', 'bottom' ), true ) ? $s['bar_position'] : 'top';
+        $text = trim( (string) $s['text'] );
+        if ( '' === $text ) return;
+
+        // {free_shipping_min}: the real minimum, or no bar at all.
+        if ( false !== strpos( $text, '{free_shipping_min}' ) ) {
+            require_once WSB_PLUGIN_DIR . 'includes/modules/guarantee-box/class-module.php';
+            $min = WSB_Module_Guarantee_Box::free_shipping_min();
+            if ( null === $min ) return;
+            $text = $min > 0
+                ? str_replace( '{free_shipping_min}', html_entity_decode( wp_strip_all_tags( wc_price( $min ) ), ENT_QUOTES, 'UTF-8' ), $text )
+                : __( 'Free shipping on all orders', 'wsb-pro' );
+        }
+
+        // Optional end date (store time zone): after it, no bar.
+        $end = self::end_timestamp( (string) $s['end_at'] );
+        if ( $end && $end <= time() ) return;
+        if ( false !== strpos( $text, '{countdown}' ) && ! $end ) {
+            $text = trim( str_replace( '{countdown}', '', $text ) ); // no date: nothing to count
+        }
+
+        $position  = in_array( $s['bar_position'], array( 'top', 'bottom' ), true ) ? $s['bar_position'] : 'top';
         $animation = in_array( $s['animation'], array( 'slide', 'shake', 'pulse', 'none' ), true ) ? $s['animation'] : 'slide';
 
-        // Icons.
-        $icons = array(
-            'tag'      => '🏷️',
-            'truck'    => '🚚',
-            'gift'     => '🎁',
-            'star'     => '⭐',
-            'fire'     => '🔥',
-            'percent'  => '💰',
-            'none'     => '',
-        );
-        $icon = ( $s['show_icon'] ?? true ) ? ( $icons[ $s['icon_type'] ] ?? '' ) : '';
+        $icons = array( 'tag' => '🏷️', 'truck' => '🚚', 'gift' => '🎁', 'star' => '⭐', 'fire' => '🔥', 'percent' => '💰', 'none' => '' );
+        $icon  = ! empty( $s['show_icon'] ) ? ( $icons[ $s['icon_type'] ] ?? '' ) : '';
 
-        // Height padding.
         $height_map = array( 'compact' => '6px 48px 6px 16px', 'normal' => '10px 48px 10px 16px', 'tall' => '16px 48px 16px 16px' );
-        $padding = $height_map[ $s['bar_height'] ] ?? $height_map['normal'];
+        $padding    = $height_map[ $s['bar_height'] ] ?? $height_map['normal'];
 
-        // CTA style.
-        $cta_outlined = 'outlined' === $s['cta_style'];
-        $outline_color = esc_attr( $d['btn_outline_color'] );
-        $cta_bg = $cta_outlined ? 'transparent' : esc_attr( $d['btn_bg_color'] );
-        $cta_border = $cta_outlined ? '1px solid ' . $outline_color : '1px solid ' . esc_attr( $d['btn_bg_color'] );
-        $cta_color = $cta_outlined ? $outline_color : esc_attr( $d['btn_text_color'] );
+        $outlined   = 'outlined' === $s['cta_style'];
+        $cta_bg     = $outlined ? 'transparent' : $d['btn_bg_color'];
+        $cta_border = '1px solid ' . ( $outlined ? $d['btn_outline_color'] : $d['btn_bg_color'] );
+        $cta_color  = $outlined ? $d['btn_outline_color'] : $d['btn_text_color'];
 
-        // Build inline CSS.
         $css = sprintf(
-            '--wsb-ob-bg:%s;--wsb-ob-text:%s;--wsb-ob-cta-bg:%s;--wsb-ob-cta-color:%s;--wsb-ob-cta-border:%s;padding:%s;font-size:%spx;border-radius:%spx;',
-            esc_attr( $d['bg_color'] ),
-            esc_attr( $d['text_color'] ),
-            $cta_bg,
-            $cta_color,
-            $cta_border,
-            $padding,
-            absint( $s['font_size'] ),
-            absint( $d['border_radius'] )
+            '--wsb-ob-bg:%s;--wsb-ob-text:%s;--wsb-ob-cta-bg:%s;--wsb-ob-cta-color:%s;--wsb-ob-cta-border:%s;padding:%s;font-size:%dpx;border-radius:%dpx;',
+            $d['bg_color'], $d['text_color'], $cta_bg, $cta_color, $cta_border, $padding,
+            absint( $s['font_size'] ) ?: 14, absint( $d['border_radius'] )
         );
 
-        $classes = array(
-            'wsb-offer-bar',
-            'wsb-offer-bar--' . $position,
-            'wsb-offer-bar--anim-' . $animation,
-        );
+        $cta_url = esc_url( (string) $s['cta_url'] );
+        // A new offer (other text, link or end) is shown again to people
+        // who dismissed the previous one.
+        $offer_id = substr( md5( $s['text'] . '|' . $s['cta_url'] . '|' . $s['end_at'] ), 0, 10 );
 
+        $classes = array( 'wsb-offer-bar', 'wsb-offer-bar--' . $position, 'wsb-offer-bar--anim-' . $animation );
+
+        // Text → markup with the countdown slot (text itself is escaped).
+        $parts = explode( '{countdown}', $text );
+        $html  = '';
+        foreach ( $parts as $i => $part ) {
+            if ( $i > 0 ) {
+                $html .= '<strong class="wsb-offer-bar__countdown" data-wsb-ob-countdown>' . esc_html( self::format_left( $end - time() ) ) . '</strong>';
+            }
+            $html .= esc_html( $part );
+        }
         ?>
         <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"
+             id="wsb-offer-bar"
              data-wsb-module="offer_bar"
              data-wsb-offer-bar
+             data-wsb-ob-id="<?php echo esc_attr( $offer_id ); ?>"
              data-wsb-ob-position="<?php echo esc_attr( $position ); ?>"
-             data-wsb-ob-dismiss-hours="<?php echo absint( $s['dismiss_hours'] ); ?>"
-             style="<?php echo $css; ?>"
-             role="complementary"
+             data-wsb-ob-dismiss-hours="<?php echo absint( $s['dismiss_hours'] ) ?: 24; ?>"
+             <?php if ( $end ) : ?>data-wsb-ob-end="<?php echo esc_attr( $end ); ?>" data-wsb-ob-dfmt="<?php echo esc_attr( _x( '%dd', 'days, short', 'wsb-pro' ) ); ?>"<?php endif; ?>
+             style="<?php echo esc_attr( $css ); ?>"
+             role="region"
              aria-label="<?php esc_attr_e( 'Promotional offer', 'wsb-pro' ); ?>">
+            <script>(function(){var b=document.getElementById('wsb-offer-bar');if(b&&document.cookie.indexOf('wsb_ob_dismissed=<?php echo esc_js( $offer_id ); ?>')!==-1){b.parentNode.removeChild(b);}else{document.documentElement.classList.add('wsb-has-ob-<?php echo esc_js( $position ); ?>');}})();</script>
 
             <div class="wsb-offer-bar__inner">
-                <?php if ( ! empty( $icon ) ) : ?>
-                    <span class="wsb-offer-bar__icon" aria-hidden="true"><?php echo $icon; ?></span>
+                <?php if ( $icon ) : ?>
+                    <span class="wsb-offer-bar__icon" aria-hidden="true"><?php echo esc_html( $icon ); ?></span>
                 <?php endif; ?>
 
-                <span class="wsb-offer-bar__text">
-                    <?php echo esc_html( $s['text'] ); ?>
-                </span>
+                <span class="wsb-offer-bar__text"><?php echo $html; // phpcs:ignore -- escaped above. ?></span>
 
-                <?php if ( ! empty( $s['cta_text'] ) ) : ?>
-                <a class="wsb-offer-bar__cta"
-                   href="<?php echo esc_url( $s['cta_url'] ?: '#' ); ?>"
+                <?php if ( '' !== trim( (string) $s['cta_text'] ) && $cta_url ) : ?>
+                <a class="wsb-offer-bar__cta" href="<?php echo $cta_url; // phpcs:ignore -- esc_url above. ?>"
                    style="background:var(--wsb-ob-cta-bg);color:var(--wsb-ob-cta-color);border:var(--wsb-ob-cta-border);">
                     <?php echo esc_html( $s['cta_text'] ); ?>
                 </a>
                 <?php endif; ?>
             </div>
 
-            <?php if ( $s['dismissible'] ) : ?>
-            <button class="wsb-offer-bar__close"
-                    data-wsb-ob-close
-                    type="button"
-                    aria-label="<?php esc_attr_e( 'Dismiss', 'wsb-pro' ); ?>">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <?php if ( ! empty( $s['dismissible'] ) ) : ?>
+            <button class="wsb-offer-bar__close" data-wsb-ob-close type="button" aria-label="<?php esc_attr_e( 'Dismiss', 'wsb-pro' ); ?>">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
                     <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
                 </svg>
             </button>
             <?php endif; ?>
         </div>
         <?php
+    }
+
+    /** "YYYY-MM-DDTHH:MM" in the store's time zone → timestamp (0 = none). */
+    public static function end_timestamp( string $value ): int {
+        $value = trim( $value );
+        if ( '' === $value ) return 0;
+        try {
+            return ( new DateTimeImmutable( str_replace( 'T', ' ', $value ), wp_timezone() ) )->getTimestamp();
+        } catch ( Exception $e ) {
+            return 0;
+        }
+    }
+
+    /** Time left as "2d 04:05:06" / "04:05:06" (must match frontend.js). */
+    public static function format_left( int $secs ): string {
+        $secs = max( 0, $secs );
+        $d    = intdiv( $secs, 86400 );
+        $hms  = sprintf( '%02d:%02d:%02d', intdiv( $secs % 86400, 3600 ), intdiv( $secs % 3600, 60 ), $secs % 60 );
+        /* translators: %d: days */
+        return $d > 0 ? sprintf( _x( '%dd', 'days, short', 'wsb-pro' ), $d ) . ' ' . $hms : $hms;
     }
 
     public function get_ajax_data( $product ): array {

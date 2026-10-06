@@ -527,6 +527,7 @@ export default function ModulePage() {
 
                                 {/* Flash Sales Manager */}
                                 {schema?.customUI === 'flash_sales' && <FlashSalesManager addToast={addToast} />}
+                                {schema?.customUI === 'waitlist' && <WaitlistManager addToast={addToast} />}
                             </>
                         )}
 
@@ -863,6 +864,72 @@ function CategoryRulesField({ value, onChange }) {
                 </div>
             ))}
             <div><button type="button" className="wsb-btn wsb-btn--sm" onClick={add}>+ Add category rule</button></div>
+        </div>
+    );
+}
+
+/**
+ * Back in Stock: who is waiting for what, and how notifications converted.
+ */
+function WaitlistManager({ addToast }) {
+    const [data, setData] = useState(null);
+    const load = useCallback(() => {
+        apiFetch('waitlist').then(d => setData(d || { products: [], recent: [] })).catch(() => setData({ products: [], recent: [] }));
+    }, []);
+    useEffect(() => { load(); }, [load]);
+
+    const remove = async (id) => {
+        try { await apiFetch(`waitlist/${id}`, { method: 'DELETE' }); addToast && addToast('Subscriber removed', 'success'); load(); }
+        catch { addToast && addToast('Could not remove the subscriber', 'error'); }
+    };
+
+    const card = { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 20, marginTop: 16 };
+    const th = { textAlign: 'left', fontSize: 12, color: '#6B7280', fontWeight: 600, padding: '6px 8px', borderBottom: '1px solid #E5E7EB' };
+    const td = { fontSize: 13, padding: '6px 8px', borderBottom: '1px solid #F3F4F6' };
+    const stockLabel = { instock: 'In stock', outofstock: 'Out of stock', onbackorder: 'On backorder' };
+
+    if (!data) return <div style={card}>Loading waitlist…</div>;
+    const totals = data.products.reduce((t, p) => ({ waiting: t.waiting + p.waiting, notified: t.notified + p.notified, purchased: t.purchased + p.purchased }), { waiting: 0, notified: 0, purchased: 0 });
+    const sent = totals.notified + totals.purchased;
+
+    return (
+        <div style={card} data-wsb-waitlist>
+            <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>Waitlist</h3>
+            <p style={{ margin: '0 0 12px', fontSize: 13, color: '#6B7280' }}>
+                {totals.waiting} waiting · {sent} notified · {totals.purchased} bought after the email{sent ? ` (${Math.floor(totals.purchased / sent * 100)}%)` : ''}
+            </p>
+            {data.products.length === 0 ? (
+                <p style={{ fontSize: 13, color: '#6B7280' }}>Nobody has subscribed yet.</p>
+            ) : (
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead><tr><th style={th}>Product</th><th style={th}>Stock</th><th style={th}>Waiting</th><th style={th}>Notified</th><th style={th}>Purchased</th></tr></thead>
+                    <tbody>
+                        {data.products.map(p => (
+                            <tr key={p.id}>
+                                <td style={td}>{p.edit_url ? <a href={p.edit_url}>{p.name}</a> : p.name}</td>
+                                <td style={td}>{stockLabel[p.stock] || p.stock}</td>
+                                <td style={td}>{p.waiting}</td><td style={td}>{p.notified}</td><td style={td}>{p.purchased}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
+            {data.recent.length > 0 && (
+                <details style={{ marginTop: 16 }}>
+                    <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>Latest subscribers ({data.recent.length})</summary>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 8 }}>
+                        <thead><tr><th style={th}>Email</th><th style={th}>Product</th><th style={th}>Status</th><th style={th}>Date</th><th style={th}></th></tr></thead>
+                        <tbody>
+                            {data.recent.map(r => (
+                                <tr key={r.id}>
+                                    <td style={td}>{r.email}</td><td style={td}>{r.product}</td><td style={td}>{r.status}</td><td style={td}>{r.created_at}</td>
+                                    <td style={td}><button type="button" className="wsb-btn wsb-btn--sm" onClick={() => remove(r.id)} aria-label={`Remove ${r.email}`}>×</button></td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </details>
+            )}
         </div>
     );
 }

@@ -1209,10 +1209,10 @@
 
 /* ── Positions with independent X/Y offsets ── */
 /* --wsb-bottom-offset: height of the sticky add-to-cart bar while it is shown. */
-.wsb-atc-float--bottom-right { bottom: calc(var(--wsb-float-y, 24px) + var(--wsb-bottom-offset, 0px)); right: var(--wsb-float-x, 24px); }
-.wsb-atc-float--bottom-left { bottom: calc(var(--wsb-float-y, 24px) + var(--wsb-bottom-offset, 0px)); left: var(--wsb-float-x, 24px); }
-.wsb-atc-float--top-right { top: calc(var(--wsb-float-y, 24px) + 32px); right: var(--wsb-float-x, 24px); }
-.wsb-atc-float--top-left { top: calc(var(--wsb-float-y, 24px) + 32px); left: var(--wsb-float-x, 24px); }
+.wsb-atc-float--bottom-right { bottom: calc(var(--wsb-float-y, 24px) + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px)); right: var(--wsb-float-x, 24px); }
+.wsb-atc-float--bottom-left { bottom: calc(var(--wsb-float-y, 24px) + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px)); left: var(--wsb-float-x, 24px); }
+.wsb-atc-float--top-right { top: calc(var(--wsb-float-y, 24px) + 32px + var(--wsb-ob-top, 0px)); right: var(--wsb-float-x, 24px); }
+.wsb-atc-float--top-left { top: calc(var(--wsb-float-y, 24px) + 32px + var(--wsb-ob-top, 0px)); left: var(--wsb-float-x, 24px); }
 
 .wsb-atc-float__btn {
     display: flex;
@@ -1305,7 +1305,7 @@
 @media (max-width: 768px) {
     .wsb-atc-float--bottom-right,
     .wsb-atc-float--bottom-left {
-        bottom: calc(var(--wsb-float-y, 24px) + var(--wsb-bottom-offset, 56px));
+        bottom: calc(var(--wsb-float-y, 24px) + var(--wsb-bottom-offset, 56px) + var(--wsb-ob-bottom, 0px));
     }
     .wsb-atc-float__text { display: none; }
     .wsb-atc-float__btn:has(.wsb-atc-float__text) { border-radius: 50%; padding: 0; }

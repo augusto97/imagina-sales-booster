@@ -24,12 +24,12 @@
 }
 
 .wsb-satc--bottom {
-    bottom: 0;
+    bottom: var(--wsb-ob-bottom, 0px); /* above an Offer Bar at the bottom */
     border-top: 1px solid var(--wsb-satc-border, #E5E7EB);
 }
 
 .wsb-satc--top {
-    top: 0;
+    top: var(--wsb-ob-top, 0px); /* below an Offer Bar at the top */
     bottom: auto;
     border-top: none;
     border-bottom: 1px solid var(--wsb-satc-border, #E5E7EB);
@@ -38,12 +38,12 @@
 
 /* Offset for WP admin bar when logged in */
 .admin-bar .wsb-satc--top {
-    top: 32px;
+    top: calc(32px + var(--wsb-ob-top, 0px));
 }
 
 @media screen and (max-width: 782px) {
     .admin-bar .wsb-satc--top {
-        top: 46px;
+        top: calc(46px + var(--wsb-ob-top, 0px));
     }
 }
 

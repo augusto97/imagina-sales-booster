@@ -79,7 +79,7 @@ class WSB_Loader {
 
         // Mini Cart: every cart line, for the popup's cart view and floating button.
         $mini_cart_handler = function () {
-            check_ajax_referer( 'wsb_frontend', 'nonce' );
+            if ( ! WSB_Ajax_Handler::public_nonce_ok() ) wp_send_json_error( null, 403 );
 
             if ( ! function_exists( 'WC' ) || ! WC()->cart ) wp_send_json_error();
 
@@ -138,14 +138,15 @@ class WSB_Loader {
                     'id'          => '_wsb_video_url',
                     'label'       => __( '🎬 Product Video URL', 'wsb-pro' ),
                     'desc_tip'    => true,
-                    'description' => __( 'Paste a YouTube, Vimeo, or MP4 URL for this product.', 'wsb-pro' ),
+                    'description' => __( 'Paste a YouTube (also Shorts), Vimeo or video file (MP4, WebM, MOV) URL for this product.', 'wsb-pro' ),
                     'placeholder' => 'https://www.youtube.com/watch?v=...',
                 ) );
                 echo '</div>';
             } );
             add_action( 'woocommerce_process_product_meta', function ( $post_id ) {
                 $url = isset( $_POST['_wsb_video_url'] ) ? esc_url_raw( wp_unslash( $_POST['_wsb_video_url'] ) ) : '';
-                update_post_meta( $post_id, '_wsb_video_url', $url );
+                // No empty meta row on every product save.
+                $url ? update_post_meta( $post_id, '_wsb_video_url', $url ) : delete_post_meta( $post_id, '_wsb_video_url' );
             } );
 
             // Size Guide: per-product simple table + guide ID fields.
@@ -314,7 +315,18 @@ class WSB_Loader {
      * @return array
      */
     public function sanitize_svg_upload( $file ) {
-        if ( 'image/svg+xml' !== ( $file['type'] ?? '' ) ) {
+        // Decide by the real file name too: the browser-sent type can say
+        // "image/png" for an .svg and would skip sanitising.
+        $is_svg = 'image/svg+xml' === ( $file['type'] ?? '' ) || preg_match( '/\.svgz?$/i', (string) ( $file['name'] ?? '' ) );
+        if ( ! $is_svg ) {
+            return $file;
+        }
+        if ( preg_match( '/\.svgz$/i', (string) ( $file['name'] ?? '' ) ) ) {
+            $file['error'] = __( 'Compressed SVG (.svgz) files are not allowed.', 'wsb-pro' );
+            return $file;
+        }
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            $file['error'] = __( 'You are not allowed to upload SVG files.', 'wsb-pro' );
             return $file;
         }
 
@@ -340,7 +352,7 @@ class WSB_Loader {
         $dom                     = new DOMDocument();
         $dom->preserveWhiteSpace = false;
 
-        $loaded = $dom->loadXML( $content, LIBXML_NONET | LIBXML_NOENT );
+        $loaded = $dom->loadXML( $content, LIBXML_NONET ); // never expand entities
 
         libxml_clear_errors();
         libxml_use_internal_errors( $previous );
@@ -385,6 +397,11 @@ class WSB_Loader {
             }
         }
 
+        // <style>: no @import / remote url() (would load or leak to another site).
+        if ( 'style' === strtolower( $node->nodeName ) ) {
+            $node->textContent = self::svg_css( $node->textContent );
+        }
+
         if ( ! $node->hasAttributes() ) {
             return;
         }
@@ -404,10 +421,17 @@ class WSB_Loader {
             $normalized = strtolower( preg_replace( '/\s+/', '', html_entity_decode( (string) $val ) ) );
             if ( false !== strpos( $normalized, 'javascript:' )
                 || false !== strpos( $normalized, 'data:text/html' )
-                || false !== strpos( $normalized, 'vbscript:' ) ) {
+                || false !== strpos( $normalized, 'vbscript:' )
+                || preg_match( '/url\((?![\'"]?#)/', $normalized ) ) { // only url(#local-id)
                 $node->removeAttribute( $attr->nodeName );
             }
         }
+    }
+
+    /** CSS inside an SVG without @import or non-local url(). */
+    private static function svg_css( string $css ): string {
+        $css = preg_replace( '/@import[^;]*;?/i', '', $css );
+        return (string) preg_replace( '/url\(\s*(?![\'"]?\s*#)[^)]*\)/i', 'none', $css );
     }
 
     /**
@@ -420,16 +444,18 @@ class WSB_Loader {
         }
 
         // Allow SVG mime type in uploads.
+        // Only for people who manage the store (Authors etc. keep WordPress' rules).
         add_filter( 'upload_mimes', static function ( array $mimes ): array {
-            $mimes['svg']  = 'image/svg+xml';
-            $mimes['svgz'] = 'image/svg+xml';
+            if ( current_user_can( 'manage_woocommerce' ) ) {
+                $mimes['svg'] = 'image/svg+xml';
+            }
             return $mimes;
         } );
 
         // Fix SVG file type detection (WordPress sometimes fails to detect it).
         add_filter( 'wp_check_filetype_and_ext', static function ( $data, $file, $filename ) {
             $ext = pathinfo( $filename, PATHINFO_EXTENSION );
-            if ( 'svg' === strtolower( $ext ) ) {
+            if ( 'svg' === strtolower( $ext ) && current_user_can( 'manage_woocommerce' ) ) {
                 $data['ext']  = 'svg';
                 $data['type'] = 'image/svg+xml';
             }

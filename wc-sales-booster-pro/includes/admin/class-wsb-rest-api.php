@@ -530,7 +530,7 @@ class WSB_Rest_API {
         $data = $request->get_json_params();
 
         if ( ! empty( $data['settings'] ) ) {
-            update_option( 'wsb_global_settings', wp_json_encode( $data['settings'] ), true );
+            update_option( 'wsb_global_settings', wp_json_encode( $this->sanitize_settings( (array) $data['settings'] ) ), true );
         }
 
         if ( ! empty( $data['modules'] ) && is_array( $data['modules'] ) ) {
@@ -777,23 +777,7 @@ class WSB_Rest_API {
             return new WP_REST_Response( array( 'message' => $post_id->get_error_message() ), 500 );
         }
 
-        if ( ! empty( $data['meta'] ) && is_array( $data['meta'] ) ) {
-            foreach ( $data['meta'] as $key => $value ) {
-                $key = sanitize_key( $key );
-                // If value is a JSON string for table data, decode and re-encode to ensure valid JSON.
-                if ( '_wsb_sg_table' === $key && is_string( $value ) ) {
-                    $decoded = json_decode( $value, true );
-                    if ( is_array( $decoded ) ) {
-                        update_post_meta( $post_id, $key, $decoded );
-                        continue;
-                    }
-                }
-                update_post_meta( $post_id, $key, $value );
-            }
-        }
-
-        // Auto-assign this guide to categories if specified.
-        $this->assign_guide_to_categories( $post_id, $data['meta']['_wsb_sg_categories'] ?? '' );
+        $this->save_cpt_meta( $post_id, $post_type, $data['meta'] ?? array() );
 
         return new WP_REST_Response( $this->format_cpt_post( get_post( $post_id ) ), 201 );
     }
@@ -814,32 +798,72 @@ class WSB_Rest_API {
             'post_content' => wp_kses_post( $data['content'] ?? $post->post_content ),
         ) );
 
-        if ( ! empty( $data['meta'] ) && is_array( $data['meta'] ) ) {
-            foreach ( $data['meta'] as $key => $value ) {
-                $key = sanitize_key( $key );
-                if ( '_wsb_sg_table' === $key && is_string( $value ) ) {
-                    $decoded = json_decode( $value, true );
-                    if ( is_array( $decoded ) ) {
-                        update_post_meta( $post_id, $key, $decoded );
-                        continue;
-                    }
-                }
-                update_post_meta( $post_id, $key, $value );
-            }
-        }
-
-        $this->assign_guide_to_categories( $post_id, $data['meta']['_wsb_sg_categories'] ?? '' );
+        $this->save_cpt_meta( $post_id, $post_type, $data['meta'] ?? array() );
 
         return new WP_REST_Response( $this->format_cpt_post( get_post( $post_id ) ), 200 );
     }
 
     /**
-     * Assign a size guide to product categories via term meta.
+     * Save a CPT's meta from the admin app: only known keys, each sanitised
+     * for what it holds (never trust the React app).
+     */
+    private function save_cpt_meta( int $post_id, string $post_type, $meta ): void {
+        if ( ! is_array( $meta ) ) return;
+
+        if ( 'wsb_size_guide' === $post_type ) {
+            $table = static function ( $v ) {
+                if ( is_string( $v ) ) $v = json_decode( $v, true );
+                if ( ! is_array( $v ) ) return array();
+                $headers = array_slice( array_map( 'sanitize_text_field', array_map( 'strval', (array) ( $v['headers'] ?? array() ) ) ), 0, 20 );
+                $rows    = array();
+                foreach ( array_slice( (array) ( $v['rows'] ?? array() ), 0, 100 ) as $row ) {
+                    $rows[] = array_slice( array_map( 'sanitize_text_field', array_map( 'strval', (array) $row ) ), 0, 20 );
+                }
+                return $headers ? array( 'headers' => $headers, 'rows' => $rows ) : array();
+            };
+            $fields = array(
+                '_wsb_sg_table'      => $table,
+                '_wsb_sg_conversion' => $table,
+                '_wsb_sg_image'      => static function ( $v ) { return esc_url_raw( (string) $v ); },
+                '_wsb_sg_fit_notes'  => static function ( $v ) { return sanitize_textarea_field( (string) $v ); },
+                '_wsb_sg_categories' => static function ( $v ) { return implode( ',', array_filter( array_map( 'absint', explode( ',', (string) $v ) ) ) ); },
+            );
+            foreach ( $fields as $key => $clean ) {
+                if ( ! array_key_exists( $key, $meta ) ) continue;
+                $value = $clean( $meta[ $key ] );
+                ( '' === $value || array() === $value ) ? delete_post_meta( $post_id, $key ) : update_post_meta( $post_id, $key, $value );
+            }
+            if ( array_key_exists( '_wsb_sg_categories', $meta ) ) {
+                $this->assign_guide_to_categories( $post_id, (string) get_post_meta( $post_id, '_wsb_sg_categories', true ) );
+            }
+            return;
+        }
+
+        // Other content types: own keys only, text sanitised.
+        foreach ( $meta as $key => $value ) {
+            $key = sanitize_key( $key );
+            if ( 0 !== strpos( $key, '_wsb_' ) ) continue;
+            update_post_meta( $post_id, $key, is_array( $value ) ? map_deep( $value, 'sanitize_text_field' ) : wp_kses_post( (string) $value ) );
+        }
+    }
+
+    /**
+     * Point the chosen categories at this guide — and release categories
+     * that were unticked (before, they kept the guide forever).
      */
     private function assign_guide_to_categories( int $guide_id, string $cat_string ): void {
-        if ( empty( $cat_string ) ) return;
-        $cat_ids = array_filter( array_map( 'absint', explode( ',', $cat_string ) ) );
-        foreach ( $cat_ids as $cat_id ) {
+        $wanted = array_filter( array_map( 'absint', explode( ',', $cat_string ) ) );
+        $current = get_terms( array(
+            'taxonomy'   => 'product_cat',
+            'hide_empty' => false,
+            'fields'     => 'ids',
+            'number'     => 500,
+            'meta_query' => array( array( 'key' => '_wsb_size_guide_id', 'value' => $guide_id ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+        ) );
+        foreach ( is_array( $current ) ? $current : array() as $cat_id ) {
+            if ( ! in_array( (int) $cat_id, $wanted, true ) ) delete_term_meta( (int) $cat_id, '_wsb_size_guide_id' );
+        }
+        foreach ( $wanted as $cat_id ) {
             update_term_meta( $cat_id, '_wsb_size_guide_id', $guide_id );
         }
     }
@@ -852,6 +876,9 @@ class WSB_Rest_API {
             return new WP_REST_Response( array( 'message' => 'Not found.' ), 404 );
         }
 
+        if ( 'wsb_size_guide' === $post_type ) {
+            $this->assign_guide_to_categories( $post_id, '' );
+        }
         wp_delete_post( $post_id, true );
 
         return new WP_REST_Response( array( 'success' => true ), 200 );
@@ -1096,11 +1123,26 @@ class WSB_Rest_API {
         }
 
         if ( isset( $data['design'] ) && is_array( $data['design'] ) ) {
-            // Design values are colours, sizes and style keys — never markup.
-            $sanitized['design'] = map_deep( $data['design'], 'sanitize_text_field' );
+            // Design values are colours, sizes and style keys — never markup,
+            // and never something that can escape a CSS declaration.
+            $sanitized['design'] = map_deep( map_deep( $data['design'], 'sanitize_text_field' ), array( __CLASS__, 'css_value' ) );
         }
 
         return $sanitized;
+    }
+
+    /**
+     * A value that ends up inside a style attribute: drop what could close
+     * the declaration or load something (";", braces, quotes, url(),
+     * expression(), @import, comments).
+     *
+     * @param mixed $value Value.
+     * @return mixed
+     */
+    public static function css_value( $value ) {
+        if ( ! is_string( $value ) ) return $value;
+        $value = preg_replace( '/url\s*\(|expression\s*\(|@import|javascript:|\/\*|\*\//i', '', $value );
+        return trim( str_replace( array( ';', '{', '}', '<', '>', '"', "'", '\\' ), '', $value ) );
     }
 
     /**
@@ -1137,7 +1179,9 @@ class WSB_Rest_API {
 
             $value = (string) $value;
 
-            if ( $this->is_html_setting( $key ) ) {
+            if ( preg_match( '/(^|_)(color|bg)$/', $key ) ) {
+                $clean[ $key ] = self::css_value( sanitize_text_field( $value ) ); // colours used in style attributes
+            } elseif ( $this->is_html_setting( $key ) ) {
                 $clean[ $key ] = wp_kses( $value, $allowed_html );
             } elseif ( 0 === strpos( $key, 'url' ) || false !== strpos( $key, '_url' ) ) {
                 $clean[ $key ] = esc_url_raw( $value );

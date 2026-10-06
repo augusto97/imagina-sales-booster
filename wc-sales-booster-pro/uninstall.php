@@ -103,3 +103,16 @@ if ( is_multisite() ) {
 } else {
 	wsb_uninstall_site();
 }
+
+// Cached files (critical CSS).
+$wsb_up = wp_upload_dir( null, false );
+if ( empty( $wsb_up['error'] ) ) {
+	$wsb_dir = trailingslashit( $wsb_up['basedir'] ) . 'wsb-cache';
+	if ( is_dir( $wsb_dir ) ) {
+		foreach ( (array) glob( $wsb_dir . '/*' ) as $wsb_file ) {
+			@unlink( $wsb_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+		@rmdir( $wsb_dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+	}
+}
+

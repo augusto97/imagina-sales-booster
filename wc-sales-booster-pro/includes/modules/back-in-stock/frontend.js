@@ -1,90 +1,83 @@
 /**
  * Back in Stock — Frontend JS
  *
- * Handles email subscription via AJAX.
- * Saves to wsb_waitlist table.
+ * - Sends the form without reloading (it also works as a normal POST).
+ * - Variable products: the form appears for an out-of-stock variation and
+ *   subscribes to that variation (jQuery only to hear WooCommerce events).
  */
 ( function () {
     'use strict';
 
-    function handleSubmit( form ) {
-        var container  = form.closest( '[data-wsb-module="back_in_stock"]' );
-        if ( ! container ) return;
-
-        var productId  = container.getAttribute( 'data-wsb-bis-product' );
-        var successMsg = container.getAttribute( 'data-wsb-bis-success' );
-        var errorMsg   = container.getAttribute( 'data-wsb-bis-error' );
-        var alreadyMsg = container.getAttribute( 'data-wsb-bis-already' );
-        var emailInput = form.querySelector( '[data-wsb-bis-email]' );
-        var submitBtn  = form.querySelector( '[data-wsb-bis-submit]' );
-        var messageEl  = container.querySelector( '[data-wsb-bis-message]' );
-        var nonceInput = form.querySelector( '[name="wsb_bis_nonce"]' );
-
-        if ( ! emailInput || ! emailInput.value.trim() ) return;
-
-        var email = emailInput.value.trim();
-
-        // Store original text and disable.
-        if ( ! submitBtn.hasAttribute( 'data-original-text' ) ) {
-            submitBtn.setAttribute( 'data-original-text', submitBtn.textContent );
-        }
-        submitBtn.disabled = true;
-        submitBtn.textContent = '...';
-
-        var body = new FormData();
-        body.append( 'action', 'wsb_bis_subscribe' );
-        body.append( 'nonce', nonceInput ? nonceInput.value : '' );
-        body.append( 'product_id', productId );
-        body.append( 'email', email );
-
-        var ajaxUrl = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl )
-            ? wsbData.ajaxUrl
-            : '/wp-admin/admin-ajax.php';
-
-        fetch( ajaxUrl, {
-            method: 'POST',
-            credentials: 'same-origin',
-            body: body,
-        } )
-        .then( function ( r ) { return r.json(); } )
-        .then( function ( result ) {
-            if ( ! messageEl ) return;
-            messageEl.style.display = '';
-
-            if ( result.success ) {
-                messageEl.className = 'wsb-bis__msg wsb-bis__msg--success';
-                messageEl.textContent = successMsg || 'Success!';
-                form.style.display = 'none';
-            } else {
-                var msg = ( result.data && result.data.message ) || errorMsg || 'Error';
-                var isDuplicate = result.data && result.data.code === 'already_subscribed';
-                messageEl.className = isDuplicate
-                    ? 'wsb-bis__msg wsb-bis__msg--info'
-                    : 'wsb-bis__msg wsb-bis__msg--error';
-                messageEl.textContent = isDuplicate ? ( alreadyMsg || msg ) : msg;
-                submitBtn.disabled = false;
-                submitBtn.textContent = submitBtn.getAttribute( 'data-original-text' ) || 'Notify Me';
-            }
-        } )
-        .catch( function () {
-            if ( messageEl ) {
-                messageEl.style.display = '';
-                messageEl.className = 'wsb-bis__msg wsb-bis__msg--error';
-                messageEl.textContent = errorMsg || 'An error occurred.';
-            }
-            submitBtn.disabled = false;
-            submitBtn.textContent = submitBtn.getAttribute( 'data-original-text' ) || 'Notify Me';
-        } );
+    function show( box, text, kind ) {
+        var el = box.querySelector( '[data-wsb-bis-message]' );
+        if ( ! el ) return;
+        el.className = 'wsb-bis__msg wsb-bis__msg--' + kind;
+        el.textContent = text;
+        el.hidden = ! text;
     }
 
+    function submit( form ) {
+        var box = form.closest( '[data-wsb-module="back_in_stock"]' );
+        var btn = form.querySelector( '[data-wsb-bis-submit]' );
+        var email = form.querySelector( '[data-wsb-bis-email]' );
+        if ( ! box || ! btn || ! email || ! email.value.trim() ) return;
+
+        var label = btn.textContent;
+        btn.disabled = true;
+        btn.setAttribute( 'aria-busy', 'true' );
+
+        var url = ( typeof wsbData !== 'undefined' && wsbData.ajaxUrl ) ? wsbData.ajaxUrl : form.action;
+
+        fetch( url, { method: 'POST', credentials: 'same-origin', body: new FormData( form ) } )
+            .then( function ( r ) { return r.json(); } )
+            .then( function ( res ) {
+                var d = res && res.data || {};
+                if ( res && res.success ) {
+                    show( box, box.getAttribute( 'data-wsb-bis-success' ) || d.message || '', 'success' );
+                    form.hidden = true;
+                    return;
+                }
+                if ( d.code === 'already_subscribed' ) {
+                    show( box, box.getAttribute( 'data-wsb-bis-already' ) || d.message, 'info' );
+                } else {
+                    show( box, d.message || box.getAttribute( 'data-wsb-bis-error' ) || 'Error', 'error' );
+                }
+            } )
+            .catch( function () { show( box, box.getAttribute( 'data-wsb-bis-error' ) || 'Error', 'error' ); } )
+            .then( function () { btn.disabled = false; btn.removeAttribute( 'aria-busy' ); btn.textContent = label; } );
+    }
+
+    function followVariations( box ) {
+        var ids;
+        try { ids = JSON.parse( box.getAttribute( 'data-wsb-bis-variations' ) || 'null' ); } catch ( e ) { return; }
+        var vform = document.querySelector( 'form.variations_form' );
+        var form  = box.querySelector( '[data-wsb-bis-form]' );
+        var target = box.querySelector( '[data-wsb-bis-target]' );
+        if ( ! ids || ! vform || ! form || ! target || ! window.jQuery ) return;
+
+        window.jQuery( vform )
+            .on( 'found_variation', function ( e, v ) {
+                var waitable = ids.indexOf( v.variation_id ) !== -1;
+                box.hidden = ! waitable;
+                if ( ! waitable ) return;
+                if ( target.value !== String( v.variation_id ) ) {
+                    target.value = String( v.variation_id );
+                    form.hidden = false;
+                    show( box, '', 'info' );
+                }
+            } )
+            .on( 'reset_data', function () { box.hidden = true; } );
+    }
+
+    document.addEventListener( 'submit', function ( e ) {
+        var form = e.target && e.target.closest ? e.target.closest( '[data-wsb-bis-form]' ) : null;
+        if ( ! form ) return;
+        e.preventDefault();
+        submit( form );
+    } );
+
     function init() {
-        document.addEventListener( 'submit', function ( e ) {
-            var form = ( e.target.nodeType === 1 ? e.target : e.target.parentElement || document.documentElement ).closest( '[data-wsb-bis-form]' );
-            if ( form ) {
-                e.preventDefault();
-                handleSubmit( form );
-            }
-        } );
+        document.querySelectorAll( '[data-wsb-bis-variations]' ).forEach( followVariations );
     }
 
     if ( document.readyState === 'loading' ) {

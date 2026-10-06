@@ -32,6 +32,19 @@ class WSB_Ajax_Handler {
         add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'record_conversions' ), 20, 1 );
     }
 
+    /**
+     * Nonce check for the public, read-only endpoints.
+     *
+     * Logged-in users must send a valid nonce (their pages are not
+     * page-cached). For guests the nonce protects nothing — anyone gets one
+     * by loading a page — but it goes stale behind a page cache after
+     * 12–24 h, and every dynamic block on cached pages then stopped
+     * updating; so for guests a stale or missing one is accepted.
+     */
+    public static function public_nonce_ok(): bool {
+        return ! is_user_logged_in() || false !== check_ajax_referer( 'wsb_frontend', 'nonce', false );
+    }
+
     /** Cookie listing which modules each recently viewed product showed. */
     const SEEN_COOKIE = 'wsb_seen';
 
@@ -43,7 +56,7 @@ class WSB_Ajax_Handler {
      * Body: events = JSON list of {m: module_id, p: product_id, t: impression|click}.
      */
     public function handle_track(): void {
-        if ( ! check_ajax_referer( 'wsb_frontend', 'nonce', false ) || ! $this->module_manager->analytics_enabled() ) {
+        if ( ! self::public_nonce_ok() || ! $this->module_manager->analytics_enabled() ) {
             wp_send_json_success();
         }
 
@@ -117,7 +130,9 @@ class WSB_Ajax_Handler {
      * Handle the consolidated AJAX endpoint.
      */
     public function handle_dynamic_data(): void {
-        check_ajax_referer( 'wsb_frontend', 'nonce' );
+        if ( ! self::public_nonce_ok() ) {
+            wp_send_json_error( array( 'message' => __( 'Your session has expired. Please reload the page.', 'wsb-pro' ) ), 403 );
+        }
 
         $product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
         $modules    = isset( $_POST['modules'] ) ? array_map( 'sanitize_text_field', (array) $_POST['modules'] ) : array();
@@ -127,7 +142,9 @@ class WSB_Ajax_Handler {
         }
 
         $product = wc_get_product( $product_id );
-        if ( ! $product ) {
+        // Only products a visitor can see (no data about drafts / private ones).
+        $parent  = $product && $product->get_parent_id() ? wc_get_product( $product->get_parent_id() ) : $product;
+        if ( ! $product || ! $parent || ( 'publish' !== $parent->get_status() && ! current_user_can( 'edit_post', $parent->get_id() ) ) ) {
             wp_send_json_error( array( 'message' => __( 'Product not found.', 'wsb-pro' ) ) );
         }
 
@@ -156,7 +173,9 @@ class WSB_Ajax_Handler {
      * Returns rendered HTML cards for the next batch.
      */
     public function handle_load_more_recs(): void {
-        check_ajax_referer( 'wsb_frontend', 'nonce' );
+        if ( ! self::public_nonce_ok() ) {
+            wp_send_json_error( array( 'message' => __( 'Your session has expired. Please reload the page.', 'wsb-pro' ) ), 403 );
+        }
 
         $product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
         $per_load   = isset( $_POST['per_load'] ) ? min( 12, max( 1, absint( $_POST['per_load'] ) ) ) : 6;
@@ -205,18 +224,26 @@ class WSB_Ajax_Handler {
 
         // Query products excluding already shown ones.
         $args = array(
-            'status'  => 'publish',
-            'limit'   => $per_load,
-            'exclude' => $exclude,
-            'orderby' => 'popularity',
-            'order'   => 'DESC',
+            'status'     => 'publish',
+            'visibility' => 'catalog', 'stock_status' => 'instock',
+            'limit'      => $per_load,
+            'exclude'    => $exclude,
+            'orderby'    => 'popularity',
+            'order'      => 'DESC',
         );
 
+        // wc_get_products() takes term slugs, not IDs.
+        $slugs = static function ( array $ids, string $tax ): array {
+            $terms = $ids ? get_terms( array( 'taxonomy' => $tax, 'include' => $ids, 'fields' => 'id=>slug', 'hide_empty' => false ) ) : array();
+            return is_array( $terms ) ? array_values( $terms ) : array();
+        };
         if ( 'mixed' === $source || 'same_category' === $source ) {
-            $args['category'] = $product->get_category_ids();
+            $cats = $slugs( $product->get_category_ids(), 'product_cat' );
+            if ( $cats ) $args['category'] = $cats;
         }
-        if ( 'mixed' === $source || 'similar_tags' === $source ) {
-            $args['tag'] = $product->get_tag_ids();
+        if ( 'similar_tags' === $source ) {
+            $tags = $slugs( $product->get_tag_ids(), 'product_tag' );
+            if ( $tags ) $args['tag'] = $tags;
         }
 
         $products = wc_get_products( $args );
@@ -227,8 +254,9 @@ class WSB_Ajax_Handler {
             $all_exclude = $exclude;
             foreach ( $products as $p ) $all_exclude[] = $p->get_id();
             $fb = wc_get_products( array(
-                'status'  => 'publish',
-                'limit'   => $remaining,
+                'status'     => 'publish',
+                'visibility' => 'catalog', 'stock_status' => 'instock',
+                'limit'      => $remaining,
                 'exclude' => $all_exclude,
                 'orderby' => 'popular' === $fallback ? 'popularity' : 'date',
                 'order'   => 'DESC',
