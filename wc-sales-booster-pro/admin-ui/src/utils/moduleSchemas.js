@@ -3844,6 +3844,8 @@ const return_policy = {
     ],
 };
 
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => ({ value: `${String(h).padStart(2, '0')}:00`, label: `${String(h).padStart(2, '0')}:00` }));
+
 const chat_button = {
     positions: [],
     general: [
@@ -3931,18 +3933,25 @@ const chat_button = {
             label: 'Show Online/Offline Indicator',
             type: 'toggle',
             default: false,
-            hint: 'Shows a green/gray dot based on business hours.',
+            hint: 'A dot plus a short text ("Online now" / "Offline…") based on your opening hours, in the store time zone (Settings → General), whatever the visitor\'s time zone.',
+        },
+        {
+            key: 'avail_days',
+            label: 'Open On',
+            type: 'select',
+            options: [
+                { value: 'all', label: 'Every day' },
+                { value: 'weekdays', label: 'Monday to Friday' },
+                { value: 'mon_sat', label: 'Monday to Saturday' },
+            ],
+            default: 'all',
+            showWhen: { key: 'show_availability', value: true },
         },
         {
             key: 'avail_from',
             label: 'Available From',
             type: 'select',
-            options: [
-                { value: '07:00', label: '7:00 AM' },
-                { value: '08:00', label: '8:00 AM' },
-                { value: '09:00', label: '9:00 AM' },
-                { value: '10:00', label: '10:00 AM' },
-            ],
+            options: HOUR_OPTIONS,
             default: '09:00',
             showWhen: { key: 'show_availability', value: true },
         },
@@ -3950,15 +3959,24 @@ const chat_button = {
             key: 'avail_to',
             label: 'Available Until',
             type: 'select',
-            options: [
-                { value: '17:00', label: '5:00 PM' },
-                { value: '18:00', label: '6:00 PM' },
-                { value: '19:00', label: '7:00 PM' },
-                { value: '20:00', label: '8:00 PM' },
-                { value: '22:00', label: '10:00 PM' },
-                { value: '23:59', label: '11:59 PM' },
-            ],
+            options: [...HOUR_OPTIONS.slice(1), { value: '23:59', label: '23:59' }],
             default: '18:00',
+            hint: 'An earlier time than "From" means overnight (e.g. 20:00 → 02:00). Same time = all day.',
+            showWhen: { key: 'show_availability', value: true },
+        },
+        {
+            key: 'online_text',
+            label: 'Online Text',
+            type: 'text',
+            default: 'Online now',
+            showWhen: { key: 'show_availability', value: true },
+        },
+        {
+            key: 'offline_text',
+            label: 'Offline Text',
+            type: 'text',
+            default: "Offline — we'll reply as soon as we're back",
+            hint: 'Example: "Fuera de horario — respondemos desde las 9:00"',
             showWhen: { key: 'show_availability', value: true },
         },
     ],

@@ -22,19 +22,24 @@ class WSB_Module_Chat_Button {
     );
 
     public function render( $product, array $config ): void {
+        if ( ! $product instanceof WC_Product ) return;
+
         $s = wp_parse_args( $config['settings'] ?? array(), array(
-            'channel'          => 'whatsapp',
-            'whatsapp_number'  => '',
-            'email_address'    => '',
-            'link_url'         => '',
-            'button_text'      => __( 'Ask about this product', 'wsb-pro' ),
-            'message'          => __( 'Hi, I have a question about {product_name} ({product_url})', 'wsb-pro' ),
-            'icon'             => 'whatsapp',
-            'display'          => 'inline',
-            'response_time'    => '',
+            'channel'           => 'whatsapp',
+            'whatsapp_number'   => '',
+            'email_address'     => '',
+            'link_url'          => '',
+            'button_text'       => __( 'Ask about this product', 'wsb-pro' ),
+            'message'           => __( 'Hi, I have a question about {product_name} ({product_url})', 'wsb-pro' ),
+            'icon'              => 'whatsapp',
+            'display'           => 'inline',
+            'response_time'     => '',
             'show_availability' => false,
-            'avail_from'       => '09:00',
-            'avail_to'         => '18:00',
+            'avail_from'        => '09:00',
+            'avail_to'          => '18:00',
+            'avail_days'        => 'all',
+            'online_text'       => __( 'Online now', 'wsb-pro' ),
+            'offline_text'      => __( 'Offline — we\'ll reply as soon as we\'re back', 'wsb-pro' ),
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
@@ -47,34 +52,42 @@ class WSB_Module_Chat_Button {
         $href    = $this->build_href( $channel, $product, $s );
         if ( empty( $href ) ) return;
 
-        $icon_svg  = self::$icons[ $s['icon'] ] ?? self::$icons['chat'];
-        $display   = in_array( $s['display'], array( 'inline', 'floating' ), true ) ? $s['display'] : 'inline';
-        $available = $s['show_availability'] ? $this->check_availability( $s ) : true;
+        $icon_svg = self::$icons[ $s['icon'] ] ?? self::$icons['chat'];
+        $icon_svg = str_replace( '<svg ', '<svg aria-hidden="true" focusable="false" ', $icon_svg );
+        $display  = in_array( $s['display'], array( 'inline', 'floating' ), true ) ? $s['display'] : 'inline';
 
-        $css = sprintf(
-            '--wsb-cb-bg:%s;--wsb-cb-text:%s;--wsb-cb-hover:%s;',
-            esc_attr( $d['bg_color'] ), esc_attr( $d['text_color'] ), esc_attr( $d['hover_color'] )
-        );
-
-        $avail_json = '';
-        if ( $s['show_availability'] ) {
-            $avail_json = wp_json_encode( array( 'from' => $s['avail_from'], 'to' => $s['avail_to'] ) );
+        $schedule = null;
+        $online   = true;
+        if ( ! empty( $s['show_availability'] ) ) {
+            $schedule = self::schedule( $s );
+            $online   = self::is_open( $schedule, time() );
         }
 
+        $css = sprintf( '--wsb-cb-bg:%s;--wsb-cb-text:%s;--wsb-cb-hover:%s;', $d['bg_color'], $d['text_color'], $d['hover_color'] );
+
+        // mailto opens the mail app: no new (empty) tab for it.
+        $new_tab = 'email' !== $channel;
         ?>
         <div class="wsb-cb wsb-cb--<?php echo esc_attr( $display ); ?> wsb-cb--<?php echo esc_attr( $channel ); ?>"
              data-wsb-module="chat_button"
              data-wsb-chat-button
-             <?php if ( $avail_json ) : ?>data-wsb-cb-availability="<?php echo esc_attr( $avail_json ); ?>"<?php endif; ?>
-             style="<?php echo $css; ?>">
+             <?php if ( $schedule ) : ?>data-wsb-cb-schedule="<?php echo esc_attr( wp_json_encode( $schedule ) ); ?>"<?php endif; ?>
+             style="<?php echo esc_attr( $css ); ?>">
 
-            <a class="wsb-cb__link" href="<?php echo esc_url( $href ); ?>" target="_blank" rel="noopener noreferrer">
-                <span class="wsb-cb__icon"><?php echo $icon_svg; // phpcs:ignore ?></span>
+            <a class="wsb-cb__link" href="<?php echo esc_url( $href, array( 'https', 'http', 'mailto' ) ); ?>"<?php echo $new_tab ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>
+                <span class="wsb-cb__icon"><?php echo $icon_svg; // phpcs:ignore -- static markup. ?></span>
                 <span class="wsb-cb__text"><?php echo esc_html( $s['button_text'] ); ?></span>
-                <?php if ( $s['show_availability'] ) : ?>
-                    <span class="wsb-cb__dot wsb-cb__dot--<?php echo $available ? 'on' : 'off'; ?>" data-wsb-cb-status></span>
+                <?php if ( $schedule ) : ?>
+                    <span class="wsb-cb__dot wsb-cb__dot--<?php echo $online ? 'on' : 'off'; ?>" data-wsb-cb-dot aria-hidden="true"></span>
                 <?php endif; ?>
+                <?php if ( $new_tab ) : ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'wsb-pro' ); ?></span><?php endif; ?>
             </a>
+
+            <?php if ( $schedule ) : ?>
+                <span class="wsb-cb__status" data-wsb-cb-status
+                      data-on="<?php echo esc_attr( $s['online_text'] ); ?>"
+                      data-off="<?php echo esc_attr( $s['offline_text'] ); ?>"><?php echo esc_html( $online ? $s['online_text'] : $s['offline_text'] ); ?></span>
+            <?php endif; ?>
 
             <?php if ( ! empty( $s['response_time'] ) ) : ?>
                 <span class="wsb-cb__response"><?php echo esc_html( $s['response_time'] ); ?></span>
@@ -87,27 +100,60 @@ class WSB_Module_Chat_Button {
     public function is_critical() { return false; }
 
     private function build_href( $channel, $product, $s ) {
-        $msg = str_replace(
+        $price = $product->get_price();
+        $msg   = str_replace(
             array( '{product_name}', '{product_url}', '{product_sku}', '{product_price}' ),
-            array( $product->get_name(), get_permalink( $product->get_id() ), $product->get_sku(), html_entity_decode( wp_strip_all_tags( wc_price( $product->get_price() ) ) ) ),
-            $s['message']
+            array(
+                wp_strip_all_tags( $product->get_name() ),
+                get_permalink( $product->get_id() ),
+                $product->get_sku(),
+                '' !== $price ? html_entity_decode( wp_strip_all_tags( wc_price( wc_get_price_to_display( $product ) ) ), ENT_QUOTES, 'UTF-8' ) : '',
+            ),
+            (string) $s['message']
         );
 
         if ( 'whatsapp' === $channel ) {
-            $num = preg_replace( '/[^0-9]/', '', $s['whatsapp_number'] );
+            $num = preg_replace( '/[^0-9]/', '', (string) $s['whatsapp_number'] );
             return $num ? 'https://wa.me/' . $num . '?text=' . rawurlencode( $msg ) : '';
         }
         if ( 'email' === $channel ) {
-            $email = sanitize_email( $s['email_address'] );
-            return $email ? 'mailto:' . $email . '?subject=' . rawurlencode( sprintf( __( 'Question about %s', 'wsb-pro' ), $product->get_name() ) ) . '&body=' . rawurlencode( $msg ) : '';
+            $email = sanitize_email( (string) $s['email_address'] );
+            /* translators: %s: product name */
+            return $email ? 'mailto:' . $email . '?subject=' . rawurlencode( sprintf( __( 'Question about %s', 'wsb-pro' ), wp_strip_all_tags( $product->get_name() ) ) ) . '&body=' . rawurlencode( $msg ) : '';
         }
-        return $s['link_url'] ?? '';
+        return (string) ( $s['link_url'] ?? '' );
     }
 
-    private function check_availability( $s ) {
-        $now  = current_time( 'H:i' );
-        $from = $s['avail_from'] ?? '09:00';
-        $to   = $s['avail_to'] ?? '18:00';
-        return $now >= $from && $now <= $to;
+    /**
+     * Opening hours in the store's time zone, for the server and the script:
+     * minutes from/to (to < from = overnight), days (0 = Sunday … 6) and the
+     * store's current UTC offset.
+     */
+    public static function schedule( array $s ): array {
+        $min  = static function ( $hm, $def ) {
+            return preg_match( '/^(\d{1,2}):(\d{2})$/', (string) $hm, $m ) ? min( 1440, (int) $m[1] * 60 + (int) $m[2] ) : $def;
+        };
+        $days = array( 'all' => array( 0, 1, 2, 3, 4, 5, 6 ), 'weekdays' => array( 1, 2, 3, 4, 5 ), 'mon_sat' => array( 1, 2, 3, 4, 5, 6 ) );
+        return array(
+            'from'   => $min( $s['avail_from'] ?? '', 540 ),
+            'to'     => $min( $s['avail_to'] ?? '', 1080 ),
+            'days'   => $days[ $s['avail_days'] ?? 'all' ] ?? $days['all'],
+            'offset' => (int) wp_timezone()->getOffset( new DateTimeImmutable( 'now' ) ),
+        );
+    }
+
+    /** Must match isOpen() in frontend.js. */
+    public static function is_open( array $sch, int $ts ): bool {
+        $local = $ts + $sch['offset'];
+        $mins  = intdiv( ( $local % 86400 + 86400 ) % 86400, 60 );
+        $dow   = (int) gmdate( 'w', $local );
+        if ( $sch['from'] === $sch['to'] ) return in_array( $dow, $sch['days'], true ); // all day
+        if ( $sch['from'] < $sch['to'] ) {
+            return in_array( $dow, $sch['days'], true ) && $mins >= $sch['from'] && $mins < $sch['to'];
+        }
+        // Overnight (e.g. 20:00–02:00): the early hours belong to the previous day.
+        if ( $mins >= $sch['from'] ) return in_array( $dow, $sch['days'], true );
+        if ( $mins < $sch['to'] ) return in_array( ( $dow + 6 ) % 7, $sch['days'], true );
+        return false;
     }
 }
