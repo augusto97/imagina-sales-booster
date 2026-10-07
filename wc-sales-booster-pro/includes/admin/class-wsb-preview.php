@@ -404,7 +404,9 @@ class WSB_Preview {
 				$regular = 49.00;
 				$product->set_regular_price( '49.00' );
 			}
-			$product->set_sale_price( (string) round( $regular * 0.7, 2 ) );
+			$sale = (string) round( $regular * 0.7, 2 );
+			$product->set_sale_price( $sale );
+			$product->set_price( $sale ); // Price displays and savings read the active price.
 			$product->set_date_on_sale_from( time() - DAY_IN_SECONDS );
 			$changed = true;
 		}

@@ -50,6 +50,9 @@ export default function ModulePreview({ moduleId, config, productId, variationId
   const timerRef = useRef(null);
   const reqRef = useRef(0);
   const renderRef = useRef(0);
+  // Product:variation pairs whose block the module's own script hid in the
+  // iframe; the server is asked to show the block with another one instead.
+  const skipRef = useRef([]);
 
   const load = useCallback(async () => {
     const seq = ++reqRef.current;
@@ -57,7 +60,7 @@ export default function ModulePreview({ moduleId, config, productId, variationId
     try {
       const data = await apiFetch(`modules/${moduleId}/preview`, {
         method: 'POST',
-        body: { ...config, preview_product_id: productId || 0, preview_variation_id: variationId || 0 },
+        body: { ...config, preview_product_id: productId || 0, preview_variation_id: variationId || 0, preview_skip: skipRef.current },
       });
       if (seq !== reqRef.current) return; // a newer request already won
       setState({ loading: false, ...data });
@@ -74,6 +77,7 @@ export default function ModulePreview({ moduleId, config, productId, variationId
   // Debounced so dragging a colour picker does not fire a request per pixel.
   useEffect(() => {
     clearTimeout(timerRef.current);
+    skipRef.current = [];
     timerRef.current = setTimeout(load, 400);
     return () => clearTimeout(timerRef.current);
   }, [load]);
@@ -150,12 +154,18 @@ export default function ModulePreview({ moduleId, config, productId, variationId
       // Rendered but hidden for this product / variation (as the storefront
       // would): say so instead of showing an empty box.
       timers.push(setTimeout(() => {
+        if (token !== renderRef.current) return;
         try {
           const visible = [...doc.querySelectorAll('[data-wsb-module]')].some((el) => {
             const r = el.getBoundingClientRect();
             const cs = win.getComputedStyle(el);
             return r.width > 10 && r.height > 8 && cs.display !== 'none' && cs.visibility !== 'hidden' && !el.hidden;
           });
+          if (!visible && state.product && skipRef.current.length < 6) {
+            skipRef.current = [...skipRef.current, `${state.product.id}:${state.variation ? state.variation.id : 0}`];
+            load();
+            return;
+          }
           setNothingShown(!visible);
         } catch { setNothingShown(false); }
       }, 1300));
@@ -169,7 +179,7 @@ export default function ModulePreview({ moduleId, config, productId, variationId
       run();
     }
     return () => timers.forEach(clearTimeout);
-  }, [state.html, state.css, state.js, state.variation_event, state.jquery_url, state.added_item, device, moduleId]);
+  }, [state.html, state.css, state.js, state.variation_event, state.jquery_url, state.added_item, device, moduleId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reason = state.reason ? REASONS[state.reason] || REASONS.error : null;
   const productBound = !PRODUCT_INDEPENDENT.includes(moduleId);
@@ -251,16 +261,32 @@ export default function ModulePreview({ moduleId, config, productId, variationId
         </div>
       </div>
 
-      {productBound && !state.loading && state.product && state.product.type === 'variable' && !state.variation && (
-        <div className="wsb-preview__foot">
-          No variation selected: blocks that depend on the chosen size / colour (stock, back in stock, the variation's savings…) stay hidden until the shopper picks one — choose a variation above to see them.
-        </div>
-      )}
-      {productBound && state.variation && (
-        <div className="wsb-preview__foot">
-          Showing <strong>{state.product && state.product.name}</strong> with <strong>{state.variation.label}</strong> selected, as a shopper would after choosing it.
-        </div>
-      )}
+      {productBound && !state.loading && !reason && <PreviewNote state={state} />}
     </div>
   );
+}
+
+const name = (s) => <strong>{s}</strong>;
+
+/**
+ * What the preview is showing and why: the preview always shows the block,
+ * so when the chosen product / variation would not show it on the storefront
+ * it says so, and which one (or which sample values) it used instead.
+ */
+function PreviewNote({ state }) {
+  const p = state.product && state.product.name;
+  const v = state.variation && state.variation.label;
+  let text = null;
+  if (state.fallback === 'variation' && state.asked) {
+    text = state.asked.variation
+      ? <>{name(`${state.asked.product} – ${state.asked.variation}`)} would not show this block on the storefront (it does not meet its conditions — e.g. no sale, stock above the threshold, in stock). Showing it with {name(v)} selected instead.</>
+      : <>With no size / colour chosen yet, this block appears once the shopper picks a variation. Showing it with {name(v)} selected.</>;
+  } else if (state.fallback === 'product' && state.asked) {
+    text = <>{name(state.asked.variation ? `${state.asked.product} – ${state.asked.variation}` : state.asked.product)} would not show this block on the storefront (it does not meet its conditions). Showing it on {name(v ? `${p} – ${v}` : p)} instead.</>;
+  } else if (state.storefront_hidden) {
+    text = <>On the storefront this block would not appear for {name(v ? `${p} – ${v}` : p)} right now — its conditions are not met (no sale, stock, dates…) or a required setting above is still empty. The preview fills in sample values so you can see how it will look.</>;
+  } else if (v) {
+    text = <>Showing {name(p)} with {name(v)} selected, as a shopper would after choosing it.</>;
+  }
+  return text ? <div className="wsb-preview__foot" data-wsb-preview-note={state.fallback || (state.storefront_hidden ? 'hidden' : 'ok')}>{text}</div> : null;
 }
