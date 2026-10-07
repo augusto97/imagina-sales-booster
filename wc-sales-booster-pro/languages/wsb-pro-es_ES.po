@@ -1,0 +1,1129 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: WooCommerce Sales Booster Pro\n"
+"Language: es_ES\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: wsb-pro\n"
+
+#. Plugin Name of the plugin
+#: wc-sales-booster-pro.php
+msgid "WooCommerce Sales Booster Pro"
+msgstr "WooCommerce Sales Booster Pro"
+
+#. Plugin URI of the plugin
+#: wc-sales-booster-pro.php
+msgid "https://example.com/wc-sales-booster-pro"
+msgstr ""
+
+#. Description of the plugin
+#: wc-sales-booster-pro.php
+msgid "27 conversion-optimized modules for WooCommerce product pages with a powerful conditional rule engine."
+msgstr "27 módulos optimizados para la conversión en las páginas de producto de WooCommerce, con un potente motor de reglas condicionales."
+
+#. Author of the plugin
+#: wc-sales-booster-pro.php
+msgid "Imagina"
+msgstr ""
+
+#. Author URI of the plugin
+#: wc-sales-booster-pro.php
+msgid "https://example.com"
+msgstr ""
+
+#: includes/admin/class-wsb-admin.php:36
+#: includes/admin/class-wsb-admin.php:37
+msgid "Sales Booster"
+msgstr "Sales Booster"
+
+#: includes/admin/class-wsb-admin.php:55
+msgid "Loading…"
+msgstr "Cargando…"
+
+#: includes/admin/class-wsb-preview.php:44
+#: includes/class-wsb-activator.php:167
+#: includes/class-wsb-loader.php:213
+msgid "Flash Sale"
+msgstr "Oferta relámpago"
+
+#: includes/admin/class-wsb-rest-api.php:1233
+msgid "No products found for the selected criteria."
+msgstr "No se encontraron productos con los criterios seleccionados."
+
+#: includes/admin/class-wsb-rest-api.php:1237
+msgid "Set a discount or a sale price."
+msgstr "Indica un descuento o un precio de oferta."
+
+#: includes/admin/class-wsb-rest-api.php:1263
+#: includes/admin/class-wsb-rest-api.php:1287
+msgid "Flash sale not found."
+msgstr "No se encontró la oferta relámpago."
+
+#: includes/admin/class-wsb-rest-api.php:1296
+msgid "Not found."
+msgstr "No encontrado."
+
+#: includes/admin/class-wsb-rest-api.php:1306
+msgid "Prices are being restored; delete it again in a minute."
+msgstr "Se están restaurando los precios; vuelve a eliminarla en un minuto."
+
+#: includes/class-wsb-activator.php:164
+#: includes/class-wsb-loader.php:201
+#: includes/modules/size-guide/class-module.php:68
+msgid "Size Guide"
+msgstr "Guía de tallas"
+
+#: includes/class-wsb-activator.php:165
+#: includes/class-wsb-loader.php:205
+msgid "FAQ Set"
+msgstr "Grupo de preguntas frecuentes"
+
+#: includes/class-wsb-activator.php:166
+#: includes/class-wsb-loader.php:209
+msgid "A+ Template"
+msgstr "Plantilla A+"
+
+#: includes/class-wsb-activator.php:202
+msgid "Every Six Hours"
+msgstr "Cada seis horas"
+
+#: includes/class-wsb-activator.php:206
+msgid "Monthly"
+msgstr "Mensual"
+
+#: includes/class-wsb-loader.php:139
+msgid "🎬 Product Video URL"
+msgstr "🎬 URL del vídeo del producto"
+
+#: includes/class-wsb-loader.php:141
+msgid "Paste a YouTube (also Shorts), Vimeo or video file (MP4, WebM, MOV) URL for this product."
+msgstr "Pega una URL de YouTube (también Shorts), Vimeo o de un archivo de vídeo (MP4, WebM, MOV) para este producto."
+
+#: includes/class-wsb-loader.php:157
+#: includes/modules/size-guide/class-module.php:30
+msgid "📏 Size Guide Table"
+msgstr "📏 Tabla de la guía de tallas"
+
+#: includes/class-wsb-loader.php:159
+msgid "CSV format. First line = headers. Example: Size, Chest, Waist / S, 86-91, 71-76 / M, 91-97, 76-81"
+msgstr "Formato CSV. Primera línea = encabezados. Ejemplo: Talla, Pecho, Cintura / S, 86-91, 71-76 / M, 91-97, 76-81"
+
+#: includes/class-wsb-loader.php:175
+msgid "✂️ Show as Clip Coupon"
+msgstr "✂️ Mostrar como cupón recortable"
+
+#: includes/class-wsb-loader.php:176
+msgid "Display this coupon as a clippable checkbox on the product page (Amazon-style)."
+msgstr "Muestra este cupón como una casilla para recortar en la página del producto (estilo Amazon)."
+
+#: includes/class-wsb-loader.php:200
+msgid "Size Guides"
+msgstr "Guías de tallas"
+
+#: includes/class-wsb-loader.php:204
+msgid "FAQ Sets"
+msgstr "Grupos de preguntas frecuentes"
+
+#: includes/class-wsb-loader.php:208
+msgid "A+ Templates"
+msgstr "Plantillas A+"
+
+#: includes/class-wsb-loader.php:212
+msgid "Flash Sales"
+msgstr "Ofertas relámpago"
+
+#: includes/class-wsb-loader.php:325
+msgid "Compressed SVG (.svgz) files are not allowed."
+msgstr "No se permiten archivos SVG comprimidos (.svgz)."
+
+#: includes/class-wsb-loader.php:329
+msgid "You are not allowed to upload SVG files."
+msgstr "No tienes permiso para subir archivos SVG."
+
+#: includes/class-wsb-loader.php:334
+msgid "SVG uploads require the PHP DOM extension."
+msgstr "Para subir SVG se necesita la extensión DOM de PHP."
+
+#: includes/class-wsb-loader.php:340
+msgid "The SVG file could not be read."
+msgstr "No se pudo leer el archivo SVG."
+
+#: includes/class-wsb-loader.php:346
+msgid "This SVG file contains a document type declaration and was blocked."
+msgstr "Este archivo SVG contiene una declaración de tipo de documento y se ha bloqueado."
+
+#: includes/class-wsb-loader.php:361
+msgid "This file is not a valid SVG image."
+msgstr "Este archivo no es una imagen SVG válida."
+
+#: includes/class-wsb-loader.php:369
+msgid "The SVG file could not be sanitized."
+msgstr "No se pudo limpiar el archivo SVG."
+
+#: includes/core/class-wsb-ajax-handler.php:235
+#: includes/core/class-wsb-ajax-handler.php:278
+#: includes/modules/back-in-stock/class-module.php:240
+#: includes/modules/bought-together/class-module.php:63
+#: includes/modules/clip-coupon/class-module.php:57
+#: includes/modules/clip-coupon/class-module.php:101
+msgid "Your session has expired. Please reload the page."
+msgstr "Tu sesión ha caducado. Vuelve a cargar la página."
+
+#: includes/core/class-wsb-ajax-handler.php:242
+msgid "Invalid request."
+msgstr "Solicitud no válida."
+
+#: includes/core/class-wsb-ajax-handler.php:249
+#: includes/modules/back-in-stock/class-module.php:257
+msgid "Product not found."
+msgstr "Producto no encontrado."
+
+#: includes/core/class-wsb-ajax-handler.php:303
+#: includes/modules/comparison-table/class-module.php:34
+#: includes/modules/personalized-recommendations/class-module.php:31
+#: includes/modules/sticky-add-to-cart/class-module.php:48
+msgid "Add to Cart"
+msgstr "Añadir al carrito"
+
+#: includes/core/class-wsb-rule-engine.php:301
+msgid "Specific Product"
+msgstr "Producto específico"
+
+#: includes/core/class-wsb-rule-engine.php:308
+msgid "Category"
+msgstr "Categoría"
+
+#: includes/core/class-wsb-rule-engine.php:315
+msgid "Tag"
+msgstr "Etiqueta"
+
+#: includes/core/class-wsb-rule-engine.php:322
+msgid "Product Type"
+msgstr "Tipo de producto"
+
+#: includes/core/class-wsb-rule-engine.php:330
+msgid "Stock Status"
+msgstr "Estado del inventario"
+
+#: includes/core/class-wsb-rule-engine.php:338
+msgid "Stock Quantity"
+msgstr "Cantidad en inventario"
+
+#: includes/core/class-wsb-rule-engine.php:345
+#: includes/modules/comparison-table/class-module.php:31
+msgid "Price"
+msgstr "Precio"
+
+#: includes/core/class-wsb-rule-engine.php:352
+msgid "On Sale"
+msgstr "En oferta"
+
+#: includes/core/class-wsb-rule-engine.php:359
+msgid "Total Sales"
+msgstr "Ventas totales"
+
+#: includes/core/class-wsb-rule-engine.php:366
+msgid "Review Average"
+msgstr "Valoración media"
+
+#: includes/core/class-wsb-rule-engine.php:373
+msgid "Review Count"
+msgstr "Número de valoraciones"
+
+#: includes/core/class-wsb-rule-engine.php:380
+msgid "Is Featured"
+msgstr "Es destacado"
+
+#: includes/core/class-wsb-rule-engine.php:387
+msgid "SKU"
+msgstr "SKU"
+
+#: includes/core/class-wsb-rule-engine.php:394
+msgid "Shipping Class"
+msgstr "Clase de envío"
+
+#: includes/core/class-wsb-rule-engine.php:401
+msgid "Weight"
+msgstr "Peso"
+
+#: includes/core/class-wsb-rule-engine.php:408
+msgid "Is Virtual"
+msgstr "Es virtual"
+
+#: includes/core/class-wsb-rule-engine.php:415
+msgid "Is Downloadable"
+msgstr "Es descargable"
+
+#: includes/core/class-wsb-rule-engine.php:422
+msgid "Custom Field"
+msgstr "Campo personalizado"
+
+#: includes/core/class-wsb-rule-engine.php:430
+msgid "User Logged In"
+msgstr "Usuario conectado"
+
+#: includes/core/class-wsb-rule-engine.php:437
+msgid "User Role"
+msgstr "Rol de usuario"
+
+#: includes/core/class-wsb-rule-engine.php:444
+msgid "Returning Customer"
+msgstr "Cliente recurrente"
+
+#: includes/core/class-wsb-rule-engine.php:451
+msgid "Total Spent"
+msgstr "Total gastado"
+
+#: includes/core/class-wsb-rule-engine.php:458
+msgid "Order Count"
+msgstr "Número de pedidos"
+
+#: includes/core/class-wsb-rule-engine.php:465
+msgid "Device Type"
+msgstr "Tipo de dispositivo"
+
+#: includes/core/class-wsb-rule-engine.php:474
+msgid "Date Range"
+msgstr "Rango de fechas"
+
+#: includes/core/class-wsb-rule-engine.php:481
+msgid "Day of Week"
+msgstr "Día de la semana"
+
+#: includes/core/class-wsb-rule-engine.php:489
+msgid "Time of Day"
+msgstr "Hora del día"
+
+#: includes/core/class-wsb-rule-engine.php:497
+msgid "Cart Total"
+msgstr "Total del carrito"
+
+#: includes/core/class-wsb-rule-engine.php:504
+msgid "Cart Item Count"
+msgstr "Artículos en el carrito"
+
+#: includes/core/class-wsb-rule-engine.php:511
+msgid "Cart Has Coupon"
+msgstr "El carrito tiene cupón"
+
+#: includes/core/class-wsb-rule-engine.php:519
+msgid "Page Type"
+msgstr "Tipo de página"
+
+#: includes/core/class-wsb-rule-engine.php:527
+msgid "URL Contains"
+msgstr "La URL contiene"
+
+#: includes/integrations/class-wsb-elementor.php:30
+#: includes/integrations/class-wsb-gutenberg.php:147
+msgid "WooCommerce Sales Booster"
+msgstr "WooCommerce Sales Booster"
+
+#: includes/integrations/class-wsb-elementor.php:107
+#, php-format
+msgid "WSB: %s"
+msgstr "WSB: %s"
+
+#: includes/integrations/class-wsb-elementor.php:126
+msgid "Module Settings"
+msgstr "Ajustes del módulo"
+
+#: includes/integrations/class-wsb-elementor.php:134
+msgid "Product ID"
+msgstr "ID del producto"
+
+#: includes/integrations/class-wsb-elementor.php:137
+msgid "Leave empty or 0 to use the current product."
+msgstr "Déjalo vacío o en 0 para usar el producto actual."
+
+#: includes/integrations/class-wsb-elementor.php:146
+#, php-format
+msgid "This widget renders the \"%s\" module. Configure in the Sales Booster admin."
+msgstr "Este widget muestra el módulo «%s». Configúralo en el panel de Sales Booster."
+
+#: includes/modules/added-to-cart-popup/class-module.php:54
+msgid "The product could not be added to your cart."
+msgstr "No se pudo añadir el producto a tu carrito."
+
+#: includes/modules/added-to-cart-popup/class-module.php:140
+msgid "Added to cart!"
+msgstr "¡Añadido al carrito!"
+
+#: includes/modules/added-to-cart-popup/class-module.php:141
+msgid "Your cart"
+msgstr "Tu carrito"
+
+#: includes/modules/added-to-cart-popup/class-module.php:142
+msgid "Your cart is empty."
+msgstr "Tu carrito está vacío."
+
+#: includes/modules/added-to-cart-popup/class-module.php:143
+msgid "Cart subtotal"
+msgstr "Subtotal del carrito"
+
+#: includes/modules/added-to-cart-popup/class-module.php:144
+msgid "({count} items)"
+msgstr "({count} artículos)"
+
+#: includes/modules/added-to-cart-popup/class-module.php:145
+msgid "Continue Shopping"
+msgstr "Seguir comprando"
+
+#: includes/modules/added-to-cart-popup/class-module.php:146
+msgid "Checkout"
+msgstr "Finalizar compra"
+
+#: includes/modules/added-to-cart-popup/class-module.php:147
+msgid "View Cart"
+msgstr "Ver carrito"
+
+#: includes/modules/added-to-cart-popup/class-module.php:148
+msgid "You might also like"
+msgstr "También te puede gustar"
+
+#: includes/modules/added-to-cart-popup/class-module.php:259
+msgid "Product added to cart"
+msgstr "Producto añadido al carrito"
+
+#: includes/modules/added-to-cart-popup/class-module.php:273
+#: includes/modules/recent-purchases/class-module.php:143
+#: includes/modules/size-guide/class-module.php:138
+msgid "Close"
+msgstr "Cerrar"
+
+#: includes/modules/added-to-cart-popup/class-module.php:382
+msgid "View cart"
+msgstr "Ver carrito"
+
+#: includes/modules/back-in-stock/class-module.php:111
+msgid "Email address"
+msgstr "Correo electrónico"
+
+#: includes/modules/back-in-stock/class-module.php:153
+msgid "Out of Stock"
+msgstr "Agotado"
+
+#: includes/modules/back-in-stock/class-module.php:154
+msgid "Enter your email to be notified when this product becomes available."
+msgstr "Escribe tu correo y te avisaremos cuando este producto vuelva a estar disponible."
+
+#: includes/modules/back-in-stock/class-module.php:155
+msgid "your@email.com"
+msgstr "tu@correo.com"
+
+#: includes/modules/back-in-stock/class-module.php:156
+msgid "Notify Me"
+msgstr "Avísame"
+
+#: includes/modules/back-in-stock/class-module.php:157
+msgid "We'll email you when this product is back in stock!"
+msgstr "¡Te escribiremos cuando este producto vuelva a estar disponible!"
+
+#: includes/modules/back-in-stock/class-module.php:158
+msgid "An error occurred. Please try again."
+msgstr "Se produjo un error. Inténtalo de nuevo."
+
+#: includes/modules/back-in-stock/class-module.php:159
+#: includes/modules/back-in-stock/class-module.php:286
+msgid "You are already on the waitlist for this product."
+msgstr "Ya estás en la lista de espera de este producto."
+
+#. translators: %s: privacy policy URL
+#: includes/modules/back-in-stock/class-module.php:162
+#, php-format
+msgid "We will only use your email for this notification. <a href=\"%s\">Privacy policy</a>"
+msgstr "Solo usaremos tu correo para este aviso. <a href=\"%s\">Política de privacidad</a>"
+
+#: includes/modules/back-in-stock/class-module.php:163
+msgid "We will only use your email for this notification."
+msgstr "Solo usaremos tu correo para este aviso."
+
+#: includes/modules/back-in-stock/class-module.php:165
+msgid "{count} people waiting"
+msgstr "{count} personas esperando"
+
+#: includes/modules/back-in-stock/class-module.php:169
+msgid "{product_name} is back in stock!"
+msgstr "¡{product_name} vuelve a estar disponible!"
+
+#: includes/modules/back-in-stock/class-module.php:170
+msgid "Good news!"
+msgstr "¡Buenas noticias!"
+
+#: includes/modules/back-in-stock/class-module.php:171
+msgid "The product you were waiting for is back in stock."
+msgstr "El producto que esperabas vuelve a estar disponible."
+
+#: includes/modules/back-in-stock/class-module.php:172
+#: includes/modules/sticky-add-to-cart/class-module.php:51
+msgid "Buy Now"
+msgstr "Comprar ahora"
+
+#: includes/modules/back-in-stock/class-module.php:173
+msgid "You received this one-time email because you asked to be notified when this product was available again."
+msgstr "Recibes este único correo porque pediste que te avisáramos cuando este producto volviera a estar disponible."
+
+#: includes/modules/back-in-stock/class-module.php:250
+msgid "Please enter a valid email address."
+msgstr "Escribe un correo electrónico válido."
+
+#: includes/modules/back-in-stock/class-module.php:260
+msgid "Good news: this product is available now."
+msgstr "Buenas noticias: este producto ya está disponible."
+
+#: includes/modules/back-in-stock/class-module.php:269
+msgid "Too many requests. Please try again later."
+msgstr "Demasiadas solicitudes. Inténtalo de nuevo más tarde."
+
+#: includes/modules/back-in-stock/class-module.php:293
+msgid "Could not save your subscription. Please try again."
+msgstr "No se pudo guardar tu suscripción. Inténtalo de nuevo."
+
+#: includes/modules/back-in-stock/class-module.php:298
+msgid "Subscribed!"
+msgstr "¡Suscrito!"
+
+#: includes/modules/back-in-stock/class-module.php:564
+#: includes/modules/back-in-stock/class-module.php:572
+#: includes/modules/back-in-stock/class-module.php:586
+msgid "Back-in-stock waitlist"
+msgstr "Lista de espera de reposición"
+
+#: includes/modules/back-in-stock/class-module.php:589
+#: includes/modules/comparison-table/class-module.php:30
+msgid "Product"
+msgstr "Producto"
+
+#: includes/modules/back-in-stock/class-module.php:590
+msgid "Email"
+msgstr "Correo"
+
+#: includes/modules/back-in-stock/class-module.php:591
+msgid "Date"
+msgstr "Fecha"
+
+#: includes/modules/back-in-stock/class-module.php:592
+msgid "Status"
+msgstr "Estado"
+
+#: includes/modules/best-seller-badge/class-module.php:20
+msgid "Best Seller"
+msgstr "Más vendido"
+
+#: includes/modules/best-seller-badge/class-module.php:23
+msgid "#{rank} in {category}"
+msgstr "N.º {rank} en {category}"
+
+#: includes/modules/best-seller-badge/class-module.php:24
+msgid "#{rank} Best Seller"
+msgstr "N.º {rank} más vendido"
+
+#: includes/modules/best-seller-badge/class-module.php:25
+msgid "All Products"
+msgstr "Todos los productos"
+
+#: includes/modules/bought-together/class-module.php:23
+msgid "Bundle discount"
+msgstr "Descuento por paquete"
+
+#: includes/modules/bought-together/class-module.php:24
+msgid "Frequently Bought Together"
+msgstr "Comprados juntos habitualmente"
+
+#: includes/modules/bought-together/class-module.php:25
+#: includes/modules/comparison-table/class-module.php:33
+msgid "This item"
+msgstr "Este artículo"
+
+#: includes/modules/bought-together/class-module.php:26
+msgid "Total:"
+msgstr "Total:"
+
+#: includes/modules/bought-together/class-module.php:27
+msgid "Save {percent}%"
+msgstr "Ahorra un {percent}%"
+
+#: includes/modules/bought-together/class-module.php:28
+msgid "Add all to cart"
+msgstr "Añadir todo al carrito"
+
+#: includes/modules/bought-together/class-module.php:29
+msgid "Adding..."
+msgstr "Añadiendo..."
+
+#: includes/modules/bought-together/class-module.php:30
+msgid "✓ Added!"
+msgstr "✓ ¡Añadido!"
+
+#: includes/modules/bought-together/class-module.php:69
+#: includes/modules/bought-together/class-module.php:134
+msgid "These products could not be added."
+msgstr "No se pudieron añadir estos productos."
+
+#: includes/modules/bought-together/class-module.php:97
+#: includes/modules/sticky-add-to-cart/class-module.php:50
+msgid "Please choose the product options first."
+msgstr "Primero elige las opciones del producto."
+
+#: includes/modules/bought-together/class-module.php:370
+msgid "Choose the product options above first."
+msgstr "Primero elige arriba las opciones del producto."
+
+#: includes/modules/chat-button/class-module.php:32
+msgid "Ask about this product"
+msgstr "Pregunta por este producto"
+
+#: includes/modules/chat-button/class-module.php:33
+msgid "Hi, I have a question about {product_name} ({product_url})"
+msgstr "Hola, tengo una pregunta sobre {product_name} ({product_url})"
+
+#: includes/modules/chat-button/class-module.php:41
+msgid "Online now"
+msgstr "En línea ahora"
+
+#: includes/modules/chat-button/class-module.php:42
+msgid "Offline — we'll reply as soon as we're back"
+msgstr "Desconectados — te responderemos en cuanto volvamos"
+
+#: includes/modules/chat-button/class-module.php:83
+#: includes/modules/return-policy/class-module.php:62
+msgid "(opens in a new tab)"
+msgstr "(se abre en una pestaña nueva)"
+
+#. translators: %s: product name
+#: includes/modules/chat-button/class-module.php:131
+#, php-format
+msgid "Question about %s"
+msgstr "Pregunta sobre %s"
+
+#: includes/modules/clip-coupon/class-module.php:265
+msgid "Coupon available: Save {amount}"
+msgstr "Cupón disponible: ahorra {amount}"
+
+#: includes/modules/clip-coupon/class-module.php:266
+msgid "Coupon applied!"
+msgstr "¡Cupón aplicado!"
+
+#: includes/modules/clip-coupon/class-module.php:267
+msgid "Could not apply coupon"
+msgstr "No se pudo aplicar el cupón"
+
+#: includes/modules/clip-coupon/class-module.php:268
+msgid "Coupon clipped! Discount applied at checkout"
+msgstr "¡Cupón recortado! El descuento se aplica al finalizar la compra"
+
+#: includes/modules/clip-coupon/class-module.php:269
+msgid "Coupon clipped! Add {amount} more to activate"
+msgstr "¡Cupón recortado! Añade {amount} más para activarlo"
+
+#: includes/modules/clip-coupon/class-module.php:270
+msgid "Coupon exhausted"
+msgstr "Cupón agotado"
+
+#: includes/modules/clip-coupon/class-module.php:271
+msgid "Coupon"
+msgstr "Cupón"
+
+#: includes/modules/clip-coupon/class-module.php:272
+msgid "Applied"
+msgstr "Aplicado"
+
+#: includes/modules/clip-coupon/class-module.php:273
+msgid "Clip"
+msgstr "Recortar"
+
+#: includes/modules/comparison-table/class-module.php:22
+#: includes/modules/comparison-table/class-module.php:112
+msgid "Compare Products"
+msgstr "Comparar productos"
+
+#: includes/modules/comparison-table/class-module.php:32
+msgid "Rating"
+msgstr "Valoración"
+
+#: includes/modules/comparison-table/class-module.php:35
+msgid "View Product"
+msgstr "Ver producto"
+
+#. translators: 1: average rating, 2: number of reviews
+#: includes/modules/comparison-table/class-module.php:152
+#, php-format
+msgid "Rated %1$s out of 5 (%2$s reviews)"
+msgstr "Valorado con %1$s de 5 (%2$s valoraciones)"
+
+#: includes/modules/comparison-table/class-module.php:156
+msgid "No reviews yet"
+msgstr "Aún sin valoraciones"
+
+#: includes/modules/comparison-table/class-module.php:167
+msgid "Not specified"
+msgstr "No especificado"
+
+#. translators: %s: product name
+#: includes/modules/comparison-table/class-module.php:186
+#, php-format
+msgid "Add “%s” to your cart"
+msgstr "Añadir «%s» a tu carrito"
+
+#. translators: %s: product name
+#: includes/modules/comparison-table/class-module.php:192
+#, php-format
+msgid "View %s"
+msgstr "Ver %s"
+
+#: includes/modules/countdown-timer/class-module.php:23
+#: includes/modules/urgency-escalator/class-module.php:35
+msgid "This offer has ended."
+msgstr "Esta oferta ha terminado."
+
+#: includes/modules/countdown-timer/class-module.php:25
+msgid "Offer ends in:"
+msgstr "La oferta termina en:"
+
+#: includes/modules/countdown-timer/class-module.php:26
+msgid "Days"
+msgstr "Días"
+
+#: includes/modules/countdown-timer/class-module.php:27
+msgid "Hours"
+msgstr "Horas"
+
+#: includes/modules/countdown-timer/class-module.php:28
+msgid "Min"
+msgstr "Min"
+
+#: includes/modules/countdown-timer/class-module.php:29
+msgid "Sec"
+msgstr "Seg"
+
+#: includes/modules/countdown-timer/class-module.php:171
+msgid "Sale countdown timer"
+msgstr "Cuenta atrás de la oferta"
+
+#: includes/modules/delivery-estimator/class-module.php:26
+msgid "Order in the next {time_remaining} and receive it {delivery_date}"
+msgstr "Pide en las próximas {time_remaining} y recíbelo {delivery_date}"
+
+#: includes/modules/delivery-estimator/class-module.php:27
+msgid "Receive it {delivery_date}"
+msgstr "Recíbelo {delivery_date}"
+
+#: includes/modules/delivery-estimator/class-module.php:28
+msgid "between {start} and {end}"
+msgstr "entre el {start} y el {end}"
+
+#: includes/modules/delivery-estimator/class-module.php:162
+msgid "today"
+msgstr "hoy"
+
+#: includes/modules/delivery-estimator/class-module.php:163
+msgid "tomorrow"
+msgstr "mañana"
+
+#: includes/modules/flash-sale-scheduler/class-module.php:44
+msgid "⚡ Flash Sale"
+msgstr "⚡ Oferta relámpago"
+
+#: includes/modules/flash-sale-scheduler/class-module.php:48
+msgid "Ends in:"
+msgstr "Termina en:"
+
+#: includes/modules/flash-sale-scheduler/class-module.php:49
+msgid "You save {percent}% on this deal!"
+msgstr "¡Ahorras un {percent}% con esta oferta!"
+
+#: includes/modules/flash-sale-scheduler/class-module.php:50
+msgid "{claimed}% claimed"
+msgstr "{claimed}% reclamado"
+
+#: includes/modules/flash-sale-scheduler/class-module.php:51
+msgid "This deal has ended!"
+msgstr "¡Esta oferta ha terminado!"
+
+#: includes/modules/flash-sale-scheduler/class-module.php:326
+msgid "The end must be after the start."
+msgstr "El final debe ser posterior al inicio."
+
+#: includes/modules/flash-sale-scheduler/class-module.php:329
+msgid "The end date is already in the past."
+msgstr "La fecha de fin ya pasó."
+
+#: includes/modules/flash-sale-scheduler/class-module.php:349
+msgid "No product can join this flash sale (unsupported type, or already in another flash sale at that time)."
+msgstr "Ningún producto puede entrar en esta oferta relámpago (tipo no compatible o ya está en otra oferta relámpago en ese horario)."
+
+#. translators: %1$s: start date, %2$s: end date
+#: includes/modules/flash-sale-scheduler/class-module.php:357
+#, php-format
+msgid "Flash Sale: %1$s to %2$s"
+msgstr "Oferta relámpago: del %1$s al %2$s"
+
+#: includes/modules/flash-sale-scheduler/class-module.php:389
+msgid "This flash sale has ended and can no longer be edited."
+msgstr "Esta oferta relámpago ha terminado y ya no se puede editar."
+
+#: includes/modules/flash-sale-scheduler/class-module.php:397
+msgid "The end must be after the start and in the future."
+msgstr "El final debe ser posterior al inicio y estar en el futuro."
+
+#: includes/modules/flash-sale-scheduler/class-module.php:683
+msgid "The discount must be between 1 and 99%."
+msgstr "El descuento debe estar entre el 1 y el 99 %."
+
+#: includes/modules/flash-sale-scheduler/class-module.php:686
+msgid "Sale price must be greater than zero."
+msgstr "El precio de oferta debe ser mayor que cero."
+
+#: includes/modules/free-shipping-bar/class-module.php:19
+#: includes/modules/free-shipping-bar/class-module.php:107
+msgid "Add {remaining} more for <strong>FREE shipping</strong>!"
+msgstr "¡Añade {remaining} más y obtén <strong>envío GRATIS</strong>!"
+
+#: includes/modules/free-shipping-bar/class-module.php:20
+#: includes/modules/free-shipping-bar/class-module.php:108
+msgid "🎉 You qualify for FREE shipping!"
+msgstr "🎉 ¡Tienes envío GRATIS!"
+
+#: includes/modules/guarantee-box/class-module.php:28
+msgid "Free Shipping"
+msgstr "Envío gratis"
+
+#: includes/modules/guarantee-box/class-module.php:29
+msgid "On orders over {free_shipping_min}"
+msgstr "En pedidos superiores a {free_shipping_min}"
+
+#: includes/modules/guarantee-box/class-module.php:32
+msgid "Easy Returns"
+msgstr "Devoluciones fáciles"
+
+#: includes/modules/guarantee-box/class-module.php:33
+msgid "Hassle-free returns"
+msgstr "Devoluciones sin complicaciones"
+
+#: includes/modules/guarantee-box/class-module.php:36
+#: includes/modules/usp-bar/class-module.php:45
+msgid "Secure Payment"
+msgstr "Pago seguro"
+
+#: includes/modules/guarantee-box/class-module.php:37
+msgid "Encrypted checkout"
+msgstr "Pago cifrado"
+
+#: includes/modules/guarantee-box/class-module.php:40
+msgid "Customer Support"
+msgstr "Atención al cliente"
+
+#: includes/modules/guarantee-box/class-module.php:41
+msgid "We're here to help"
+msgstr "Estamos para ayudarte"
+
+#: includes/modules/guarantee-box/class-module.php:87
+msgid "On all orders"
+msgstr "En todos los pedidos"
+
+#: includes/modules/offer-bar/class-module.php:24
+msgid "Free shipping on orders over {free_shipping_min}"
+msgstr "Envío gratis en pedidos superiores a {free_shipping_min}"
+
+#: includes/modules/offer-bar/class-module.php:26
+msgid "Shop Now"
+msgstr "Comprar ahora"
+
+#: includes/modules/offer-bar/class-module.php:57
+msgid "Free shipping on all orders"
+msgstr "Envío gratis en todos los pedidos"
+
+#. translators: %d: days
+#: includes/modules/offer-bar/class-module.php:111
+#: includes/modules/offer-bar/class-module.php:160
+#, php-format
+msgctxt "days, short"
+msgid "%dd"
+msgstr "%dd"
+
+#: includes/modules/offer-bar/class-module.php:114
+msgid "Promotional offer"
+msgstr "Oferta promocional"
+
+#: includes/modules/offer-bar/class-module.php:133
+msgid "Dismiss"
+msgstr "Descartar"
+
+#: includes/modules/personalized-recommendations/class-module.php:21
+msgid "Recommended for You"
+msgstr "Recomendado para ti"
+
+#: includes/modules/personalized-recommendations/class-module.php:32
+#: includes/modules/sticky-add-to-cart/class-module.php:54
+msgid "Free shipping"
+msgstr "Envío gratis"
+
+#: includes/modules/personalized-recommendations/class-module.php:33
+msgid "{count} sold"
+msgstr "{count} vendidos"
+
+#: includes/modules/personalized-recommendations/class-module.php:37
+msgid "Load more"
+msgstr "Cargar más"
+
+#: includes/modules/personalized-recommendations/class-module.php:104
+msgid "Previous"
+msgstr "Anterior"
+
+#: includes/modules/personalized-recommendations/class-module.php:105
+msgid "Next"
+msgstr "Siguiente"
+
+#: includes/modules/product-video/class-module.php:29
+msgid "Video"
+msgstr "Vídeo"
+
+#: includes/modules/product-video/class-module.php:30
+msgid "Play video"
+msgstr "Reproducir vídeo"
+
+#. translators: %s: product name
+#: includes/modules/product-video/class-module.php:86
+#, php-format
+msgid "Video: %s"
+msgstr "Vídeo: %s"
+
+#: includes/modules/recent-purchases/class-module.php:29
+msgid "{name} from {city} bought {product}"
+msgstr "{name} de {city} compró {product}"
+
+#: includes/modules/recent-purchases/class-module.php:30
+msgid "{name} bought {product}"
+msgstr "{name} compró {product}"
+
+#: includes/modules/recent-purchases/class-module.php:40
+msgid "{n} seconds ago"
+msgstr "hace {n} segundos"
+
+#: includes/modules/recent-purchases/class-module.php:41
+msgid "{n} minutes ago"
+msgstr "hace {n} minutos"
+
+#: includes/modules/recent-purchases/class-module.php:42
+msgid "1 minute ago"
+msgstr "hace 1 minuto"
+
+#: includes/modules/recent-purchases/class-module.php:43
+msgid "1 hour ago"
+msgstr "hace 1 hora"
+
+#: includes/modules/recent-purchases/class-module.php:44
+msgid "1 day ago"
+msgstr "hace 1 día"
+
+#: includes/modules/recent-purchases/class-module.php:45
+msgid "{n} hours ago"
+msgstr "hace {n} horas"
+
+#: includes/modules/recent-purchases/class-module.php:46
+msgid "{n} days ago"
+msgstr "hace {n} días"
+
+#: includes/modules/recent-purchases/class-module.php:47
+msgid "just now"
+msgstr "justo ahora"
+
+#: includes/modules/recent-purchases/class-module.php:141
+msgid "Recent purchase notifications"
+msgstr "Avisos de compras recientes"
+
+#: includes/modules/recent-purchases/class-module.php:267
+msgid "Someone"
+msgstr "Alguien"
+
+#: includes/modules/recent-purchases/class-module.php:294
+#, php-format
+msgid "%d second ago"
+msgid_plural "%d seconds ago"
+msgstr[0] "hace %d segundo"
+msgstr[1] "hace %d segundos"
+
+#: includes/modules/recent-purchases/class-module.php:296
+#, php-format
+msgid "%d minute ago"
+msgid_plural "%d minutes ago"
+msgstr[0] "hace %d minuto"
+msgstr[1] "hace %d minutos"
+
+#: includes/modules/recent-purchases/class-module.php:298
+#, php-format
+msgid "%d hour ago"
+msgid_plural "%d hours ago"
+msgstr[0] "hace %d hora"
+msgstr[1] "hace %d horas"
+
+#: includes/modules/recent-purchases/class-module.php:300
+#, php-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] "hace %d día"
+msgstr[1] "hace %d días"
+
+#: includes/modules/return-policy/class-module.php:109
+msgid "Returns accepted within {days} days"
+msgstr "Aceptamos devoluciones durante {days} días"
+
+#: includes/modules/return-policy/class-module.php:110
+msgid "Final sale — this item cannot be returned"
+msgstr "Venta final — este artículo no admite devolución"
+
+#: includes/modules/return-policy/class-module.php:116
+msgid "Full policy"
+msgstr "Política completa"
+
+#: includes/modules/sales-counter/class-module.php:18
+msgid "{count} customers bought this product"
+msgstr "{count} clientes compraron este producto"
+
+#: includes/modules/sales-counter/class-module.php:19
+msgid "1 customer bought this product"
+msgstr "1 cliente compró este producto"
+
+#: includes/modules/satisfaction-rate/class-module.php:19
+msgid "{rate}% buyer satisfaction"
+msgstr "{rate}% de compradores satisfechos"
+
+#: includes/modules/satisfaction-rate/class-module.php:23
+msgid "Based on {count} reviews"
+msgstr "Según {count} valoraciones"
+
+#: includes/modules/satisfaction-rate/class-module.php:24
+msgid "Based on 1 review"
+msgstr "Según 1 valoración"
+
+#: includes/modules/savings-calculator/class-module.php:22
+msgid "You save {savings_amount} ({savings_percent}%)"
+msgstr "Ahorras {savings_amount} ({savings_percent}%)"
+
+#: includes/modules/savings-calculator/class-module.php:23
+msgid "Save between {min_amount} and {max_amount}"
+msgstr "Ahorra entre {min_amount} y {max_amount}"
+
+#: includes/modules/savings-calculator/class-module.php:24
+msgid "Save up to {max_amount} ({max_percent}%)"
+msgstr "Ahorra hasta {max_amount} ({max_percent}%)"
+
+#: includes/modules/size-guide/class-module.php:32
+msgid "Simple CSV format. First line = headers. Example:\nSize, Chest (cm), Waist (cm)\nS, 86-91, 71-76\nM, 91-97, 76-81\nL, 97-102, 81-86"
+msgstr "Formato CSV sencillo. Primera línea = encabezados. Ejemplo:\nTalla, Pecho (cm), Cintura (cm)\nS, 86-91, 71-76\nM, 91-97, 76-81\nL, 97-102, 81-86"
+
+#: includes/modules/size-guide/class-module.php:42
+msgid "📏 Or Size Guide ID (advanced)"
+msgstr "📏 O ID de la guía de tallas (avanzado)"
+
+#: includes/modules/size-guide/class-module.php:44
+msgid "ID of a Size Guide from the Size Guides manager. Leave empty to use the table above."
+msgstr "ID de una guía del gestor de guías de tallas. Déjalo vacío para usar la tabla de arriba."
+
+#: includes/modules/size-guide/class-module.php:67
+msgid "📏 Size Guide"
+msgstr "📏 Guía de tallas"
+
+#: includes/modules/size-guide/class-module.php:71
+msgid "cm"
+msgstr "cm"
+
+#: includes/modules/size-guide/class-module.php:72
+msgid "inches"
+msgstr "pulgadas"
+
+#: includes/modules/size-guide/class-module.php:73
+msgid "International Sizes"
+msgstr "Tallas internacionales"
+
+#: includes/modules/size-guide/class-module.php:74
+msgid "Fit Notes"
+msgstr "Notas de ajuste"
+
+#: includes/modules/size-guide/class-module.php:131
+msgid "Units"
+msgstr "Unidades"
+
+#: includes/modules/size-guide/class-module.php:144
+msgid "How to measure"
+msgstr "Cómo medirte"
+
+#: includes/modules/sticky-add-to-cart/class-module.php:49
+msgid "Select Options"
+msgstr "Elegir opciones"
+
+#: includes/modules/sticky-add-to-cart/class-module.php:188
+msgid "Quick add to cart"
+msgstr "Añadir rápido al carrito"
+
+#: includes/modules/sticky-add-to-cart/class-module.php:251
+msgid "Decrease"
+msgstr "Disminuir"
+
+#: includes/modules/sticky-add-to-cart/class-module.php:255
+msgid "Quantity"
+msgstr "Cantidad"
+
+#: includes/modules/sticky-add-to-cart/class-module.php:256
+msgid "Increase"
+msgstr "Aumentar"
+
+#: includes/modules/stock-indicator/class-module.php:87
+msgid "Hurry! Only {stock} left in stock."
+msgstr "¡Date prisa! Solo quedan {stock} en inventario."
+
+#: includes/modules/stock-indicator/class-module.php:89
+msgid "{percent}% sold — only {stock} left"
+msgstr "{percent}% vendido — solo quedan {stock}"
+
+#: includes/modules/urgency-escalator/class-module.php:27
+msgid "Sale ending soon"
+msgstr "La oferta termina pronto"
+
+#: includes/modules/urgency-escalator/class-module.php:28
+msgid "Sale ends in {days} days!"
+msgstr "¡La oferta termina en {days} días!"
+
+#: includes/modules/urgency-escalator/class-module.php:29
+msgid "Last day! Sale ends today!"
+msgstr "¡Último día! ¡La oferta termina hoy!"
+
+#: includes/modules/urgency-escalator/class-module.php:30
+msgid "Only {hours} hours left!"
+msgstr "¡Solo quedan {hours} horas!"
+
+#: includes/modules/urgency-escalator/class-module.php:31
+msgid "Last minutes! Act NOW!"
+msgstr "¡Últimos minutos! ¡Aprovecha YA!"
+
+#: includes/modules/usp-bar/class-module.php:39
+msgid "Free shipping over {free_shipping_min}"
+msgstr "Envío gratis desde {free_shipping_min}"
+
+#: includes/modules/usp-bar/class-module.php:41
+msgid "Easy returns"
+msgstr "Devoluciones fáciles"
+
+#: includes/modules/usp-bar/class-module.php:43
+msgid "{rating}/5 Stars"
+msgstr "{rating}/5 estrellas"
+
+#: includes/modules/usp-bar/class-module.php:100
+msgid "Product benefits"
+msgstr "Beneficios del producto"
+
+#: includes/modules/visitors-counter/class-module.php:17
+msgid "{count} people are viewing this right now"
+msgstr "{count} personas están viendo esto ahora"
+
+#. translators: 1: Required PHP version, 2: Current PHP version
+#: wc-sales-booster-pro.php:44
+#, php-format
+msgid "WooCommerce Sales Booster Pro requires PHP %1$s or higher. You are running %2$s."
+msgstr "WooCommerce Sales Booster Pro necesita PHP %1$s o superior. Estás usando %2$s."
+
+#: wc-sales-booster-pro.php:58
+msgid "WooCommerce Sales Booster Pro requires WooCommerce to be installed and active."
+msgstr "WooCommerce Sales Booster Pro necesita que WooCommerce esté instalado y activo."

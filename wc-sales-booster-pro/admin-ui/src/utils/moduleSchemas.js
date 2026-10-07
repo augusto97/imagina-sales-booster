@@ -1,3 +1,5 @@
+import { __ } from '../i18n';
+
 /**
  * Module-specific settings schemas.
  *
@@ -3429,6 +3431,32 @@ const comparison_table = {
             ],
             default: 'default',
         },
+        { key: 'divider_images', label: 'Product Images', type: 'divider' },
+        { key: 'image_size', label: 'Image Width (px)', type: 'number', default: 120, min: 40, max: 400, hint: 'All product images get the same width and shape, whatever their original size.' },
+        {
+            key: 'image_ratio',
+            label: 'Image Shape',
+            type: 'select',
+            options: [
+                { value: '3/4', label: 'Portrait 3:4 (clothing)' },
+                { value: '2/3', label: 'Tall portrait 2:3' },
+                { value: '1/1', label: 'Square 1:1' },
+                { value: '4/3', label: 'Landscape 4:3' },
+                { value: 'auto', label: 'Original shape of each image' },
+            ],
+            default: '3/4',
+        },
+        {
+            key: 'image_fit',
+            label: 'Image Fit',
+            type: 'select',
+            options: [
+                { value: 'cover', label: 'Fill the box (crops edges if needed)' },
+                { value: 'contain', label: 'Show the whole image (may leave blank space)' },
+            ],
+            default: 'cover',
+        },
+        { key: 'divider_colors', label: 'Colors', type: 'divider' },
         { key: 'bg_color', label: 'Background', type: 'color', default: '#FFFFFF' },
         { key: 'border_color', label: 'Border Color', type: 'color', default: '#E2E8F0' },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },
@@ -4006,7 +4034,18 @@ const chat_button = {
     ],
 };
 
-export const MODULE_SCHEMAS = {
+// Text defaults are shown in the fields: show them in the admin language
+// (the storefront translates the same defaults on its side).
+const translateDefaults = (schemas) => {
+    Object.values(schemas).forEach((schema) => {
+        ['general', 'design'].forEach((tab) => (schema[tab] || []).forEach((f) => {
+            if (typeof f.default === 'string' && ['text', 'textarea'].includes(f.type)) f.default = __(f.default);
+        }));
+    });
+    return schemas;
+};
+
+export const MODULE_SCHEMAS = translateDefaults({
     countdown_timer,
     stock_indicator,
     offer_bar,
@@ -4034,7 +4073,7 @@ export const MODULE_SCHEMAS = {
     clip_coupon,
     return_policy,
     chat_button,
-};
+});
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;
 

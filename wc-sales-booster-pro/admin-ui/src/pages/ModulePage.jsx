@@ -10,6 +10,7 @@ import { MODULES, CONDITION_TYPES, CONDITION_CATEGORIES } from '../utils/constan
 import { MODULE_SCHEMAS, POSITION_OPTIONS_MAP } from '../utils/moduleSchemas';
 import ProductSearch from '../components/ProductSearch';
 import ModulePreview from '../components/ModulePreview';
+import { __, ts } from '../i18n';
 
 const MODULE_TABS = [
     { id: 'general', label: 'General' },
@@ -98,8 +99,8 @@ function FlashSalesManager({ addToast }) {
             }
             const skipped = (res && res.skipped && res.skipped.length) || 0;
             addToast(
-                (editingSaleId ? 'Flash sale updated!' : 'Flash sale created!')
-                + (skipped ? ` ${skipped} product(s) skipped (unsupported type or already in another flash sale at that time).` : ''),
+                __(editingSaleId ? 'Flash sale updated!' : 'Flash sale created!')
+                + (skipped ? ' ' + ts('{n} product(s) skipped (unsupported type or already in another flash sale at that time).', { n: skipped }) : ''),
                 skipped ? 'warning' : 'success'
             );
             setShowForm(false); setEditingSaleId(null); setForm({ ...emptyForm }); fetchSales();
@@ -453,7 +454,7 @@ export default function ModulePage() {
                 <PageHeader title="Module Not Found" />
                 <ContentArea>
                     <div style={s.placeholder}>
-                        Module "{id}" not found.{' '}
+                        {ts('Module "{id}" not found.', { id })}{' '}
                         <button className="wsb-btn wsb-btn--primary wsb-btn--sm" onClick={() => navigate('/')}>Back to Dashboard</button>
                     </div>
                 </ContentArea>
@@ -895,7 +896,7 @@ function WaitlistManager({ addToast }) {
         <div style={card} data-wsb-waitlist>
             <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>Waitlist</h3>
             <p style={{ margin: '0 0 12px', fontSize: 13, color: '#6B7280' }}>
-                {totals.waiting} waiting · {sent} notified · {totals.purchased} bought after the email{sent ? ` (${Math.floor(totals.purchased / sent * 100)}%)` : ''}
+                {ts('{waiting} waiting · {sent} notified · {bought} bought after the email', { waiting: totals.waiting, sent, bought: totals.purchased })}{sent ? ` (${Math.floor(totals.purchased / sent * 100)}%)` : ''}
             </p>
             {data.products.length === 0 ? (
                 <p style={{ fontSize: 13, color: '#6B7280' }}>Nobody has subscribed yet.</p>
@@ -915,7 +916,7 @@ function WaitlistManager({ addToast }) {
             )}
             {data.recent.length > 0 && (
                 <details style={{ marginTop: 16 }}>
-                    <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>Latest subscribers ({data.recent.length})</summary>
+                    <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>{ts('Latest subscribers ({n})', { n: data.recent.length })}</summary>
                     <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 8 }}>
                         <thead><tr><th style={th}>Email</th><th style={th}>Product</th><th style={th}>Status</th><th style={th}>Date</th><th style={th}></th></tr></thead>
                         <tbody>

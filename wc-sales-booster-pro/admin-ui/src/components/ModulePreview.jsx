@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { apiFetch } from '../utils/api';
 import PreviewProductPicker from './PreviewProductPicker';
+import { tx } from '../i18n';
 
 /**
  * Live preview of a module, rendered by its own PHP render().
@@ -250,10 +251,9 @@ export default function ModulePreview({ moduleId, config, productId, variationId
           )}
           {nothingShown && !reason && !state.loading && (
             <div className="wsb-preview__empty" data-wsb-preview-nothing>
-              <div className="wsb-preview__empty-title">Hidden for this {state.variation ? 'variation' : 'product'}</div>
+              <div className="wsb-preview__empty-title">{state.variation ? 'Hidden for this variation' : 'Hidden for this product'}</div>
               <p className="wsb-preview__empty-body">
-                On the storefront this block stays hidden for {state.variation ? <strong>{state.product && state.product.name} – {state.variation.label}</strong> : <strong>{state.product && state.product.name}</strong>} (for example: out of stock, stock above the threshold, no sale running).
-                Choose another {state.variation ? 'variation' : 'product'} above, or "Automatic" to let the preview pick one that shows it.
+                {tx('On the storefront this block stays hidden for {item} (for example: out of stock, stock above the threshold, no sale running). Choose another product or variation above, or "Automatic" to let the preview pick one that shows it.', { item: <strong>{state.product && state.product.name}{state.variation ? ` – ${state.variation.label}` : ''}</strong> })}
               </p>
             </div>
           )}
@@ -276,17 +276,18 @@ const name = (s) => <strong>{s}</strong>;
 function PreviewNote({ state }) {
   const p = state.product && state.product.name;
   const v = state.variation && state.variation.label;
+  const shown = name(v ? `${p} – ${v}` : p);
   let text = null;
   if (state.fallback === 'variation' && state.asked) {
     text = state.asked.variation
-      ? <>{name(`${state.asked.product} – ${state.asked.variation}`)} would not show this block on the storefront (it does not meet its conditions — e.g. no sale, stock above the threshold, in stock). Showing it with {name(v)} selected instead.</>
-      : <>With no size / colour chosen yet, this block appears once the shopper picks a variation. Showing it with {name(v)} selected.</>;
+      ? tx('{asked} would not show this block on the storefront (it does not meet its conditions — e.g. no sale, stock above the threshold, in stock). Showing it with {variation} selected instead.', { asked: name(`${state.asked.product} – ${state.asked.variation}`), variation: name(v) })
+      : tx('With no size / colour chosen yet, this block appears once the shopper picks a variation. Showing it with {variation} selected.', { variation: name(v) });
   } else if (state.fallback === 'product' && state.asked) {
-    text = <>{name(state.asked.variation ? `${state.asked.product} – ${state.asked.variation}` : state.asked.product)} would not show this block on the storefront (it does not meet its conditions). Showing it on {name(v ? `${p} – ${v}` : p)} instead.</>;
+    text = tx('{asked} would not show this block on the storefront (it does not meet its conditions). Showing it on {shown} instead.', { asked: name(state.asked.variation ? `${state.asked.product} – ${state.asked.variation}` : state.asked.product), shown });
   } else if (state.storefront_hidden) {
-    text = <>On the storefront this block would not appear for {name(v ? `${p} – ${v}` : p)} right now — its conditions are not met (no sale, stock, dates…) or a required setting above is still empty. The preview fills in sample values so you can see how it will look.</>;
+    text = tx('On the storefront this block would not appear for {shown} right now — its conditions are not met (no sale, stock, dates…) or a required setting above is still empty. The preview fills in sample values so you can see how it will look.', { shown });
   } else if (v) {
-    text = <>Showing {name(p)} with {name(v)} selected, as a shopper would after choosing it.</>;
+    text = tx('Showing {product} with {variation} selected, as a shopper would after choosing it.', { product: name(p), variation: name(v) });
   }
   return text ? <div className="wsb-preview__foot" data-wsb-preview-note={state.fallback || (state.storefront_hidden ? 'hidden' : 'ok')}>{text}</div> : null;
 }

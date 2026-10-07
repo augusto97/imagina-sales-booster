@@ -3,7 +3,14 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 
 export default defineConfig({
-  plugins: [react()],
+  // Visible text goes through the translation runtime (src/i18n).
+  plugins: [react({ jsxImportSource: 'wsb-i18n' })],
+  resolve: {
+    alias: {
+      'wsb-i18n/jsx-runtime': resolve(__dirname, 'src/i18n/jsx-runtime.js'),
+      'wsb-i18n/jsx-dev-runtime': resolve(__dirname, 'src/i18n/jsx-dev-runtime.js'),
+    },
+  },
   build: {
     outDir: 'build',
     emptyOutDir: true,

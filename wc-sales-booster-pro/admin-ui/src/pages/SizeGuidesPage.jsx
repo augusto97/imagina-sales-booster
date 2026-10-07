@@ -5,6 +5,7 @@ import Modal from '../components/Modal';
 import EmptyState from '../components/EmptyState';
 import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
+import { __, ts, tx } from '../i18n';
 
 const emptyGuide = {
   name: '',
@@ -114,7 +115,7 @@ export default function SizeGuidesPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Delete this size guide?')) return;
+    if (!confirm(__('Delete this size guide?'))) return;
     try {
       await apiFetch(`size-guides/${id}`, { method: 'DELETE' });
       addToast('Size guide deleted', 'success');
@@ -231,7 +232,7 @@ export default function SizeGuidesPage() {
         <Modal
           open={editModal}
           onClose={() => setEditModal(false)}
-          title={editGuide?.id ? `Edit: ${editGuide.name}` : 'New Size Guide'}
+          title={editGuide?.id ? ts('Edit: {name}', { name: editGuide.name }) : 'New Size Guide'}
           footer={
             <>
               <button className="wsb-btn" onClick={() => setEditModal(false)}>Cancel</button>
@@ -339,7 +340,7 @@ export default function SizeGuidesPage() {
                             setEditGuide(prev => ({ ...prev, assign_categories: updated.join(', ') }));
                           }} />
                           <span>{cat.name}</span>
-                          <span style={{ color: '#9CA3AF', fontSize: 11 }}>({cat.count || 0} products)</span>
+                          <span style={{ color: '#9CA3AF', fontSize: 11 }}>{ts('({n} products)', { n: cat.count || 0 })}</span>
                         </label>
                       );
                     })}
@@ -352,7 +353,7 @@ export default function SizeGuidesPage() {
 
               {editGuide.id && (
                 <div style={{ background: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#0369A1' }}>
-                  💡 To assign this guide to a product, go to Products → Edit Product → General tab and enter this guide's <strong>ID: {editGuide.id}</strong> in the "Size Guide ID" field.
+                  💡 {tx('To assign this guide to a product, go to Products → Edit Product → General tab and enter this guide\'s {id} in the "Size Guide ID" field.', { id: <strong>ID: {editGuide.id}</strong> })}
                 </div>
               )}
             </>

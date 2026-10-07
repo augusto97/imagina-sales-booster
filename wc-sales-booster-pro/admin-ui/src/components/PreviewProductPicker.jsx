@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../utils/api';
+import { ts } from '../i18n';
 
 /**
  * Product (and variation) chooser for the live preview.
@@ -127,7 +128,7 @@ export default function PreviewProductPicker({ product, variation, selectedVaria
                       {[p.price_text, STOCK[p.stock_status] || p.stock_status, p.sku ? `SKU ${p.sku}` : '', `#${p.id}`].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  {p.type === 'variable' && <span style={st.badge}>{p.variations} variations</span>}
+                  {p.type === 'variable' && <span style={st.badge}>{ts('{n} variations', { n: p.variations })}</span>}
                 </li>
               ))}
             </ul>
@@ -145,7 +146,7 @@ export default function PreviewProductPicker({ product, variation, selectedVaria
             onChange={(e) => onChange({ productId: product.id, variationId: parseInt(e.target.value, 10) })}
             data-wsb-picker-variation
           >
-            <option value="0">Automatic{variation ? ` (${variation.label})` : ''} — the one that best shows this block</option>
+            <option value="0">{ts('Automatic{label} — the one that best shows this block', { label: variation ? ` (${variation.label})` : '' })}</option>
             <option value="-1">None selected (as the page first loads)</option>
             {variations.map((v) => (
               <option key={v.id} value={v.id}>

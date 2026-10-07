@@ -3,7 +3,7 @@
  * Plugin Name: WooCommerce Sales Booster Pro
  * Plugin URI: https://example.com/wc-sales-booster-pro
  * Description: 27 conversion-optimized modules for WooCommerce product pages with a powerful conditional rule engine.
- * Version: 4.5.1
+ * Version: 4.6.0
  * Author: Imagina
  * Author URI: https://example.com
  * License: GPLv2 or later
@@ -21,7 +21,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Plugin constants.
-define( 'WSB_VERSION', '4.5.1' );
+define( 'WSB_VERSION', '4.6.0' );
 define( 'WSB_PLUGIN_FILE', __FILE__ );
 define( 'WSB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WSB_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -110,6 +110,18 @@ add_action( 'plugins_loaded', static function () {
     // (or used) before then.
     add_action( 'init', static function () {
         load_plugin_textdomain( 'wsb-pro', false, dirname( WSB_PLUGIN_BASENAME ) . '/languages' );
+
+        // Any Spanish locale (es_PE, es_MX, es_AR…) uses the bundled es_ES
+        // translation unless a file for that exact locale exists. Loaded
+        // explicitly: WordPress' just-in-time loader only looks for the
+        // exact locale.
+        $locale = determine_locale();
+        if ( 0 === strpos( $locale, 'es' ) && 'es_ES' !== $locale ) {
+            $file = 'wsb-pro-' . $locale . '.mo';
+            if ( ! is_readable( WP_LANG_DIR . '/plugins/' . $file ) && ! is_readable( WSB_PLUGIN_DIR . 'languages/' . $file ) ) {
+                load_textdomain( 'wsb-pro', WSB_PLUGIN_DIR . 'languages/wsb-pro-es_ES.mo', $locale );
+            }
+        }
     }, 1 );
 
     // Autoloader.
