@@ -200,6 +200,11 @@ class WSB_Module_Guarantee_Box {
     }
 
     public static function free_shipping_min(): ?float {
+        /** Free-shipping minimum for the shopper (the admin preview supplies a sample). */
+        return apply_filters( 'wsb/free_shipping_min', self::detect_free_shipping_min() );
+    }
+
+    private static function detect_free_shipping_min(): ?float {
         $map = get_transient( 'wsb_gb_free_shipping' );
         if ( ! is_array( $map ) || ! isset( $map['zones'] ) ) {
             $map = array( 'zones' => array() );

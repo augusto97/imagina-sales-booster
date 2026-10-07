@@ -5,7 +5,15 @@
 export async function apiFetch(endpoint, options = {}) {
   const { restUrl = '/wp-json/wsb/v1/', nonce = '' } = window.wsbAdmin || {};
 
-  const url = `${restUrl.replace(/\/$/, '')}/${endpoint.replace(/^\//, '')}`;
+  // With plain permalinks the REST base is "…/index.php?rest_route=/wsb/v1/",
+  // so an endpoint's own query string must be joined with "&", not a
+  // second "?" (which made every request with parameters fail).
+  let path = endpoint.replace(/^\//, '');
+  const base = restUrl.replace(/\/$/, '');
+  if (base.includes('?') && path.includes('?')) {
+    path = path.replace('?', '&');
+  }
+  const url = `${base}/${path}`;
 
   const headers = {
     'X-WP-Nonce': nonce,

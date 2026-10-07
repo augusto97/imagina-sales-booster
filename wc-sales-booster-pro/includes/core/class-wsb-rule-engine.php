@@ -132,6 +132,9 @@ class WSB_Rule_Engine {
      * @param WC_Product $product   Product.
      * @return bool
      */
+    /** Conditions whose value is Yes / No. */
+    const BOOLEAN_TYPES = array( 'on_sale', 'is_featured', 'is_virtual', 'is_downloadable', 'user_logged_in', 'is_returning_customer', 'has_purchased_product' );
+
     private function evaluate_single( array $condition, $product ): bool {
         $type = isset( $condition['type'] ) ? $condition['type'] : '';
 
@@ -141,6 +144,13 @@ class WSB_Rule_Engine {
 
         $operator = isset( $condition['operator'] ) ? $condition['operator'] : 'is';
         $value    = isset( $condition['value'] ) ? $condition['value'] : null;
+
+        // Yes/No conditions: the builder shows "Yes" until changed, so an
+        // empty value means Yes; "false" / "0" / "no" (imported configs)
+        // mean No. A bare string "false" used to count as true.
+        if ( in_array( $type, self::BOOLEAN_TYPES, true ) ) {
+            $value = ( null === $value || '' === $value ) ? true : ! in_array( strtolower( is_bool( $value ) ? ( $value ? 'true' : 'false' ) : (string) $value ), array( 'false', '0', 'no', 'off' ), true );
+        }
 
         return call_user_func( $this->evaluators[ $type ], $product, $operator, $value, $this->get_context() );
     }
