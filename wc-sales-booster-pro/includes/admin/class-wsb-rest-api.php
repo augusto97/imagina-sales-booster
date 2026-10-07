@@ -345,9 +345,9 @@ class WSB_Rest_API {
             $variation = $product;
             $product   = wc_get_product( $product->get_parent_id() );
         }
-        $chosen = (bool) $variation || (int) ( $body['preview_variation_id'] ?? 0 ) > 0;
+        $requested_variation = (int) ( $body['preview_variation_id'] ?? 0 );
         if ( $product && $product->is_type( 'variable' ) && ! $variation ) {
-            $variation = $this->get_preview_variation( $product, (int) ( $body['preview_variation_id'] ?? 0 ), $id );
+            $variation = $this->get_preview_variation( $product, $requested_variation, $id );
         }
 
         if ( ! $product ) {
@@ -363,33 +363,71 @@ class WSB_Rest_API {
             return new WP_REST_Response( array( 'html' => '', 'css' => '', 'reason' => 'no_renderer' ), 200 );
         }
 
-        // Modules read the global $product; some also call is_product().
-        $previous           = $GLOBALS['product'] ?? null;
-        $GLOBALS['product'] = $product;
-
         require_once WSB_PLUGIN_DIR . 'includes/admin/class-wsb-preview.php';
 
-        try {
-            // Rendered inside a demo context so the block is always visible —
-            // see WSB_Preview for why the storefront's "stay quiet when there
-            // is nothing to say" behaviour is deliberately suspended here.
-            // A variation the operator chose shows its real state; one the
-            // preview picked gets the demo state that shows the module.
-            $result = WSB_Preview::render( $id, $instance, $config, $product, $variation, ! $chosen );
-        } catch ( \Throwable $e ) {
-            $GLOBALS['product'] = $previous;
+        // The preview must always show the block. Each attempt renders in the
+        // demo context (sample sale / stock / dates where the real product
+        // lacks them — nothing is saved). If the chosen product or variation
+        // still gives nothing, the preview moves on to another variation of
+        // it, then to other products, and says so, instead of an empty panel.
+        $previous = $GLOBALS['product'] ?? null;
+        $error    = '';
+        // Combinations the admin found rendered but hidden by the block's own
+        // script (e.g. a variable product before a variation is chosen).
+        $skip     = array_slice( array_map( 'sanitize_text_field', (array) ( $body['preview_skip'] ?? array() ) ), 0, 20 );
+        $attempt  = function ( $p, $v ) use ( $id, $instance, $config, &$error, $skip ) {
+            if ( in_array( $p->get_id() . ':' . ( $v ? $v->get_id() : 0 ), $skip, true ) ) return null;
+            $p = wc_get_product( $p->get_id() ); // Fresh copy: demo state is applied in memory.
+            $v = $v ? wc_get_product( $v->get_id() ) : null;
+            if ( ! $p ) return null;
+            $GLOBALS['product'] = $p;
+            try {
+                $r = WSB_Preview::render( $id, $instance, $config, $p, $v, true );
+            } catch ( \Throwable $e ) {
+                $error = $error ?: $e->getMessage();
+                return null;
+            }
+            return '' !== trim( wp_strip_all_tags( $r['html'], true ) ) || preg_match( '/<(img|svg|iframe|button|input|video)\b/i', $r['html'] )
+                ? array( $p, $v, $r )
+                : null;
+        };
+
+        $fallback = '';
+        $found    = $attempt( $product, $variation );
+        if ( ! $found && $product->is_type( 'variable' ) ) {
+            foreach ( array_slice( $product->get_children(), 0, 30 ) as $child ) {
+                $c = wc_get_product( $child );
+                if ( ! $c || ( $variation && $c->get_id() === $variation->get_id() ) ) continue;
+                if ( $found = $attempt( $product, $c ) ) { $fallback = 'variation'; break; }
+            }
+        }
+        if ( ! $found ) {
+            $others = wc_get_products( array( 'limit' => 20, 'status' => 'publish', 'exclude' => array( $product->get_id() ), 'return' => 'objects' ) );
+            $auto   = $this->get_preview_product( 0, $id );
+            if ( $auto && $auto->get_id() !== $product->get_id() ) array_unshift( $others, $auto );
+            foreach ( $others as $o ) {
+                $ov = $o->is_type( 'variable' ) ? $this->get_preview_variation( $o, 0, $id ) : null;
+                if ( $found = $attempt( $o, $ov ) ) { $fallback = 'product'; break; }
+            }
+        }
+        $GLOBALS['product'] = $previous;
+
+        if ( ! $found ) {
             return new WP_REST_Response( array(
                 'html'   => '',
                 'css'    => '',
-                'reason' => 'error',
-                'detail' => $e->getMessage(),
+                'reason' => $error ? 'error' : 'empty',
+                'detail' => $error,
             ), 200 );
         }
 
-        $html = $result['html'];
-        $demo = ! empty( $result['demo'] );
+        $asked_product   = $product;
+        $asked_variation = $variation;
+        list( $product, $variation, $result ) = $found;
+        $real = $this->preview_real_state( $id, $instance, $config, $asked_product, $asked_variation );
 
-        $GLOBALS['product'] = $previous;
+        $html = $result['html'];
+        $demo = ! empty( $result['demo'] ) || '' !== $fallback;
 
         $css_file = WSB_PLUGIN_DIR . 'includes/modules/' . $def['class'] . '/frontend.css';
         $css      = file_exists( $css_file )
@@ -406,7 +444,16 @@ class WSB_Rest_API {
             'css'     => $css,
             'js'      => $js,
             'demo'    => $demo,
-            'reason'  => '' === trim( $html ) ? 'empty' : '',
+            'reason'  => '',
+            // Why the block is shown with another variation / product, or
+            // with sample values: on the storefront the one chosen would not
+            // show it (yet). The preview still shows what the block looks like.
+            'fallback'        => $fallback,
+            'asked'           => '' !== $fallback ? array(
+                'product'   => html_entity_decode( wp_strip_all_tags( $asked_product->get_name() ), ENT_QUOTES, 'UTF-8' ),
+                'variation' => $asked_variation ? html_entity_decode( wp_strip_all_tags( wc_get_formatted_variation( $asked_variation, true, false, false ) ), ENT_QUOTES, 'UTF-8' ) : '',
+            ) : null,
+            'storefront_hidden' => '' === $fallback && ! $real,
             'product' => array(
                 'id'    => $product->get_id(),
                 'name'  => html_entity_decode( wp_strip_all_tags( $product->get_name() ), ENT_QUOTES, 'UTF-8' ),
@@ -427,6 +474,34 @@ class WSB_Rest_API {
                 : null,
             'jquery_url'      => $variation ? includes_url( 'js/jquery/jquery.min.js' ) : '',
         ), 200 );
+    }
+
+    /**
+     * Whether the storefront would show the block for this product as it is
+     * now (no sample values): a plain render of the real product. Only used
+     * to tell the operator; the preview itself always shows the block.
+     */
+    private function preview_real_state( string $id, $instance, array $config, WC_Product $product, $variation ): bool {
+        $fresh = wc_get_product( $product->get_id() );
+        if ( ! $fresh ) return false;
+        if ( $variation ) {
+            $v = wc_get_product( $variation->get_id() );
+            // What the block reacts to on the chosen variation.
+            if ( in_array( $id, array( 'back_in_stock' ), true ) && $v && $v->is_in_stock() ) return false;
+            if ( in_array( $id, array( 'savings_calculator', 'countdown_timer', 'urgency_escalator' ), true ) && $v && ! $v->is_on_sale() ) return false;
+            if ( 'stock_indicator' === $id && $v && ( ! $v->managing_stock() || ! $v->is_in_stock() ) ) return false;
+        }
+        $prev               = $GLOBALS['product'] ?? null;
+        $GLOBALS['product'] = $fresh;
+        ob_start();
+        try {
+            $instance->render( $fresh, $config );
+        } catch ( \Throwable $e ) {
+            // Treated as "not shown".
+        }
+        $html               = (string) ob_get_clean();
+        $GLOBALS['product'] = $prev;
+        return '' !== trim( $html );
     }
 
     /**
