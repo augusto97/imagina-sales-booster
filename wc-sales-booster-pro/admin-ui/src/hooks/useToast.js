@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import { __ } from '../i18n';
 
 const ToastContext = createContext(null);
 
@@ -40,7 +41,7 @@ export function ToastProvider({ children }) {
 
     const addToast = useCallback((message, type = 'success') => {
         const id = ++toastId;
-        setToasts((prev) => [...prev, { id, message, type }]);
+        setToasts((prev) => [...prev, { id, message: __(message), type }]);
         setTimeout(() => {
             setToasts((prev) => prev.filter((t) => t.id !== id));
         }, 4000);

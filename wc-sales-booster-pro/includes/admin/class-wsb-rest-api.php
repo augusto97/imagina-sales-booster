@@ -1549,6 +1549,7 @@ class WSB_Rest_API {
             'object_cache'             => ! empty( $data['object_cache'] ),
             'debug_mode'               => ! empty( $data['debug_mode'] ),
             'enable_svg_upload'        => ! empty( $data['enable_svg_upload'] ),
+            'admin_language'           => in_array( $data['admin_language'] ?? 'auto', array( 'auto', 'en', 'es' ), true ) ? $data['admin_language'] : 'auto',
         );
     }
 }

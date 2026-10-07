@@ -4,6 +4,7 @@ import PageHeader from '../components/Layout/PageHeader';
 import ContentArea from '../components/Layout/ContentArea';
 import { useModules } from '../hooks/useModules';
 import { apiFetch } from '../utils/api';
+import { __, ts, tx } from '../i18n';
 
 const RANGES = [
   { id: '7', label: 'Last 7 days' },
@@ -156,7 +157,7 @@ export default function AnalyticsPage() {
       <ContentArea>
         {tracking === false && (
           <div style={s.notice} data-wsb-tracking-off>
-            Analytics recording is <strong>off</strong>, so no new data is collected.{' '}
+            {tx('Analytics recording is {off}, so no new data is collected.', { off: <strong>{__('off')}</strong> })}{' '}
             <Link to="/settings">Turn it on in Settings</Link>.
           </div>
         )}
@@ -187,7 +188,7 @@ export default function AnalyticsPage() {
                     <svg viewBox={`0 0 ${series.length * 10} 100`} preserveAspectRatio="none" style={{ width: '100%', height: 140, display: 'block' }} role="img" aria-label="Impressions per day">
                       {series.map((d, i) => {
                         const h = (d.impressions / maxDay) * 92;
-                        return <rect key={d.date} x={i * 10 + 1} y={100 - h} width={8} height={h} fill="#6366F1" rx="1"><title>{`${d.date}: ${fmt(d.impressions)} impressions, ${fmt(d.clicks)} clicks, ${fmt(d.conversions)} conversions`}</title></rect>;
+                        return <rect key={d.date} x={i * 10 + 1} y={100 - h} width={8} height={h} fill="#6366F1" rx="1"><title>{ts('{date}: {i} impressions, {c} clicks, {v} conversions', { date: d.date, i: fmt(d.impressions), c: fmt(d.clicks), v: fmt(d.conversions) })}</title></rect>;
                       })}
                     </svg>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9CA3AF', marginTop: 4 }}>
@@ -230,9 +231,9 @@ export default function AnalyticsPage() {
             <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px', fontSize: 13, color: '#6B7280' }}>
               <strong style={{ color: '#374151' }}>How it is measured</strong>
               <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-                <li><strong>Impression</strong>: a module shown on a product page view (counted by the shopper's browser, so pages served from a page cache count too; modules hidden by their rules are not counted).</li>
-                <li><strong>Click</strong>: the first interaction with a module's button, link or option on that page.</li>
-                <li><strong>Conversion</strong>: an order that contains a product whose page showed the module (the last 5 products the shopper viewed).</li>
+                <li><strong>Impression</strong>{': '}{__("a module shown on a product page view (counted by the shopper's browser, so pages served from a page cache count too; modules hidden by their rules are not counted).")}</li>
+                <li><strong>Click</strong>{': '}{__("the first interaction with a module's button, link or option on that page.")}</li>
+                <li><strong>Conversion</strong>{': '}{__("an order that contains a product whose page showed the module (the last 5 products the shopper viewed).")}</li>
                 <li>Recording sends one small request per page after it loads and never slows the page down. Data older than the retention period in Settings is deleted automatically.</li>
               </ul>
             </div>

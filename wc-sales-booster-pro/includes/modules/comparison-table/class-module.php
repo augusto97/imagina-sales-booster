@@ -51,6 +51,9 @@ class WSB_Module_Comparison_Table {
             'highlight_border' => '#6366F1',
             'button_bg'        => '#6366F1',
             'button_text'      => '#FFFFFF',
+            'image_size'       => 120,
+            'image_ratio'      => '3/4',
+            'image_fit'        => 'cover',
         ) );
 
         $products = $this->get_products( $product, $s );
@@ -82,6 +85,14 @@ class WSB_Module_Comparison_Table {
             $d['highlight_bg'], $d['highlight_border'], $d['button_bg'], $d['button_text'],
             (int) $s['margin_top'], (int) $s['margin_bottom']
         );
+        // Every product image in the same box, whatever its original shape.
+        $ratio = in_array( (string) $d['image_ratio'], array( '1/1', '3/4', '2/3', '4/3', 'auto' ), true ) ? (string) $d['image_ratio'] : '3/4';
+        $css  .= sprintf(
+            '--wsb-ct-img-w:%dpx;--wsb-ct-img-ratio:%s;--wsb-ct-img-fit:%s;',
+            max( 40, min( 400, absint( $d['image_size'] ) ) ),
+            $ratio,
+            'contain' === $d['image_fit'] ? 'contain' : 'cover'
+        );
 
         $hl       = (bool) $s['highlight_current'];
         $pid      = $product->get_id();
@@ -107,11 +118,11 @@ class WSB_Module_Comparison_Table {
                             <?php foreach ( $products as $p ) : $cur = $p->get_id() === $pid; ?>
                                 <th scope="col" class="wsb-ct__cell wsb-ct__cell--head<?php echo esc_attr( $hl_cls( $p, ' wsb-ct__cell--hl-top' ) ); ?>"<?php echo $cur ? ' aria-current="page"' : ''; ?>>
                                     <?php if ( $cur ) : ?>
-                                        <?php echo $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-ct__img', 'alt' => '' ) ); // phpcs:ignore ?>
+                                        <?php echo $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-ct__img', 'alt' => '', 'style' => '' ) ); // phpcs:ignore ?>
                                         <span class="wsb-ct__link"><?php echo esc_html( $p->get_name() ); ?></span>
                                         <?php if ( $hl ) : ?><span class="wsb-ct__badge"><?php echo esc_html( $s['this_item_text'] ); ?></span><?php endif; ?>
                                     <?php else : ?>
-                                        <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__imglink" tabindex="-1" aria-hidden="true"><?php echo $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-ct__img', 'alt' => '' ) ); // phpcs:ignore ?></a>
+                                        <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__imglink" tabindex="-1" aria-hidden="true"><?php echo $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-ct__img', 'alt' => '', 'style' => '' ) ); // phpcs:ignore ?></a>
                                         <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__link"><?php echo esc_html( $p->get_name() ); ?></a>
                                     <?php endif; ?>
                                 </th>

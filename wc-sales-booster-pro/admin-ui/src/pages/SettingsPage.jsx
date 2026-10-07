@@ -5,6 +5,7 @@ import Toggle from '../components/Toggle';
 import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
 import { useModules } from '../hooks/useModules';
+import { __ } from '../i18n';
 
 const s = {
   section: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 24, marginBottom: 20, maxWidth: 820 },
@@ -22,6 +23,7 @@ const defaultSettings = {
   enable_svg_upload: false,
   analytics_enabled: true,
   analytics_retention_days: 90,
+  admin_language: 'auto',
 };
 
 export default function SettingsPage() {
@@ -45,6 +47,9 @@ export default function SettingsPage() {
     try {
       await apiFetch('settings', { method: 'PUT', body: settings });
       addToast('Settings saved', 'success');
+      // The panel language is applied on load.
+      const lang = settings.admin_language === 'auto' ? null : settings.admin_language;
+      if ((lang || window.wsbAdmin?.autoLanguage) !== window.wsbAdmin?.language) setTimeout(() => window.location.reload(), 600);
     } catch {
       addToast('Failed to save', 'error');
     } finally { setSaving(false); }
@@ -86,6 +91,28 @@ export default function SettingsPage() {
               <div style={s.infoRow}>
                 <span style={s.infoLabel}>WooCommerce Settings</span>
                 <a href={wpUrl + 'admin.php?page=wc-settings'} style={{ ...s.infoValue, color: '#4F46E5', textDecoration: 'none' }}>WC Settings →</a>
+              </div>
+            </div>
+
+            {/* Language */}
+            <div style={s.section}>
+              <div style={s.title}>Language</div>
+              <div style={{ ...s.row, borderBottom: 'none' }}>
+                <div>
+                  <div style={s.label}>Admin Panel Language</div>
+                  <div style={s.hint}>Language of this panel. Automatic follows the language of your WordPress profile (Users → Profile). The texts your shoppers see follow the site language (Settings → General).</div>
+                </div>
+                <select
+                  className="wsb-select wsb-select--auto"
+                  value={settings.admin_language || 'auto'}
+                  onChange={(e) => update('admin_language', e.target.value)}
+                  style={{ minWidth: 170 }}
+                  data-wsb-admin-language
+                >
+                  <option value="auto">Automatic</option>
+                  <option value="en">English</option>
+                  <option value="es">Español</option>
+                </select>
               </div>
             </div>
 
@@ -171,7 +198,7 @@ export default function SettingsPage() {
               <div style={s.hint}>These actions cannot be undone. Export your configuration first.</div>
               <div style={{ marginTop: 12 }}>
                 <button className="wsb-btn" style={{ color: '#DC2626', borderColor: '#FECACA' }} onClick={async () => {
-                  if (!confirm('Are you sure? This will reset ALL module configurations to defaults. This cannot be undone.')) return;
+                  if (!confirm(__('Are you sure? This will reset ALL module configurations to defaults. This cannot be undone.'))) return;
                   try {
                     await apiFetch('settings/reset', { method: 'POST' });
                     addToast('All settings reset to defaults', 'success');

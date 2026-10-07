@@ -86,6 +86,8 @@ class WSB_Admin {
                 'pluginUrl'  => WSB_PLUGIN_URL,
                 'version'    => WSB_VERSION,
                 'locale'     => get_locale(),
+                'language'   => self::admin_language(),
+                'autoLanguage' => 0 === strpos( get_user_locale(), 'es' ) ? 'es' : 'en',
                 'currency'   => get_woocommerce_currency(),
                 'currSymbol' => get_woocommerce_currency_symbol(),
             ) );
@@ -101,4 +103,17 @@ class WSB_Admin {
         }
     }
 
+
+    /**
+     * Language of the plugin's admin panel: the one chosen in its Settings,
+     * or (Automatic) the WordPress profile language of the current user.
+     */
+    public static function admin_language(): string {
+        $settings = json_decode( (string) get_option( 'wsb_global_settings', '' ), true );
+        $choice   = is_array( $settings ) ? (string) ( $settings['admin_language'] ?? 'auto' ) : 'auto';
+        if ( in_array( $choice, array( 'en', 'es' ), true ) ) {
+            return $choice;
+        }
+        return 0 === strpos( get_user_locale(), 'es' ) ? 'es' : 'en';
+    }
 }
