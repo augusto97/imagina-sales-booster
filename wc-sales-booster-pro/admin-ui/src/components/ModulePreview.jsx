@@ -37,6 +37,9 @@ const REASONS = {
 
 // Blocks that live in a fixed position on the storefront (top / bottom bar,
 // floating popup): the preview gives them a page-sized stage to sit in.
+// Blocks whose content does not depend on the product shown: no product picker.
+const PRODUCT_INDEPENDENT = ['offer_bar'];
+
 const FLOATING = ['offer_bar', 'sticky_add_to_cart', 'recent_purchases', 'added_to_cart_popup'];
 
 export default function ModulePreview({ moduleId, config, productId, variationId, onSelect }) {
@@ -169,10 +172,11 @@ export default function ModulePreview({ moduleId, config, productId, variationId
   }, [state.html, state.css, state.js, state.variation_event, state.jquery_url, state.added_item, device, moduleId]);
 
   const reason = state.reason ? REASONS[state.reason] || REASONS.error : null;
+  const productBound = !PRODUCT_INDEPENDENT.includes(moduleId);
 
   return (
     <div className="wsb-preview">
-      {onSelect && (
+      {onSelect && productBound && (
         <PreviewProductPicker
           product={state.product}
           variation={state.variation}
@@ -212,6 +216,12 @@ export default function ModulePreview({ moduleId, config, productId, variationId
         </button>
       </div>
 
+      {!productBound && (
+        <div className="wsb-preview__foot" data-wsb-preview-global>
+          This block is the same on every page, so the preview does not need a product.
+        </div>
+      )}
+
       <div className="wsb-preview__stage">
         <div className="wsb-preview__frame-wrap" style={{ width: DEVICES.find((d) => d.id === device).width }}>
           {reason ? (
@@ -241,12 +251,12 @@ export default function ModulePreview({ moduleId, config, productId, variationId
         </div>
       </div>
 
-      {!state.loading && state.product && state.product.type === 'variable' && !state.variation && (
+      {productBound && !state.loading && state.product && state.product.type === 'variable' && !state.variation && (
         <div className="wsb-preview__foot">
           No variation selected: blocks that depend on the chosen size / colour (stock, back in stock, the variation's savings…) stay hidden until the shopper picks one — choose a variation above to see them.
         </div>
       )}
-      {state.variation && (
+      {productBound && state.variation && (
         <div className="wsb-preview__foot">
           Showing <strong>{state.product && state.product.name}</strong> with <strong>{state.variation.label}</strong> selected, as a shopper would after choosing it.
         </div>
