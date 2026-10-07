@@ -4,6 +4,7 @@ import ContentArea from '../components/Layout/ContentArea';
 import Toggle from '../components/Toggle';
 import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
+import { useModules } from '../hooks/useModules';
 
 const s = {
   section: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 24, marginBottom: 20, maxWidth: 820 },
@@ -25,6 +26,7 @@ const defaultSettings = {
 
 export default function SettingsPage() {
   const { addToast } = useToast();
+  const { modules } = useModules();
   const [settings, setSettings] = useState(defaultSettings);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,7 +77,7 @@ export default function SettingsPage() {
               </div>
               <div style={s.infoRow}>
                 <span style={s.infoLabel}>Active Modules</span>
-                <span style={s.infoValue}>27 available</span>
+                <span style={s.infoValue}>{modules.filter((m) => m.enabled).length} of {modules.length}</span>
               </div>
               <div style={s.infoRow}>
                 <span style={s.infoLabel}>WordPress Admin</span>
@@ -104,10 +106,11 @@ export default function SettingsPage() {
               <div style={s.title}>Analytics</div>
               <div style={s.row}>
                 <div>
-                  <div style={s.label}>Track Module Impressions</div>
+                  <div style={s.label}>Record Analytics</div>
                   <div style={s.hint}>
-                    Counts how often each module renders on a product page. Events are buffered and
-                    written in one query after the response is sent — no impact on page load time.
+                    Counts impressions, clicks and conversions per module (see Analytics). The shopper's
+                    browser sends one small request after the page has loaded, so it never slows the page
+                    down and cached pages are counted too.
                   </div>
                 </div>
                 <Toggle checked={settings.analytics_enabled} onChange={(v) => update('analytics_enabled', v)} />

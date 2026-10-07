@@ -104,6 +104,22 @@ export default function HealthPage() {
           </div>
         </div>
 
+        {/* Checks */}
+        {Array.isArray(h.checks) && h.checks.length > 0 && (
+          <div style={s.section} data-wsb-health-checks>
+            <div style={s.header}>Checks</div>
+            {h.checks.map((c, i) => (
+              <div key={c.label} style={{ ...s.row, alignItems: 'flex-start', gap: 12, ...(i === h.checks.length - 1 ? { borderBottom: 'none' } : {}) }}>
+                <span style={{ ...s.rowLabel, minWidth: 150, fontWeight: 600 }}>{c.label}</span>
+                <span style={{ flex: 1, fontSize: 13, color: '#4B5563' }}>{c.detail}</span>
+                <span style={{ ...s.rowVal, whiteSpace: 'nowrap', color: c.status === 'ok' ? '#10B981' : c.status === 'warn' ? '#D97706' : '#6B7280' }}>
+                  {c.status === 'ok' ? '✓ OK' : c.status === 'warn' ? '⚠ Check' : 'ℹ Info'}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* Database Tables */}
         <div style={s.section}>
           <div style={s.header}>Database Tables</div>

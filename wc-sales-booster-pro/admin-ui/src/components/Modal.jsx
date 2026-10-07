@@ -59,22 +59,32 @@ const styles = {
   },
 };
 
+let modalSeq = 0;
+
 export default function Modal({ open, onClose, title, children, footer }) {
+  const titleId = React.useMemo(() => `wsb-modal-title-${++modalSeq}`, []);
+  const dialogRef = React.useRef(null);
   useEffect(() => {
     if (!open) return;
     const handleEsc = (e) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', handleEsc);
-    return () => document.removeEventListener('keydown', handleEsc);
+    // Focus moves into the dialog and back to where it was on close.
+    const previous = document.activeElement;
+    const t = setTimeout(() => {
+      const first = dialogRef.current && dialogRef.current.querySelector('input, select, textarea, button');
+      if (first) first.focus();
+    }, 0);
+    return () => { clearTimeout(t); document.removeEventListener('keydown', handleEsc); if (previous && previous.focus) previous.focus(); };
   }, [open, onClose]);
 
   if (!open) return null;
 
   return (
     <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.dialog} onClick={(e) => e.stopPropagation()}>
+      <div style={styles.dialog} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby={titleId} ref={dialogRef}>
         <div style={styles.header}>
-          <h3 style={styles.title}>{title}</h3>
-          <button style={styles.closeBtn} onClick={onClose}>&times;</button>
+          <h3 style={styles.title} id={titleId}>{title}</h3>
+          <button type="button" style={styles.closeBtn} onClick={onClose} aria-label="Close">&times;</button>
         </div>
         <div style={styles.body}>{children}</div>
         {footer && <div style={styles.footer}>{footer}</div>}

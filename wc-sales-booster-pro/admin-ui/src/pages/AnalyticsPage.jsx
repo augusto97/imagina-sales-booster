@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import PageHeader from '../components/Layout/PageHeader';
 import ContentArea from '../components/Layout/ContentArea';
 import { useModules } from '../hooks/useModules';
-import { MODULES, MODULE_CATEGORIES } from '../utils/constants';
 import { apiFetch } from '../utils/api';
 
 const RANGES = [
@@ -18,49 +18,53 @@ function daysAgo(n) {
 }
 
 const s = {
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16, marginBottom: 28 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 16, marginBottom: 28 },
   card: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px' },
   val: { fontSize: 26, fontWeight: 700, color: '#111827', lineHeight: 1.2 },
   label: { fontSize: 12, color: '#6B7280', marginTop: 4 },
   section: { marginBottom: 32 },
   sectionTitle: { fontSize: 16, fontWeight: 600, color: '#111827', marginBottom: 12 },
-  tableWrap: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, overflow: 'hidden' },
-  statusDot: (active) => ({
-    display: 'inline-block',
-    width: 8,
-    height: 8,
-    borderRadius: '50%',
-    background: active ? '#10B981' : '#D1D5DB',
-    marginRight: 8,
-  }),
-  badge: (active) => ({
-    display: 'inline-block',
-    padding: '2px 8px',
-    borderRadius: 10,
-    fontSize: 11,
-    fontWeight: 600,
-    background: active ? '#D1FAE5' : '#F3F4F6',
-    color: active ? '#065F46' : '#6B7280',
-  }),
+  tableWrap: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, overflow: 'auto' },
   empty: { textAlign: 'center', padding: 48, color: '#9CA3AF', fontSize: 14 },
   hint: { fontSize: 12, color: '#9CA3AF', marginTop: 4 },
+  notice: { background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E', borderRadius: 12, padding: '12px 16px', fontSize: 13, marginBottom: 20 },
+  th: { cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' },
 };
+
+const COLUMNS = [
+  { key: 'name', label: 'Module', align: 'left' },
+  { key: 'impressions', label: 'Impressions' },
+  { key: 'clicks', label: 'Clicks' },
+  { key: 'ctr', label: 'Click rate' },
+  { key: 'conversions', label: 'Conversions' },
+  { key: 'cr', label: 'Conversion rate' },
+];
+
+const pct = (a, b) => (b > 0 ? (a / b) * 100 : 0);
 
 export default function AnalyticsPage() {
   const { modules, loading } = useModules();
   const [range, setRange] = useState('30');
   const [events, setEvents] = useState([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
+  const [error, setError] = useState('');
+  const [tracking, setTracking] = useState(null);
+  const [sort, setSort] = useState({ key: 'impressions', dir: -1 });
+
+  useEffect(() => {
+    apiFetch('settings').then((d) => setTracking(!!(d && d.analytics_enabled))).catch(() => setTracking(null));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     setLoadingEvents(true);
+    setError('');
     (async () => {
       try {
         const data = await apiFetch(`analytics?start=${daysAgo(Number(range))}&end=${daysAgo(0)}`);
         if (!cancelled) setEvents(Array.isArray(data) ? data : []);
-      } catch {
-        if (!cancelled) setEvents([]);
+      } catch (e) {
+        if (!cancelled) { setEvents([]); setError(e?.message || 'Could not load analytics.'); }
       } finally {
         if (!cancelled) setLoadingEvents(false);
       }
@@ -68,221 +72,169 @@ export default function AnalyticsPage() {
     return () => { cancelled = true; };
   }, [range]);
 
-  // Aggregate raw rows (module, event_type, total, event_date) per module.
-  const byModule = useMemo(() => {
-    const acc = {};
+  // Rows (module, event_type, total, event_date) → per module and per day.
+  const { byModule, byDay } = useMemo(() => {
+    const mods = {};
+    const days = {};
     events.forEach((row) => {
-      const id = row.module;
-      if (!acc[id]) acc[id] = { impressions: 0, clicks: 0, conversions: 0 };
       const n = Number(row.total) || 0;
-      if (row.event_type === 'impression') acc[id].impressions += n;
-      else if (row.event_type === 'click') acc[id].clicks += n;
-      else if (row.event_type === 'conversion') acc[id].conversions += n;
+      const t = row.event_type;
+      if (!mods[row.module]) mods[row.module] = { impressions: 0, clicks: 0, conversions: 0 };
+      if (!days[row.event_date]) days[row.event_date] = { impressions: 0, clicks: 0, conversions: 0 };
+      const key = t === 'impression' ? 'impressions' : t === 'click' ? 'clicks' : t === 'conversion' ? 'conversions' : null;
+      if (!key) return;
+      mods[row.module][key] += n;
+      days[row.event_date][key] += n;
     });
-    return acc;
+    return { byModule: mods, byDay: days };
   }, [events]);
 
-  const totals = useMemo(() => {
-    return Object.values(byModule).reduce(
-      (t, m) => ({
-        impressions: t.impressions + m.impressions,
-        clicks: t.clicks + m.clicks,
-        conversions: t.conversions + m.conversions,
-      }),
-      { impressions: 0, clicks: 0, conversions: 0 }
-    );
-  }, [byModule]);
+  const totals = useMemo(() => Object.values(byModule).reduce(
+    (t, m) => ({ impressions: t.impressions + m.impressions, clicks: t.clicks + m.clicks, conversions: t.conversions + m.conversions }),
+    { impressions: 0, clicks: 0, conversions: 0 }
+  ), [byModule]);
 
-  const hasData = totals.impressions > 0;
-  const fmt = (n) => new Intl.NumberFormat().format(n);
+  const rows = useMemo(() => {
+    const list = Object.entries(byModule).map(([id, m]) => ({
+      id,
+      name: modules.find((x) => x.id === id)?.name || id,
+      ...m,
+      ctr: pct(m.clicks, m.impressions),
+      cr: pct(m.conversions, m.impressions),
+    }));
+    return list.sort((a, b) => {
+      const va = a[sort.key]; const vb = b[sort.key];
+      return (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * sort.dir;
+    });
+  }, [byModule, modules, sort]);
 
-  const activeModules = modules.filter((m) => m.enabled);
-  const inactiveModules = modules.filter((m) => !m.enabled);
+  // Every day of the range, also the empty ones.
+  const series = useMemo(() => {
+    const out = [];
+    for (let i = Number(range); i >= 0; i--) {
+      const d = daysAgo(i);
+      out.push({ date: d, ...(byDay[d] || { impressions: 0, clicks: 0, conversions: 0 }) });
+    }
+    return out;
+  }, [byDay, range]);
 
-  const activeByCategory = {};
-  activeModules.forEach((m) => {
-    const cat = m.category || 'other';
-    if (!activeByCategory[cat]) activeByCategory[cat] = [];
-    activeByCategory[cat].push(m);
-  });
+  const fmt = (n) => new Intl.NumberFormat().format(Math.round(n));
+  const fmtPct = (n) => `${n.toFixed(n >= 10 || n === 0 ? 0 : 1)}%`;
+  const hasData = totals.impressions + totals.clicks + totals.conversions > 0;
+
+  const exportCsv = () => {
+    const head = ['module', 'impressions', 'clicks', 'click_rate_%', 'conversions', 'conversion_rate_%'];
+    const lines = rows.map((r) => [r.name, r.impressions, r.clicks, r.ctr.toFixed(2), r.conversions, r.cr.toFixed(2)]);
+    lines.push([]);
+    lines.push(['date', 'impressions', 'clicks', 'conversions']);
+    series.forEach((d) => lines.push([d.date, d.impressions, d.clicks, d.conversions]));
+    const csv = [head, ...lines].map((l) => l.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sales-booster-analytics-${daysAgo(Number(range))}_${daysAgo(0)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const maxDay = Math.max(1, ...series.map((d) => d.impressions));
+  const toggleSort = (key) => setSort((st) => ({ key, dir: st.key === key ? -st.dir : -1 }));
 
   return (
     <>
-      <PageHeader title="Analytics & Overview" description="Module impressions and plugin overview">
-        <select
-          className="wsb-select wsb-select--auto"
-          value={range}
-          onChange={(e) => setRange(e.target.value)}
-          style={{ minWidth: 150 }}
-        >
-          {RANGES.map((r) => (
-            <option key={r.id} value={r.id}>{r.label}</option>
-          ))}
-        </select>
+      <PageHeader title="Analytics" description="How shoppers see and use each module">
+        <div style={{ display: 'flex', gap: 8 }}>
+          <select className="wsb-select wsb-select--auto" value={range} onChange={(e) => setRange(e.target.value)} style={{ minWidth: 150 }} aria-label="Period">
+            {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+          </select>
+          <button type="button" className="wsb-btn" onClick={exportCsv} disabled={!hasData} data-wsb-export-csv>Export CSV</button>
+        </div>
       </PageHeader>
 
       <ContentArea>
-        {loading ? (
-          <div style={s.empty}>Loading...</div>
+        {tracking === false && (
+          <div style={s.notice} data-wsb-tracking-off>
+            Analytics recording is <strong>off</strong>, so no new data is collected.{' '}
+            <Link to="/settings">Turn it on in Settings</Link>.
+          </div>
+        )}
+        {error && <div style={{ ...s.notice, background: '#FEF2F2', borderColor: '#FECACA', color: '#991B1B' }}>{error}</div>}
+
+        {loading || loadingEvents ? (
+          <div style={s.empty}>Loading…</div>
         ) : (
           <>
-            {/* Summary Cards */}
-            <div style={s.grid}>
-              <div style={s.card}>
-                <div style={s.val}>{loadingEvents ? '—' : fmt(totals.impressions)}</div>
-                <div style={s.label}>Impressions</div>
-              </div>
-              <div style={s.card}>
-                <div style={{ ...s.val, color: '#10B981' }}>{activeModules.length}</div>
-                <div style={s.label}>Active Modules</div>
-              </div>
-              <div style={s.card}>
-                <div style={{ ...s.val, color: '#9CA3AF' }}>{inactiveModules.length}</div>
-                <div style={s.label}>Inactive Modules</div>
-              </div>
-              <div style={s.card}>
-                <div style={{ ...s.val, color: '#4F46E5' }}>
-                  {modules.length > 0 ? Math.round((activeModules.length / modules.length) * 100) : 0}%
-                </div>
-                <div style={s.label}>Activation Rate</div>
-              </div>
+            <div style={s.grid} data-wsb-analytics-totals>
+              <div style={s.card}><div style={s.val}>{fmt(totals.impressions)}</div><div style={s.label}>Impressions</div></div>
+              <div style={s.card}><div style={s.val}>{fmt(totals.clicks)}</div><div style={s.label}>Clicks</div></div>
+              <div style={s.card}><div style={{ ...s.val, color: '#4F46E5' }}>{fmtPct(pct(totals.clicks, totals.impressions))}</div><div style={s.label}>Click rate</div></div>
+              <div style={s.card}><div style={{ ...s.val, color: '#10B981' }}>{fmt(totals.conversions)}</div><div style={s.label}>Conversions</div></div>
+              <div style={s.card}><div style={{ ...s.val, color: '#10B981' }}>{fmtPct(pct(totals.conversions, totals.impressions))}</div><div style={s.label}>Conversion rate</div></div>
             </div>
 
-            {/* Impressions per module */}
-            <div style={s.section}>
-              <div style={s.sectionTitle}>Impressions per Module</div>
-              {loadingEvents ? (
-                <div style={s.empty}>Loading data...</div>
-              ) : !hasData ? (
-                <div style={s.empty}>
-                  No data recorded yet for this period.
-                  <div style={s.hint}>
-                    Impressions are recorded when a module actually renders on a product page.
-                    Make sure “Analytics” is enabled in Settings.
+            {!hasData ? (
+              <div style={{ ...s.tableWrap, ...s.empty }}>
+                No data for this period yet.
+                <div style={s.hint}>Data appears as shoppers visit product pages where modules are shown.</div>
+              </div>
+            ) : (
+              <>
+                <div style={s.section}>
+                  <div style={s.sectionTitle}>Daily impressions</div>
+                  <div style={{ ...s.tableWrap, padding: '16px 16px 8px' }}>
+                    <svg viewBox={`0 0 ${series.length * 10} 100`} preserveAspectRatio="none" style={{ width: '100%', height: 140, display: 'block' }} role="img" aria-label="Impressions per day">
+                      {series.map((d, i) => {
+                        const h = (d.impressions / maxDay) * 92;
+                        return <rect key={d.date} x={i * 10 + 1} y={100 - h} width={8} height={h} fill="#6366F1" rx="1"><title>{`${d.date}: ${fmt(d.impressions)} impressions, ${fmt(d.clicks)} clicks, ${fmt(d.conversions)} conversions`}</title></rect>;
+                      })}
+                    </svg>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9CA3AF', marginTop: 4 }}>
+                      <span>{series[0]?.date}</span><span>{series[series.length - 1]?.date}</span>
+                    </div>
                   </div>
                 </div>
-              ) : (
-                <div style={s.tableWrap}>
-                  <table className="wsb-table">
-                    <thead>
-                      <tr>
-                        <th>Module</th>
-                        <th style={{ textAlign: 'right' }}>Impressions</th>
-                        <th style={{ width: '40%' }}>Share</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(byModule)
-                        .sort((a, b) => b[1].impressions - a[1].impressions)
-                        .map(([id, m]) => {
-                          const mod = modules.find((x) => x.id === id);
-                          const pct = totals.impressions
-                            ? Math.round((m.impressions / totals.impressions) * 100)
-                            : 0;
-                          return (
-                            <tr key={id}>
-                              <td style={{ fontWeight: 500 }}>{mod?.name || id}</td>
-                              <td style={{ textAlign: 'right' }}>{fmt(m.impressions)}</td>
-                              <td>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                  <div style={{ flex: 1, height: 6, background: '#F3F4F6', borderRadius: 3, overflow: 'hidden' }}>
-                                    <div style={{ width: `${pct}%`, height: '100%', background: '#6366F1' }} />
-                                  </div>
-                                  <span style={{ fontSize: 12, color: '#6B7280', minWidth: 32 }}>{pct}%</span>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
 
-            {/* Active Modules by Category */}
-            <div style={s.section}>
-              <div style={s.sectionTitle}>Active Modules by Category</div>
-              {Object.keys(activeByCategory).length === 0 ? (
-                <div style={s.empty}>No modules are active. Enable modules from the Dashboard.</div>
-              ) : (
-                <div style={s.tableWrap}>
-                  <table className="wsb-table">
-                    <thead>
-                      <tr>
-                        <th>Category</th>
-                        <th>Active Modules</th>
-                        <th>Count</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(activeByCategory).map(([catId, mods]) => {
-                        const cat = MODULE_CATEGORIES[catId];
-                        return (
-                          <tr key={catId}>
-                            <td style={{ fontWeight: 600 }}>{cat?.label || catId}</td>
-                            <td>
-                              {mods.map((m) => (
-                                <span key={m.id} style={{ ...s.badge(true), marginRight: 4, marginBottom: 2 }}>
-                                  {m.name}
-                                </span>
-                              ))}
-                            </td>
-                            <td>{mods.length}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-
-            {/* All Modules Status */}
-            <div style={s.section}>
-              <div style={s.sectionTitle}>All Modules Status</div>
-              <div style={s.tableWrap}>
-                <table className="wsb-table">
-                  <thead>
-                    <tr>
-                      <th>Module</th>
-                      <th>Category</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {modules.map((m) => {
-                      const catInfo = MODULE_CATEGORIES[m.category];
-                      return (
-                        <tr key={m.id}>
-                          <td>
-                            <span style={s.statusDot(m.enabled)} />
-                            <span style={{ fontWeight: 500 }}>{m.name}</span>
-                          </td>
-                          <td style={{ color: '#6B7280', fontSize: 13 }}>{catInfo?.label || m.category}</td>
-                          <td>
-                            <span style={s.badge(m.enabled)}>
-                              {m.enabled ? 'Active' : 'Inactive'}
-                            </span>
-                          </td>
+                <div style={s.section}>
+                  <div style={s.sectionTitle}>By module</div>
+                  <div style={s.tableWrap}>
+                    <table className="wsb-table" data-wsb-analytics-table>
+                      <thead>
+                        <tr>
+                          {COLUMNS.map((c) => (
+                            <th key={c.key} style={{ ...s.th, textAlign: c.align || 'right' }} onClick={() => toggleSort(c.key)} aria-sort={sort.key === c.key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}>
+                              {c.label}{sort.key === c.key ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}
+                            </th>
+                          ))}
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                      </thead>
+                      <tbody>
+                        {rows.map((r) => (
+                          <tr key={r.id}>
+                            <td style={{ fontWeight: 500 }}><Link to={`/module/${r.id}`}>{r.name}</Link></td>
+                            <td style={{ textAlign: 'right' }}>{fmt(r.impressions)}</td>
+                            <td style={{ textAlign: 'right' }}>{fmt(r.clicks)}</td>
+                            <td style={{ textAlign: 'right' }}>{fmtPct(r.ctr)}</td>
+                            <td style={{ textAlign: 'right' }}>{fmt(r.conversions)}</td>
+                            <td style={{ textAlign: 'right' }}>{fmtPct(r.cr)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
 
-            {/* Info about tracking */}
             <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px', fontSize: 13, color: '#6B7280' }}>
-              <strong style={{ color: '#374151' }}>How impressions are recorded</strong>
-              <p style={{ margin: '6px 0 0' }}>
-                An impression is counted once per module per product on each page view where the
-                module actually renders — modules hidden by their display rules are not counted.
-                Events are buffered in memory and written in a single query after the response is
-                sent, so tracking adds nothing to page load time. Data older than the retention
-                period set in Settings is purged weekly.
-              </p>
+              <strong style={{ color: '#374151' }}>How it is measured</strong>
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                <li><strong>Impression</strong>: a module shown on a product page view (counted by the shopper's browser, so pages served from a page cache count too; modules hidden by their rules are not counted).</li>
+                <li><strong>Click</strong>: the first interaction with a module's button, link or option on that page.</li>
+                <li><strong>Conversion</strong>: an order that contains a product whose page showed the module (the last 5 products the shopper viewed).</li>
+                <li>Recording sends one small request per page after it loads and never slows the page down. Data older than the retention period in Settings is deleted automatically.</li>
+              </ul>
             </div>
           </>
         )}

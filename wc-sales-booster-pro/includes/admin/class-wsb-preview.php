@@ -101,9 +101,22 @@ class WSB_Preview {
 	 * @param WC_Product $product   Sample product.
 	 * @return array {html, demo}
 	 */
-	public static function render( string $module_id, $instance, array $config, $product ): array {
+	public static function render( string $module_id, $instance, array $config, $product, $variation = null, bool $variation_demo = true ): array {
 		$spec = self::demo_specs()[ $module_id ] ?? array();
 		$demo = false;
+		$var_filters = array();
+
+		// Variable product: the demo state goes on the selected variation.
+		// Modules load variations fresh from the store, so the state is
+		// served through WooCommerce's getter filters for that one variation
+		// (still nothing is saved). The parent keeps product-wide state only.
+		if ( $variation instanceof WC_Product_Variation && ! empty( $spec['product'] ) ) {
+			if ( $variation_demo ) {
+				$var_filters = self::variation_state( $variation, $spec['product'] );
+				$demo        = (bool) $var_filters || $demo;
+			}
+			$spec['product'] = array_intersect_key( $spec['product'], array( 'total_sales' => 1 ) );
+		}
 
 		// ── Product state ─────────────────────────────────────────
 		// Mutated in memory only. save() is never called, so the store is
@@ -128,6 +141,19 @@ class WSB_Preview {
 
 		// ── Temporary data providers ──────────────────────────────
 		$filters = array();
+
+		// Free-shipping copy (offer bar, guarantee box, USP bar): a store
+		// without a free-shipping method previews with a sample minimum.
+		if ( in_array( $module_id, array( 'offer_bar', 'guarantee_box', 'usp_bar' ), true ) ) {
+			require_once WSB_PLUGIN_DIR . 'includes/modules/guarantee-box/class-module.php';
+			remove_all_filters( 'wsb/free_shipping_min' );
+			if ( null === WSB_Module_Guarantee_Box::free_shipping_min() ) {
+				$cb = static function ( $min ) { return null === $min ? 50.0 : $min; };
+				add_filter( 'wsb/free_shipping_min', $cb );
+				$filters[] = array( 'wsb/free_shipping_min', $cb );
+				$demo      = true;
+			}
+		}
 
 		// Sales Counter: a product without sales previews with a sample figure.
 		if ( 'sales_counter' === $module_id ) {
@@ -290,12 +316,68 @@ class WSB_Preview {
 		}
 		$html = (string) ob_get_clean();
 
+		// What WooCommerce's variation form hands to scripts when this
+		// variation is chosen (the preview replays that event).
+		$event = null;
+		if ( $variation instanceof WC_Product_Variation ) {
+			$fresh = wc_get_product( $variation->get_id() );
+			$data  = $fresh ? $product->get_available_variation( $fresh ) : null;
+			$event = is_array( $data ) ? $data : null;
+		}
+
 		self::remove_filters( $filters );
+		self::remove_filters( $var_filters );
 
 		return array(
-			'html' => $html,
-			'demo' => $demo && '' !== trim( $html ),
+			'html'            => $html,
+			'demo'            => $demo && '' !== trim( $html ),
+			'variation_event' => $event,
 		);
+	}
+
+	/**
+	 * Serve a demo state for one variation through WooCommerce's getter
+	 * filters (in memory, for this request only).
+	 *
+	 * @return array Filters added, for remove_filters().
+	 */
+	private static function variation_state( WC_Product_Variation $variation, array $state ): array {
+		$vid     = $variation->get_id();
+		$filters = array();
+		$on      = static function ( string $hook, callable $value, int $args = 2 ) use ( &$filters, $vid ) {
+			$cb = static function ( $current, $obj = null ) use ( $value, $vid ) {
+				return ( $obj instanceof WC_Product && $obj->get_id() === $vid ) ? $value( $current, $obj ) : $current;
+			};
+			add_filter( $hook, $cb, 99, $args );
+			$filters[] = array( $hook, $cb, 99 );
+		};
+
+		if ( ! empty( $state['out_of_stock'] ) && $variation->is_in_stock() ) {
+			$on( 'woocommerce_product_variation_get_stock_status', static function () { return 'outofstock'; } );
+			$on( 'woocommerce_product_variation_get_stock_quantity', static function () { return 0; } );
+		}
+		if ( ! empty( $state['manage_stock'] ) || isset( $state['stock'] ) ) {
+			$qty     = $variation->managing_stock() ? (int) $variation->get_stock_quantity() : null;
+			$want    = (int) ( $state['stock'] ?? 3 );
+			$use_qty = null === $qty || $qty > $want || $qty <= 0 ? $want : $qty;
+			$on( 'woocommerce_product_variation_get_manage_stock', static function () { return true; } );
+			$on( 'woocommerce_product_variation_get_stock_quantity', static function () use ( $use_qty ) { return $use_qty; } );
+			$on( 'woocommerce_product_variation_get_stock_status', static function () { return 'instock'; } );
+		}
+		if ( ! empty( $state['sale'] ) && ! $variation->is_on_sale() ) {
+			$regular = (float) $variation->get_regular_price() ?: 49.0;
+			$sale    = (string) round( $regular * 0.7, 2 );
+			$on( 'woocommerce_product_variation_get_sale_price', static function () use ( $sale ) { return $sale; } );
+			$on( 'woocommerce_product_variation_get_price', static function () use ( $sale ) { return $sale; } );
+			// Price ranges / savings read the variation prices list.
+			$on( 'woocommerce_variation_prices_sale_price', static function () use ( $sale ) { return $sale; }, 2 );
+			$on( 'woocommerce_variation_prices_price', static function () use ( $sale ) { return $sale; }, 2 );
+		}
+		if ( ! empty( $state['sale_to'] ) && ! $variation->get_date_on_sale_to() ) {
+			$to = new WC_DateTime( '@' . (int) $state['sale_to'] );
+			$on( 'woocommerce_product_variation_get_date_on_sale_to', static function () use ( $to ) { return $to; } );
+		}
+		return $filters;
 	}
 
 	/**
@@ -377,7 +459,7 @@ class WSB_Preview {
 	 */
 	private static function remove_filters( array $filters ): void {
 		foreach ( $filters as $f ) {
-			remove_filter( $f[0], $f[1] );
+			remove_filter( $f[0], $f[1], $f[2] ?? 10 );
 		}
 	}
 }

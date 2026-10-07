@@ -323,6 +323,13 @@ class WSB_Rest_API {
         $body = $request->get_json_params();
         $body = is_array( $body ) ? $body : array();
 
+        // WooCommerce does not load the cart, session and customer on REST
+        // requests (with pretty permalinks); several modules read them while
+        // rendering (the Added-to-Cart popup failed with a fatal error).
+        if ( function_exists( 'wc_load_cart' ) && function_exists( 'WC' ) && null === WC()->cart ) {
+            wc_load_cart();
+        }
+
         // Merge the unsaved editor state over the stored config so the preview
         // reflects what the operator is looking at, not what is on disk.
         $config = array_merge(
@@ -331,6 +338,17 @@ class WSB_Rest_API {
         );
 
         $product = $this->get_preview_product( $body['preview_product_id'] ?? 0, $id );
+
+        // A variation picked directly previews its product with it selected.
+        $variation = null;
+        if ( $product && $product->is_type( 'variation' ) ) {
+            $variation = $product;
+            $product   = wc_get_product( $product->get_parent_id() );
+        }
+        $chosen = (bool) $variation || (int) ( $body['preview_variation_id'] ?? 0 ) > 0;
+        if ( $product && $product->is_type( 'variable' ) && ! $variation ) {
+            $variation = $this->get_preview_variation( $product, (int) ( $body['preview_variation_id'] ?? 0 ), $id );
+        }
 
         if ( ! $product ) {
             return new WP_REST_Response( array(
@@ -355,7 +373,9 @@ class WSB_Rest_API {
             // Rendered inside a demo context so the block is always visible —
             // see WSB_Preview for why the storefront's "stay quiet when there
             // is nothing to say" behaviour is deliberately suspended here.
-            $result = WSB_Preview::render( $id, $instance, $config, $product );
+            // A variation the operator chose shows its real state; one the
+            // preview picked gets the demo state that shows the module.
+            $result = WSB_Preview::render( $id, $instance, $config, $product, $variation, ! $chosen );
         } catch ( \Throwable $e ) {
             $GLOBALS['product'] = $previous;
             return new WP_REST_Response( array(
@@ -388,10 +408,57 @@ class WSB_Rest_API {
             'demo'    => $demo,
             'reason'  => '' === trim( $html ) ? 'empty' : '',
             'product' => array(
-                'id'   => $product->get_id(),
-                'name' => $product->get_name(),
+                'id'    => $product->get_id(),
+                'name'  => html_entity_decode( wp_strip_all_tags( $product->get_name() ), ENT_QUOTES, 'UTF-8' ),
+                'type'  => $product->get_type(),
+                'image' => wp_get_attachment_image_url( $product->get_image_id(), 'thumbnail' ) ?: '',
             ),
+            // Variable product: the variation the preview selects, and the
+            // data WooCommerce's variation form would hand to the scripts.
+            'variation'       => $variation ? array(
+                'id'    => $variation->get_id(),
+                'label' => html_entity_decode( wp_strip_all_tags( wc_get_formatted_variation( $variation, true, false, false ) ), ENT_QUOTES, 'UTF-8' ),
+            ) : null,
+            'variation_event' => $result['variation_event'] ?? null,
+            // Added-to-Cart popup: the item the preview "adds", so the popup
+            // can be shown open as a shopper would see it.
+            'added_item'      => 'added_to_cart_popup' === $id && class_exists( 'WSB_Module_Added_To_Cart_Popup' )
+                ? WSB_Module_Added_To_Cart_Popup::describe_item( array( 'data' => $variation ?: $product, 'quantity' => 1, 'key' => 'preview', 'product_id' => $product->get_id(), 'variation_id' => $variation ? $variation->get_id() : 0 ) )
+                : null,
+            'jquery_url'      => $variation ? includes_url( 'js/jquery/jquery.min.js' ) : '',
         ), 200 );
+    }
+
+    /**
+     * The variation a variable product is previewed with: the one asked for
+     * (-1 = none, the product as first shown), else the one that best shows
+     * the module (an out-of-stock one for Back in Stock, a stock-tracked one
+     * for the Stock Indicator, one on sale where savings matter).
+     */
+    private function get_preview_variation( WC_Product $product, int $requested, string $module_id ) {
+        if ( -1 === $requested ) return null;
+        $children = array_slice( $product->get_children(), 0, 100 );
+        if ( $requested && in_array( $requested, $children, true ) ) {
+            return wc_get_product( $requested );
+        }
+        $vars = array_values( array_filter( array_map( 'wc_get_product', $children ) ) );
+        if ( ! $vars ) return null;
+        $pick = static function ( callable $test ) use ( $vars ) {
+            foreach ( $vars as $v ) { if ( $test( $v ) ) return $v; }
+            return null;
+        };
+        switch ( $module_id ) {
+            case 'back_in_stock':
+                return $pick( static function ( $v ) { return ! $v->is_in_stock(); } ) ?: $vars[0];
+            case 'stock_indicator':
+                return $pick( static function ( $v ) { return $v->managing_stock() && $v->is_in_stock(); } ) ?: $vars[0];
+            case 'savings_calculator':
+            case 'countdown_timer':
+            case 'urgency_escalator':
+                return $pick( static function ( $v ) { return $v->is_on_sale() && $v->is_in_stock(); } ) ?: ( $pick( static function ( $v ) { return $v->is_in_stock(); } ) ?: $vars[0] );
+            default:
+                return $pick( static function ( $v ) { return $v->is_in_stock(); } ) ?: $vars[0];
+        }
     }
 
     /**
@@ -610,7 +677,62 @@ class WSB_Rest_API {
             }
         }
 
+        $health['checks'] = $this->health_checks( $health );
+
         return new WP_REST_Response( $health, 200 );
+    }
+
+    /**
+     * Practical checks with a status (ok / warn / info) and what to do.
+     */
+    private function health_checks( array $h ): array {
+        $out = array();
+        $add = static function ( $label, $status, $detail ) use ( &$out ) {
+            $out[] = array( 'label' => $label, 'status' => $status, 'detail' => $detail );
+        };
+
+        $add( 'Plugin tables', $h['tables_ok'] ? 'ok' : 'warn', $h['tables_ok'] ? 'All 3 tables exist.' : 'Some tables are missing: deactivate and reactivate the plugin to create them.' );
+
+        $plain = '' === (string) get_option( 'permalink_structure' );
+        $add( 'Permalinks', $plain ? 'info' : 'ok', $plain ? 'Plain permalinks: the plugin works, but "Post name" permalinks (Settings → Permalinks) are better for SEO and caching.' : 'Pretty permalinks.' );
+
+        // Scheduled tasks: overdue by more than an hour means WP-Cron is not running.
+        $overdue = array();
+        foreach ( (array) _get_cron_array() as $ts => $hooks ) {
+            foreach ( array_keys( (array) $hooks ) as $hook ) {
+                if ( 0 === strpos( (string) $hook, 'wsb_' ) && (int) $ts < time() - HOUR_IN_SECONDS ) $overdue[] = $hook;
+            }
+        }
+        $scheduled = 0;
+        foreach ( array( 'wsb_recalculate_best_sellers', 'wsb_recalculate_satisfaction', 'wsb_cleanup_analytics', 'wsb_cleanup_coupon_clips', 'wsb_cleanup_waitlist', 'wsb_check_flash_sales' ) as $hook ) {
+            if ( wp_next_scheduled( $hook ) ) $scheduled++;
+        }
+        if ( $scheduled < 6 ) {
+            $add( 'Scheduled tasks', 'warn', sprintf( '%d of 6 tasks are scheduled. Deactivate and reactivate the plugin to schedule them again.', $scheduled ) );
+        } elseif ( $overdue ) {
+            $add( 'Scheduled tasks', 'warn', 'Some tasks are overdue (' . implode( ', ', array_unique( $overdue ) ) . '). WP-Cron is not running: if DISABLE_WP_CRON is set, add a server cron job that calls wp-cron.php every 5–15 minutes.' );
+        } else {
+            $add( 'Scheduled tasks', 'ok', defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? 'All 6 scheduled and running (server cron).' : 'All 6 scheduled and running.' );
+        }
+
+        $dir = class_exists( 'WSB_Asset_Manager' ) ? WSB_Asset_Manager::cache_dir() : '';
+        $add( 'Cache folder', $dir ? 'ok' : 'warn', $dir ? 'uploads/wsb-cache is writable (critical CSS is cached as a file).' : 'uploads/wsb-cache cannot be written: critical CSS is rebuilt on every page. Make the uploads folder writable.' );
+
+        $add( 'Object cache', $h['object_cache'] ? 'ok' : 'info', $h['object_cache'] ? 'Persistent object cache detected.' : 'No persistent object cache (Redis / Memcached). Optional; it makes cached data faster.' );
+
+        $g = json_decode( (string) get_option( 'wsb_global_settings', '{}' ), true );
+        $add( 'Analytics', ! empty( $g['analytics_enabled'] ) ? 'ok' : 'info', ! empty( $g['analytics_enabled'] ) ? 'Recording impressions, clicks and conversions.' : 'Recording is off (Settings → Analytics).' );
+
+        $cf = ! empty( $_SERVER['HTTP_CF_RAY'] ) || ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] );
+        if ( $cf ) {
+            $real = class_exists( 'WSB_Ajax_Handler' ) ? WSB_Ajax_Handler::client_ip() : '';
+            $add( 'Cloudflare', 'ok', 'Cloudflare detected: rate limits use the real visitor IP' . ( $real ? ' (yours: ' . $real . ')' : '' ) . '.' );
+        }
+
+        $ssl = is_ssl();
+        $add( 'HTTPS', $ssl ? 'ok' : 'warn', $ssl ? 'The site is served over HTTPS.' : 'The site is not on HTTPS: security seals and "encrypted checkout" claims are hidden automatically.' );
+
+        return $out;
     }
 
     /**
@@ -640,51 +762,107 @@ class WSB_Rest_API {
     // ─── Product Search ──────────────────────────────────
 
     public function search_products( WP_REST_Request $request ): WP_REST_Response {
-        $query = sanitize_text_field( $request->get_param( 'q' ) ?: '' );
+        $query = trim( sanitize_text_field( (string) ( $request->get_param( 'q' ) ?: '' ) ) );
         $ids   = $request->get_param( 'ids' );
+        $limit = min( 50, max( 1, absint( $request->get_param( 'limit' ) ?: 20 ) ) );
+
+        // Variations of one variable product (preview variation picker).
+        $of = absint( $request->get_param( 'variations_of' ) );
+        if ( $of ) {
+            $parent = wc_get_product( $of );
+            return new WP_REST_Response( $parent && $parent->is_type( 'variable' ) ? $this->product_variations( $parent ) : array(), 200 );
+        }
 
         // Lookup by specific IDs (for loading selected products by ID).
         if ( $ids ) {
-            $id_list = array_filter( array_map( 'absint', explode( ',', $ids ) ) );
             $results = array();
-            foreach ( $id_list as $pid ) {
+            foreach ( array_slice( array_filter( array_map( 'absint', explode( ',', (string) $ids ) ) ), 0, 100 ) as $pid ) {
                 $p = wc_get_product( $pid );
-                if ( $p ) {
-                    $results[] = array(
-                        'id'    => $p->get_id(),
-                        'name'  => $p->get_name(),
-                        'price' => $p->get_price(),
-                        'image' => wp_get_attachment_image_url( $p->get_image_id(), 'thumbnail' ),
-                    );
-                }
+                if ( $p ) $results[] = $this->product_summary( $p );
             }
             return new WP_REST_Response( $results, 200 );
         }
 
-        // Text search — require at least a query to avoid returning all products.
-        if ( empty( $query ) ) {
-            return new WP_REST_Response( array(), 200 );
+        // No text: the latest products, so a list is there to pick from.
+        if ( '' === $query ) {
+            $found = wc_get_products( array( 'limit' => $limit, 'status' => 'publish', 'type' => array( 'simple', 'variable', 'grouped', 'external' ), 'orderby' => 'date', 'order' => 'DESC', 'return' => 'ids' ) );
+        } else {
+            // Name, content, SKU — of the product or of any of its variations
+            // (WooCommerce's own admin product search) — and the ID.
+            $found = array();
+            if ( ctype_digit( $query ) && wc_get_product( (int) $query ) ) {
+                $found[] = (int) $query;
+            }
+            $store = WC_Data_Store::load( 'product' );
+            $hits  = (array) $store->search_products( wc_clean( $query ), '', true, false, $limit * 2 );
+            // Accent-insensitive fallback ("basica" finds "Básica") for
+            // databases whose collation does not do it already.
+            if ( ! $hits ) {
+                global $wpdb;
+                $needle = remove_accents( mb_strtolower( $query ) );
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+                foreach ( (array) $wpdb->get_results( "SELECT ID, post_title FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status IN ('publish','private') ORDER BY ID DESC LIMIT 2000" ) as $row ) {
+                    if ( false !== strpos( remove_accents( mb_strtolower( $row->post_title ) ), $needle ) ) $hits[] = (int) $row->ID;
+                    if ( count( $hits ) >= $limit ) break;
+                }
+            }
+            foreach ( $hits as $hit ) {
+                $p = wc_get_product( $hit );
+                if ( ! $p ) continue;
+                $found[] = $p->get_parent_id() ?: $p->get_id(); // a variation's SKU finds its product
+            }
+            $found = array_slice( array_values( array_unique( array_filter( $found ) ) ), 0, $limit );
         }
-
-        $products = wc_get_products( array(
-            'limit'  => 20,
-            'status' => 'publish',
-            'return' => 'objects',
-            's'      => $query,
-        ) );
 
         $results = array();
+        foreach ( $found as $pid ) {
+            $p = wc_get_product( $pid );
+            if ( $p && in_array( $p->get_status(), array( 'publish', 'private' ), true ) ) $results[] = $this->product_summary( $p );
+        }
+        return new WP_REST_Response( $results, 200 );
+    }
 
-        foreach ( $products as $p ) {
-            $results[] = array(
-                'id'    => $p->get_id(),
-                'name'  => $p->get_name(),
-                'price' => $p->get_price(),
-                'image' => wp_get_attachment_image_url( $p->get_image_id(), 'thumbnail' ),
+    /** Product row for pickers. */
+    private function product_summary( WC_Product $p ): array {
+        return array(
+            'id'           => $p->get_id(),
+            'name'         => html_entity_decode( wp_strip_all_tags( $p->get_name() ), ENT_QUOTES, 'UTF-8' ),
+            'type'         => $p->get_type(),
+            'sku'          => (string) $p->get_sku(),
+            'price'        => $p->get_price(),
+            'price_text'   => self::price_text( $p ),
+            'stock_status' => $p->get_stock_status(),
+            'on_sale'      => $p->is_on_sale(),
+            'variations'   => $p->is_type( 'variable' ) ? count( $p->get_children() ) : 0,
+            'image'        => wp_get_attachment_image_url( $p->get_image_id(), 'thumbnail' ) ?: '',
+        );
+    }
+
+    /** Price as plain text ("$20.00 → $15.00"), without screen-reader copy. */
+    private static function price_text( WC_Product $p ): string {
+        $html = preg_replace( '#<span class="screen-reader-text">.*?</span>#s', '', (string) $p->get_price_html() );
+        $html = str_replace( array( '</del>', '<ins' ), array( '</del> → ', '<ins' ), $html );
+        return trim( preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES, 'UTF-8' ) ) );
+    }
+
+    /** Variations of a variable product, labelled by their attributes. */
+    private function product_variations( WC_Product $parent ): array {
+        $out = array();
+        foreach ( array_slice( $parent->get_children(), 0, 100 ) as $vid ) {
+            $v = wc_get_product( $vid );
+            if ( ! $v ) continue;
+            $label = wc_get_formatted_variation( $v, true, false, false );
+            $out[] = array(
+                'id'           => $v->get_id(),
+                'label'        => html_entity_decode( wp_strip_all_tags( $label ?: '#' . $vid ), ENT_QUOTES, 'UTF-8' ),
+                'sku'          => (string) $v->get_sku(),
+                'price_text'   => self::price_text( $v ),
+                'stock_status' => $v->get_stock_status(),
+                'stock'        => $v->managing_stock() ? (int) $v->get_stock_quantity() : null,
+                'on_sale'      => $v->is_on_sale(),
             );
         }
-
-        return new WP_REST_Response( $results, 200 );
+        return $out;
     }
 
     // ─── Categories ──────────────────────────────────────
@@ -1232,19 +1410,25 @@ class WSB_Rest_API {
 
     private function sanitize_condition_group( array $group ): array {
         $clean = array();
-        $clean['relation'] = isset( $group['relation'] ) ? sanitize_text_field( $group['relation'] ) : 'OR';
+        $clean['relation'] = isset( $group['relation'] ) && 'AND' === strtoupper( (string) $group['relation'] ) ? 'AND' : 'OR';
 
         if ( isset( $group['groups'] ) && is_array( $group['groups'] ) ) {
             $clean['groups'] = array();
             foreach ( $group['groups'] as $g ) {
-                $clean['groups'][] = $this->sanitize_condition_group( $g );
+                if ( ! is_array( $g ) ) continue;
+                $sub = $this->sanitize_condition_group( $g );
+                // A group left without any complete condition is dropped.
+                if ( ! empty( $sub['rules'] ) || ! empty( $sub['groups'] ) ) {
+                    $clean['groups'][] = $sub;
+                }
             }
         }
 
         if ( isset( $group['rules'] ) && is_array( $group['rules'] ) ) {
             $clean['rules'] = array();
             foreach ( $group['rules'] as $rule ) {
-                if ( ! is_array( $rule ) ) {
+                // Conditions added in the builder but never filled in are not saved.
+                if ( ! is_array( $rule ) || '' === sanitize_key( $rule['type'] ?? '' ) ) {
                     continue;
                 }
                 $clean['rules'][] = array(

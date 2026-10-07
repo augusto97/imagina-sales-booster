@@ -254,8 +254,14 @@ export default function ModulePage() {
     const [saving, setSaving] = useState(false);
     const [ruleCategories, setRuleCategories] = useState([]);
     const [ruleTags, setRuleTags] = useState([]);
-    const [previewProductId, setPreviewProductId] = useState(0);
-    const [pickingProduct, setPickingProduct] = useState(false);
+    // Preview subject, kept across modules while the admin is open.
+    const [previewSel, setPreviewSel] = useState(() => {
+        try { return JSON.parse(sessionStorage.getItem('wsb_preview_sel')) || { productId: 0, variationId: 0 }; } catch { return { productId: 0, variationId: 0 }; }
+    });
+    const choosePreview = (sel) => {
+        setPreviewSel(sel);
+        try { sessionStorage.setItem('wsb_preview_sel', JSON.stringify(sel)); } catch { /* ignore */ }
+    };
 
     const moduleInfo = MODULES.find((m) => m.id === id);
     const schema = MODULE_SCHEMAS[id] || null;
@@ -592,7 +598,7 @@ export default function ModulePage() {
                                 const vt = ct.valueType;
                                 if (vt === 'boolean') {
                                     return (
-                                        <select className="wsb-select" value={String(rule.value ?? true)} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value === 'true' })}>
+                                        <select className="wsb-select" value={rule.value === false || rule.value === 'false' ? 'false' : 'true'} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: e.target.value === 'true' })}>
                                             <option value="true">Yes</option>
                                             <option value="false">No</option>
                                         </select>
@@ -740,7 +746,13 @@ export default function ModulePage() {
                                                             )}
                                                             <div style={s.ruleRow}>
                                                                 <select className="wsb-select" value={rule.type} style={{ flex: '0 0 170px' }}
-                                                                    onChange={e => updateRule(gi, ri, { type: e.target.value, value: '', operator: 'is' })}>
+                                                                    onChange={e => {
+                                                                        // Store the value the builder shows by default, so what is
+                                                                        // saved matches what the operator sees ("Yes", first option…).
+                                                                        const nt = CONDITION_TYPES.find(c => c.id === e.target.value);
+                                                                        const dv = !nt ? '' : nt.valueType === 'boolean' ? true : (nt.valueType === 'select' && nt.options && nt.options.length ? (typeof nt.options[0] === 'object' ? nt.options[0].value : nt.options[0]) : '');
+                                                                        updateRule(gi, ri, { type: e.target.value, value: dv, operator: (nt && nt.operators && nt.operators[0]) || 'is' });
+                                                                    }}>
                                                                     <option value="">Select condition...</option>
                                                                     {Object.entries(CONDITION_CATEGORIES).map(([catId, catLabel]) => (
                                                                         <optgroup key={catId} label={catLabel}>
@@ -803,23 +815,10 @@ export default function ModulePage() {
                           <ModulePreview
                             moduleId={id}
                             config={{ settings: config.settings || {}, design: config.design || {} }}
-                            productId={previewProductId}
-                            onPickProduct={() => setPickingProduct(true)}
+                            productId={previewSel.productId}
+                            variationId={previewSel.variationId}
+                            onSelect={choosePreview}
                           />
-                          {pickingProduct && (
-                            <div style={{ marginTop: 12 }}>
-                              <label style={s.label}>Preview with product</label>
-                              <ProductSearch
-                                value={previewProductId ? [previewProductId] : []}
-                                onChange={(ids) => {
-                                  setPreviewProductId(ids[ids.length - 1] || 0);
-                                  setPickingProduct(false);
-                                }}
-                                multiple={false}
-                              />
-                              <div style={s.hint}>Pick any product to see how this module renders for it.</div>
-                            </div>
-                          )}
                         </div>
                       )}
                     </div>
