@@ -78,10 +78,29 @@
         // WooCommerce fires these through jQuery, which native listeners never see.
         if ( window.jQuery ) {
             window.jQuery( document.body ).on(
-                'added_to_cart removed_from_cart updated_cart_totals wc_fragments_refreshed applied_coupon removed_coupon',
+                'added_to_cart removed_from_cart updated_cart_totals updated_wc_div updated_checkout wc_fragments_refreshed applied_coupon removed_coupon',
                 schedule
             );
         }
+        // Block cart / checkout: totals live in WooCommerce's data store.
+        var store = window.wp && wp.data && wp.data.select && document.querySelector( '.wp-block-woocommerce-cart, .wp-block-woocommerce-checkout' );
+        if ( store ) {
+            var last = null;
+            wp.data.subscribe( function () {
+                var cart = wp.data.select( 'wc/store/cart' );
+                var t = cart && cart.getCartTotals && cart.getCartTotals();
+                if ( ! t ) return;
+                var now = [ t.total_items, t.total_discount ].join( '|' );
+                if ( last !== null && now !== last ) schedule();
+                last = now;
+            } );
+        }
+
+        // A page served from a full-page cache carries the cart of whoever it
+        // was generated for: correct it for this shopper.
+        var filled = /(^|; )woocommerce_items_in_cart=[1-9]/.test( document.cookie );
+        if ( filled !== ( parseFloat( bars()[ 0 ].dataset.wsbFsbTotal ) > 0 ) ) schedule();
+
         // Sales Booster modules (popup add to cart, bundles, recommendations…).
         document.addEventListener( 'wsb:cart-updated', schedule );
 

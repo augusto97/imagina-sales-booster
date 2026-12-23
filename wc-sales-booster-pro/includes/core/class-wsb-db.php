@@ -34,7 +34,7 @@ class WSB_DB {
      * here on shutdown, so a page showing 12 modules costs one INSERT rather
      * than twelve.
      *
-     * @param array $events List of [module, product_id, event_type] tuples.
+     * @param array $events List of [module, product_id, event_type, amount?].
      * @return bool
      */
     public static function record_events_batch( array $events ): bool {
@@ -55,24 +55,25 @@ class WSB_DB {
             $product_id = isset( $event['product_id'] ) ? (int) $event['product_id'] : 0;
             $type       = isset( $event['event_type'] ) ? (string) $event['event_type'] : 'impression';
 
-            if ( '' === $module || ! in_array( $type, array( 'impression', 'click', 'conversion' ), true ) ) {
+            if ( '' === $module || ! in_array( $type, array( 'impression', 'click', 'conversion', 'direct', 'visit', 'order' ), true ) ) {
                 continue;
             }
 
-            $placeholders[] = '(%s, %d, %s, %s, 1)';
+            $placeholders[] = '(%s, %d, %s, %s, 1, %f)';
             $rows[]         = $module;
             $rows[]         = $product_id;
             $rows[]         = $type;
             $rows[]         = $date;
+            $rows[]         = (float) ( $event['amount'] ?? 0 );
         }
 
         if ( empty( $placeholders ) ) {
             return true;
         }
 
-        $sql = "INSERT INTO {$table} (module, product_id, event_type, event_date, count) VALUES "
+        $sql = "INSERT INTO {$table} (module, product_id, event_type, event_date, count, revenue) VALUES "
              . implode( ', ', $placeholders )
-             . ' ON DUPLICATE KEY UPDATE count = count + 1';
+             . ' ON DUPLICATE KEY UPDATE count = count + 1, revenue = revenue + VALUES(revenue)';
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
         return false !== $wpdb->query( $wpdb->prepare( $sql, ...$rows ) );
@@ -91,7 +92,7 @@ class WSB_DB {
         global $wpdb;
 
         $table = $wpdb->prefix . 'wsb_analytics';
-        $where = array( 'event_date BETWEEN %s AND %s' );
+        $where = array( 'event_date BETWEEN %s AND %s', "event_type NOT IN ('visit','order')" );
         $args  = array( $start_date, $end_date );
 
         if ( $module ) {
@@ -109,7 +110,7 @@ class WSB_DB {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
         return $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT module, event_type, SUM(count) as total, event_date
+                "SELECT module, event_type, SUM(count) as total, SUM(revenue) as revenue, event_date
                  FROM {$table}
                  WHERE {$where_sql}
                  GROUP BY module, event_type, event_date

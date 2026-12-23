@@ -1,0 +1,32 @@
+/* Quantity Discounts */
+.wsb-qd { color: var(--wsb-qd-text, #111827); clear: both; width: 100%; box-sizing: border-box; }
+.wsb-qd *, .wsb-qd *::before { box-sizing: border-box; }
+.wsb-qd__title { margin: 0 0 8px; font-weight: 600; font-size: 0.95em; }
+.wsb-qd__tiers { display: grid; gap: 8px; }
+.wsb-qd--cards .wsb-qd__tiers { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+
+.wsb-qd .wsb-qd__tier {
+    position: relative; display: flex; margin: 0; padding: 10px 12px; min-height: 44px; width: 100%;
+    background: var(--wsb-qd-bg, #fff); color: inherit; border: 1px solid var(--wsb-qd-border, #E5E7EB);
+    border-radius: var(--wsb-qd-radius, 8px); font: inherit; font-size: 14px; line-height: 1.35; text-align: left;
+    text-transform: none; letter-spacing: normal; box-shadow: none;
+}
+.wsb-qd button.wsb-qd__tier { cursor: pointer; }
+.wsb-qd button.wsb-qd__tier:hover { border-color: var(--wsb-qd-accent, #047857); background: var(--wsb-qd-bg, #fff); color: inherit; }
+.wsb-qd .wsb-qd__tier:focus-visible { outline: 2px solid var(--wsb-qd-accent, #047857); outline-offset: 2px; }
+.wsb-qd .wsb-qd__tier.wsb-qd__tier--active,
+.wsb-qd button.wsb-qd__tier--active:hover { background: var(--wsb-qd-active, #ECFDF5); border-color: var(--wsb-qd-accent, #047857); box-shadow: inset 0 0 0 1px var(--wsb-qd-accent, #047857); }
+
+.wsb-qd--cards .wsb-qd__tier { padding: 10px 6px; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px; }
+.wsb-qd--list .wsb-qd__tier, .wsb-qd--table .wsb-qd__tier { align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+.wsb-qd--table .wsb-qd__tiers { gap: 0; border: 1px solid var(--wsb-qd-border, #E5E7EB); border-radius: var(--wsb-qd-radius, 8px); overflow: hidden; }
+.wsb-qd--table .wsb-qd__tier { border-width: 0 0 1px; border-radius: 0; }
+.wsb-qd--table .wsb-qd__tier:last-child { border-bottom: 0; }
+
+.wsb-qd__qty { font-weight: 600; }
+.wsb-qd--list .wsb-qd__qty, .wsb-qd--table .wsb-qd__qty { flex: 1 1 auto; }
+.wsb-qd__save { color: var(--wsb-qd-accent, #047857); font-weight: 600; }
+.wsb-qd__unit { font-size: 13px; }
+.wsb-qd__unit[hidden] { display: none; }
+.wsb-qd__badge { font-size: 11px; font-weight: 600; line-height: 1; padding: 4px 8px; border-radius: 99px; background: var(--wsb-qd-accent, #047857); color: #fff; }
+.wsb-qd--cards .wsb-qd__badge { margin-top: 4px; }

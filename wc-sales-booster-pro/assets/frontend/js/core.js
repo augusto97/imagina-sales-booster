@@ -87,15 +87,17 @@
      *
      * @param {number|string} productId Product or variation ID.
      * @param {number}        [qty=1]   Quantity.
+     * @param {string}        [source]  Module whose button this is (sales attribution).
      * @returns {Promise<boolean>}
      */
-    WSB.addToCart = function (productId, qty) {
+    WSB.addToCart = function (productId, qty, source) {
         var url = (typeof wsbData !== 'undefined' && wsbData.wcAjaxUrl)
             ? wsbData.wcAjaxUrl.replace('%%endpoint%%', 'add_to_cart')
             : '/?wc-ajax=add_to_cart';
         var fd = new FormData();
         fd.append('product_id', productId);
         fd.append('quantity', qty || 1);
+        if (source) fd.append('wsb_src', source);
         return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
             .then(function (data) {
@@ -246,7 +248,30 @@
             while (queue.length) send(queue.splice(0, 40));
         }
 
+        /* A/B tests: count this visitor once in each test whose module is on
+           the page (shown or hidden), and remember it for the order. */
+        function joinTests() {
+            var tests = window.wsbAB;
+            if (!tests || !wsbData.modules) return;
+            var mine = ((WSB.getCookie && WSB.getCookie('wsb_ab')) || '').split('|').filter(function (c) {
+                var p = c.split('.');
+                var t = tests[wsbData.modules[p[0]]];
+                return t && t.s === p[1];
+            });
+            var events = [];
+            Object.keys(tests).forEach(function (m) {
+                var tag = wsbData.modules.indexOf(m) + '.' + tests[m].s + '.' + tests[m].h;
+                if (mine.indexOf(tag) > -1 || !document.querySelector('[data-wsb-module="' + m + '"]')) return;
+                mine.push(tag);
+                events.push({ m: m, t: 'visit', v: tests[m].s, h: tests[m].h });
+            });
+            if (!events.length) return;
+            document.cookie = 'wsb_ab=' + encodeURIComponent(mine.join('|')) + ';path=/;max-age=' + (90 * 86400) + ';SameSite=Lax';
+            send(events);
+        }
+
         function watch() {
+            joinTests();
             var els = document.querySelectorAll('[data-wsb-module]');
             if (!('IntersectionObserver' in window)) {
                 els.forEach(count);

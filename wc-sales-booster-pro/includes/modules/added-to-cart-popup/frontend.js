@@ -59,7 +59,8 @@
 
     function startAutoClose() {
         var duration = ( config.autoClose || 0 ) * 1000;
-        if ( ! duration || ! config.showAutoClose ) return;
+        // The cart view stays until closed: the shopper is working in it.
+        if ( ! duration || ! config.showAutoClose || popup.classList.contains( 'wsb-atc-popup--cart-view' ) ) return;
         var bar = popup.querySelector( '[data-wsb-atc-progress]' );
         if ( bar ) {
             bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth;
@@ -97,7 +98,7 @@
     }
 
     // Product names and prices are store data: built with DOM APIs, never HTML.
-    function itemRow( item ) {
+    function itemRow( item, editable ) {
         var row = document.createElement( 'div' );
         row.className = 'wsb-atc-popup__product';
 
@@ -119,7 +120,7 @@
         var nameEl = document.createElement( 'h4' );
         nameEl.className = 'wsb-atc-popup__name';
         nameEl.textContent = item.name || '';
-        if ( item.qty > 1 ) {
+        if ( item.qty > 1 && ! editable ) {
             var qtyEl = document.createElement( 'span' );
             qtyEl.className = 'wsb-atc-popup__qty';
             qtyEl.textContent = ' ×' + item.qty;
@@ -131,9 +132,65 @@
         priceEl.className = 'wsb-atc-popup__price';
         priceEl.textContent = item.price || '';
         details.appendChild( priceEl );
+        if ( editable && item.key ) details.appendChild( lineControls( item ) );
 
         row.appendChild( details );
         return row;
+    }
+
+    // Quantity and "remove" of a line in the cart view.
+    function lineControls( item ) {
+        var t   = config.labels || {};
+        var box = document.createElement( 'div' );
+        box.className = 'wsb-atc-popup__line';
+        function button( cls, text, label, qty, off ) {
+            var b = document.createElement( 'button' );
+            b.type = 'button';
+            b.className = cls;
+            b.textContent = text;
+            b.setAttribute( 'aria-label', ( label || '' ) + ': ' + item.name );
+            b.disabled = !! off;
+            b.addEventListener( 'click', function () { changeLine( item, qty, cls ); } );
+            box.appendChild( b );
+        }
+        if ( ! item.single ) {
+            button( 'wsb-atc-popup__step', '\u2212', t.less, item.qty - 1, item.qty <= 1 );
+            var n = document.createElement( 'span' );
+            n.className = 'wsb-atc-popup__line-qty';
+            n.textContent = item.qty;
+            box.appendChild( n );
+            button( 'wsb-atc-popup__step wsb-atc-popup__step--more', '+', t.more, item.qty + 1, item.max > 0 && item.qty >= item.max );
+        }
+        button( 'wsb-atc-popup__remove', t.remove || '\u00d7', t.remove, 0 );
+        return box;
+    }
+
+    function changeLine( item, qty, cls ) {
+        var list = popup.querySelector( '[data-wsb-atc-cart-list]' );
+        if ( list.getAttribute( 'aria-busy' ) === 'true' ) return;
+        list.setAttribute( 'aria-busy', 'true' );
+        stopAutoClose();
+        fetchCart( { line: item.key, qty: qty } ).then( function ( data ) {
+            fillCart( data );
+            setSummary( data );
+            // Keep keyboard users where they were.
+            var row = [].filter.call( list.children, function ( r ) { return r.dataset.key === item.key; } )[ 0 ];
+            var next = row && row.querySelector( '.' + cls.split( ' ' ).pop() + ':not([disabled])' );
+            ( next || popup.querySelector( '[data-wsb-atc-close]' ) ).focus( { preventScroll: true } );
+            announce( data );
+        } ).catch( function () {} ).then( function () { list.removeAttribute( 'aria-busy' ); } );
+    }
+
+    // Mini-carts and the other blocks follow the change.
+    function announce( data ) {
+        ownTrigger = true;
+        if ( window.jQuery ) {
+            window.jQuery.each( data.fragments || {}, function ( sel, html ) { window.jQuery( sel ).replaceWith( html ); } );
+            window.jQuery( document.body ).trigger( 'wc_fragments_loaded' );
+        }
+        document.body.dispatchEvent( new CustomEvent( 'wc-blocks_removed_from_cart', { bubbles: true, cancelable: true } ) );
+        document.dispatchEvent( new CustomEvent( 'wsb:cart-updated' ) );
+        ownTrigger = false;
     }
 
     function setSummary( data ) {
@@ -167,14 +224,16 @@
         showPopup();
     }
 
-    // "Cart" view: every line, opened from the floating button.
-    function showCart( data ) {
-        var added = popup.querySelector( '[data-wsb-atc-added]' );
+    function fillCart( data ) {
         var list  = popup.querySelector( '[data-wsb-atc-cart-list]' );
         if ( list ) {
             list.textContent = '';
             if ( data.items && data.items.length ) {
-                data.items.forEach( function ( item ) { list.appendChild( itemRow( item ) ); } );
+                data.items.forEach( function ( item ) {
+                    var row = itemRow( item, true );
+                    row.dataset.key = item.key || '';
+                    list.appendChild( row );
+                } );
             } else {
                 var empty = document.createElement( 'p' );
                 empty.className = 'wsb-atc-popup__empty';
@@ -183,15 +242,25 @@
             }
             list.hidden = false;
         }
+    }
+
+    // "Cart" view: every line, opened from the floating button.
+    function showCart( data ) {
+        var added = popup.querySelector( '[data-wsb-atc-added]' );
+        fillCart( data );
         if ( added ) added.hidden = true;
         setTitle( config.cartTitle );
         setSummary( data );
         showPopup();
     }
 
-    function fetchCart() {
+    function fetchCart( change ) {
         var fd = new FormData();
         fd.append( 'action', 'wsb_mini_cart' );
+        if ( change ) {
+            fd.append( 'line', change.line );
+            fd.append( 'qty', change.qty );
+        }
         if ( typeof wsbData !== 'undefined' && wsbData.nonce ) fd.append( 'nonce', wsbData.nonce );
         return fetch( ajaxUrl(), { method: 'POST', body: fd, credentials: 'same-origin' } )
             .then( function ( r ) { return r.json(); } )
@@ -463,6 +532,14 @@
         document.addEventListener( 'wsb:cart-updated', function () {
             if ( ! ownTrigger ) refreshFloatingCount();
         } );
+
+        // A page from a full-page cache carries another visitor's cart count.
+        var floatCount = document.querySelector( '[data-wsb-atc-float-count]' );
+        if ( floatCount ) {
+            var filled = /(^|; )woocommerce_items_in_cart=[1-9]/.test( document.cookie );
+            if ( ! filled ) updateFloatingCount( 0 );
+            else refreshFloatingCount();
+        }
 
         // FLOW 2: Floating cart button.
         var floatBtn = document.querySelector( '[data-wsb-atc-float-btn]' );

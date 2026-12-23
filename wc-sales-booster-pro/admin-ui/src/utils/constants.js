@@ -37,7 +37,7 @@ export const MODULE_CATEGORIES = {
 };
 
 /**
- * All 27 modules organized in 5 categories.
+ * All 31 modules organized in 5 categories.
  */
 export const MODULES = [
   // ── Urgency & Scarcity (5) ──
@@ -54,6 +54,7 @@ export const MODULES = [
   { id: 'best_seller_badge', name: 'Best Seller Badge', category: 'social', description: 'Auto-badge on top selling products.' },
   { id: 'satisfaction_rate', name: 'Satisfaction Rate', category: 'social', description: 'Transform star ratings into satisfaction percentage.' },
   { id: 'bought_together', name: 'Bought Together', category: 'social', description: 'Frequently bought together product suggestions.' },
+  { id: 'review_filters', name: 'Review Filters', category: 'social', description: 'Star breakdown, search and filters above the reviews.' },
 
   // ── Trust & Policies (5) ──
   { id: 'guarantee_box', name: 'Guarantee Box', category: 'trust', description: 'Visual block with icons showing store guarantees.' },
@@ -64,7 +65,8 @@ export const MODULES = [
 
   // ── Value & Shipping (5) ──
   { id: 'savings_calculator', name: 'Savings Calculator', category: 'value', description: 'Show savings amount and percentage on sale items.' },
-  { id: 'free_shipping_bar', name: 'Free Shipping Bar', category: 'value', description: 'Progress bar toward free shipping threshold.' },
+  { id: 'free_shipping_bar', name: 'Free Shipping Bar', category: 'value', description: 'Progress bar toward free shipping, on the product, the cart and the checkout.' },
+  { id: 'quantity_discounts', name: 'Quantity Discounts', category: 'value', description: 'Buy more, pay less per unit: "3 or more, save 15%".' },
   { id: 'delivery_estimator', name: 'Delivery Estimator', category: 'value', description: 'Estimated delivery date with live countdown.' },
   { id: 'usp_bar', name: 'USP Bar', category: 'value', description: 'Horizontal strip of product benefits with icons.' },
   { id: 'size_guide', name: 'Size Guide', category: 'value', description: 'Size guide and measurement tables (simple or advanced).' },
@@ -73,6 +75,8 @@ export const MODULES = [
   { id: 'sticky_add_to_cart', name: 'Sticky Add to Cart', category: 'conversion', description: 'Fixed bar with add to cart on scroll.' },
   { id: 'added_to_cart_popup', name: 'Added to Cart Popup', category: 'conversion', description: 'Modal/drawer after adding product to cart.' },
   { id: 'back_in_stock', name: 'Back in Stock', category: 'conversion', description: 'Email notification form for out-of-stock products.' },
+  { id: 'cart_addons', name: 'Cart Suggestions', category: 'conversion', description: 'Products to add with one click on the cart page.' },
+  { id: 'variation_swatches', name: 'Colour and Size Buttons', category: 'conversion', description: 'Colours, photos and sizes as buttons instead of menus.' },
   { id: 'personalized_recommendations', name: 'Recommendations', category: 'conversion', description: 'Personalized product recommendations with load more.' },
   { id: 'comparison_table', name: 'Comparison Table', category: 'conversion', description: 'Compare products side by side in a table.' },
   { id: 'product_video', name: 'Product Video', category: 'conversion', description: 'Embed YouTube, Vimeo, or MP4 video.' },

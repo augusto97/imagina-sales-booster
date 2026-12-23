@@ -9,6 +9,8 @@ import { apiFetch } from '../utils/api';
 import { MODULES, CONDITION_TYPES, CONDITION_CATEGORIES } from '../utils/constants';
 import { MODULE_SCHEMAS, POSITION_OPTIONS_MAP } from '../utils/moduleSchemas';
 import ProductSearch from '../components/ProductSearch';
+import ModuleExceptions from '../components/ModuleExceptions';
+import RowsField from '../components/RowsField';
 import ModulePreview from '../components/ModulePreview';
 import { __, ts } from '../i18n';
 
@@ -16,6 +18,7 @@ const MODULE_TABS = [
     { id: 'general', label: 'General' },
     { id: 'design', label: 'Design' },
     { id: 'rules', label: 'Rules' },
+    { id: 'exceptions', label: 'Exceptions' },
 ];
 
 const s = {
@@ -245,6 +248,10 @@ function FlashSalesManager({ addToast }) {
     );
 }
 
+// "12,34" → [12, 34], the same array while the text does not change.
+const idLists = {};
+const idList = (text) => (idLists[text] = idLists[text] || String(text || '').split(',').map((x) => parseInt(x, 10)).filter(Boolean));
+
 export default function ModulePage() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -361,7 +368,7 @@ export default function ModulePage() {
         const fid = `wsb-f-${field.key}`;
 
         if (field.type === 'info') {
-            return <div key={field.key} style={s.info}>{field.text}</div>;
+            return <div key={field.key} style={{ ...s.info, marginBottom: 16 }}>{field.text}</div>;
         }
 
         return (
@@ -437,6 +444,12 @@ export default function ModulePage() {
                                 </div>
                             );
                         })()}
+                        {field.type === 'rows' && (
+                            <RowsField field={field} value={Array.isArray(value) ? value : []} onChange={(v) => setValue(field.key, v)} />
+                        )}
+                        {field.type === 'products' && (
+                            <ProductSearch value={idList(value)} onChange={(ids) => setValue(field.key, ids.join(','))} />
+                        )}
                         {field.type === 'category_rules' && (
                             <CategoryRulesField value={value} onChange={(v) => setValue(field.key, v)} />
                         )}
@@ -448,6 +461,8 @@ export default function ModulePage() {
     };
 
     // ─── Render ──────────────────────────────────────
+
+    const wide = activeTab === 'rules' || activeTab === 'exceptions';
 
     if (!moduleInfo) {
         return (
@@ -473,13 +488,13 @@ export default function ModulePage() {
             </PageHeader>
 
             <ContentArea>
-                <Tabs tabs={MODULE_TABS} activeTab={activeTab} onChange={setActiveTab} />
+                <Tabs tabs={id === 'flash_sale_scheduler' ? MODULE_TABS.filter((t) => t.id !== 'exceptions') : MODULE_TABS} activeTab={activeTab} onChange={setActiveTab} />
 
                 {loading ? (
                     <div style={s.placeholder}>Loading configuration...</div>
                 ) : (
-                    <div className={activeTab === 'rules' ? undefined : 'wsb-config-split'}>
-                      <div style={activeTab === 'rules' ? s.form : undefined}>
+                    <div className={wide ? undefined : 'wsb-config-split'}>
+                      <div style={wide ? s.form : undefined}>
                         {/* ── GENERAL TAB ──────────────────────── */}
                         {activeTab === 'general' && (
                             <>
@@ -557,6 +572,11 @@ export default function ModulePage() {
                                     </div>
                                 )}
                             </>
+                        )}
+
+                        {activeTab === 'exceptions' && (
+                            <ModuleExceptions key={id} moduleId={id} schema={schema} categories={ruleCategories} addToast={addToast}
+                                renderField={(field, get, set) => renderField({ ...field, showWhen: undefined }, get, set)} moduleValue={getSetting} />
                         )}
 
                         {/* ── RULES TAB ───────────────────────── */}
@@ -814,7 +834,7 @@ export default function ModulePage() {
                         })()}
                       </div>
 
-                      {activeTab !== 'rules' && (
+                      {!wide && (
                         <div className="wsb-config-preview">
                           <ModulePreview
                             moduleId={id}

@@ -45,7 +45,8 @@ class WSB_Shortcodes {
 
 		foreach ( $registry as $module_id => $definition ) {
 			// Skip modules without a frontend hook (backend-only modules).
-			if ( empty( $definition['hook'] ) ) {
+			// …and those that live inside WooCommerce's own form or reviews.
+			if ( empty( $definition['hook'] ) || WSB_Module_Manager::INLINE_HOOK === $definition['hook'] ) {
 				continue;
 			}
 

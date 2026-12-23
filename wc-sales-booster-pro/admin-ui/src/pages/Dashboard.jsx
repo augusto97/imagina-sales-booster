@@ -5,6 +5,8 @@ import ModuleCard from '../components/ModuleCard';
 import { useModules } from '../hooks/useModules';
 import { useToast } from '../hooks/useToast';
 import { MODULE_CATEGORIES } from '../utils/constants';
+import { Link } from 'react-router-dom';
+import { money } from '../utils/money';
 import { apiFetch } from '../utils/api';
 
 const categoryOrder = [
@@ -122,6 +124,8 @@ export default function Dashboard() {
       rows.forEach((r) => {
         const m = (byModule[r.module] = byModule[r.module] || {});
         m[r.event_type] = (m[r.event_type] || 0) + Number(r.count ?? r.total ?? 0);
+        // Bought with the module's own button: each sale counts once.
+        if (r.event_type === 'direct') m.revenue = (m.revenue || 0) + Number(r.revenue || 0);
       });
       setStats(byModule);
     }).catch(() => {});
@@ -155,6 +159,7 @@ export default function Dashboard() {
     return groups;
   }, [filteredModules]);
 
+  const sales = Object.values(stats || {}).reduce((t, m) => t + (m.revenue || 0), 0);
   const activeCount = modules.filter((m) => m.enabled).length;
 
   const handleToggle = async (id, enabled) => {
@@ -198,7 +203,9 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description="Manage all conversion modules for your store" />
+      <PageHeader title="Dashboard" description="Manage all conversion modules for your store">
+        <Link to="/setup" className="wsb-btn wsb-btn--primary">Guided setup</Link>
+      </PageHeader>
       <ContentArea>
         <div style={styles.stats}>
           <div style={styles.statCard}>
@@ -213,6 +220,12 @@ export default function Dashboard() {
             <div style={styles.statValue}>{modules.length - activeCount}</div>
             <div style={styles.statLabel}>Inactive</div>
           </div>
+          {sales > 0 && (
+            <div style={styles.statCard}>
+              <div style={{ ...styles.statValue, color: '#047857' }}>{money(sales)}</div>
+              <div style={styles.statLabel}>Sold with the modules' buttons (30 days)</div>
+            </div>
+          )}
         </div>
 
         <div style={styles.filterBar}>

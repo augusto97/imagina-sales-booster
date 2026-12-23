@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import PageHeader from '../components/Layout/PageHeader';
 import ContentArea from '../components/Layout/ContentArea';
 import { useModules } from '../hooks/useModules';
+import AbTests from '../components/AbTests';
+import { money } from '../utils/money';
 import { apiFetch } from '../utils/api';
 import { __, ts, tx } from '../i18n';
 
@@ -19,7 +21,7 @@ function daysAgo(n) {
 }
 
 const s = {
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 16, marginBottom: 28 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 16, marginBottom: 28 },
   card: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px' },
   val: { fontSize: 26, fontWeight: 700, color: '#111827', lineHeight: 1.2 },
   label: { fontSize: 12, color: '#596070', marginTop: 4 },
@@ -39,6 +41,8 @@ const COLUMNS = [
   { key: 'ctr', label: 'Click rate' },
   { key: 'conversions', label: 'Conversions' },
   { key: 'cr', label: 'Conversion rate' },
+  { key: 'sales', label: 'Sales influenced' },
+  { key: 'direct', label: 'Direct sales' },
 ];
 
 const pct = (a, b) => (b > 0 ? (a / b) * 100 : 0);
@@ -80,8 +84,13 @@ export default function AnalyticsPage() {
     events.forEach((row) => {
       const n = Number(row.total) || 0;
       const t = row.event_type;
-      if (!mods[row.module]) mods[row.module] = { impressions: 0, clicks: 0, conversions: 0 };
-      if (!days[row.event_date]) days[row.event_date] = { impressions: 0, clicks: 0, conversions: 0 };
+      if (!mods[row.module]) mods[row.module] = { impressions: 0, clicks: 0, conversions: 0, sales: 0, direct: 0 };
+      if (!days[row.event_date]) days[row.event_date] = { impressions: 0, clicks: 0, conversions: 0, sales: 0, direct: 0 };
+      const sum = t === 'conversion' ? 'sales' : t === 'direct' ? 'direct' : null;
+      if (sum) {
+        mods[row.module][sum] += Number(row.revenue) || 0;
+        days[row.event_date][sum] += Number(row.revenue) || 0;
+      }
       const key = t === 'impression' ? 'impressions' : t === 'click' ? 'clicks' : t === 'conversion' ? 'conversions' : null;
       if (!key) return;
       mods[row.module][key] += n;
@@ -91,8 +100,8 @@ export default function AnalyticsPage() {
   }, [events]);
 
   const totals = useMemo(() => Object.values(byModule).reduce(
-    (t, m) => ({ impressions: t.impressions + m.impressions, clicks: t.clicks + m.clicks, conversions: t.conversions + m.conversions }),
-    { impressions: 0, clicks: 0, conversions: 0 }
+    (t, m) => ({ impressions: t.impressions + m.impressions, clicks: t.clicks + m.clicks, conversions: t.conversions + m.conversions, direct: t.direct + m.direct }),
+    { impressions: 0, clicks: 0, conversions: 0, sales: 0, direct: 0 }
   ), [byModule]);
 
   const rows = useMemo(() => {
@@ -114,7 +123,7 @@ export default function AnalyticsPage() {
     const out = [];
     for (let i = Number(range); i >= 0; i--) {
       const d = daysAgo(i);
-      out.push({ date: d, ...(byDay[d] || { impressions: 0, clicks: 0, conversions: 0 }) });
+      out.push({ date: d, ...(byDay[d] || { impressions: 0, clicks: 0, conversions: 0, sales: 0, direct: 0 }) });
     }
     return out;
   }, [byDay, range]);
@@ -124,8 +133,8 @@ export default function AnalyticsPage() {
   const hasData = totals.impressions + totals.clicks + totals.conversions > 0;
 
   const exportCsv = () => {
-    const head = ['module', 'impressions', 'clicks', 'click_rate_%', 'conversions', 'conversion_rate_%'];
-    const lines = rows.map((r) => [r.name, r.impressions, r.clicks, r.ctr.toFixed(2), r.conversions, r.cr.toFixed(2)]);
+    const head = ['module', 'impressions', 'clicks', 'click_rate_%', 'conversions', 'conversion_rate_%', 'sales_influenced', 'direct_sales'];
+    const lines = rows.map((r) => [r.name, r.impressions, r.clicks, r.ctr.toFixed(2), r.conversions, r.cr.toFixed(2), r.sales.toFixed(2), r.direct.toFixed(2)]);
     lines.push([]);
     lines.push(['date', 'impressions', 'clicks', 'conversions']);
     series.forEach((d) => lines.push([d.date, d.impressions, d.clicks, d.conversions]));
@@ -173,6 +182,7 @@ export default function AnalyticsPage() {
               <div style={s.card}><div style={{ ...s.val, color: '#4F46E5' }}>{fmtPct(pct(totals.clicks, totals.impressions))}</div><div style={s.label}>Click rate</div></div>
               <div style={s.card}><div style={{ ...s.val, color: '#047857' }}>{fmt(totals.conversions)}</div><div style={s.label}>Conversions</div></div>
               <div style={s.card}><div style={{ ...s.val, color: '#047857' }}>{fmtPct(pct(totals.conversions, totals.impressions))}</div><div style={s.label}>Conversion rate</div></div>
+              <div style={s.card}><div style={{ ...s.val, color: '#047857' }}>{money(totals.direct)}</div><div style={s.label}>Direct sales</div></div>
             </div>
 
             {!hasData ? (
@@ -200,7 +210,7 @@ export default function AnalyticsPage() {
                 <div style={s.section}>
                   <div style={s.sectionTitle}>By module</div>
                   <div style={s.tableWrap}>
-                    <table className="wsb-table" data-wsb-analytics-table>
+                    <table className="wsb-table wsb-table--dense" data-wsb-analytics-table>
                       <thead>
                         <tr>
                           {COLUMNS.map((c) => (
@@ -219,6 +229,8 @@ export default function AnalyticsPage() {
                             <td style={{ textAlign: 'right' }}>{fmtPct(r.ctr)}</td>
                             <td style={{ textAlign: 'right' }}>{fmt(r.conversions)}</td>
                             <td style={{ textAlign: 'right' }}>{fmtPct(r.cr)}</td>
+                            <td style={{ textAlign: 'right' }}>{money(r.sales)}</td>
+                            <td style={{ textAlign: 'right' }}>{money(r.direct)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -228,12 +240,16 @@ export default function AnalyticsPage() {
               </>
             )}
 
+            <AbTests modules={modules} tracking={tracking} />
+
             <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px', fontSize: 13, color: '#596070' }}>
               <strong style={{ color: '#374151' }}>How it is measured</strong>
               <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                 <li><strong>Impression</strong>{': '}{__("a module shown on a product page view (counted by the shopper's browser, so pages served from a page cache count too; modules hidden by their rules are not counted).")}</li>
                 <li><strong>Click</strong>{': '}{__("the first interaction with a module's button, link or option on that page.")}</li>
                 <li><strong>Conversion</strong>{': '}{__("an order that contains a product whose page showed the module (the last 5 products the shopper viewed).")}</li>
+                <li><strong>Sales influenced</strong>{': '}{__("what was paid for those products. The same sale counts for every module the shopper saw, so do not add the modules up.")}</li>
+                <li><strong>Direct sales</strong>{': '}{__("what was paid for products added with the module's own button (cart suggestions, bought together, recommendations, comparison table). Each sale counts once.")}</li>
                 <li>Recording sends one small request per page after it loads and never slows the page down. Data older than the retention period in Settings is deleted automatically.</li>
               </ul>
             </div>

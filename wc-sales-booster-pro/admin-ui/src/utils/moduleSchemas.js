@@ -2156,6 +2156,9 @@ const savings_calculator = {
 const free_shipping_bar = {
     positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price'],
     general: [
+        { key: 'show_in_cart', label: 'Also Show in the Cart', type: 'toggle', default: true },
+        { key: 'show_in_checkout', label: 'Also Show at Checkout', type: 'toggle', default: true },
+        { key: 'show_in_popup', label: 'Also Show in the Added to Cart Popup', type: 'toggle', default: true },
         {
             key: 'threshold',
             label: 'Free Shipping Threshold',
@@ -2442,6 +2445,16 @@ const sticky_add_to_cart = {
 const added_to_cart_popup = {
     positions: [],
     general: [
+        {
+            key: 'show_on',
+            label: 'Where It Works',
+            type: 'select',
+            options: [
+                { value: 'all', label: 'The whole store (home, shop, products…)' },
+                { value: 'product', label: 'Only product pages' },
+            ],
+            default: 'all',
+        },
         {
             key: 'style',
             label: 'Popup Layout',
@@ -4045,6 +4058,169 @@ const chat_button = {
     ],
 };
 
+// ─── Cart, quantity, options and reviews ────────────
+
+const quantity_discounts = {
+    positions: ['before_add_to_cart', 'after_add_to_cart', 'after_price'],
+    general: [
+        {
+            key: 'tiers', label: 'Discount Levels', type: 'rows', addLabel: '+ Add level', max: 8,
+            columns: [
+                { key: 'qty', label: 'From (units)', type: 'number', min: 2, default: 2 },
+                { key: 'value', label: 'Discount', type: 'decimal', min: 0, default: 5 },
+            ],
+            default: [{ qty: 2, value: 5 }, { qty: 3, value: 10 }, { qty: 5, value: 15 }],
+            hint: 'The discount is applied for real to the unit price in the cart.',
+        },
+        {
+            key: 'discount_type', label: 'Discount Type', type: 'select',
+            options: [
+                { value: 'percent', label: 'Percentage (%)' },
+                { value: 'amount', label: 'Fixed amount off each unit' },
+            ],
+            default: 'percent',
+        },
+        { key: 'mix_variations', label: 'Count All Variations Together', type: 'toggle', default: true, hint: 'Two in size M and one in L count as three units of the same product.' },
+        { key: 'apply_on_sale', label: 'Also Apply to Products on Sale', type: 'toggle', default: true, hint: 'Off: products already on sale keep their sale price without extra discount.' },
+        { key: 'title', label: 'Title', type: 'text', default: 'Buy more and save' },
+        { key: 'row_text', label: 'Level Text', type: 'text', default: 'Buy {qty}', hint: 'Use {qty} for the number of units.' },
+        { key: 'row_text_last', label: 'Last Level Text', type: 'text', default: 'Buy {qty} or more' },
+        { key: 'save_text', label: 'Discount Text', type: 'text', default: 'Save {discount}' },
+        { key: 'show_unit', label: 'Show Price per Unit', type: 'toggle', default: true },
+        { key: 'unit_text', label: 'Price per Unit Text', type: 'text', default: '{price} each', showWhen: { key: 'show_unit', value: true } },
+        { key: 'show_badge', label: 'Highlight the Last Level', type: 'toggle', default: true },
+        { key: 'badge_text', label: 'Highlight Text', type: 'text', default: 'Best price', showWhen: { key: 'show_badge', value: true } },
+        { key: 'click_sets_qty', label: 'A Click Sets the Quantity', type: 'toggle', default: true },
+        { key: 'margin_top', label: 'Space Above (px)', type: 'number', default: 12, min: 0, max: 100 },
+        { key: 'margin_bottom', label: 'Space Below (px)', type: 'number', default: 16, min: 0, max: 100 },
+    ],
+    design: [
+        {
+            key: 'style', label: 'Style', type: 'select',
+            options: [
+                { value: 'cards', label: 'Cards — side by side' },
+                { value: 'list', label: 'List — one per line' },
+                { value: 'table', label: 'Table — compact' },
+            ],
+            default: 'cards',
+        },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#FFFFFF' },
+        { key: 'border_color', label: 'Border', type: 'color', default: '#E5E7EB' },
+        { key: 'text_color', label: 'Text', type: 'color', default: '#111827' },
+        { key: 'accent_color', label: 'Discount and Selected Level', type: 'color', default: '#047857' },
+        { key: 'active_bg', label: 'Selected Level Background', type: 'color', default: '#ECFDF5' },
+        { key: 'border_radius', label: 'Rounded Corners (px)', type: 'number', default: 8, min: 0, max: 30 },
+    ],
+};
+
+const cart_addons = {
+    positions: [],
+    general: [
+        { key: 'info_place', type: 'info', text: 'Shown on the cart page, both the classic one and the one made of blocks. On the storefront it suggests products for what is in the cart; the preview uses the product chosen above.' },
+        { key: 'title', label: 'Title', type: 'text', default: 'Add to your order' },
+        {
+            key: 'source', label: 'Which Products', type: 'select',
+            options: [
+                { value: 'auto', label: 'Automatic — cross-sells, bought together, best sellers' },
+                { value: 'manual', label: 'Only the products I choose' },
+            ],
+            default: 'auto',
+            hint: 'Cross-sells are set in each WooCommerce product, under Linked Products.',
+        },
+        { key: 'manual_product_ids', label: 'Products Chosen by Hand', type: 'products', default: '', hint: 'They go first, before the automatic ones.' },
+        { key: 'fallback_popular', label: 'Fill Up With Best Sellers', type: 'toggle', default: true, showWhen: { key: 'source', value: 'auto' } },
+        { key: 'max_products', label: 'Number of Products', type: 'number', default: 4, min: 1, max: 12 },
+        { key: 'max_price', label: 'Maximum Price', type: 'number', default: 0, min: 0, hint: '0 = no limit. Low-priced extras are added more easily.' },
+        { key: 'button_text', label: 'Button Text', type: 'text', default: 'Add' },
+        { key: 'adding_text', label: '"Adding..." Button Text', type: 'text', default: 'Adding...' },
+        { key: 'added_text', label: '"Added!" Button Text', type: 'text', default: '✓ Added!' },
+        { key: 'replace_wc', label: 'Hide WooCommerce\'s Own Suggestions', type: 'toggle', default: true, hint: 'Avoids showing "You may be interested in…" twice on the classic cart.' },
+        { key: 'margin_top', label: 'Space Above (px)', type: 'number', default: 24, min: 0, max: 100 },
+        { key: 'margin_bottom', label: 'Space Below (px)', type: 'number', default: 24, min: 0, max: 100 },
+    ],
+    design: [
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#FFFFFF' },
+        { key: 'border_color', label: 'Border', type: 'color', default: '#E5E7EB' },
+        { key: 'text_color', label: 'Text', type: 'color', default: '#111827' },
+        { key: 'btn_bg', label: 'Button Background', type: 'color', default: '#111827' },
+        { key: 'btn_text', label: 'Button Text', type: 'color', default: '#FFFFFF' },
+        { key: 'border_radius', label: 'Rounded Corners (px)', type: 'number', default: 8, min: 0, max: 30 },
+    ],
+};
+
+const variation_swatches = {
+    positions: [],
+    general: [
+        { key: 'info_place', type: 'info', text: 'Replaces the drop-down menus of variable products. WooCommerce keeps doing the work underneath, so prices, stock and photos change as always.' },
+        {
+            key: 'color_as', label: 'Colours Are Shown As', type: 'select',
+            options: [
+                { value: 'circle', label: 'Colour circles' },
+                { value: 'photo', label: 'Photo of each variation' },
+            ],
+            default: 'circle',
+            hint: 'With photos, options whose variation has no photo of its own are shown as circles.',
+        },
+        { key: 'show_name', label: 'Show the Name of the Chosen Colour', type: 'toggle', default: true },
+        {
+            key: 'colors', label: 'My Colours', type: 'rows', addLabel: '+ Add colour', max: 100,
+            columns: [
+                { key: 'name', label: 'Name as in the product', type: 'text', default: '' },
+                { key: 'color', label: 'Colour', type: 'color', default: '#000000' },
+            ],
+            default: [],
+            hint: 'Usual colours (black, blue, red…) are recognised by name, in Spanish and English. Add here the ones with other names, for example "Ocean".',
+        },
+        { key: 'color_attributes', label: 'Other Attributes That Are Colours', type: 'text', default: '', hint: 'Attributes called "Color" are detected. If yours has another name, write it here, separated by commas.' },
+        {
+            key: 'unavailable', label: 'Options Not Available', type: 'select',
+            options: [
+                { value: 'cross', label: 'Crossed out' },
+                { value: 'hide', label: 'Hidden' },
+            ],
+            default: 'cross',
+        },
+        {
+            key: 'size', label: 'Size', type: 'select',
+            options: [{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Medium' }, { value: 'large', label: 'Large' }],
+            default: 'medium',
+        },
+        { key: 'max_options', label: 'Keep the Menu From (options)', type: 'number', default: 40, min: 2, max: 200, hint: 'Attributes with more options than this keep the drop-down menu.' },
+    ],
+    design: [
+        { key: 'accent_color', label: 'Selected Option', type: 'color', default: '#111827' },
+        { key: 'text_color', label: 'Text', type: 'color', default: '#111827' },
+        { key: 'bg_color', label: 'Background', type: 'color', default: '#FFFFFF' },
+        { key: 'border_color', label: 'Border', type: 'color', default: '#C9CED6' },
+        { key: 'border_radius', label: 'Rounded Corners (px)', type: 'number', default: 6, min: 0, max: 30 },
+    ],
+};
+
+const review_filters = {
+    positions: [],
+    general: [
+        { key: 'info_place', type: 'info', text: 'Shown above the reviews of each product.' },
+        { key: 'title', label: 'Title', type: 'text', default: 'Customer reviews' },
+        { key: 'min_reviews', label: 'Show From (reviews)', type: 'number', default: 3, min: 1, max: 100, hint: 'With fewer reviews there is nothing to filter.' },
+        { key: 'show_bars', label: 'Star Breakdown', type: 'toggle', default: true },
+        { key: 'show_verified', label: '"Verified purchase" Filter', type: 'toggle', default: true },
+        { key: 'verified_text', label: '"Verified purchase" Text', type: 'text', default: 'Verified purchase', showWhen: { key: 'show_verified', value: true } },
+        { key: 'topics', label: 'Topics', type: 'text', default: '', hint: 'Words shoppers care about, separated by commas: size, quality, delivery. Each one becomes a button that finds the reviews that mention it.' },
+        { key: 'show_search', label: 'Search Box', type: 'toggle', default: true },
+        { key: 'show_sort', label: 'Sorting', type: 'toggle', default: true },
+        { key: 'per_page', label: 'Reviews per Page', type: 'number', default: 10, min: 1, max: 50 },
+        { key: 'count_text', label: 'Number of Reviews Text', type: 'text', default: '{count} reviews' },
+        { key: 'empty_text', label: 'No Results Text', type: 'text', default: 'No review matches this filter.' },
+    ],
+    design: [
+        { key: 'star_color', label: 'Stars and Bars', type: 'color', default: '#F59E0B' },
+        { key: 'track_color', label: 'Empty Bars', type: 'color', default: '#E5E7EB' },
+        { key: 'text_color', label: 'Text', type: 'color', default: '#111827' },
+        { key: 'accent_color', label: 'Active Filter', type: 'color', default: '#111827' },
+        { key: 'border_radius', label: 'Rounded Corners (px)', type: 'number', default: 6, min: 0, max: 30 },
+    ],
+};
+
 // Text defaults are shown in the fields: show them in the admin language
 // (the storefront translates the same defaults on its side).
 const translateDefaults = (schemas) => {
@@ -4084,6 +4260,10 @@ export const MODULE_SCHEMAS = translateDefaults({
     clip_coupon,
     return_policy,
     chat_button,
+    quantity_discounts,
+    cart_addons,
+    variation_swatches,
+    review_filters,
 });
 
 export const POSITION_OPTIONS_MAP = POSITION_OPTIONS;

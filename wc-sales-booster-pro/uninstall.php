@@ -50,6 +50,10 @@ function wsb_uninstall_site(): void {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->query( "DELETE FROM {$wpdb->termmeta} WHERE meta_key LIKE '\_wsb\_%'" );
 
+	// Order lines (module whose button added the product).
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$wpdb->query( "DELETE FROM {$wpdb->prefix}woocommerce_order_itemmeta WHERE meta_key = '_wsb_source'" );
+
 	// Order meta on HPOS stores (conversion-attribution marker).
 	$orders_meta = $wpdb->prefix . 'wc_orders_meta';
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery

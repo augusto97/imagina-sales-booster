@@ -89,7 +89,7 @@ class WSB_Admin {
                 'language'   => self::admin_language(),
                 'autoLanguage' => 0 === strpos( get_user_locale(), 'es' ) ? 'es' : 'en',
                 'currency'   => get_woocommerce_currency(),
-                'currSymbol' => get_woocommerce_currency_symbol(),
+                'currSymbol' => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
             ) );
         }
 

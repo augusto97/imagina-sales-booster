@@ -890,6 +890,17 @@ Before shipping any module:
 
 ---
 
+## Implementation Notes (v4.8.0)
+
+- **Registry:** 31 modules in `class-wsb-module-manager.php`. `CART_HOOK` modules render only on the cart/checkout (classic hooks, or around the blocks through `render_cart_surface()`); `INLINE_HOOK` modules place themselves (`register_hooks` / `register_frontend`) and have no shortcode, block or widget.
+- **Exceptions:** always read a module's settings with `config_for( $id, $product )`, never `get_config()`, when there is a product. `WSB_Overrides` resolves product > subcategory > category > global (`_wsb_overrides` meta, `wsb_module_category_overrides` option).
+- **Prices:** Quantity Discounts change the cart price in `woocommerce_before_calculate_totals` (90) and skip `wsb_bundle` items, so discounts never stack.
+- **Sales per module:** `conversion` revenue = sales influenced (counts in every module seen); `direct` revenue = added with the module's own button (`_wsb_source` item meta, one module per sale).
+- **A/B tests:** the half is drawn in the browser (inline script, cookie `wsb_ab`), so full-page caches keep working.
+- **New module checklist:** registry, `constants.js`, `moduleSchemas.js`, icon in `ModuleCard.jsx`, demo in `class-wsb-preview.php`, `es.json`, `.pot/.po/.mo`, `npm run build`.
+
+---
+
 ## Release Workflow
 
 **Every push to the working branch must also update the `release` branch.** This

@@ -79,7 +79,7 @@
         btn.classList.add( 'wsb-recs__btn--loading' );
         btn.textContent = '...';
 
-        WSB.addToCart( pid, 1 ).then( function ( ok ) {
+        WSB.addToCart( pid, 1, 'personalized_recommendations' ).then( function ( ok ) {
             btn.classList.remove( 'wsb-recs__btn--loading' );
             if ( ! ok ) {
                 // WooCommerce refused it (options needed, stock…): open the product.

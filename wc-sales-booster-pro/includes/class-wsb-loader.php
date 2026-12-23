@@ -83,6 +83,23 @@ class WSB_Loader {
 
             if ( ! function_exists( 'WC' ) || ! WC()->cart ) wp_send_json_error();
 
+            // Quantity changed (0 = removed) in the popup's cart view.
+            // phpcs:disable WordPress.Security.NonceVerification -- checked above.
+            $line = isset( $_POST['line'] ) ? WC()->cart->get_cart_item( sanitize_key( wp_unslash( $_POST['line'] ) ) ) : array();
+            if ( $line && isset( $_POST['qty'] ) ) {
+                $qty = max( 0, absint( $_POST['qty'] ) );
+                $max = $line['data']->get_max_purchase_quantity();
+                $qty = $max > 0 ? min( $qty, $max ) : $qty;
+                if ( ! $line['data']->is_sold_individually() || $qty < 2 ) {
+                    // Same hook as the cart page, for plugins with their own limits.
+                    if ( 0 === $qty || apply_filters( 'woocommerce_update_cart_validation', true, $line['key'], $line, $qty ) ) {
+                        WC()->cart->set_quantity( $line['key'], $qty );
+                    }
+                }
+                wc_clear_notices();
+            }
+            // phpcs:enable
+
             $items = array();
             foreach ( WC()->cart->get_cart() as $key => $item ) {
                 if ( empty( $item['data'] ) ) continue;
@@ -94,7 +111,7 @@ class WSB_Loader {
                 'items'        => $items,
                 'cart_url'     => wc_get_cart_url(),
                 'checkout_url' => wc_get_checkout_url(),
-            ), WSB_Module_Added_To_Cart_Popup::cart_summary() ) );
+            ), WSB_Module_Added_To_Cart_Popup::cart_summary( ! empty( $line ) ) ) );
         };
         add_action( 'wp_ajax_wsb_mini_cart', $mini_cart_handler );
         add_action( 'wp_ajax_nopriv_wsb_mini_cart', $mini_cart_handler );
@@ -110,6 +127,16 @@ class WSB_Loader {
         // Trust Badges: forget the detected gateways when payments change.
         require_once WSB_PLUGIN_DIR . 'includes/modules/trust-badges/class-module.php';
         WSB_Module_Trust_Badges::register_hooks();
+
+        // Quantity Discounts: the tiers advertised, applied in the cart.
+        require_once WSB_PLUGIN_DIR . 'includes/modules/quantity-discounts/class-module.php';
+        WSB_Module_Quantity_Discounts::register_hooks();
+
+        // Review Filters: endpoint with the matching reviews.
+        require_once WSB_PLUGIN_DIR . 'includes/modules/review-filters/class-module.php';
+        WSB_Module_Review_Filters::register_hooks();
+
+        WSB_AB_Tests::register_hooks();
 
         // Initialize frontend hooks.
         if ( ! is_admin() || wp_doing_ajax() ) {

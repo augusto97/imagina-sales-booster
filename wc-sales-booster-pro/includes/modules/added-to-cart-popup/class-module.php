@@ -98,6 +98,8 @@ class WSB_Module_Added_To_Cart_Popup {
             'unit'         => (float) wc_get_price_to_display( $product ),
             'image'        => wp_get_attachment_image_url( $product->get_image_id() ?: ( wc_get_product( $item['product_id'] ) ? wc_get_product( $item['product_id'] )->get_image_id() : 0 ), 'woocommerce_gallery_thumbnail' ) ?: wc_placeholder_img_src( 'woocommerce_gallery_thumbnail' ),
             'url'          => $product->get_permalink(),
+            'max'          => (int) $product->get_max_purchase_quantity(),
+            'single'       => $product->is_sold_individually(),
         );
     }
 
@@ -148,6 +150,7 @@ class WSB_Module_Added_To_Cart_Popup {
             'cross_sell_title'   => __( 'You might also like', 'wsb-pro' ),
             'show_view_cart'     => false,
             'checkout_dest'      => 'checkout',
+            'show_on'            => 'all',
             'show_floating_cart'  => false,
             'floating_action'    => 'open_popup',
             'floating_position'  => 'bottom-right',
@@ -176,7 +179,8 @@ class WSB_Module_Added_To_Cart_Popup {
             'width'              => '420',
         ) );
 
-        $product_id     = $product->get_id();
+        // Without a product (home, shop, blog…) the script fills in what was added.
+        $product_id     = $product ? $product->get_id() : 0;
         $platform_style = sanitize_html_class( $d['platform_style'] );
 
         // Platform styles force a specific layout.
@@ -211,7 +215,7 @@ class WSB_Module_Added_To_Cart_Popup {
 
         // Cross-sell products.
         $cross_sells = array();
-        if ( $s['show_cross_sells'] ) {
+        if ( $s['show_cross_sells'] && $product ) {
             $cross_sells = $this->get_cross_sell_products( $product, absint( $s['cross_sell_count'] ) );
         }
 
@@ -221,10 +225,6 @@ class WSB_Module_Added_To_Cart_Popup {
         // Data for JS.
         $popup_data = wp_json_encode( array(
             'productId'      => $product_id,
-            'productName'    => $product->get_name(),
-            'productImage'   => wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_thumbnail' ),
-            'productPrice'   => $product->get_price(),
-            'formattedPrice' => html_entity_decode( wp_strip_all_tags( wc_price( $product->get_price() ) ) ),
             'autoClose'      => absint( $s['auto_close'] ),
             'style'          => $style,
             'checkoutUrl'    => $checkout_url,
@@ -236,6 +236,11 @@ class WSB_Module_Added_To_Cart_Popup {
             'emptyText'      => $s['empty_text'],
             'countText'      => $s['item_count_text'],
             'showImage'      => (bool) $s['show_image'],
+            'labels'         => array(
+                'less'   => __( 'One less', 'wsb-pro' ),
+                'more'   => __( 'One more', 'wsb-pro' ),
+                'remove' => __( 'Remove', 'wsb-pro' ),
+            ),
         ) );
 
         // Classes.
@@ -284,6 +289,7 @@ class WSB_Module_Added_To_Cart_Popup {
                 </div>
 
                 <div class="wsb-atc-popup__added" data-wsb-atc-added>
+                <?php if ( $product ) : ?>
                 <div class="wsb-atc-popup__product">
                     <?php if ( $s['show_image'] ) : ?>
                         <div class="wsb-atc-popup__image" data-wsb-atc-image>
@@ -295,6 +301,7 @@ class WSB_Module_Added_To_Cart_Popup {
                         <span class="wsb-atc-popup__price" data-wsb-atc-price><?php echo wp_kses_post( wc_price( $product->get_price() ) ); ?></span>
                     </div>
                 </div>
+                <?php endif; ?>
                 </div>
 
                 <div class="wsb-atc-popup__cart-items" data-wsb-atc-cart-list hidden></div>
@@ -317,6 +324,11 @@ class WSB_Module_Added_To_Cart_Popup {
                         </span>
                     </div>
                 <?php endif; ?>
+
+                <?php
+                $manager = WSB_Module_Manager::current();
+                echo $manager ? $manager->popup_shipping_bar( $product ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped by the module.
+                ?>
 
                 <?php if ( ! empty( $cross_sells ) ) : ?>
                     <div class="wsb-atc-popup__cross-sells">
@@ -371,7 +383,7 @@ class WSB_Module_Added_To_Cart_Popup {
                 (int) $s['floating_offset_y']
             );
 
-            // Hide when cart is empty.
+            // Hidden while the cart is empty.
             $float_hidden = $cart_count <= 0 ? ' wsb-atc-float--hidden' : '';
         ?>
         <div class="wsb-atc-float wsb-atc-float--<?php echo esc_attr( $s['floating_position'] ); ?> wsb-atc-float--<?php echo esc_attr( $s['floating_size'] ); ?><?php echo esc_attr( $float_hidden ); ?>"

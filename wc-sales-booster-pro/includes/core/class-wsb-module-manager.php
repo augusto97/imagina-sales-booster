@@ -33,7 +33,15 @@ class WSB_Module_Manager {
     /** @var bool|null Cached analytics_enabled setting. */
     private $analytics_on = null;
 
+    /** @var WSB_Module_Manager|null The instance serving this request. */
+    private static $current = null;
+
+    public static function current(): ?self {
+        return self::$current;
+    }
+
     public function __construct( WSB_Rule_Engine $rule_engine, WSB_Cache_Manager $cache ) {
+        self::$current     = self::$current ?? $this;
         $this->rule_engine = $rule_engine;
         $this->cache       = $cache;
         $this->register_modules();
@@ -330,6 +338,48 @@ class WSB_Module_Manager {
                 'priority' => 35,
                 'phase'    => 2,
             ),
+            // New modules go LAST: the attribution cookies store positions in
+            // this list, so inserting one in between would mislabel them.
+            'quantity_discounts' => array(
+                'name'     => 'Quantity Discounts',
+                'category' => 'value',
+                'icon'     => 'layers',
+                'desc'     => 'Buy more, pay less: price tiers shown on the product and applied in the cart.',
+                'class'    => 'quantity-discounts',
+                'hook'     => 'woocommerce_before_add_to_cart_button',
+                'priority' => 20,
+                'phase'    => 3,
+            ),
+            'cart_addons'       => array(
+                'name'     => 'Cart Suggestions',
+                'category' => 'conversion',
+                'icon'     => 'add_shopping_cart',
+                'desc'     => 'Products to add with one click on the cart page.',
+                'class'    => 'cart-addons',
+                'hook'     => self::CART_HOOK,
+                'priority' => 10,
+                'phase'    => 3,
+            ),
+            'variation_swatches' => array(
+                'name'     => 'Variation Swatches',
+                'category' => 'conversion',
+                'icon'     => 'palette',
+                'desc'     => 'Colour circles and size buttons instead of dropdown menus.',
+                'class'    => 'variation-swatches',
+                'hook'     => self::INLINE_HOOK,
+                'priority' => 10,
+                'phase'    => 4,
+            ),
+            'review_filters'    => array(
+                'name'     => 'Review Filters',
+                'category' => 'social',
+                'icon'     => 'filter_list',
+                'desc'     => 'Star summary with filters above the product reviews.',
+                'class'    => 'review-filters',
+                'hook'     => self::INLINE_HOOK,
+                'priority' => 10,
+                'phase'    => 4,
+            ),
         );
     }
 
@@ -348,6 +398,24 @@ class WSB_Module_Manager {
 
             $config = $this->get_config( $module_id );
             if ( empty( $config['enabled'] ) ) {
+                continue;
+            }
+
+            // Modules that work inside other WooCommerce output (option
+            // menus, reviews, cart prices) attach their own filters.
+            if ( self::INLINE_HOOK === $def['hook'] ) {
+                $instance = $this->get_module( $module_id );
+                if ( $instance ) {
+                    $instance->register_frontend( $this, $config );
+                }
+                continue;
+            }
+            foreach ( $this->cart_hooks( $module_id, $config ) as $hook ) {
+                add_action( $hook, function () use ( $module_id ) {
+                    $this->render_module( $module_id );
+                }, 5 );
+            }
+            if ( self::CART_HOOK === $def['hook'] ) {
                 continue;
             }
 
@@ -404,7 +472,8 @@ class WSB_Module_Manager {
     public function render_module( string $module_id, bool $once = true ): void {
         global $product;
 
-        $page_wide = in_array( $module_id, self::PAGE_WIDE, true );
+        $page_wide = in_array( $module_id, self::PAGE_WIDE, true )
+            || ( in_array( $module_id, self::CART_MODULES, true ) && $this->is_cart_surface() );
         if ( $page_wide && ! ( function_exists( 'is_product' ) && is_product() ) ) {
             // About the store, not a product: on the shop page the global
             // product is just the last one of the list.
@@ -437,7 +506,7 @@ class WSB_Module_Manager {
         // Get or create module instance.
         $instance = $this->get_module( $module_id );
         if ( $instance && method_exists( $instance, 'render' ) ) {
-            $config = $this->get_config( $module_id );
+            $config = $this->config_for( $module_id, $item );
             // Impressions are reported by the browser (see WSB_Ajax_Handler::
             // handle_track), so rendering never writes to the database and
             // pages served from a full-page cache are still counted.
@@ -475,13 +544,18 @@ class WSB_Module_Manager {
      * @return array
      */
     private function get_rules( string $module_id, $product ): array {
-        // Level 1: Product-specific override.
-        $overrides = $product instanceof WC_Product ? get_post_meta( $product->get_id(), '_wsb_overrides', true ) : '';
-        if ( $overrides ) {
-            $overrides = json_decode( $overrides, true );
-            if ( isset( $overrides[ $module_id ]['rules'] ) ) {
-                return $overrides[ $module_id ]['rules'];
-            }
+        // Levels 1-3: "always show" / "hide" chosen on the product or on one
+        // of its categories.
+        $mode = $product instanceof WC_Product ? WSB_Overrides::mode( $module_id, $product ) : '';
+        if ( 'hide' === $mode ) {
+            return array( 'status' => 'inactive' );
+        }
+        if ( 'show' === $mode ) {
+            return array( 'status' => 'active' );
+        }
+        $overrides = $product instanceof WC_Product ? WSB_Overrides::for_product( $product ) : array();
+        if ( isset( $overrides[ $module_id ]['rules'] ) ) {
+            return $overrides[ $module_id ]['rules'];
         }
 
         // Level 4: Global module rules (Level 2 & 3 resolved by rule engine conditions).
@@ -585,6 +659,11 @@ class WSB_Module_Manager {
         return isset( $this->configs[ $module_id ] ) ? $this->configs[ $module_id ] : array();
     }
 
+    /** A module's configuration with the exceptions of this product applied. */
+    public function config_for( string $module_id, $product ): array {
+        return WSB_Overrides::apply( $module_id, $this->get_config( $module_id ), $product );
+    }
+
     /**
      * Save configuration for a module.
      *
@@ -617,7 +696,103 @@ class WSB_Module_Manager {
      * Hooks that are not tied to the product template (footer / floating).
      */
     /** Blocks about the store rather than a product: they work on any page. */
-    private const PAGE_WIDE = array( 'offer_bar' );
+    private const PAGE_WIDE = array( 'offer_bar', 'added_to_cart_popup' );
+
+    /** Blocks that also work on the cart / checkout, without a product. */
+    private const CART_MODULES = array( 'free_shipping_bar', 'cart_addons' );
+
+    /** Registry "hooks" of modules placed by the plugin itself. */
+    const CART_HOOK   = 'wsb_cart';
+    const INLINE_HOOK = 'wsb_inline';
+
+    /** The cart, or the checkout form (not the thank-you or pay pages). */
+    public function is_cart_surface(): bool {
+        return function_exists( 'is_cart' ) && ( is_cart() || $this->is_checkout_form() );
+    }
+
+    private function is_checkout_form(): bool {
+        return is_checkout() && ! is_wc_endpoint_url();
+    }
+
+    /** Classic cart / checkout hooks a module also shows at. */
+    private function cart_hooks( string $module_id, array $config ): array {
+        $s = $config['settings'] ?? array();
+        if ( 'cart_addons' === $module_id ) {
+            return array( 'woocommerce_before_cart_collaterals' );
+        }
+        $hooks = array();
+        if ( 'free_shipping_bar' === $module_id ) {
+            if ( $s['show_in_cart'] ?? true ) $hooks[] = 'woocommerce_before_cart';
+            if ( $s['show_in_checkout'] ?? true ) $hooks[] = 'woocommerce_before_checkout_form';
+        }
+        return $hooks;
+    }
+
+    /** Whether an enabled module shows on the cart or checkout being viewed. */
+    private function on_cart_surface( string $module_id, array $config ): bool {
+        $hooks = $this->cart_hooks( $module_id, $config );
+        return is_cart()
+            ? (bool) array_intersect( $hooks, array( 'woocommerce_before_cart', 'woocommerce_before_cart_collaterals' ) )
+            : $this->is_checkout_form() && in_array( 'woocommerce_before_checkout_form', $hooks, true );
+    }
+
+    /**
+     * Cart modules for the block cart / checkout, which fire no classic hooks.
+     *
+     * @param string $where before|after the block.
+     */
+    public function render_cart_surface( string $where ): string {
+        if ( ! $this->is_cart_surface() || ! WC()->cart || WC()->cart->is_empty() ) {
+            return '';
+        }
+        ob_start();
+        foreach ( 'before' === $where ? array( 'free_shipping_bar' ) : array( 'cart_addons' ) as $module_id ) {
+            $config = $this->get_config( $module_id );
+            if ( ! empty( $config['enabled'] ) && $this->on_cart_surface( $module_id, $config ) ) {
+                $this->render_module( $module_id );
+            }
+        }
+        return (string) ob_get_clean();
+    }
+
+    /** Free shipping bar inside the added-to-cart popup, or ''. */
+    public function popup_shipping_bar( $product ): string {
+        $config = $this->get_config( 'free_shipping_bar' );
+        if ( empty( $config['enabled'] ) || ! ( $config['settings']['show_in_popup'] ?? true ) || ( defined( 'REST_REQUEST' ) && REST_REQUEST )
+            || ! $this->rule_engine->evaluate( $this->get_rules( 'free_shipping_bar', $product ), $product ) ) {
+            return '';
+        }
+        ob_start();
+        $this->get_module( 'free_shipping_bar' )->render( $product, $this->config_for( 'free_shipping_bar', $product ) );
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * Whether a module applies to a product regardless of the page: enabled
+     * and allowed by its rules. For prices, which must be the same on every
+     * page, so conditions about the page and the cart are left out.
+     */
+    public function applies_to( string $module_id, WC_Product $product ): bool {
+        if ( empty( $this->get_config( $module_id )['enabled'] ) ) {
+            return false;
+        }
+        $rules = $this->get_rules( $module_id, $product );
+        $keep  = static function ( $rule ) {
+            return ! in_array( $rule['type'] ?? '', array( 'page_type', 'url_contains', 'referrer', 'utm_parameter', 'device_type', 'cart_total', 'cart_item_count', 'cart_has_product', 'cart_has_category', 'cart_has_coupon' ), true );
+        };
+        foreach ( $rules['conditions']['groups'] ?? array() as $i => $group ) {
+            $rules['conditions']['groups'][ $i ]['rules'] = array_values( array_filter( $group['rules'] ?? array(), $keep ) );
+        }
+        if ( isset( $rules['exclusions']['rules'] ) ) {
+            $rules['exclusions']['rules'] = array_values( array_filter( $rules['exclusions']['rules'], $keep ) );
+        }
+        return $this->rule_engine->evaluate( $rules, $product );
+    }
+
+    /** Whether a module's rules let it show for a product on this page. */
+    public function shows_for( string $module_id, WC_Product $product ): bool {
+        return $this->rule_engine->evaluate( $this->get_rules( $module_id, $product ), $product );
+    }
 
     /**
      * Whether a module hooked to a site-wide position (footer) belongs on
@@ -631,6 +806,9 @@ class WSB_Module_Manager {
         if ( in_array( $module_id, self::PAGE_WIDE, true ) ) {
             if ( function_exists( 'is_checkout' ) && is_checkout() ) {
                 return false; // nothing to click away to while paying
+            }
+            if ( 'added_to_cart_popup' === $module_id && is_cart() ) {
+                return false; // the cart itself is already on screen
             }
             $config = $this->get_config( $module_id );
             if ( 'shop' === ( $config['settings']['show_on'] ?? 'all' ) ) {
@@ -675,7 +853,8 @@ class WSB_Module_Manager {
             if ( empty( $config['enabled'] ) ) {
                 continue;
             }
-            if ( ! $is_single && ! $is_archive && ! in_array( $module_id, self::PAGE_WIDE, true ) ) {
+            $in_cart = $this->is_cart_surface() && $this->on_cart_surface( $module_id, $config );
+            if ( ! $is_single && ! $is_archive && ! $in_cart && ! in_array( $module_id, self::PAGE_WIDE, true ) ) {
                 continue;
             }
             if ( ! $this->belongs_on_page( $module_id ) ) {
@@ -684,8 +863,8 @@ class WSB_Module_Manager {
 
             $hook = ! empty( $config['hook'] ) ? $config['hook'] : ( $def['hook'] ?? '' );
 
-            // Backend-only modules never need assets.
-            if ( empty( $hook ) ) {
+            // Backend-only modules never need assets; cart-only ones, only there.
+            if ( empty( $hook ) || ( self::CART_HOOK === $hook && ! $in_cart ) ) {
                 continue;
             }
 
@@ -697,7 +876,7 @@ class WSB_Module_Manager {
                 if ( ! $is_archive && ! $is_single ) {
                     continue;
                 }
-            } elseif ( ! $is_global_hook ) {
+            } elseif ( ! $is_global_hook && ! $in_cart ) {
                 // Product-template hook: single product pages only.
                 if ( ! $is_single ) {
                     // Best Seller Badge opts into the catalog separately.
@@ -711,7 +890,7 @@ class WSB_Module_Manager {
             }
 
             // Evaluate rules — skip modules the rule engine would hide.
-            if ( $product instanceof WC_Product || in_array( $module_id, self::PAGE_WIDE, true ) ) {
+            if ( $product instanceof WC_Product || $in_cart || in_array( $module_id, self::PAGE_WIDE, true ) ) {
                 $rules = $this->get_rules( $module_id, $product );
                 if ( ! $this->rule_engine->evaluate( $rules, $product ) ) {
                     continue;
@@ -726,7 +905,7 @@ class WSB_Module_Manager {
             $ids = array();
             foreach ( $candidates as $module_id => $instance ) {
                 if ( $instance && method_exists( $instance, 'related_ids' ) ) {
-                    $ids = array_merge( $ids, $instance->related_ids( $product, $this->get_config( $module_id ) ) );
+                    $ids = array_merge( $ids, $instance->related_ids( $product, $this->config_for( $module_id, $product ) ) );
                 }
             }
             WSB_Products::prime( $ids );
@@ -734,17 +913,23 @@ class WSB_Module_Manager {
         }
 
         foreach ( $candidates as $module_id => $instance ) {
-            $config = $this->get_config( $module_id );
+            $config = $this->config_for( $module_id, $product );
 
             // A module that has nothing to show for this product (cheap check,
             // e.g. back-in-stock on a product in stock) loads no CSS/JS.
-            if ( $instance && ( $product instanceof WC_Product || in_array( $module_id, self::PAGE_WIDE, true ) ) && method_exists( $instance, 'has_content' )
+            if ( $instance && ( $product instanceof WC_Product || $this->is_cart_surface() || in_array( $module_id, self::PAGE_WIDE, true ) ) && method_exists( $instance, 'has_content' )
                 && ! $instance->has_content( $product, $config ) ) {
                 continue;
             }
             if ( $instance ) {
                 $this->active_for_page[ $module_id ] = $instance;
             }
+        }
+
+        // The popup carries the free shipping bar with it on every page.
+        if ( isset( $this->active_for_page['added_to_cart_popup'] ) && ! isset( $this->active_for_page['free_shipping_bar'] )
+            && '' !== $this->popup_shipping_bar( $product ) ) {
+            $this->active_for_page['free_shipping_bar'] = $this->get_module( 'free_shipping_bar' );
         }
 
         return $this->active_for_page;
