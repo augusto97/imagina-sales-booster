@@ -22,7 +22,7 @@ const styles = {
   },
   tabActive: {
     color: 'var(--wsb-primary-600, #4F46E5)',
-    borderBottomColor: 'var(--wsb-primary-600, #4F46E5)',
+    borderBottom: '2px solid var(--wsb-primary-600, #4F46E5)',
   },
 };
 
@@ -32,6 +32,9 @@ export default function Tabs({ tabs = [], activeTab, onChange }) {
       {tabs.map((tab) => (
         <button
           key={tab.id}
+          type="button"
+          data-tab={tab.id}
+          aria-pressed={activeTab === tab.id}
           style={{
             ...styles.tab,
             ...(activeTab === tab.id ? styles.tabActive : {}),

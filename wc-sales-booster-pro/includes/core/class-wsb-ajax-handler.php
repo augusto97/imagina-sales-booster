@@ -30,6 +30,14 @@ class WSB_Ajax_Handler {
         // Conversions: an order containing a product whose page showed modules.
         add_action( 'woocommerce_checkout_order_processed', array( $this, 'record_conversions' ), 20, 1 );
         add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'record_conversions' ), 20, 1 );
+
+        // Direct sales: what was added with a module's own button.
+        add_action( 'woocommerce_add_to_cart', array( $this, 'remember_source' ), 20, 1 );
+        add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'mark_order_line' ), 20, 2 );
+        add_filter( 'woocommerce_hidden_order_itemmeta', static function ( $keys ) {
+            $keys[] = self::SOURCE_META;
+            return $keys;
+        } );
     }
 
     /**
@@ -45,6 +53,40 @@ class WSB_Ajax_Handler {
         return ! is_user_logged_in() || false !== check_ajax_referer( 'wsb_frontend', 'nonce', false );
     }
 
+    /** Order line meta: the module whose button added the product. */
+    const SOURCE_META = '_wsb_source';
+
+    /** @var string Module adding products in this request (server-side adds). */
+    public static $source = '';
+
+    /**
+     * Remember which module's button added a cart line. Kept in the shopper's
+     * WooCommerce session, which adding to the cart writes anyway.
+     */
+    public function remember_source( $cart_key ): void {
+        // phpcs:ignore WordPress.Security.NonceVerification -- a label checked against the registry.
+        $source = self::$source ?: sanitize_key( wp_unslash( $_REQUEST['wsb_src'] ?? '' ) );
+        if ( ! $source || ! WC()->session || ! $this->module_manager->get_registry_entry( $source ) ) {
+            return;
+        }
+        $map = (array) WC()->session->get( 'wsb_sources', array() );
+        // The shopper had already chosen this product without help.
+        $item = WC()->cart ? WC()->cart->get_cart_item( $cart_key ) : array();
+        if ( ! isset( $map[ $cart_key ] ) && $item && (float) $item['quantity'] > (float) ( $_REQUEST['quantity'] ?? 1 ) ) { // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+            return;
+        }
+        $map[ $cart_key ] = $source;
+        WC()->session->set( 'wsb_sources', array_slice( $map, -50, null, true ) );
+    }
+
+    /** Copy the module to the order line. */
+    public function mark_order_line( $item, $cart_key ): void {
+        $source = WC()->session ? ( (array) WC()->session->get( 'wsb_sources', array() ) )[ $cart_key ] ?? '' : '';
+        if ( $source ) {
+            $item->add_meta_data( self::SOURCE_META, $source, true );
+        }
+    }
+
     /** Cookie listing which modules each recently viewed product showed. */
     const SEEN_COOKIE = 'wsb_seen';
 
@@ -53,7 +95,8 @@ class WSB_Ajax_Handler {
      *
      * Sent once per page after load (and on interaction), so the visitor's
      * page render stays read-only and cached pages are counted too.
-     * Body: events = JSON list of {m: module_id, p: product_id, t: impression|click}.
+     * Body: events = JSON list of {m: module_id, p: product_id, t: impression|click},
+     * or {m, t: visit, v: test start, h: a|b} once per visitor and A/B test.
      */
     public function handle_track(): void {
         if ( ! self::public_nonce_ok() || ! $this->module_manager->analytics_enabled() ) {
@@ -75,6 +118,11 @@ class WSB_Ajax_Handler {
             $module = sanitize_key( $e['m'] ?? '' );
             $type   = in_array( $e['t'] ?? '', array( 'impression', 'click' ), true ) ? $e['t'] : '';
             $pid    = absint( $e['p'] ?? 0 );
+            if ( 'visit' === ( $e['t'] ?? '' ) && ( WSB_AB_Tests::running()[ $module ] ?? '' ) === (string) ( $e['v'] ?? '-' ) ) {
+                $key            = WSB_AB_Tests::key( $module, (string) $e['v'], (string) ( $e['h'] ?? 'a' ) );
+                $events[ $key ] = array( 'module' => $key, 'product_id' => 0, 'event_type' => 'visit' );
+                continue;
+            }
             if ( ! $type || ! isset( $known[ $module ] ) ) {
                 continue;
             }
@@ -189,7 +237,7 @@ class WSB_Ajax_Handler {
      * @param int|WC_Order $order Order or order ID.
      */
     public function record_conversions( $order ): void {
-        if ( ! $this->module_manager->analytics_enabled() || empty( $_COOKIE[ self::SEEN_COOKIE ] ) ) {
+        if ( ! $this->module_manager->analytics_enabled() ) {
             return;
         }
         $order = $order instanceof WC_Order ? $order : wc_get_order( $order );
@@ -200,7 +248,7 @@ class WSB_Ajax_Handler {
         // Format: "pid:i.i.i|pid:i.i" — module indexes into the registry.
         $ids  = array_keys( $this->module_manager->get_registry() );
         $seen = array();
-        foreach ( explode( '|', sanitize_text_field( wp_unslash( $_COOKIE[ self::SEEN_COOKIE ] ) ) ) as $chunk ) {
+        foreach ( explode( '|', sanitize_text_field( wp_unslash( $_COOKIE[ self::SEEN_COOKIE ] ?? '' ) ) ) as $chunk ) {
             $parts = explode( ':', $chunk, 2 );
             if ( 2 !== count( $parts ) ) {
                 continue;
@@ -212,13 +260,31 @@ class WSB_Ajax_Handler {
             }
         }
 
+        // Money is only added up in the store's own currency.
+        $in_currency = $order->get_currency() === get_option( 'woocommerce_currency' );
+
         $events = array();
         foreach ( $order->get_items() as $item ) {
-            $pid = (int) $item->get_product_id();
-            foreach ( $seen[ $pid ] ?? array() as $module ) {
-                $events[ $module . ':' . $pid ] = array( 'module' => $module, 'product_id' => $pid, 'event_type' => 'conversion' );
+            $pid    = (int) $item->get_product_id();
+            // What the shopper pays for the line: after discounts, with tax.
+            $amount = $in_currency ? (float) $item->get_total() + (float) $item->get_total_tax() : 0.0;
+            $found  = array();
+            foreach ( array_unique( $seen[ $pid ] ?? array() ) as $module ) {
+                $found[] = array( $module, 'conversion' );
+            }
+            $source = (string) $item->get_meta( self::SOURCE_META );
+            if ( $source ) {
+                $found[] = array( $source, 'direct' );
+            }
+            foreach ( $found as list( $module, $type ) ) {
+                $key = $module . ':' . $pid . ':' . $type;
+                if ( ! isset( $events[ $key ] ) ) {
+                    $events[ $key ] = array( 'module' => $module, 'product_id' => $pid, 'event_type' => $type, 'amount' => 0.0 );
+                }
+                $events[ $key ]['amount'] += $amount;
             }
         }
+        $events = array_merge( array_values( $events ), WSB_AB_Tests::order_events( $order, $in_currency ? (float) $order->get_total() : 0.0 ) );
 
         if ( $events ) {
             WSB_DB::record_events_batch( array_values( $events ) );
@@ -238,14 +304,18 @@ class WSB_Ajax_Handler {
         $product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
         $modules    = isset( $_POST['modules'] ) ? array_map( 'sanitize_text_field', (array) $_POST['modules'] ) : array();
 
-        if ( ! $product_id || empty( $modules ) ) {
+        // On the cart, home… only blocks that do not depend on a product.
+        if ( ! $product_id ) {
+            $modules = array_values( array_intersect( $modules, array( 'free_shipping_bar' ) ) );
+        }
+        if ( empty( $modules ) ) {
             wp_send_json_error( array( 'message' => __( 'Invalid request.', 'wsb-pro' ) ) );
         }
 
-        $product = wc_get_product( $product_id );
+        $product = $product_id ? wc_get_product( $product_id ) : null;
         // Only products a visitor can see (no data about drafts / private ones).
         $parent  = $product && $product->get_parent_id() ? wc_get_product( $product->get_parent_id() ) : $product;
-        if ( ! $product || ! $parent || ( 'publish' !== $parent->get_status() && ! current_user_can( 'edit_post', $parent->get_id() ) ) ) {
+        if ( $product_id && ( ! $product || ! $parent || ( 'publish' !== $parent->get_status() && ! current_user_can( 'edit_post', $parent->get_id() ) ) ) ) {
             wp_send_json_error( array( 'message' => __( 'Product not found.', 'wsb-pro' ) ) );
         }
 
@@ -255,7 +325,7 @@ class WSB_Ajax_Handler {
             $module_id = sanitize_key( $module_id );
 
             // Only serve data for modules the operator actually enabled.
-            $config = $this->module_manager->get_config( $module_id );
+            $config = $this->module_manager->config_for( $module_id, $product );
             if ( empty( $config['enabled'] ) ) {
                 continue;
             }

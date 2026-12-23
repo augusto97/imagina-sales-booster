@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Toggle from './Toggle';
+import { money } from '../utils/money';
 import Badge from './Badge';
 import { ts } from '../i18n';
 
@@ -82,7 +83,7 @@ const ICONS = {
   bought_together: '🧺', guarantee_box: '🛡️', trust_badges: '🔒', savings_calculator: '💰', free_shipping_bar: '🚚',
   sticky_add_to_cart: '📌', added_to_cart_popup: '✅', back_in_stock: '📩', usp_bar: '⭐', personalized_recommendations: '✨',
   delivery_estimator: '📅', comparison_table: '📊', product_video: '🎬', size_guide: '📏', clip_coupon: '🎟️',
-  return_policy: '↩️', chat_button: '💬',
+  quantity_discounts: '🧮', cart_addons: '🛒', variation_swatches: '🎨', review_filters: '🔍', return_policy: '↩️', chat_button: '💬',
 };
 
 export default function ModuleCard({ module, stats, onToggle }) {
@@ -121,7 +122,7 @@ export default function ModuleCard({ module, stats, onToggle }) {
       <div style={styles.footer}>
         <Badge status={module.enabled ? 'active' : 'inactive'} />
         {stats && module.enabled && (
-          <span style={styles.stats} title="Last 30 days">{ts('{seen} views · {clicks} clicks', { seen: fmt(stats.impression), clicks: fmt(stats.click) })}</span>
+          <span style={styles.stats} title="Last 30 days">{ts('{seen} views · {clicks} clicks', { seen: fmt(stats.impression), clicks: fmt(stats.click) })}{stats.revenue > 0 ? ` · ${money(stats.revenue)}` : ''}</span>
         )}
         <Toggle aria-label={module.name} checked={module.enabled} onChange={handleToggle} />
       </div>

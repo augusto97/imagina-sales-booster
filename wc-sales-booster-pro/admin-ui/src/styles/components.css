@@ -528,3 +528,9 @@
 .wsb-admin .wsb-module-link:focus-visible,
 .wsb-admin button:focus-visible { outline: 2px solid var(--wsb-primary-600, #4F46E5); outline-offset: 2px; border-radius: 4px; }
 .wsb-admin .wsb-toggle__input:focus-visible + .wsb-toggle__slider { outline: 2px solid var(--wsb-primary-600, #4F46E5); outline-offset: 2px; }
+
+.wsb-admin .wsb-table--dense th,
+.wsb-admin .wsb-table--dense td {
+  padding-left: 8px;
+  padding-right: 8px;
+}

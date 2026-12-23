@@ -24,6 +24,9 @@ class WSB_Module_Free_Shipping_Bar {
             'width'           => 'auto',
             'margin_top'      => 10,
             'margin_bottom'   => 10,
+            'show_in_cart'     => true,
+            'show_in_checkout' => true,
+            'show_in_popup'    => true,
         ) );
     }
 
@@ -71,7 +74,8 @@ class WSB_Module_Free_Shipping_Bar {
         <div class="wsb-fsb <?php echo esc_attr( trim( "$style_class $size_class" ) ); ?><?php echo $is_met ? ' wsb-fsb--complete' : ''; ?>"
              data-wsb-module="free_shipping_bar"
              data-wsb-fsb
-             data-wsb-product="<?php echo esc_attr( $product->get_id() ); ?>"
+             data-wsb-product="<?php echo esc_attr( $product ? $product->get_id() : 0 ); ?>"
+             data-wsb-fsb-total="<?php echo esc_attr( $state['total'] ); ?>"
              data-color-fill="<?php echo esc_attr( $d['bar_fill'] ); ?>"
              data-color-complete="<?php echo esc_attr( $d['bar_complete'] ); ?>"
              style="<?php echo esc_attr( $css ); ?>">

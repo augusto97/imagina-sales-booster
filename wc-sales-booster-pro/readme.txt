@@ -4,7 +4,7 @@ Tags: woocommerce, conversion, sales, urgency, social proof, trust badges
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 4.7.0
+Stable tag: 4.8.0
 WC requires at least: 8.0
 WC tested up to: 9.0
 License: GPLv2 or later
@@ -14,11 +14,11 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 == Description ==
 
-WooCommerce Sales Booster Pro adds 47 conversion-optimized modules to your product pages, each controlled by a powerful conditional rule engine. Increase sales with urgency timers, social proof, trust badges, savings calculators, and much more.
+WooCommerce Sales Booster Pro adds 31 conversion-optimized modules to your product pages, cart and checkout, each controlled by a powerful conditional rule engine. Increase sales with urgency timers, social proof, trust badges, savings calculators, and much more.
 
 = Key Features =
 
-* **47 Conversion Modules** — Countdown timers, stock indicators, trust badges, savings calculators, and more
+* **31 Conversion Modules** — Countdown timers, stock indicators, trust badges, savings calculators, and more
 * **Powerful Rule Engine** — Show/hide modules based on product, user, cart, time, and page conditions
 * **Zero Performance Impact** — Maximum 50ms added to page load, conditional asset loading
 * **Modern Admin Panel** — Beautiful React-based interface with drag-and-drop rule builder
@@ -35,8 +35,7 @@ WooCommerce Sales Booster Pro adds 47 conversion-optimized modules to your produ
 * **Shipping & Delivery** — Delivery estimators, shipping options
 * **Payments** — Installment displays, payment method badges
 * **Rich Content** — A+ content, comparison tables, product videos
-* **Reviews** — AI summaries, size guides, review filters
-* **Gamification** — Clip coupons, loyalty points displays
+* **Reviews and options** — Review filters, size guides, colour and size buttons
 
 == Installation ==
 
@@ -60,6 +59,17 @@ Yes. The plugin uses standard WooCommerce hooks and is tested with popular theme
 Yes. Modules are available as Gutenberg blocks, Elementor widgets, and shortcodes.
 
 == Changelog ==
+
+= 4.8.0 =
+* New: Quantity Discounts, applied for real in the cart and counting all variations together
+* New: Cart Suggestions, on the classic cart and the block cart
+* New: Colour and Size Buttons instead of drop-down menus
+* New: Review Filters: star breakdown, search, topics and sorting
+* Free shipping bar also in the cart, the checkout and the added to cart popup
+* Added to cart popup and floating cart on the whole store, with quantity and remove buttons
+* Exceptions: hide, always show or change a module for some products or categories
+* Analytics shows the sales of each module, and A/B tests tell if a module sells more
+* Guided setup with a selection of modules per type of store
 
 = 4.7.0 =
 * Frequently Bought Together works with variable products: the shopper picks the option in the block

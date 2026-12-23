@@ -89,6 +89,9 @@ class WSB_Preview {
 			'sales_counter' => array(
 				'product' => array( 'total_sales' => 480 ),
 			),
+			'review_filters' => array(
+				'product' => array( 'reviews' => array( 5 => 31, 4 => 9, 3 => 3, 2 => 1, 1 => 2 ) ),
+			),
 		);
 	}
 
@@ -115,7 +118,7 @@ class WSB_Preview {
 				$var_filters = self::variation_state( $variation, $spec['product'] );
 				$demo        = (bool) $var_filters || $demo;
 			}
-			$spec['product'] = array_intersect_key( $spec['product'], array( 'total_sales' => 1 ) );
+			$spec['product'] = array_intersect_key( $spec['product'], array( 'total_sales' => 1, 'reviews' => 1 ) );
 		}
 
 		// ── Product state ─────────────────────────────────────────
@@ -240,6 +243,7 @@ class WSB_Preview {
 		$needs_siblings = array(
 			'comparison_table' => array( 'wsb/comparison_table/products', 2, 3 ),
 			'bought_together'  => array( 'wsb/bought_together/suggestions', 1, 2 ),
+			'cart_addons'      => array( 'wsb/cart_addons/products', 1, 3 ),
 		);
 
 		// Clip Coupon needs a coupon flagged as clippable. A store that has not
@@ -281,6 +285,13 @@ class WSB_Preview {
 			};
 			add_filter( 'wsb/best_seller_badge/rank', $cb );
 			$filters[] = array( 'wsb/best_seller_badge/rank', $cb );
+			$demo      = true;
+		}
+
+		// A store with simple products only: sample colours and sizes.
+		if ( 'variation_swatches' === $module_id && ! $product->is_type( 'variable' ) ) {
+			add_filter( 'wsb/variation_swatches/sample', '__return_true' );
+			$filters[] = array( 'wsb/variation_swatches/sample', '__return_true' );
 			$demo      = true;
 		}
 
@@ -432,6 +443,18 @@ class WSB_Preview {
 
 		if ( isset( $state['total_sales'] ) && (int) $product->get_total_sales() < $state['total_sales'] ) {
 			$product->set_total_sales( $state['total_sales'] );
+			$changed = true;
+		}
+
+		if ( isset( $state['reviews'] ) && $product->get_review_count() < 3 ) {
+			$total = array_sum( $state['reviews'] );
+			$sum   = 0;
+			foreach ( $state['reviews'] as $stars => $n ) {
+				$sum += $stars * $n;
+			}
+			$product->set_rating_counts( $state['reviews'] );
+			$product->set_review_count( $total );
+			$product->set_average_rating( (string) round( $sum / $total, 2 ) );
 			$changed = true;
 		}
 

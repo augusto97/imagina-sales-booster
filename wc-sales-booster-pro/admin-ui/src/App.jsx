@@ -9,6 +9,7 @@ import SettingsPage from './pages/SettingsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import HealthPage from './pages/HealthPage';
 import SizeGuidesPage from './pages/SizeGuidesPage';
+import SetupPage from './pages/SetupPage';
 import RulesPage from './pages/RulesPage';
 import { ToastProvider } from './hooks/useToast';
 
@@ -28,6 +29,7 @@ function AppInner() {
                         <Route path="/" element={<Dashboard />} />
                         <Route path="/module/:id" element={<ModulePage />} />
                         <Route path="/rules" element={<RulesPage />} />
+                        <Route path="/setup" element={<SetupPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
                         <Route path="/analytics" element={<AnalyticsPage />} />
                         <Route path="/health" element={<HealthPage />} />

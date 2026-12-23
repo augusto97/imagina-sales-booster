@@ -14,7 +14,7 @@ class WSB_Activator {
      * installs pick the change up on the next request instead of only on
      * a fresh activation.
      */
-    const DB_VERSION = '2';
+    const DB_VERSION = '3';
 
     /** Plugin tables, without the WordPress prefix. */
     const TABLES = array( 'wsb_analytics', 'wsb_waitlist', 'wsb_coupon_clips' );
@@ -100,9 +100,10 @@ class WSB_Activator {
             id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
             module VARCHAR(50) NOT NULL,
             product_id BIGINT UNSIGNED NOT NULL,
-            event_type ENUM('impression','click','conversion') NOT NULL,
+            event_type ENUM('impression','click','conversion','direct','visit','order') NOT NULL,
             event_date DATE NOT NULL,
             count INT UNSIGNED DEFAULT 1,
+            revenue DECIMAL(16,4) NOT NULL DEFAULT 0,
             UNIQUE KEY uq_module_product_event_date (module, product_id, event_type, event_date),
             KEY idx_event_date (event_date),
             KEY idx_product (product_id)

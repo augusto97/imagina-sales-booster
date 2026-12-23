@@ -25,6 +25,7 @@
         var $ = window.jQuery;
         var fd = new FormData();
         fd.append( 'product_id', btn.getAttribute( 'data-product_id' ) );
+        fd.append( 'wsb_src', 'comparison_table' );
         fd.append( 'quantity', btn.getAttribute( 'data-quantity' ) || '1' );
         if ( $ ) $( document.body ).trigger( 'adding_to_cart', [ $( btn ), {} ] );
 

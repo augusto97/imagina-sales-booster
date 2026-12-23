@@ -19,6 +19,7 @@ const NAV_ICONS = {
   sizeGuides: <Icon d={<><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></>} />,
   analytics: <Icon d={<><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></>} />,
   settings: <Icon d={<><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></>} />,
+  setup: <Icon d={<><path d="M4 20l11-11"/><path d="M15 3v4M13 5h4M19 9v3M17.5 10.5h3M8 3v3M6.5 4.5h3"/></>} />,
   health: <Icon d={<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>} />,
 };
 
@@ -92,6 +93,10 @@ export default function Sidebar({ open, onClose }) {
       </nav>
 
       <div className="wsb-sidebar__bottom">
+        <NavLink to="/setup" className={({ isActive }) => `wsb-sidebar__link ${isActive ? 'wsb-sidebar__link--active' : ''}`} onClick={onClose}>
+          <span className="wsb-sidebar__icon">{NAV_ICONS.setup}</span>
+          Guided setup
+        </NavLink>
         <NavLink to="/size-guides" className={({ isActive }) => `wsb-sidebar__link ${isActive ? 'wsb-sidebar__link--active' : ''}`} onClick={onClose}>
           <span className="wsb-sidebar__icon">{NAV_ICONS.sizeGuides}</span>
           Size Guides

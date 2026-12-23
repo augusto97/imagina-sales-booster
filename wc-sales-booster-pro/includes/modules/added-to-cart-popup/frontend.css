@@ -1333,3 +1333,13 @@
 }
 .wsb-atc-error p { margin: 0; }
 .wsb-atc-error p + p { margin-top: 4px; }
+
+/* Cart view: quantity and remove */
+.wsb-atc-popup__line { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.wsb-atc-popup__cart-items[aria-busy="true"] { opacity: .55; }
+.wsb-atc-popup .wsb-atc-popup__step { width: 32px; height: 32px; min-height: 0; padding: 0; font-size: 18px; line-height: 1; color: inherit; background: transparent; border: 1px solid #8A919E; border-radius: 6px; cursor: pointer; }
+.wsb-atc-popup .wsb-atc-popup__step[disabled] { opacity: .4; cursor: default; }
+.wsb-atc-popup__line-qty { min-width: 28px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wsb-atc-popup .wsb-atc-popup__remove { margin-left: auto; min-height: 32px; padding: 4px 6px; font: inherit; font-size: 13px; color: inherit; background: transparent; border: 0; text-decoration: underline; cursor: pointer; }
+.wsb-atc-popup .wsb-atc-popup__step:hover, .wsb-atc-popup .wsb-atc-popup__remove:hover { background: rgba(0, 0, 0, .06); color: inherit; }
+.wsb-atc-popup .wsb-atc-popup__line button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

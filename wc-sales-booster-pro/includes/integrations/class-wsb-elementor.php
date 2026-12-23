@@ -41,7 +41,7 @@ class WSB_Elementor {
 		$registry = $this->module_manager->get_registry();
 
 		foreach ( $registry as $module_id => $definition ) {
-			if ( empty( $definition['hook'] ) ) {
+			if ( empty( $definition['hook'] ) || WSB_Module_Manager::INLINE_HOOK === $definition['hook'] ) {
 				continue;
 			}
 

@@ -132,6 +132,8 @@ class WSB_Module_Bought_Together {
             if ( ! apply_filters( 'woocommerce_add_to_cart_validation', true, $pid, 1, $vid, $attrs ) ) {
                 continue;
             }
+            // The current product was the shopper's own choice; the rest are ours.
+            WSB_Ajax_Handler::$source = $pid === $main->get_id() ? '' : 'bought_together';
             $key = WC()->cart->add_to_cart( $pid, 1, $vid, $attrs, $data );
             if ( $key ) {
                 $keys[ $key ] = 1;
@@ -501,7 +503,7 @@ class WSB_Module_Bought_Together {
      *
      * @return array<int,array{label:string,price:float}> Variation ID => option.
      */
-    private static function options( WC_Product $p ): array {
+    public static function options( WC_Product $p ): array {
         static $memo = array();
         if ( isset( $memo[ $p->get_id() ] ) ) {
             return $memo[ $p->get_id() ];
@@ -540,7 +542,7 @@ class WSB_Module_Bought_Together {
     }
 
     /** Option picker of a variable suggestion. */
-    private static function option_select( WC_Product $p ): void {
+    public static function option_select( WC_Product $p ): void {
         if ( ! $p->is_type( 'variable' ) ) {
             return;
         }
@@ -569,7 +571,7 @@ class WSB_Module_Bought_Together {
         return array_slice( $ids ?: ( $this->get_copurchased( $product->get_id(), $max, absint( $s['analysis_period'] ) ) ?: $product->get_cross_sell_ids() ), 0, $max );
     }
 
-    private static function can_bundle( $p ): bool {
+    public static function can_bundle( $p ): bool {
         return $p instanceof WC_Product
             && $p->is_visible()
             && $p->is_purchasable()
@@ -584,7 +586,7 @@ class WSB_Module_Bought_Together {
      * orders of the period, HPOS-safe); falls back to the order CRUD on
      * stores without analytics tables. Cached 6 hours.
      */
-    private function get_copurchased( int $pid, int $max, int $days ): array {
+    public function get_copurchased( int $pid, int $max, int $days ): array {
         global $wpdb;
 
         $key = 'wsb_bt_' . $pid . '_' . $days;

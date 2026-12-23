@@ -165,7 +165,7 @@ class WSB_Module_Flash_Sale_Scheduler {
         }
 
         // Replace merge tags in text templates.
-        $savings_text  = str_replace( '{percent}', $savings, $s['savings_text'] );
+        $savings_text  = str_replace( '{percent}', (string) $savings, $s['savings_text'] );
         $progress_text = str_replace( '{claimed}', (string) $claimed, $s['progress_text'] );
 
         $css = sprintf(

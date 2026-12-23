@@ -86,10 +86,19 @@ class WSB_Block_Templates {
 
 		add_filter( 'render_block', array( $this, 'inject_modules' ), 10, 2 );
 
+		// Block cart / checkout: no classic hooks at all.
+		add_filter( 'render_block_woocommerce/cart', array( $this, 'wrap_cart_block' ) );
+		add_filter( 'render_block_woocommerce/checkout', array( $this, 'wrap_cart_block' ) );
+
 		// Product grids built from blocks (related products under a product,
 		// Product Collection anywhere) do not fire the classic loop hooks:
 		// put the Best Seller badge on each card's image.
 		add_filter( 'render_block_woocommerce/product-image', array( $this, 'badge_on_grid_image' ), 10, 3 );
+	}
+
+	/** Cart modules around the block cart / checkout. */
+	public function wrap_cart_block( $html ) {
+		return $this->module_manager->render_cart_surface( 'before' ) . $html . $this->module_manager->render_cart_surface( 'after' );
 	}
 
 	/**

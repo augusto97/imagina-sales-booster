@@ -67,6 +67,48 @@ class WSB_Rest_API {
             ),
         ) );
 
+        // Exceptions of a module per product / category.
+        register_rest_route( self::NAMESPACE, '/modules/(?P<id>[a-z_]+)/exceptions', array(
+            array(
+                'methods'             => 'GET',
+                'callback'            => array( $this, 'get_exceptions' ),
+                'permission_callback' => array( $this, 'check_admin_permission' ),
+            ),
+            array(
+                'methods'             => 'PUT',
+                'callback'            => array( $this, 'save_exceptions' ),
+                'permission_callback' => array( $this, 'check_admin_permission' ),
+            ),
+        ) );
+
+        // A/B tests.
+        register_rest_route( self::NAMESPACE, '/ab-tests', array(
+            array(
+                'methods'             => 'GET',
+                'callback'            => array( $this, 'get_ab_tests' ),
+                'permission_callback' => array( $this, 'check_admin_permission' ),
+            ),
+            array(
+                'methods'             => 'POST',
+                'callback'            => array( $this, 'change_ab_test' ),
+                'permission_callback' => array( $this, 'check_admin_permission' ),
+            ),
+        ) );
+
+        // Guided setup.
+        register_rest_route( self::NAMESPACE, '/setup', array(
+            array(
+                'methods'             => 'GET',
+                'callback'            => array( $this, 'get_setup' ),
+                'permission_callback' => array( $this, 'check_admin_permission' ),
+            ),
+            array(
+                'methods'             => 'POST',
+                'callback'            => array( $this, 'apply_setup' ),
+                'permission_callback' => array( $this, 'check_admin_permission' ),
+            ),
+        ) );
+
         // Condition types (for Rule Builder UI).
         register_rest_route( self::NAMESPACE, '/condition-types', array(
             'methods'             => 'GET',
@@ -631,6 +673,101 @@ class WSB_Rest_API {
         return new WP_REST_Response( array( 'success' => true ), 200 );
     }
 
+    // ─── Exceptions, A/B tests, guided setup ─────────────
+
+    public function get_exceptions( WP_REST_Request $request ): WP_REST_Response {
+        $id = sanitize_key( $request->get_param( 'id' ) );
+        if ( ! $this->module_manager->get_registry_entry( $id ) ) {
+            return new WP_REST_Response( array( 'message' => 'Module not found.' ), 404 );
+        }
+        return new WP_REST_Response( WSB_Overrides::list_for( $id ), 200 );
+    }
+
+    /** Body: { scope: product|category, ids: [], mode, settings }. Without mode and settings the exception is removed. */
+    public function save_exceptions( WP_REST_Request $request ): WP_REST_Response {
+        $id   = sanitize_key( $request->get_param( 'id' ) );
+        $body = (array) $request->get_json_params();
+        if ( ! $this->module_manager->get_registry_entry( $id ) ) {
+            return new WP_REST_Response( array( 'message' => 'Module not found.' ), 404 );
+        }
+        $scope     = 'category' === ( $body['scope'] ?? '' ) ? 'category' : 'product';
+        $exception = $this->sanitize_exception( $body );
+        foreach ( array_slice( array_unique( array_map( 'absint', (array) ( $body['ids'] ?? array() ) ) ), 0, 200 ) as $target ) {
+            if ( 'category' === $scope ? term_exists( $target, 'product_cat' ) : 'product' === get_post_type( $target ) ) {
+                WSB_Overrides::save( $scope, $target, $id, $exception );
+            }
+        }
+        return new WP_REST_Response( WSB_Overrides::list_for( $id ), 200 );
+    }
+
+    private function sanitize_exception( array $data ): array {
+        $mode     = in_array( $data['mode'] ?? '', array( 'show', 'hide' ), true ) ? $data['mode'] : '';
+        $settings = is_array( $data['settings'] ?? null ) ? $this->sanitize_setting_values( $data['settings'] ) : array();
+        return array( 'mode' => $mode, 'settings' => $settings );
+    }
+
+    public function get_ab_tests(): WP_REST_Response {
+        return new WP_REST_Response( array( 'tests' => WSB_AB_Tests::results(), 'excluded' => WSB_AB_Tests::EXCLUDED ), 200 );
+    }
+
+    /** Body: { module, action: start|stop|delete }. */
+    public function change_ab_test( WP_REST_Request $request ): WP_REST_Response {
+        $body   = (array) $request->get_json_params();
+        $module = sanitize_key( $body['module'] ?? '' );
+        $action = $body['action'] ?? '';
+        if ( ! $this->module_manager->get_registry_entry( $module ) || in_array( $module, WSB_AB_Tests::EXCLUDED, true ) ) {
+            return new WP_REST_Response( array( 'message' => __( 'This module cannot be tested.', 'wsb-pro' ) ), 400 );
+        }
+        if ( 'start' === $action ) {
+            if ( ! $this->module_manager->analytics_enabled() ) {
+                return new WP_REST_Response( array( 'message' => __( 'Turn analytics on in Settings first.', 'wsb-pro' ) ), 400 );
+            }
+            if ( empty( $this->module_manager->get_config( $module )['enabled'] ) ) {
+                return new WP_REST_Response( array( 'message' => __( 'Switch the module on first.', 'wsb-pro' ) ), 400 );
+            }
+            WSB_AB_Tests::start( $module );
+        } else {
+            WSB_AB_Tests::stop( $module, 'delete' === $action );
+        }
+        return $this->get_ab_tests();
+    }
+
+    public function get_setup(): WP_REST_Response {
+        $types = array();
+        foreach ( WSB_Presets::types() as $id => $type ) {
+            $types[] = array( 'id' => $id, 'label' => $type['label'], 'modules' => $type['modules'] );
+        }
+        $get = function ( string $module, string $key ) {
+            return $this->module_manager->get_config( $module )['settings'][ $key ] ?? '';
+        };
+        return new WP_REST_Response( array(
+            'types'   => $types,
+            'enabled' => array_values( array_filter( array_keys( $this->module_manager->get_registry() ), function ( $id ) {
+                return ! empty( $this->module_manager->get_config( $id )['enabled'] );
+            } ) ),
+            'answers' => array(
+                'whatsapp'      => (string) $get( 'chat_button', 'whatsapp_number' ),
+                'return_days'   => (string) $get( 'return_policy', 'days' ),
+                'delivery_days' => (string) $get( 'delivery_estimator', 'shipping_days' ),
+                'delivery_max'  => (string) $get( 'delivery_estimator', 'shipping_days_max' ),
+                'free_shipping' => (string) $get( 'free_shipping_bar', 'threshold' ),
+            ),
+        ), 200 );
+    }
+
+    /** Body: { type, modules: [], answers: {} }. */
+    public function apply_setup( WP_REST_Request $request ): WP_REST_Response {
+        $body    = (array) $request->get_json_params();
+        $raw     = (array) ( $body['answers'] ?? array() );
+        $answers = array( 'whatsapp' => preg_replace( '/[^0-9]/', '', (string) ( $raw['whatsapp'] ?? '' ) ) );
+        foreach ( array( 'return_days', 'delivery_days', 'delivery_max', 'free_shipping' ) as $key ) {
+            $answers[ $key ] = absint( $raw[ $key ] ?? 0 );
+        }
+        $modules = array_map( 'sanitize_key', (array) ( $body['modules'] ?? array() ) );
+        $on      = WSB_Presets::apply( $this->module_manager, sanitize_key( $body['type'] ?? '' ), $modules, $answers );
+        return new WP_REST_Response( array( 'success' => true, 'activated' => $on ), 200 );
+    }
+
     // ─── Condition Types ─────────────────────────────────
 
     public function get_condition_types(): WP_REST_Response {
@@ -665,6 +802,8 @@ class WSB_Rest_API {
             $export['modules'][ $id ] = $this->module_manager->get_config( $id );
         }
 
+        $export['category_exceptions'] = WSB_Overrides::for_categories();
+
         return new WP_REST_Response( $export, 200 );
     }
 
@@ -695,6 +834,14 @@ class WSB_Rest_API {
             }
         }
 
+        foreach ( (array) ( $data['category_exceptions'] ?? array() ) as $term_id => $by_module ) {
+            foreach ( term_exists( absint( $term_id ), 'product_cat' ) ? (array) $by_module : array() as $id => $exception ) {
+                if ( $this->module_manager->get_registry_entry( sanitize_key( $id ) ) && is_array( $exception ) ) {
+                    WSB_Overrides::save( 'category', absint( $term_id ), sanitize_key( $id ), $this->sanitize_exception( $exception ) );
+                }
+            }
+        }
+
         $this->cache->flush();
 
         return new WP_REST_Response( array( 'success' => true ), 200 );
@@ -708,6 +855,8 @@ class WSB_Rest_API {
             delete_option( 'wsb_module_' . $id );
         }
 
+        delete_option( 'wsb_module_' . WSB_Overrides::CATEGORY_KEY );
+        delete_option( 'wsb_module_' . WSB_AB_Tests::KEY );
         delete_option( 'wsb_global_settings' );
 
         $this->cache->flush();
