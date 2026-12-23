@@ -23,6 +23,7 @@
 
 /* ── Scroll Wrapper ── */
 .wsb-ct__scroll {
+    position: relative; /* keeps screen-reader texts inside the scroll area */
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
 }
@@ -80,7 +81,7 @@
    placeholder put width/height on images (even inline), so these win. */
 .wsb-ct img.wsb-ct__img {
     width: var(--wsb-ct-img-w, 120px) !important;
-    max-width: 100% !important;
+    max-width: none !important; /* a narrow column must not shrink one image */
     height: auto !important;
     aspect-ratio: var(--wsb-ct-img-ratio, 3/4) !important;
     object-fit: var(--wsb-ct-img-fit, cover) !important;

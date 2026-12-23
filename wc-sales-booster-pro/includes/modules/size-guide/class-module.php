@@ -76,7 +76,7 @@ L, 97-102, 81-86', 'wsb-pro' ),
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'default',
-            'link_color'    => '#6366F1',
+            'link_color'    => '#4F46E5',
             'bg_color'      => '#FFFFFF',
             'border_color'  => '#E2E8F0',
             'text_color'    => '#1E293B',

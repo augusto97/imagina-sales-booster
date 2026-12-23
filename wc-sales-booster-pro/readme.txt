@@ -4,7 +4,7 @@ Tags: woocommerce, conversion, sales, urgency, social proof, trust badges
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 4.7.0
 WC requires at least: 8.0
 WC tested up to: 9.0
 License: GPLv2 or later
@@ -60,6 +60,18 @@ Yes. The plugin uses standard WooCommerce hooks and is tested with popular theme
 Yes. Modules are available as Gutenberg blocks, Elementor widgets, and shortcodes.
 
 == Changelog ==
+
+= 4.7.0 =
+* Frequently Bought Together works with variable products: the shopper picks the option in the block
+* One stylesheet and one script per page instead of two files per block (Settings > Combine Files)
+* Far fewer database queries on product and shop pages
+* Offer bar on every page except checkout, with a "Show On" setting
+* Product video visible below the gallery (it was hidden inside the photo carousel)
+* Same image size in every column of the comparison table; no sideways scrolling on phones
+* Discount badges for variable products in recommendations and the sticky bar
+* Visitors counter tells shoppers apart behind Cloudflare
+* Impressions count only blocks that were really on screen
+* Accessibility: names, contrast, keyboard use and reduced motion, in the shop and in the panel
 
 = 1.0.0 =
 * Initial release with Phase 1 modules

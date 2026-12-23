@@ -192,8 +192,26 @@ class WSB_Module_Guarantee_Box {
         );
         $k = implode( '|', $dest );
         if ( ! array_key_exists( $k, $memo ) ) {
-            $zone       = WC_Shipping_Zones::get_zone_matching_package( array( 'destination' => $dest ) );
-            $memo[ $k ] = $zone ? (int) $zone->get_id() : null;
+            // WooCommerce needs four queries to find a zone. Kept per country
+            // and state (most visitors have no postcode yet) until any
+            // shipping setting changes.
+            $keep  = '' === (string) $dest['postcode'];
+            $ver   = WC_Cache_Helper::get_transient_version( 'shipping' );
+            $zones = $keep ? get_transient( 'wsb_ship_zones' ) : false;
+            if ( ! is_array( $zones ) || ( $zones['v'] ?? '' ) !== $ver ) {
+                $zones = array( 'v' => $ver, 'z' => array() );
+            }
+            $place = $dest['country'] . '|' . $dest['state'];
+            if ( $keep && isset( $zones['z'][ $place ] ) ) {
+                $memo[ $k ] = (int) $zones['z'][ $place ];
+            } else {
+                $zone       = WC_Shipping_Zones::get_zone_matching_package( array( 'destination' => $dest ) );
+                $memo[ $k ] = $zone ? (int) $zone->get_id() : null;
+                if ( $keep && $zone && count( $zones['z'] ) < 200 ) {
+                    $zones['z'][ $place ] = $memo[ $k ];
+                    set_transient( 'wsb_ship_zones', $zones, DAY_IN_SECONDS );
+                }
+            }
         }
         $zid = $memo[ $k ];
         return $zid;

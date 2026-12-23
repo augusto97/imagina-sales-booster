@@ -910,8 +910,11 @@ delivered.
 ```bash
 # 1. Bump the version in BOTH places in wc-sales-booster-pro.php
 #    (the `Version:` header and the WSB_VERSION constant), then rebuild
-#    the admin bundle so build/ matches src/.
-cd wc-sales-booster-pro/admin-ui && npx vite build
+#    the admin bundle so build/ matches src/. `npm run build` also minifies
+#    every module's frontend.css/js and core.js into the .min files that
+#    visitors download: run it after touching ANY of those files (or set
+#    SCRIPT_DEBUG to load the sources).
+cd wc-sales-booster-pro/admin-ui && npm run build
 
 # 2. Merge the work into release.
 git checkout -B release origin/release

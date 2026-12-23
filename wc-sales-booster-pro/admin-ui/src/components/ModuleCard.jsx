@@ -1,7 +1,10 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Toggle from './Toggle';
 import Badge from './Badge';
+import { ts } from '../i18n';
+
+const fmt = (n) => new Intl.NumberFormat(undefined, { notation: 'compact' }).format(n || 0);
 
 const styles = {
   card: {
@@ -30,8 +33,7 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontWeight: 700,
-    fontSize: 14,
+    fontSize: 20,
     flexShrink: 0,
   },
   info: {
@@ -43,20 +45,29 @@ const styles = {
     fontWeight: 600,
     color: 'var(--wsb-gray-900, #111827)',
     marginBottom: 2,
+    display: 'block',
+    textDecoration: 'none',
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
   },
   description: {
     fontSize: 'var(--wsb-text-xs, 12px)',
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
     lineHeight: 1.4,
     display: '-webkit-box',
     WebkitLineClamp: 2,
     WebkitBoxOrient: 'vertical',
     overflow: 'hidden',
   },
+  stats: {
+    flex: 1,
+    fontSize: 12,
+    color: 'var(--wsb-gray-500, #596070)',
+    textAlign: 'right',
+  },
   footer: {
+    gap: 10,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -65,18 +76,21 @@ const styles = {
   },
 };
 
-export default function ModuleCard({ module, onToggle }) {
+const ICONS = {
+  countdown_timer: '⏳', stock_indicator: '📦', offer_bar: '📣', flash_sale_scheduler: '⚡', urgency_escalator: '🔥',
+  recent_purchases: '🔔', visitors_counter: '👀', sales_counter: '🛍️', best_seller_badge: '🏆', satisfaction_rate: '👍',
+  bought_together: '🧺', guarantee_box: '🛡️', trust_badges: '🔒', savings_calculator: '💰', free_shipping_bar: '🚚',
+  sticky_add_to_cart: '📌', added_to_cart_popup: '✅', back_in_stock: '📩', usp_bar: '⭐', personalized_recommendations: '✨',
+  delivery_estimator: '📅', comparison_table: '📊', product_video: '🎬', size_guide: '📏', clip_coupon: '🎟️',
+  return_policy: '↩️', chat_button: '💬',
+};
+
+export default function ModuleCard({ module, stats, onToggle }) {
   const navigate = useNavigate();
-  const initials = module.name
-    .split(' ')
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 
   const handleClick = (e) => {
     // Don't navigate if clicking the toggle
-    if (e.target.closest('.wsb-toggle')) return;
+    if (e.target.closest('.wsb-toggle, a')) return;
     navigate(`/module/${module.id}`);
   };
 
@@ -98,15 +112,18 @@ export default function ModuleCard({ module, onToggle }) {
       }}
     >
       <div style={styles.topRow}>
-        <div style={styles.icon}>{initials}</div>
+        <div style={styles.icon} aria-hidden="true">{ICONS[module.id] || '🧩'}</div>
         <div style={styles.info}>
-          <div style={styles.name}>{module.name}</div>
+          <Link to={`/module/${module.id}`} style={styles.name} className="wsb-module-link">{module.name}</Link>
           <div style={styles.description}>{module.description}</div>
         </div>
       </div>
       <div style={styles.footer}>
         <Badge status={module.enabled ? 'active' : 'inactive'} />
-        <Toggle checked={module.enabled} onChange={handleToggle} />
+        {stats && module.enabled && (
+          <span style={styles.stats} title="Last 30 days">{ts('{seen} views · {clicks} clicks', { seen: fmt(stats.impression), clicks: fmt(stats.click) })}</span>
+        )}
+        <Toggle aria-label={module.name} checked={module.enabled} onChange={handleToggle} />
       </div>
     </div>
   );

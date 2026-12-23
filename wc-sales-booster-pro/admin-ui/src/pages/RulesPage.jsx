@@ -14,7 +14,7 @@ const styles = {
     padding: '60px 0',
     textAlign: 'center',
     fontSize: 'var(--wsb-text-sm, 13px)',
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
   },
   moduleName: {
     display: 'flex',
@@ -24,7 +24,7 @@ const styles = {
   },
   categoryBadge: {
     fontSize: 'var(--wsb-text-xs, 12px)',
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
     fontWeight: 400,
   },
   link: {
@@ -107,6 +107,7 @@ export default function RulesPage() {
       render: (_, row) => (
         <Toggle
           checked={row.enabled}
+          aria-label={row.name}
           onChange={(val) => handleToggle(row.id, val)}
         />
       ),

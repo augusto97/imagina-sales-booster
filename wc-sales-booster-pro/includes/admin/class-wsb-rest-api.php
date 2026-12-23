@@ -793,6 +793,19 @@ class WSB_Rest_API {
         $dir = class_exists( 'WSB_Asset_Manager' ) ? WSB_Asset_Manager::cache_dir() : '';
         $add( 'Cache folder', $dir ? 'ok' : 'warn', $dir ? 'uploads/wsb-cache is writable (critical CSS is cached as a file).' : 'uploads/wsb-cache cannot be written: critical CSS is rebuilt on every page. Make the uploads folder writable.' );
 
+        // The joined files are read by browsers, not by PHP: make sure the
+        // server really hands them out (some block scripts in uploads).
+        $files = $dir ? (array) glob( $dir . '/wsb-' . WSB_VERSION . '-*.js' ) : array();
+        $url   = class_exists( 'WSB_Asset_Manager' ) ? WSB_Asset_Manager::cache_url() : '';
+        if ( $files && $url ) {
+            $r    = wp_remote_head( $url . '/' . basename( $files[0] ), array( 'timeout' => 5 ) );
+            $code = is_wp_error( $r ) ? 0 : (int) wp_remote_retrieve_response_code( $r );
+            if ( $code >= 400 ) {
+                $add( 'Combined files', 'warn', 'The server refuses to serve uploads/wsb-cache, so the blocks have no styles or scripts. Allow that folder, or turn off Settings → Combine Files.' );
+            } elseif ( $code ) {
+                $add( 'Combined files', 'ok', 'Styles and scripts are served as one file each.' );
+            }
+        }
         $add( 'Object cache', $h['object_cache'] ? 'ok' : 'info', $h['object_cache'] ? 'Persistent object cache detected.' : 'No persistent object cache (Redis / Memcached). Optional; it makes cached data faster.' );
 
         $g = json_decode( (string) get_option( 'wsb_global_settings', '{}' ), true );
@@ -1545,6 +1558,7 @@ class WSB_Rest_API {
             'analytics_enabled'        => ! empty( $data['analytics_enabled'] ),
             'analytics_retention_days' => absint( $data['analytics_retention_days'] ?? 90 ),
             'default_position'         => sanitize_text_field( $data['default_position'] ?? 'auto' ),
+            'combine_files'            => ! empty( $data['combine_files'] ?? true ),
             'lazy_load'                => ! empty( $data['lazy_load'] ),
             'object_cache'             => ! empty( $data['object_cache'] ),
             'debug_mode'               => ! empty( $data['debug_mode'] ),

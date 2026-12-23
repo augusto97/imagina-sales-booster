@@ -53,7 +53,7 @@ class WSB_Module_Countdown_Timer {
             'design_style' => 'flip-clock',
             'bg_color'     => '#1a1a2e',
             'text_color'   => '#ffffff',
-            'accent_color' => '#e94560',
+            'accent_color' => '#f0506a',
             'label_color'  => '#a0a0b0',
             'border_color' => '#e94560',
             'border_radius' => '8',

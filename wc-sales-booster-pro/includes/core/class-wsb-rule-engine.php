@@ -135,8 +135,21 @@ class WSB_Rule_Engine {
     /** Conditions whose value is Yes / No. */
     const BOOLEAN_TYPES = array( 'on_sale', 'is_featured', 'is_virtual', 'is_downloadable', 'user_logged_in', 'is_returning_customer', 'has_purchased_product' );
 
+    /** Conditions about the product on the page. */
+    const PRODUCT_TYPES = array(
+        'product_specific', 'category', 'tag', 'product_type', 'stock_status', 'stock_quantity', 'price', 'on_sale',
+        'total_sales', 'review_average', 'review_count', 'is_featured', 'sku', 'weight', 'is_virtual',
+        'is_downloadable', 'custom_field', 'has_purchased_product',
+    );
+
     private function evaluate_single( array $condition, $product ): bool {
         $type = isset( $condition['type'] ) ? $condition['type'] : '';
+
+        // Pages without a product (home, cart, blog…): "category is X" is not
+        // met there; "category is not X" is.
+        if ( ! $product instanceof WC_Product && in_array( $type, self::PRODUCT_TYPES, true ) ) {
+            return in_array( $condition['operator'] ?? 'is', array( 'is_not', 'has_not', 'not_exists', 'not_contains' ), true );
+        }
 
         if ( ! isset( $this->evaluators[ $type ] ) ) {
             return true; // Unknown condition types pass by default.

@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import PageHeader from '../components/Layout/PageHeader';
 import ContentArea from '../components/Layout/ContentArea';
 import ModuleCard from '../components/ModuleCard';
 import { useModules } from '../hooks/useModules';
 import { useToast } from '../hooks/useToast';
 import { MODULE_CATEGORIES } from '../utils/constants';
+import { apiFetch } from '../utils/api';
 
 const categoryOrder = [
   'urgency', 'social', 'trust', 'value', 'conversion',
@@ -35,7 +36,7 @@ const styles = {
     border: '1px solid #E5E7EB',
     borderRadius: 20,
     background: '#fff',
-    color: '#6B7280',
+    color: '#596070',
     cursor: 'pointer',
     fontFamily: 'inherit',
     transition: 'all 0.15s',
@@ -54,8 +55,15 @@ const styles = {
     justifyContent: 'space-between',
     marginBottom: 16,
     cursor: 'pointer',
+    width: '100%',
+    padding: 0,
+    border: 'none',
+    background: 'none',
+    fontFamily: 'inherit',
+    textAlign: 'left',
   },
   sectionTitle: {
+    margin: 0,
     fontSize: 16,
     fontWeight: 600,
     color: '#111827',
@@ -65,7 +73,7 @@ const styles = {
   },
   sectionCount: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#596070',
     fontWeight: 400,
   },
   grid: {
@@ -93,7 +101,7 @@ const styles = {
   },
   statLabel: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#596070',
     marginTop: 2,
   },
 };
@@ -104,6 +112,20 @@ export default function Dashboard() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [collapsedSections, setCollapsedSections] = useState({});
+  const [stats, setStats] = useState(null);
+
+  // Views and clicks of the last 30 days (none shown when nothing is recorded).
+  useEffect(() => {
+    apiFetch('analytics').then((rows) => {
+      if (!Array.isArray(rows) || !rows.length) return;
+      const byModule = {};
+      rows.forEach((r) => {
+        const m = (byModule[r.module] = byModule[r.module] || {});
+        m[r.event_type] = (m[r.event_type] || 0) + Number(r.count ?? r.total ?? 0);
+      });
+      setStats(byModule);
+    }).catch(() => {});
+  }, []);
 
   const filteredModules = useMemo(() => {
     let result = modules;
@@ -153,7 +175,7 @@ export default function Dashboard() {
       <>
         <PageHeader title="Dashboard" description="Manage all conversion modules" />
         <ContentArea>
-          <div style={{ textAlign: 'center', padding: 60, color: '#6B7280' }}>Loading modules...</div>
+          <div style={{ textAlign: 'center', padding: 60, color: '#596070' }}>Loading modules...</div>
         </ContentArea>
       </>
     );
@@ -166,8 +188,8 @@ export default function Dashboard() {
         <ContentArea>
           <div style={{ textAlign: 'center', padding: 60 }}>
             <div style={{ color: '#EF4444', fontWeight: 600, marginBottom: 8 }}>Failed to connect to API</div>
-            <div style={{ color: '#6B7280', fontSize: 13, marginBottom: 16 }}>{error.message || 'Could not load modules from the server.'}</div>
-            <div style={{ color: '#9CA3AF', fontSize: 12 }}>Modules shown below with default states. Changes won't persist until the API is reachable.</div>
+            <div style={{ color: '#596070', fontSize: 13, marginBottom: 16 }}>{error.message || 'Could not load modules from the server.'}</div>
+            <div style={{ color: '#596070', fontSize: 12 }}>Modules shown below with default states. Changes won't persist until the API is reachable.</div>
           </div>
         </ContentArea>
       </>
@@ -184,7 +206,7 @@ export default function Dashboard() {
             <div style={styles.statLabel}>Total Modules</div>
           </div>
           <div style={styles.statCard}>
-            <div style={{ ...styles.statValue, color: '#10B981' }}>{activeCount}</div>
+            <div style={{ ...styles.statValue, color: '#047857' }}>{activeCount}</div>
             <div style={styles.statLabel}>Active</div>
           </div>
           <div style={styles.statCard}>
@@ -198,6 +220,7 @@ export default function Dashboard() {
             style={styles.searchInput}
             type="text"
             placeholder="Search modules..."
+            aria-label="Search modules..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onFocus={(e) => { e.target.style.borderColor = '#6366F1'; }}
@@ -206,6 +229,8 @@ export default function Dashboard() {
           {['all', 'active', 'inactive'].map((f) => (
             <button
               key={f}
+              type="button"
+              aria-pressed={filter === f}
               style={{ ...styles.filterBtn, ...(filter === f ? styles.filterBtnActive : {}) }}
               onClick={() => setFilter(f)}
             >
@@ -222,22 +247,22 @@ export default function Dashboard() {
 
           return (
             <div key={catId} style={styles.section}>
-              <div style={styles.sectionHeader} onClick={() => toggleCollapse(catId)}>
-                <div style={styles.sectionTitle}>
+              <button type="button" style={styles.sectionHeader} aria-expanded={!collapsed} onClick={() => toggleCollapse(catId)}>
+                <h2 style={styles.sectionTitle}>
                   {cat.label}
                   <span style={styles.sectionCount}>({mods.length})</span>
-                </div>
+                </h2>
                 <svg
-                  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2"
+                  aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2"
                   style={{ transform: collapsed ? 'rotate(-90deg)' : 'rotate(0)', transition: 'transform 0.2s' }}
                 >
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
-              </div>
+              </button>
               {!collapsed && (
                 <div style={styles.grid}>
                   {mods.map((mod) => (
-                    <ModuleCard key={mod.id} module={mod} onToggle={handleToggle} />
+                    <ModuleCard key={mod.id} module={mod} stats={stats ? stats[mod.id] || {} : null} onToggle={handleToggle} />
                   ))}
                 </div>
               )}

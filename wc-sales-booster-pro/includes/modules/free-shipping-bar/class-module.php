@@ -78,12 +78,12 @@ class WSB_Module_Free_Shipping_Bar {
 
             <div class="wsb-fsb__header">
                 <?php if ( ! empty( $icon ) ) : ?>
-                <span class="wsb-fsb__icon"><?php echo $icon; ?></span>
+                <span class="wsb-fsb__icon" aria-hidden="true"><?php echo $icon; ?></span>
                 <?php endif; ?>
                 <span class="wsb-fsb__message" data-wsb-fsb-message aria-live="polite"><?php echo wp_kses_post( $message ); ?></span>
             </div>
 
-            <div class="wsb-fsb__track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+            <div class="wsb-fsb__track" role="progressbar" aria-label="<?php esc_attr_e( 'Progress towards free shipping', 'wsb-pro' ); ?>" aria-valuemin="0" aria-valuemax="100"
                  aria-valuenow="<?php echo esc_attr( (int) $state['progress'] ); ?>" data-wsb-fsb-track>
                 <div class="wsb-fsb__fill" data-wsb-fsb-fill
                      style="width:<?php echo esc_attr( $state['progress'] ); ?>%;">

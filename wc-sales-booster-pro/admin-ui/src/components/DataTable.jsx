@@ -60,7 +60,7 @@ const styles = {
   },
   emptyText: {
     fontSize: 'var(--wsb-text-sm, 13px)',
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
   },
 };
 

@@ -39,7 +39,7 @@ const styles = {
     background: 'none',
     border: 'none',
     fontSize: 20,
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
     cursor: 'pointer',
     padding: 4,
     lineHeight: 1,

@@ -20,6 +20,14 @@
 .wsb-bt__tag { display: inline-block; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; color: #fff; margin-left: 4px; vertical-align: middle; }
 .wsb-bt__img img, .wsb-bt__img-sm img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
+/* Options of a variable suggestion */
+.wsb-bt .wsb-bt__option {
+    width: 100%; min-width: 0; max-width: 100%; min-height: 36px; margin: 6px 0 0; padding: 6px 8px;
+    font: inherit; font-size: 13px; color: inherit; background: #fff; border: 1px solid #9CA3AF; border-radius: 6px;
+    text-overflow: ellipsis;
+}
+.wsb-bt .wsb-bt__option[aria-invalid="true"] { border-color: #DC2626; box-shadow: 0 0 0 1px #DC2626; }
+
 /* Footer */
 .wsb-bt__footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #E5E7EB; flex-wrap: wrap; }
 .wsb-bt__total { display: flex; align-items: center; gap: 8px; }
@@ -55,7 +63,7 @@
 .wsb-bt--amazon .wsb-bt__check { position: absolute; top: 4px; left: 4px; z-index: 1; }
 .wsb-bt--amazon .wsb-bt__check input { accent-color: #E47911; }
 .wsb-bt--amazon .wsb-bt__img { width: 120px; height: 120px; border-radius: 4px; overflow: hidden; background: #F7F7F7; }
-.wsb-bt--amazon .wsb-bt__tag { background: #E47911; }
+.wsb-bt--amazon .wsb-bt__tag { background: #C45500; }
 .wsb-bt--amazon .wsb-bt__btn { background: #FFD814; color: #0F1111; border-radius: 20px; padding: 10px 28px; }
 .wsb-bt--amazon .wsb-bt__btn:hover { background: #F7CA00; }
 .wsb-bt--amazon .wsb-bt__save { background: #FFF0E0; color: #B7791F; }
@@ -169,3 +177,11 @@
 .wsb-bt__card--unchecked .wsb-bt__price { opacity: .4; }
 .wsb-bt__total-regular { color: #9CA3AF; font-size: .85em; margin-right: 6px; }
 .wsb-bt [hidden] { display: none !important; }
+@media (max-width: 600px) {
+    /* Options below the product, full width. */
+    .wsb-bt--amazon .wsb-bt__card,
+    .wsb-bt--default .wsb-bt__card,
+    .wsb-bt--mercadolibre .wsb-bt__card { flex-wrap: wrap; }
+    .wsb-bt .wsb-bt__card .wsb-bt__name { flex: 1 1 0; min-width: 80px; }
+    .wsb-bt .wsb-bt__card .wsb-bt__option { flex: 1 0 100%; }
+}

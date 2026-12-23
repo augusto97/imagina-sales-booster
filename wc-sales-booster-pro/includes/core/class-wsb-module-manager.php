@@ -362,6 +362,9 @@ class WSB_Module_Manager {
 
             if ( ! $single_off ) {
                 add_action( $hook, function () use ( $module_id ) {
+                    if ( ! $this->belongs_on_page( $module_id ) ) {
+                        return;
+                    }
                     $this->render_module( $module_id );
                 }, $priority );
             }
@@ -401,22 +404,30 @@ class WSB_Module_Manager {
     public function render_module( string $module_id, bool $once = true ): void {
         global $product;
 
-        if ( ! $product instanceof WC_Product ) {
-            $product = wc_get_product( get_the_ID() );
+        $page_wide = in_array( $module_id, self::PAGE_WIDE, true );
+        if ( $page_wide && ! ( function_exists( 'is_product' ) && is_product() ) ) {
+            // About the store, not a product: on the shop page the global
+            // product is just the last one of the list.
+            $item = null;
+        } else {
+            if ( ! $product instanceof WC_Product ) {
+                $product = wc_get_product( get_the_ID() );
+            }
+            $item = $product;
         }
 
-        if ( ! $product ) {
+        if ( ! $item && ! $page_wide ) {
             return;
         }
 
         // Check rules.
-        $rules = $this->get_rules( $module_id, $product );
-        if ( ! $this->rule_engine->evaluate( $rules, $product ) ) {
+        $rules = $this->get_rules( $module_id, $item );
+        if ( ! $this->rule_engine->evaluate( $rules, $item ) ) {
             return;
         }
 
         if ( $once ) {
-            $key = $module_id . ':' . $product->get_id();
+            $key = $module_id . ':' . ( $item ? $item->get_id() : 0 );
             if ( isset( $this->rendered_at_hook[ $key ] ) ) {
                 return;
             }
@@ -431,7 +442,7 @@ class WSB_Module_Manager {
             // handle_track), so rendering never writes to the database and
             // pages served from a full-page cache are still counted.
             ob_start();
-            $instance->render( $product, $config );
+            $instance->render( $item, $config );
             $html = (string) ob_get_clean();
             echo $html; // phpcs:ignore WordPress.Security.EscapeOutput -- module markup, escaped by each module.
 
@@ -465,7 +476,7 @@ class WSB_Module_Manager {
      */
     private function get_rules( string $module_id, $product ): array {
         // Level 1: Product-specific override.
-        $overrides = get_post_meta( $product->get_id(), '_wsb_overrides', true );
+        $overrides = $product instanceof WC_Product ? get_post_meta( $product->get_id(), '_wsb_overrides', true ) : '';
         if ( $overrides ) {
             $overrides = json_decode( $overrides, true );
             if ( isset( $overrides[ $module_id ]['rules'] ) ) {
@@ -605,6 +616,30 @@ class WSB_Module_Manager {
     /**
      * Hooks that are not tied to the product template (footer / floating).
      */
+    /** Blocks about the store rather than a product: they work on any page. */
+    private const PAGE_WIDE = array( 'offer_bar' );
+
+    /**
+     * Whether a module hooked to a site-wide position (footer) belongs on
+     * the page being viewed.
+     */
+    private function belongs_on_page( string $module_id ): bool {
+        if ( 'sticky_add_to_cart' === $module_id ) {
+            // It repeats the product page's own button.
+            return ! function_exists( 'is_product' ) || is_product() || ! ( is_shop() || is_product_taxonomy() );
+        }
+        if ( in_array( $module_id, self::PAGE_WIDE, true ) ) {
+            if ( function_exists( 'is_checkout' ) && is_checkout() ) {
+                return false; // nothing to click away to while paying
+            }
+            $config = $this->get_config( $module_id );
+            if ( 'shop' === ( $config['settings']['show_on'] ?? 'all' ) ) {
+                return is_product() || is_shop() || is_product_taxonomy();
+            }
+        }
+        return true;
+    }
+
     private const GLOBAL_HOOKS = array( 'wp_footer', 'wp_head', 'wp_body_open' );
 
     /**
@@ -633,10 +668,17 @@ class WSB_Module_Manager {
             $product = wc_get_product( get_queried_object_id() );
         }
 
+        $candidates = array();
         foreach ( $this->registry as $module_id => $def ) {
             $config = $this->get_config( $module_id );
 
             if ( empty( $config['enabled'] ) ) {
+                continue;
+            }
+            if ( ! $is_single && ! $is_archive && ! in_array( $module_id, self::PAGE_WIDE, true ) ) {
+                continue;
+            }
+            if ( ! $this->belongs_on_page( $module_id ) ) {
                 continue;
             }
 
@@ -669,18 +711,34 @@ class WSB_Module_Manager {
             }
 
             // Evaluate rules — skip modules the rule engine would hide.
-            if ( $product instanceof WC_Product ) {
+            if ( $product instanceof WC_Product || in_array( $module_id, self::PAGE_WIDE, true ) ) {
                 $rules = $this->get_rules( $module_id, $product );
                 if ( ! $this->rule_engine->evaluate( $rules, $product ) ) {
                     continue;
                 }
             }
 
-            $instance = $this->get_module( $module_id );
+            $candidates[ $module_id ] = $this->get_module( $module_id );
+        }
+
+        // Products listed by the blocks of this page, loaded all at once.
+        if ( $product instanceof WC_Product ) {
+            $ids = array();
+            foreach ( $candidates as $module_id => $instance ) {
+                if ( $instance && method_exists( $instance, 'related_ids' ) ) {
+                    $ids = array_merge( $ids, $instance->related_ids( $product, $this->get_config( $module_id ) ) );
+                }
+            }
+            WSB_Products::prime( $ids );
+            WSB_Products::prime_variations( array( $product->get_id() ) );
+        }
+
+        foreach ( $candidates as $module_id => $instance ) {
+            $config = $this->get_config( $module_id );
 
             // A module that has nothing to show for this product (cheap check,
             // e.g. back-in-stock on a product in stock) loads no CSS/JS.
-            if ( $instance && $product instanceof WC_Product && method_exists( $instance, 'has_content' )
+            if ( $instance && ( $product instanceof WC_Product || in_array( $module_id, self::PAGE_WIDE, true ) ) && method_exists( $instance, 'has_content' )
                 && ! $instance->has_content( $product, $config ) ) {
                 continue;
             }

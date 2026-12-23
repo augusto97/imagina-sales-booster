@@ -215,21 +215,76 @@
             document.cookie = 'wsb_seen=' + encodeURIComponent(list.slice(0, 5).join('|')) + ';path=/;max-age=' + (30 * 86400) + ';SameSite=Lax';
         }
 
-        function reportImpressions() {
-            var seen = {};
-            var events = [];
-            var ids = [];
-            document.querySelectorAll('[data-wsb-module]').forEach(function (el) {
-                var m = el.getAttribute('data-wsb-module');
-                var p = productOf(el);
-                var key = m + ':' + p;
-                if (seen[key]) return;
+        /* An impression is a block the shopper actually had on screen: half of
+           it (or half the screen, for tall blocks), not faded out or hidden.
+           They are sent together when the page is left, in one request. */
+        var seen = {};
+        var queue = [];
+        var ids = [];
+        var onScreen = [];
+        var recheck = null;
+
+        function painted(el) {
+            return !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true });
+        }
+
+        function count(el) {
+            var m = el.getAttribute('data-wsb-module');
+            var p = productOf(el);
+            var key = m + ':' + p;
+            if (!seen[key]) {
                 seen[key] = true;
-                events.push({ m: m, p: p, t: 'impression' });
-                if (p === pageProduct) ids.push(m);
+                queue.push({ m: m, p: p, t: 'impression' });
+                if (p === pageProduct) {
+                    ids.push(m);
+                    rememberSeen(ids);
+                }
+            }
+        }
+
+        function flush() {
+            while (queue.length) send(queue.splice(0, 40));
+        }
+
+        function watch() {
+            var els = document.querySelectorAll('[data-wsb-module]');
+            if (!('IntersectionObserver' in window)) {
+                els.forEach(count);
+                flush();
+                return;
+            }
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    var i = onScreen.indexOf(en.target);
+                    var enough = en.isIntersecting && (en.intersectionRatio >= 0.5 || en.intersectionRect.height >= window.innerHeight / 2);
+                    if (!enough) {
+                        if (i > -1) onScreen.splice(i, 1);
+                    } else if (painted(en.target)) {
+                        io.unobserve(en.target);
+                        count(en.target);
+                    } else if (i < 0) {
+                        onScreen.push(en.target);
+                    }
+                });
+                // In place but invisible (a closed popup): look again until it opens.
+                if (onScreen.length && !recheck) {
+                    recheck = setInterval(function () {
+                        onScreen = onScreen.filter(function (el) {
+                            if (!painted(el)) return true;
+                            io.unobserve(el);
+                            count(el);
+                            return false;
+                        });
+                        if (!onScreen.length) { clearInterval(recheck); recheck = null; }
+                    }, 1000);
+                }
+            }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.75, 1] });
+            els.forEach(function (el) { io.observe(el); });
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'hidden') flush();
             });
-            rememberSeen(ids);
-            send(events.slice(0, 40));
+            window.addEventListener('pagehide', flush);
         }
 
         // Clicks on anything interactive inside a module (once per module per page).
@@ -247,8 +302,8 @@
 
         // After load and idle, so tracking never competes with rendering.
         function schedule() {
-            if ('requestIdleCallback' in window) requestIdleCallback(reportImpressions, { timeout: 3000 });
-            else setTimeout(reportImpressions, 1500);
+            if ('requestIdleCallback' in window) requestIdleCallback(watch, { timeout: 3000 });
+            else setTimeout(watch, 1500);
         }
         if (document.readyState === 'complete') schedule();
         else window.addEventListener('load', schedule);

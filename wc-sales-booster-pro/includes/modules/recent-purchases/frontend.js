@@ -121,7 +121,30 @@
         function hide() {
             el.classList.remove('wsb-recent-purchases--visible');
             el.classList.add('wsb-recent-purchases--hiding');
+            // Normally the end of the slide-out animation moves on; with
+            // "reduce motion" there is no animation and no such event.
+            clearTimeout(hideT);
+            hideT = setTimeout(settled, 700);
         }
+
+        function settled() {
+            if (!el.classList.contains('wsb-recent-purchases--hiding')) return;
+            clearTimeout(hideT);
+            el.classList.remove('wsb-recent-purchases--hiding');
+            next();
+        }
+
+        // Time to read it: hovering or focusing the notification keeps it.
+        function hold() { if (el.classList.contains('wsb-recent-purchases--visible')) clearTimeout(hideT); }
+        function release() {
+            if (dead || !el.classList.contains('wsb-recent-purchases--visible')) return;
+            clearTimeout(hideT);
+            hideT = setTimeout(hide, 1500);
+        }
+        card.addEventListener('mouseenter', hold);
+        card.addEventListener('mouseleave', release);
+        card.addEventListener('focusin', hold);
+        card.addEventListener('focusout', release);
 
         function next() {
             idx = (idx + 1) % purchases.length;
@@ -132,10 +155,7 @@
         function stop() { clearTimeout(hideT); clearTimeout(nextT); dead = true; }
 
         card.addEventListener('transitionend', function (e) {
-            if (e.propertyName === 'transform' && el.classList.contains('wsb-recent-purchases--hiding')) {
-                el.classList.remove('wsb-recent-purchases--hiding');
-                next();
-            }
+            if (e.propertyName === 'transform') settled();
         });
 
         if (close) close.addEventListener('click', function () {

@@ -76,18 +76,18 @@ const styles = {
   },
   productPrice: {
     fontSize: 'var(--wsb-text-xs, 12px)',
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
   },
   noResults: {
     padding: '12px 16px',
     fontSize: 'var(--wsb-text-sm, 13px)',
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
     textAlign: 'center',
   },
   loading: {
     padding: '12px 16px',
     fontSize: 'var(--wsb-text-sm, 13px)',
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
     textAlign: 'center',
   },
   pills: {

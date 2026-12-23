@@ -24,12 +24,12 @@ const s = {
     cardTitle: { fontSize: 15, fontWeight: 600, color: '#111827', marginBottom: 16 },
     field: { marginBottom: 16 },
     label: { display: 'block', fontSize: 13, fontWeight: 500, color: '#374151', marginBottom: 4 },
-    hint: { fontSize: 12, color: '#9CA3AF', marginTop: 3 },
+    hint: { fontSize: 12, color: '#596070', marginTop: 3 },
     row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #F3F4F6' },
     rowLabel: { fontSize: 13, fontWeight: 500, color: '#374151' },
-    rowHint: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+    rowHint: { fontSize: 12, color: '#596070', marginTop: 2 },
     info: { background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: 8, padding: '12px 16px', fontSize: 13, color: '#4338CA', lineHeight: 1.5 },
-    placeholder: { padding: '40px 0', textAlign: 'center', color: '#6B7280', fontSize: 13 },
+    placeholder: { padding: '40px 0', textAlign: 'center', color: '#596070', fontSize: 13 },
     noSchema: { background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '12px 16px', fontSize: 13, color: '#92400E' },
     ruleGroup: { background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 8, padding: 16, marginBottom: 12 },
     ruleRow: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' },
@@ -125,12 +125,12 @@ function FlashSalesManager({ addToast }) {
 
     const CheckboxList = ({ items, selected, onChange, labelKey = 'name' }) => (
         <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #E5E7EB', borderRadius: 6, padding: 8 }}>
-            {items.length === 0 ? <div style={{ color: '#9CA3AF', fontSize: 12, padding: 8 }}>Loading...</div> :
+            {items.length === 0 ? <div style={{ color: '#596070', fontSize: 12, padding: 8 }}>Loading...</div> :
                 items.map(item => (
                     <label key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontSize: 13, cursor: 'pointer' }}>
                         <input type="checkbox" checked={selected.includes(item.id)}
                             onChange={e => onChange(e.target.checked ? [...selected, item.id] : selected.filter(x => x !== item.id))} />
-                        {item[labelKey]} <span style={{ color: '#9CA3AF', fontSize: 11 }}>({item.count})</span>
+                        {item[labelKey]} <span style={{ color: '#596070', fontSize: 11 }}>({item.count})</span>
                     </label>
                 ))}
         </div>
@@ -152,8 +152,8 @@ function FlashSalesManager({ addToast }) {
                         <div key={sale.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: '#F9FAFB', borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 13, flexWrap: 'wrap' }}>
                             <span style={{ background: stColor[sale.status] || '#6B7280', color: '#fff', padding: '2px 8px', borderRadius: 10, fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>{sale.status}</span>
                             <span style={{ flex: 1, fontWeight: 500, minWidth: 120 }}>{sale.title || `Sale #${sale.id}`}</span>
-                            <span style={{ color: '#6B7280', fontSize: 12 }}>{sale.product_ids?.length || 0} products</span>
-                            <span style={{ color: '#6B7280', fontSize: 12 }}>{fmt(sale.start)} → {fmt(sale.end)}</span>
+                            <span style={{ color: '#596070', fontSize: 12 }}>{sale.product_ids?.length || 0} products</span>
+                            <span style={{ color: '#596070', fontSize: 12 }}>{fmt(sale.start)} → {fmt(sale.end)}</span>
                             {live(sale.status) && (
                                 <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" onClick={() => openEdit(sale)}>Edit</button>
                             )}
@@ -161,7 +161,7 @@ function FlashSalesManager({ addToast }) {
                                 <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#EF4444' }} onClick={() => handleCancel(sale.id)}>Cancel</button>
                             )}
                             {(sale.status === 'expired' || sale.status === 'cancelled') && (
-                                <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#6B7280' }} onClick={() => handleDelete(sale.id)}>Delete</button>
+                                <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#596070' }} onClick={() => handleDelete(sale.id)}>Delete</button>
                             )}
                         </div>
                     ))}
@@ -358,6 +358,7 @@ export default function ModulePage() {
         }
 
         const value = getValue(field.key, field.default);
+        const fid = `wsb-f-${field.key}`;
 
         if (field.type === 'info') {
             return <div key={field.key} style={s.info}>{field.text}</div>;
@@ -371,25 +372,25 @@ export default function ModulePage() {
                             <div style={s.rowLabel}>{field.label}</div>
                             {field.hint && <div style={s.rowHint}>{field.hint}</div>}
                         </div>
-                        <Toggle checked={!!value} onChange={(val) => setValue(field.key, val)} />
+                        <Toggle checked={!!value} aria-label={field.label} onChange={(val) => setValue(field.key, val)} />
                     </div>
                 ) : (
                     <>
-                        <label style={s.label}>{field.label}</label>
+                        <label style={s.label} htmlFor={fid}>{field.label}</label>
                         {field.type === 'text' && (
-                            <input className="wsb-input" type="text" value={value || ''} placeholder={field.hint || ''} onChange={(e) => setValue(field.key, e.target.value)} />
+                            <input id={fid} className="wsb-input" type="text" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} />
                         )}
                         {field.type === 'number' && (
-                            <input className="wsb-input" type="number" value={value ?? ''} min={field.min} max={field.max} onChange={(e) => setValue(field.key, parseInt(e.target.value, 10) || 0)} style={{ width: 120 }} />
+                            <input id={fid} className="wsb-input" type="number" value={value ?? ''} min={field.min} max={field.max} onChange={(e) => setValue(field.key, parseInt(e.target.value, 10) || 0)} style={{ width: 120 }} />
                         )}
                         {field.type === 'textarea' && (
-                            <textarea className="wsb-input" rows={3} value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} style={{ resize: 'vertical' }} />
+                            <textarea id={fid} className="wsb-input" rows={3} value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} style={{ resize: 'vertical' }} />
                         )}
                         {field.type === 'datetime' && (
-                            <input className="wsb-input" type="datetime-local" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} />
+                            <input id={fid} className="wsb-input" type="datetime-local" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} />
                         )}
                         {field.type === 'select' && (
-                            <select className="wsb-select" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)}>
+                            <select id={fid} className="wsb-select" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)}>
                                 {(field.options || []).map((opt) => (
                                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                                 ))}
@@ -397,12 +398,12 @@ export default function ModulePage() {
                         )}
                         {field.type === 'color' && (
                             <div style={s.colorRow}>
-                                <input type="color" value={value || '#000000'} onChange={(e) => setValue(field.key, e.target.value)} style={{ width: 40, height: 32, border: '1px solid #E5E7EB', borderRadius: 6, padding: 2, cursor: 'pointer' }} />
-                                <input className="wsb-input" type="text" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} style={{ width: 120 }} />
+                                <input id={fid} type="color" value={value || '#000000'} onChange={(e) => setValue(field.key, e.target.value)} style={{ width: 40, height: 32, border: '1px solid #E5E7EB', borderRadius: 6, padding: 2, cursor: 'pointer' }} />
+                                <input className="wsb-input" type="text" aria-label={ts('{label} (hex code)', { label: __(field.label) })} value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} style={{ width: 120 }} />
                             </div>
                         )}
                         {field.type === 'range' && (
-                            <input type="range" min={field.min || 0} max={field.max || 100} value={value || field.default || 50} onChange={(e) => setValue(field.key, parseInt(e.target.value, 10))} />
+                            <input id={fid} type="range" min={field.min || 0} max={field.max || 100} value={value || field.default || 50} onChange={(e) => setValue(field.key, parseInt(e.target.value, 10))} />
                         )}
                         {field.type === 'datelist' && (() => {
                             const dates = (value || '').split('\n').map(d => d.trim()).filter(Boolean);
@@ -421,15 +422,15 @@ export default function ModulePage() {
                                             {dates.map((d, i) => (
                                                 <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#F3F4F6', border: '1px solid #E5E7EB', borderRadius: 6, padding: '4px 8px', fontSize: 13 }}>
                                                     {d}
-                                                    <button type="button" onClick={() => removeDate(i)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF', fontSize: 14, padding: 0, lineHeight: 1 }} title="Remove">×</button>
+                                                    <button type="button" onClick={() => removeDate(i)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#596070', fontSize: 14, padding: 0, lineHeight: 1 }} title="Remove" aria-label="Remove">×</button>
                                                 </span>
                                             ))}
                                         </div>
                                     )}
                                     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                                        <input type="date" className="wsb-input" id={`wsb-datelist-${field.key}`} style={{ flex: 1 }} />
+                                        <input type="date" className="wsb-input" id={fid} style={{ flex: 1 }} />
                                         <button type="button" style={{ padding: '6px 14px', fontSize: 13, whiteSpace: 'nowrap', background: '#4F46E5', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }} onClick={() => {
-                                            const input = document.getElementById(`wsb-datelist-${field.key}`);
+                                            const input = document.getElementById(fid);
                                             if (input && input.value) { addDate(input.value); input.value = ''; }
                                         }}>+ Add</button>
                                     </div>
@@ -439,7 +440,7 @@ export default function ModulePage() {
                         {field.type === 'category_rules' && (
                             <CategoryRulesField value={value} onChange={(v) => setValue(field.key, v)} />
                         )}
-                        {field.hint && field.type !== 'text' && <div style={s.hint}>{field.hint}</div>}
+                        {field.hint && <div style={s.hint}>{field.hint}</div>}
                     </>
                 )}
             </div>
@@ -492,6 +493,7 @@ export default function ModulePage() {
                                         </div>
                                         <Toggle
                                             checked={config.enabled || false}
+                                            aria-label="Enable Module"
                                             onChange={(val) => setConfig((prev) => ({ ...prev, enabled: val }))}
                                         />
                                     </div>
@@ -502,8 +504,9 @@ export default function ModulePage() {
                                     <div style={s.card}>
                                         <div style={s.cardTitle}>Display Position</div>
                                         <div style={s.field}>
-                                            <label style={s.label}>Where to show this module</label>
+                                            <label style={s.label} htmlFor="wsb-f-position">Where to show this module</label>
                                             <select
+                                                id="wsb-f-position"
                                                 className="wsb-select"
                                                 value={getSetting('_position', schema.positions[0])}
                                                 onChange={(e) => updateSetting('_position', e.target.value)}
@@ -689,7 +692,7 @@ export default function ModulePage() {
                                     return (
                                         <div style={{ display: 'flex', gap: 4, flex: 1, flexWrap: 'wrap' }}>
                                             <input className="wsb-input" type="datetime-local" value={val.start || ''} style={{ flex: 1, minWidth: 160 }} onChange={e => updateRule(gi, ri, { value: { ...val, start: e.target.value } })} />
-                                            <span style={{ alignSelf: 'center', fontSize: 12, color: '#9CA3AF' }}>to</span>
+                                            <span style={{ alignSelf: 'center', fontSize: 12, color: '#596070' }}>to</span>
                                             <input className="wsb-input" type="datetime-local" value={val.end || ''} style={{ flex: 1, minWidth: 160 }} onChange={e => updateRule(gi, ri, { value: { ...val, end: e.target.value } })} />
                                         </div>
                                     );
@@ -699,7 +702,7 @@ export default function ModulePage() {
                                     return (
                                         <div style={{ display: 'flex', gap: 4, flex: 1 }}>
                                             <input className="wsb-input" type="time" value={val.from || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: { ...val, from: e.target.value } })} />
-                                            <span style={{ alignSelf: 'center', fontSize: 12, color: '#9CA3AF' }}>to</span>
+                                            <span style={{ alignSelf: 'center', fontSize: 12, color: '#596070' }}>to</span>
                                             <input className="wsb-input" type="time" value={val.to || ''} style={{ flex: 1 }} onChange={e => updateRule(gi, ri, { value: { ...val, to: e.target.value } })} />
                                         </div>
                                     );
@@ -712,7 +715,7 @@ export default function ModulePage() {
                             <>
                                 <div style={s.card}>
                                     <div style={s.cardTitle}>Display Rules</div>
-                                    <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 16 }}>
+                                    <p style={{ fontSize: 13, color: '#596070', marginBottom: 16 }}>
                                         Configure when this module is shown. Within a group, ALL conditions must match (AND). Between groups, ANY group matching is enough (OR). Without rules, it shows on all products.
                                     </p>
 
@@ -742,7 +745,7 @@ export default function ModulePage() {
                                                         <React.Fragment key={ri}>
                                                             {ri > 0 && (
                                                                 <div style={{ textAlign: 'center', padding: '2px 0' }}>
-                                                                    <span style={{ fontSize: 10, fontWeight: 600, color: '#9CA3AF', letterSpacing: '0.05em' }}>AND</span>
+                                                                    <span style={{ fontSize: 10, fontWeight: 600, color: '#596070', letterSpacing: '0.05em' }}>AND</span>
                                                                 </div>
                                                             )}
                                                             <div style={s.ruleRow}>
@@ -786,7 +789,7 @@ export default function ModulePage() {
 
                                 <div style={s.card}>
                                     <div style={s.cardTitle}>Schedule (optional)</div>
-                                    <p style={{ fontSize: 12, color: '#9CA3AF', marginBottom: 12 }}>
+                                    <p style={{ fontSize: 12, color: '#596070', marginBottom: 12 }}>
                                         Only show this module during a specific date range. Leave empty for no schedule.
                                     </p>
                                     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -812,7 +815,7 @@ export default function ModulePage() {
                       </div>
 
                       {activeTab !== 'rules' && (
-                        <div>
+                        <div className="wsb-config-preview">
                           <ModulePreview
                             moduleId={id}
                             config={{ settings: config.settings || {}, design: config.design || {} }}
@@ -858,7 +861,7 @@ function CategoryRulesField({ value, onChange }) {
                         ))}
                     </select>
                     <input className="wsb-input" type="number" aria-label="Return days" min={0} max={730} value={r.days ?? ''} onChange={(e) => update(i, { days: Math.max(0, parseInt(e.target.value, 10) || 0) })} style={{ width: 90 }} />
-                    <span style={{ fontSize: 12, color: '#6B7280' }}>{Number(r.days) === 0 ? 'final sale' : 'days'}</span>
+                    <span style={{ fontSize: 12, color: '#596070' }}>{Number(r.days) === 0 ? 'final sale' : 'days'}</span>
                     <input className="wsb-input" type="text" aria-label="Custom text (optional)" placeholder="Custom text (optional)" value={r.text || ''} onChange={(e) => update(i, { text: e.target.value })} style={{ flex: '2 1 200px' }} />
                     <button type="button" className="wsb-btn wsb-btn--sm" onClick={() => remove(i)} aria-label="Remove rule">×</button>
                 </div>
@@ -884,7 +887,7 @@ function WaitlistManager({ addToast }) {
     };
 
     const card = { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 20, marginTop: 16 };
-    const th = { textAlign: 'left', fontSize: 12, color: '#6B7280', fontWeight: 600, padding: '6px 8px', borderBottom: '1px solid #E5E7EB' };
+    const th = { textAlign: 'left', fontSize: 12, color: '#596070', fontWeight: 600, padding: '6px 8px', borderBottom: '1px solid #E5E7EB' };
     const td = { fontSize: 13, padding: '6px 8px', borderBottom: '1px solid #F3F4F6' };
     const stockLabel = { instock: 'In stock', outofstock: 'Out of stock', onbackorder: 'On backorder' };
 
@@ -895,11 +898,11 @@ function WaitlistManager({ addToast }) {
     return (
         <div style={card} data-wsb-waitlist>
             <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>Waitlist</h3>
-            <p style={{ margin: '0 0 12px', fontSize: 13, color: '#6B7280' }}>
+            <p style={{ margin: '0 0 12px', fontSize: 13, color: '#596070' }}>
                 {ts('{waiting} waiting · {sent} notified · {bought} bought after the email', { waiting: totals.waiting, sent, bought: totals.purchased })}{sent ? ` (${Math.floor(totals.purchased / sent * 100)}%)` : ''}
             </p>
             {data.products.length === 0 ? (
-                <p style={{ fontSize: 13, color: '#6B7280' }}>Nobody has subscribed yet.</p>
+                <p style={{ fontSize: 13, color: '#596070' }}>Nobody has subscribed yet.</p>
             ) : (
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead><tr><th style={th}>Product</th><th style={th}>Stock</th><th style={th}>Waiting</th><th style={th}>Notified</th><th style={th}>Purchased</th></tr></thead>

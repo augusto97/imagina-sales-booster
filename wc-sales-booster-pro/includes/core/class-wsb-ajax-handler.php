@@ -370,17 +370,11 @@ class WSB_Ajax_Handler {
         }
 
         // Render HTML cards.
+        WSB_Products::prime( array_map( static function ( $p ) { return $p->get_id(); }, $products ) );
         ob_start();
         foreach ( $products as $rec ) {
             $sold_count   = (int) $rec->get_total_sales();
-            $discount_pct = 0;
-            if ( $rec->is_on_sale() ) {
-                $regular = (float) $rec->get_regular_price();
-                $sale    = (float) $rec->get_sale_price();
-                if ( $regular > 0 && $sale > 0 ) {
-                    $discount_pct = round( ( ( $regular - $sale ) / $regular ) * 100 );
-                }
-            }
+            $discount_pct = WSB_Products::discount_percent( $rec );
             ?>
             <div class="wsb-recs__card" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
                 <a href="<?php echo esc_url( $rec->get_permalink() ); ?>" class="wsb-recs__link">

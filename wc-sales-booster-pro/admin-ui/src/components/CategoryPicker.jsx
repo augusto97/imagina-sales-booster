@@ -42,7 +42,7 @@ const styles = {
     border: 'none',
     cursor: 'pointer',
     fontSize: 12,
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
     padding: '0 2px',
     lineHeight: 1,
     flexShrink: 0,
@@ -80,7 +80,7 @@ const styles = {
   loading: {
     padding: '16px 0',
     fontSize: 'var(--wsb-text-sm, 13px)',
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
     textAlign: 'center',
   },
   error: {
@@ -139,7 +139,7 @@ function CategoryNode({ category, selectedIds, onToggle, expanded, onToggleExpan
         <span onClick={() => onToggle(category.id)} style={{ cursor: 'pointer' }}>
           {category.name}
           {category.count !== undefined && (
-            <span style={{ color: 'var(--wsb-gray-500, #6B7280)', fontSize: 11, marginLeft: 4 }}>
+            <span style={{ color: 'var(--wsb-gray-500, #596070)', fontSize: 11, marginLeft: 4 }}>
               ({category.count})
             </span>
           )}

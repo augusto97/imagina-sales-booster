@@ -71,7 +71,9 @@
     transition: opacity 0.2s ease;
 }
 
-.wsb-recent-purchases__notification:hover .wsb-recent-purchases__close { opacity: 1; }
+.wsb-recent-purchases__notification:hover .wsb-recent-purchases__close,
+.wsb-recent-purchases__close:focus-visible { opacity: 1; }
+@media (hover: none) { .wsb-recent-purchases__close { opacity: 1; } }
 .wsb-recent-purchases__close:hover { background: rgba(0,0,0,0.05); color: var(--wsb-rp-text); }
 
 /* Product thumbnail */
