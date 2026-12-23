@@ -18,8 +18,9 @@
 
     function init() {
         document.addEventListener('change', function (e) {
-            var cb = closestEl(e.target, '[data-wsb-bt-check]');
+            var cb = closestEl(e.target, '[data-wsb-bt-check], [data-wsb-bt-option]');
             if (!cb) return;
+            if (cb.hasAttribute('data-wsb-bt-option')) cb.removeAttribute('aria-invalid');
             var container = cb.closest('[data-wsb-module="bought_together"]');
             if (container) recalculate(container);
         });
@@ -30,6 +31,11 @@
             e.preventDefault();
             var container = btn.closest('[data-wsb-module="bought_together"]');
             if (container) addBundle(container, btn);
+        });
+
+        // The browser may restore earlier choices when coming back.
+        document.querySelectorAll('[data-wsb-module="bought_together"]').forEach(function (c) {
+            if (c.querySelector('[data-wsb-bt-option]')) recalculate(c);
         });
 
         followVariations();
@@ -47,6 +53,11 @@
         container.querySelectorAll('[data-wsb-bt-product-id]').forEach(function (el) {
             var cb = el.querySelector('[data-wsb-bt-check]');
             var price = parseFloat(el.getAttribute('data-wsb-bt-price')) || 0;
+            // Variable suggestion: the price of the option picked.
+            var opt = el.querySelector('[data-wsb-bt-option]');
+            var picked = opt && opt.options[opt.selectedIndex];
+            if (picked && picked.value) price = parseFloat(picked.getAttribute('data-price')) || price;
+            if (opt) opt.disabled = !!cb && !cb.checked;
             var checked = cb ? (cb.checked || cb.disabled) : true;
             el.classList.toggle('wsb-bt__card--unchecked', !checked);
             if (checked) { total += price; count++; }
@@ -112,6 +123,8 @@
         var mainId = btn.getAttribute('data-wsb-bt-main');
         var ids = [];
         var mainVariable = false;
+        var options = {};
+        var missing = null;
 
         container.querySelectorAll('[data-wsb-bt-product-id]').forEach(function (el) {
             var cb = el.querySelector('[data-wsb-bt-check]');
@@ -122,12 +135,27 @@
                 return;
             }
             ids.push(id);
+            var opt = el.querySelector('[data-wsb-bt-option]');
+            if (opt) {
+                if (opt.value) options[id] = opt.value;
+                else if (!missing) missing = opt;
+            }
         });
+
+        if (missing) {
+            missing.setAttribute('aria-invalid', 'true');
+            missing.focus();
+            showNote(container);
+            return;
+        }
 
         var fd = new FormData();
         fd.append('main', mainId);
         fd.append('nonce', btn.getAttribute('data-wsb-bt-nonce') || '');
-        ids.forEach(function (id) { fd.append('ids[]', id); });
+        ids.forEach(function (id) { 
+            fd.append('ids[]', id);
+            if (options[id]) fd.append('options[' + id + ']', options[id]);
+        });
 
         // A variable current product is added as the variation chosen in the
         // product form; without a choice, send the shopper there.

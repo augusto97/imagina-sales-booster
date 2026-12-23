@@ -67,9 +67,30 @@
         player.focus( { preventScroll: true } );
     }
 
+    // The gallery position prints the block inside WooCommerce's photo
+    // carousel; once that starts, its strip is several screens wide and the
+    // video ended up out of view. It belongs right below the gallery photos.
+    function leaveCarousel( el ) {
+        var strip = el.closest( '.woocommerce-product-gallery__wrapper' );
+        var gallery = strip && strip.closest( '.woocommerce-product-gallery' );
+        if ( ! gallery ) return;
+        gallery.appendChild( el );
+        // The carousel and its thumbnails are added when it starts: stay last.
+        if ( ! window.MutationObserver ) return;
+        var mo = new MutationObserver( function () {
+            if ( gallery.lastElementChild !== el ) gallery.appendChild( el );
+        } );
+        mo.observe( gallery, { childList: true } );
+        window.addEventListener( 'load', function () {
+            setTimeout( function () { mo.disconnect(); }, 5000 );
+        } );
+    }
+
     function init() {
         var els = document.querySelectorAll( '[data-wsb-module="product_video"]' );
         if ( ! els.length ) return;
+
+        els.forEach( leaveCarousel );
 
         if ( 'IntersectionObserver' in window ) {
             var io = new IntersectionObserver( function ( entries ) {

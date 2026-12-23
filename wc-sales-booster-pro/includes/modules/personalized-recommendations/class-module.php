@@ -108,14 +108,7 @@ class WSB_Module_Personalized_Recommendations {
                 <div class="wsb-recs__grid" data-wsb-recs-grid>
                     <?php foreach ( $products as $rec ) :
                         $sold_count = (int) $rec->get_total_sales();
-                        $discount_pct = 0;
-                        if ( $rec->is_on_sale() ) {
-                            $regular = (float) $rec->get_regular_price();
-                            $sale    = (float) $rec->get_sale_price();
-                            if ( $regular > 0 && $sale > 0 ) {
-                                $discount_pct = round( ( ( $regular - $sale ) / $regular ) * 100 );
-                            }
-                        }
+                        $discount_pct = WSB_Products::discount_percent( $rec );
                     ?>
                         <div class="wsb-recs__card" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
                             <a href="<?php echo esc_url( $rec->get_permalink() ); ?>" class="wsb-recs__link">
@@ -210,18 +203,30 @@ class WSB_Module_Personalized_Recommendations {
         // cache the product IDs; any product change bumps WooCommerce's
         // product cache version and with it this key.
         if ( 'browsing_history' !== $s['source'] && class_exists( 'WC_Cache_Helper' ) ) {
-            $key = 'wsb_recs_' . md5( wp_json_encode( array( $product->get_id(), $product->get_category_ids(), $product->get_tag_ids(), $s['source'], $s['fallback'], absint( $s['count'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
-            $ids = get_transient( $key );
-            if ( ! is_array( $ids ) ) {
-                $ids = array_map( static function ( $p ) { return $p->get_id(); }, $this->find_recommendations( $product, $s ) );
-                set_transient( $key, $ids, 12 * HOUR_IN_SECONDS );
-            }
-            _prime_post_caches( array_map( "absint", $ids ), true, true ); // posts, terms and meta in bulk
+            $ids = $this->product_ids( $product, $s );
+            WSB_Products::prime( $ids );
             return array_values( array_filter( array_map( 'wc_get_product', $ids ), static function ( $p ) {
                 return $p && $p->is_visible() && $p->is_in_stock();
             } ) );
         }
         return $this->find_recommendations( $product, $s );
+    }
+
+    /** IDs of the recommended products, cached. */
+    private function product_ids( $product, $s ): array {
+        $key = 'wsb_recs_' . md5( wp_json_encode( array( $product->get_id(), $product->get_category_ids(), $product->get_tag_ids(), $s['source'], $s['fallback'], absint( $s['count'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
+        $ids = get_transient( $key );
+        if ( ! is_array( $ids ) ) {
+            $ids = array_map( static function ( $p ) { return $p->get_id(); }, $this->find_recommendations( $product, $s ) );
+            set_transient( $key, $ids, 12 * HOUR_IN_SECONDS );
+        }
+        return array_map( 'intval', $ids );
+    }
+
+    /** IDs this block will show (loaded together with the other blocks'). */
+    public function related_ids( $product, array $config ): array {
+        $s = $this->settings( $config );
+        return 'browsing_history' === $s['source'] ? array() : $this->product_ids( $product, $s );
     }
 
     private function find_recommendations( $product, $s ) {

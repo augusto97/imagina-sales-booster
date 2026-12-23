@@ -12,10 +12,10 @@ const s = {
   title: { fontSize: 15, fontWeight: 600, color: '#111827', marginBottom: 16 },
   row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #F3F4F6' },
   label: { fontSize: 13, fontWeight: 500, color: '#374151' },
-  hint: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+  hint: { fontSize: 12, color: '#596070', marginTop: 2 },
   info: { background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 12, padding: "16px 20px", maxWidth: 820, marginBottom: 20 },
   infoRow: { display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: 13 },
-  infoLabel: { color: '#6B7280' },
+  infoLabel: { color: '#596070' },
   infoValue: { color: '#111827', fontWeight: 500 },
 };
 
@@ -70,7 +70,7 @@ export default function SettingsPage() {
 
       <ContentArea>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: 60, color: '#6B7280' }}>Loading...</div>
+          <div style={{ textAlign: 'center', padding: 60, color: '#596070' }}>Loading...</div>
         ) : (
           <>
             {/* Plugin Info */}
@@ -104,6 +104,7 @@ export default function SettingsPage() {
                 </div>
                 <select
                   className="wsb-select wsb-select--auto"
+                  aria-label="Admin Panel Language"
                   value={settings.admin_language || 'auto'}
                   onChange={(e) => update('admin_language', e.target.value)}
                   style={{ minWidth: 170 }}
@@ -116,6 +117,18 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            {/* Performance */}
+            <div style={s.section}>
+              <div style={s.title}>Performance</div>
+              <div style={{ ...s.row, borderBottom: 'none' }}>
+                <div>
+                  <div style={s.label}>Combine Files</div>
+                  <div style={s.hint}>Loads the styles and scripts of all the blocks on a page as one file each, instead of two per block. Turn it off only if another optimization plugin causes conflicts.</div>
+                </div>
+                <Toggle aria-label="Combine Files" checked={settings.combine_files ?? true} onChange={(v) => update('combine_files', v)} />
+              </div>
+            </div>
+
             {/* Media */}
             <div style={s.section}>
               <div style={s.title}>Media</div>
@@ -124,7 +137,7 @@ export default function SettingsPage() {
                   <div style={s.label}>Enable SVG Uploads</div>
                   <div style={s.hint}>Allow SVG files in WordPress Media Library. Files are sanitized on upload to remove unsafe content.</div>
                 </div>
-                <Toggle checked={settings.enable_svg_upload} onChange={(v) => update('enable_svg_upload', v)} />
+                <Toggle aria-label="Enable SVG Uploads" checked={settings.enable_svg_upload} onChange={(v) => update('enable_svg_upload', v)} />
               </div>
             </div>
 
@@ -140,7 +153,7 @@ export default function SettingsPage() {
                     down and cached pages are counted too.
                   </div>
                 </div>
-                <Toggle checked={settings.analytics_enabled} onChange={(v) => update('analytics_enabled', v)} />
+                <Toggle aria-label="Record Analytics" checked={settings.analytics_enabled} onChange={(v) => update('analytics_enabled', v)} />
               </div>
               <div style={{ ...s.row, borderBottom: 'none' }}>
                 <div>
@@ -149,6 +162,7 @@ export default function SettingsPage() {
                 </div>
                 <select
                   className="wsb-select wsb-select--auto"
+                  aria-label="Data Retention"
                   value={settings.analytics_retention_days}
                   onChange={(e) => update('analytics_retention_days', Number(e.target.value))}
                   style={{ minWidth: 130 }}

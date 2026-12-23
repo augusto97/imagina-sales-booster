@@ -140,6 +140,13 @@ class WSB_Module_Offer_Bar {
         <?php
     }
 
+    /** Something to say, and the offer has not ended. */
+    public function has_content( $product, array $config ): bool {
+        $s   = $config['settings'] ?? array();
+        $end = self::end_timestamp( (string) ( $s['end_at'] ?? '' ) );
+        return ( ! isset( $s['text'] ) || '' !== trim( (string) $s['text'] ) ) && ( ! $end || $end > time() );
+    }
+
     /** "YYYY-MM-DDTHH:MM" in the store's time zone → timestamp (0 = none). */
     public static function end_timestamp( string $value ): int {
         $value = trim( $value );

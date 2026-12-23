@@ -147,11 +147,9 @@ class WSB_Module_Sticky_Add_To_Cart {
 
         // Discount badge (Temu style).
         $discount_html = '';
-        if ( $s['show_discount_badge'] && $product->is_on_sale() ) {
-            $regular = (float) $product->get_regular_price();
-            $sale    = (float) $product->get_sale_price();
-            if ( $regular > 0 && $sale > 0 ) {
-                $pct = round( ( ( $regular - $sale ) / $regular ) * 100 );
+        if ( $s['show_discount_badge'] ) {
+            $pct = WSB_Products::discount_percent( $product );
+            if ( $pct > 0 ) {
                 $discount_html = '<span class="wsb-satc__discount">-' . $pct . '%</span>';
             }
         }
@@ -191,7 +189,7 @@ class WSB_Module_Sticky_Add_To_Cart {
                 <?php // LEFT SECTION: image + info ?>
                 <?php if ( $s['show_image'] && $thumb_url ) : ?>
                     <div class="wsb-satc__thumb">
-                        <img src="<?php echo esc_url( $thumb_url ); ?>" data-wsb-satc-img"
+                        <img src="<?php echo esc_url( $thumb_url ); ?>" data-wsb-satc-img
                              alt="<?php echo esc_attr( $product_name ); ?>"
                              width="44" height="44" loading="lazy" />
                     </div>

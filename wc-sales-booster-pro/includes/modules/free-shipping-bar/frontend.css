@@ -33,7 +33,7 @@
     line-height: 1.4;
 }
 
-.wsb-fsb__message strong { font-weight: 700; color: var(--wsb-fsb-bar-fill); }
+.wsb-fsb__message strong { font-weight: 700; color: var(--wsb-fsb-bar-fill); color: color-mix(in srgb, var(--wsb-fsb-bar-fill) 60%, var(--wsb-fsb-text)); }
 
 /* Track */
 .wsb-fsb__track {
@@ -53,7 +53,7 @@
 }
 
 /* Complete state */
-.wsb-fsb--complete .wsb-fsb__message { color: var(--wsb-fsb-bar-fill); font-weight: 600; }
+.wsb-fsb--complete .wsb-fsb__message { color: var(--wsb-fsb-bar-fill); color: color-mix(in srgb, var(--wsb-fsb-bar-fill) 60%, var(--wsb-fsb-text)); font-weight: 600; }
 
 /* ── Style: Card ── */
 .wsb-fsb--card {

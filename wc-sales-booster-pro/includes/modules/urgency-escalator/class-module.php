@@ -25,7 +25,7 @@ class WSB_Module_Urgency_Escalator {
             'source'          => 'sale_end',
             'custom_end_date' => '',
             'level_1_message' => __( 'Sale ending soon', 'wsb-pro' ),
-            'level_2_message' => __( 'Sale ends in {days} days!', 'wsb-pro' ),
+            'level_2_message' => __( 'Sale ends in {days_text}!', 'wsb-pro' ),
             'level_3_message' => __( 'Last day! Sale ends today!', 'wsb-pro' ),
             'level_4_message' => __( 'Only {hours} hours left!', 'wsb-pro' ),
             'level_5_message' => __( 'Last minutes! Act NOW!', 'wsb-pro' ),
@@ -73,6 +73,11 @@ class WSB_Module_Urgency_Escalator {
         }
 
         $remaining_secs = $end_ts - time();
+
+        // Texts saved before {days_text} existed read "1 days" on the last day.
+        for ( $i = 1; $i <= 5; $i++ ) {
+            $s[ "level_{$i}_message" ] = str_replace( array( '{days} days', '{days} días' ), '{days_text}', (string) $s[ "level_{$i}_message" ] );
+        }
 
         // One entry per level (colours/icon/animation). Messages stay as
         // templates: {days}, {hours} and {minutes} are filled with the live
@@ -140,6 +145,7 @@ class WSB_Module_Urgency_Escalator {
              data-wsb-ue-end="<?php echo esc_attr( $end_ts ); ?>"
              data-wsb-ue-levels="<?php echo esc_attr( $levels_json ); ?>"
              <?php if ( $variation_ends ) : ?>data-wsb-ue-variation-ends="<?php echo esc_attr( wp_json_encode( $variation_ends ) ); ?>"<?php endif; ?>
+             data-wsb-ue-days="<?php echo esc_attr( _n( '%d day', '%d days', 1, 'wsb-pro' ) . '|' . _n( '%d day', '%d days', 2, 'wsb-pro' ) ); ?>"
              data-wsb-ue-expired="<?php echo 'message' === $s['expired_action'] ? esc_attr( $s['expired_message'] ) : ''; ?>"
              style="<?php echo esc_attr( $css ); ?>"
              role="status"
@@ -172,14 +178,22 @@ class WSB_Module_Urgency_Escalator {
         return 5;
     }
 
+    /** "1 day" / "2 days". */
+    private static function days_text( int $days ): string {
+        /* translators: %d: number of days left */
+        return sprintf( _n( '%d day', '%d days', $days, 'wsb-pro' ), $days );
+    }
+
     /**
-     * Fill {days}, {hours}, {minutes} — whole units left (2 days 3 h → "2"),
+     * Fill {days_text} ("1 day", "2 days"), {days}, {hours}, {minutes} — whole units left (2 days 3 h → "2"),
      * never below 1.
      */
     public static function fill( string $template, int $remaining_secs ): string {
+        $days = max( 1, (int) floor( $remaining_secs / DAY_IN_SECONDS ) );
         return str_replace(
-            array( '{days}', '{hours}', '{minutes}' ),
+            array( '{days_text}', '{days}', '{hours}', '{minutes}' ),
             array(
+                self::days_text( $days ),
                 (string) max( 1, (int) floor( $remaining_secs / DAY_IN_SECONDS ) ),
                 (string) max( 1, (int) floor( $remaining_secs / HOUR_IN_SECONDS ) ),
                 (string) max( 1, (int) floor( $remaining_secs / MINUTE_IN_SECONDS ) ),

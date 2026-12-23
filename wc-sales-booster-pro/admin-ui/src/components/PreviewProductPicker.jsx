@@ -15,7 +15,7 @@ import { ts } from '../i18n';
 const STOCK = { instock: 'In stock', outofstock: 'Out of stock', onbackorder: 'On backorder' };
 
 const st = {
-  wrap: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', marginBottom: 12 },
+  wrap: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', padding: '14px 16px' },
   col: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 },
   label: { fontSize: 12, fontWeight: 600, color: '#374151' },
   button: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 240, maxWidth: 360, padding: '6px 10px', border: '1px solid #D1D5DB', borderRadius: 8, background: '#fff', cursor: 'pointer', textAlign: 'left', fontSize: 13 },
@@ -26,9 +26,9 @@ const st = {
   search: { width: '100%', boxSizing: 'border-box', padding: '8px 10px', border: '1px solid #D1D5DB', borderRadius: 6, fontSize: 13, marginBottom: 6 },
   list: { maxHeight: 300, overflowY: 'auto', margin: 0, padding: 0, listStyle: 'none' },
   row: { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 6, cursor: 'pointer', fontSize: 13 },
-  meta: { fontSize: 11, color: '#6B7280' },
+  meta: { fontSize: 11, color: '#596070' },
   select: { minWidth: 220, maxWidth: 360, padding: '7px 10px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 13, background: '#fff' },
-  hint: { fontSize: 12, color: '#6B7280', margin: '2px 0 0' },
+  hint: { fontSize: 12, color: '#596070', margin: '2px 0 0' },
 };
 
 export default function PreviewProductPicker({ product, variation, selectedVariation = 0, onChange }) {
@@ -93,7 +93,7 @@ export default function PreviewProductPicker({ product, variation, selectedVaria
           {product && product.image ? <img src={product.image} alt="" style={st.thumb} /> : <span style={st.thumb} />}
           <span style={st.name}>{product ? product.name : 'Choose a product…'}</span>
           {product && product.type === 'variable' && <span style={st.badge}>Variable</span>}
-          <span aria-hidden="true" style={{ color: '#6B7280' }}>▾</span>
+          <span aria-hidden="true" style={{ color: '#596070' }}>▾</span>
         </button>
         {open && (
           <div style={st.panel}>

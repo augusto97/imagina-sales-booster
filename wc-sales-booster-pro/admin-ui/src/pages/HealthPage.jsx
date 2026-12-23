@@ -6,15 +6,15 @@ import { apiFetch } from '../utils/api';
 const s = {
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16, marginBottom: 28 },
   card: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px' },
-  cardLabel: { fontSize: 11, fontWeight: 500, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 },
+  cardLabel: { fontSize: 11, fontWeight: 500, color: '#596070', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 },
   cardVal: { fontSize: 20, fontWeight: 700, color: '#111827' },
-  cardHint: { fontSize: 11, color: '#9CA3AF', marginTop: 4 },
+  cardHint: { fontSize: 11, color: '#596070', marginTop: 4 },
   section: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, overflow: 'hidden', marginBottom: 20 },
   row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px', borderBottom: '1px solid #F3F4F6' },
   rowLabel: { fontSize: 13, fontWeight: 500, color: '#374151' },
   rowVal: { fontSize: 13, color: '#111827', fontWeight: 500 },
   header: { padding: '12px 20px', background: '#F9FAFB', borderBottom: '1px solid #E5E7EB', fontSize: 13, fontWeight: 600, color: '#374151' },
-  ok: { color: '#10B981', fontWeight: 600 },
+  ok: { color: '#047857', fontWeight: 600 },
   warn: { color: '#F59E0B', fontWeight: 600 },
   bad: { color: '#EF4444', fontWeight: 600 },
 };
@@ -48,7 +48,7 @@ export default function HealthPage() {
     return (
       <>
         <PageHeader title="System Health" description="Environment and status check" />
-        <ContentArea><div style={{ textAlign: 'center', padding: 60, color: '#6B7280' }}>Loading...</div></ContentArea>
+        <ContentArea><div style={{ textAlign: 'center', padding: 60, color: '#596070' }}>Loading...</div></ContentArea>
       </>
     );
   }
@@ -57,7 +57,7 @@ export default function HealthPage() {
     return (
       <>
         <PageHeader title="System Health" description="Environment and status check" />
-        <ContentArea><div style={{ textAlign: 'center', padding: 60, color: '#6B7280' }}>Could not load health data.</div></ContentArea>
+        <ContentArea><div style={{ textAlign: 'center', padding: 60, color: '#596070' }}>Could not load health data.</div></ContentArea>
       </>
     );
   }
@@ -93,11 +93,11 @@ export default function HealthPage() {
           </div>
           <div style={s.card}>
             <div style={s.cardLabel}>Active Modules</div>
-            <div style={s.cardVal}>{h.active_modules} <span style={{ fontSize: 13, fontWeight: 400, color: '#6B7280' }}>/ {h.total_modules}</span></div>
+            <div style={s.cardVal}>{h.active_modules} <span style={{ fontSize: 13, fontWeight: 400, color: '#596070' }}>/ {h.total_modules}</span></div>
           </div>
           <div style={s.card}>
             <div style={s.cardLabel}>Object Cache</div>
-            <div style={{ ...s.cardVal, fontSize: 16, ...(h.object_cache ? s.ok : { color: '#6B7280' }) }}>
+            <div style={{ ...s.cardVal, fontSize: 16, ...(h.object_cache ? s.ok : { color: '#596070' }) }}>
               {h.object_cache ? 'Enabled' : 'Not active'}
             </div>
             <div style={s.cardHint}>{h.object_cache ? 'Redis/Memcached detected' : 'Using default WP transients'}</div>

@@ -193,7 +193,11 @@ class WSB_Module_Best_Seller_Badge {
     private function category_rank( int $product_id, array $sales, int $cat_id, int $top_n ): int {
         $rank = 0;
         foreach ( array_keys( $sales ) as $pid ) {
-            if ( ! has_term( $cat_id, 'product_cat', $pid ) ) {
+            // Term cache primed in get_period_sales(). has_term() would also
+            // load every post: one query per ranked product.
+            $terms = get_object_term_cache( $pid, 'product_cat' );
+            if ( ! is_array( $terms ) ) $terms = wc_get_product_cat_ids( $pid );
+            if ( ! in_array( $cat_id, array_map( 'intval', is_object( reset( $terms ) ) ? wp_list_pluck( $terms, 'term_id' ) : $terms ), true ) ) {
                 continue;
             }
             $rank++;

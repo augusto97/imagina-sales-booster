@@ -178,7 +178,7 @@ export default function SizeGuidesPage() {
     removeBtn: { background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', fontSize: 14, padding: '2px 4px', lineHeight: 1 },
     section: { marginBottom: 16 },
     label: { display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: '#374151' },
-    hint: { fontSize: 11, color: '#9CA3AF', marginTop: 4 },
+    hint: { fontSize: 11, color: '#596070', marginTop: 4 },
   };
 
   return (
@@ -189,7 +189,7 @@ export default function SizeGuidesPage() {
 
       <ContentArea>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: 60, color: '#6B7280' }}>Loading...</div>
+          <div style={{ textAlign: 'center', padding: 60, color: '#596070' }}>Loading...</div>
         ) : guides.length === 0 ? (
           <EmptyState
             icon={<span style={{ fontSize: 28 }}>📏</span>}
@@ -212,7 +212,7 @@ export default function SizeGuidesPage() {
               <tbody>
                 {guides.map((g) => (
                   <tr key={g.id}>
-                    <td style={{ color: '#9CA3AF', fontFamily: 'monospace' }}>{g.id}</td>
+                    <td style={{ color: '#596070', fontFamily: 'monospace' }}>{g.id}</td>
                     <td style={{ fontWeight: 600 }}>{g.name}</td>
                     <td>{(g.columns || []).length}</td>
                     <td>{(g.rows || []).length}</td>
@@ -340,13 +340,13 @@ export default function SizeGuidesPage() {
                             setEditGuide(prev => ({ ...prev, assign_categories: updated.join(', ') }));
                           }} />
                           <span>{cat.name}</span>
-                          <span style={{ color: '#9CA3AF', fontSize: 11 }}>{ts('({n} products)', { n: cat.count || 0 })}</span>
+                          <span style={{ color: '#596070', fontSize: 11 }}>{ts('({n} products)', { n: cat.count || 0 })}</span>
                         </label>
                       );
                     })}
                   </div>
                 ) : (
-                  <div style={{ fontSize: 13, color: '#9CA3AF' }}>No categories found. Create product categories first.</div>
+                  <div style={{ fontSize: 13, color: '#596070' }}>No categories found. Create product categories first.</div>
                 )}
                 <div style={s.hint}>All products in the selected categories will use this size guide.</div>
               </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { HashRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Sidebar from './components/Layout/Sidebar';
 import TopBar from './components/Layout/TopBar';
 import ContentArea from './components/Layout/ContentArea';
@@ -32,6 +32,8 @@ function AppInner() {
                         <Route path="/analytics" element={<AnalyticsPage />} />
                         <Route path="/health" element={<HealthPage />} />
                         <Route path="/size-guides" element={<SizeGuidesPage />} />
+                        {/* Old or mistyped address: the dashboard, not a blank page. */}
+                        <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                 </ContentArea>
             </div>

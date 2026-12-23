@@ -70,7 +70,7 @@
 }
 
 .wsb-bis__input:focus {
-    border-color: var(--wsb-bis-btn-bg, #F59E0B);
+    border-color: var(--wsb-bis-btn-bg, #B45309);
     box-shadow: 0 0 0 2px rgba(245,158,11,.15);
 }
 
@@ -81,7 +81,7 @@
     justify-content: center;
     padding: 0 20px;
     height: 42px;
-    background: var(--wsb-bis-btn-bg, #F59E0B);
+    background: var(--wsb-bis-btn-bg, #B45309);
     color: var(--wsb-bis-btn-text, #fff);
     border: none;
     border-radius: var(--wsb-bis-btn-radius, 6px);
@@ -201,7 +201,7 @@
    Button-bg color background, white text
    ═══════════════════════════════════════ */
 .wsb-bis--filled {
-    background: var(--wsb-bis-btn-bg, #F59E0B);
+    background: var(--wsb-bis-btn-bg, #B45309);
     border: none;
     --wsb-bis-text: #FFFFFF;
     --wsb-bis-input-border: rgba(255,255,255,.4);
@@ -214,7 +214,7 @@
 
 .wsb-bis--filled .wsb-bis__btn {
     background: #FFFFFF;
-    color: var(--wsb-bis-btn-bg, #F59E0B);
+    color: var(--wsb-bis-btn-bg, #B45309);
 }
 
 .wsb-bis--filled .wsb-bis__btn:hover {
@@ -242,6 +242,6 @@
 .wsb-bis[hidden], .wsb-bis__form[hidden], .wsb-bis__msg[hidden] { display: none; }
 .wsb-bis__hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .wsb-bis .screen-reader-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.wsb-bis__privacy { font-size: 11px; margin: 8px 0 0; color: var(--wsb-bis-text, #92400E); opacity: .75; }
+.wsb-bis__privacy { font-size: 11px; margin: 8px 0 0; color: var(--wsb-bis-text, #92400E); }
 .wsb-bis__privacy a { color: inherit; text-decoration: underline; }
 .wsb-bis__btn[aria-busy="true"] { opacity: .7; cursor: progress; }

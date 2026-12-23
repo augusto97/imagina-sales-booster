@@ -41,7 +41,7 @@ class WSB_Module_Back_In_Stock {
             'bg_color'       => '#FEF3C7',
             'border_color'   => '#F59E0B',
             'text_color'     => '#92400E',
-            'button_bg'      => '#F59E0B',
+            'button_bg'      => '#B45309',
             'button_text'    => '#FFFFFF',
             'button_hover'   => '#D97706',
             'input_bg'       => '#FFFFFF',

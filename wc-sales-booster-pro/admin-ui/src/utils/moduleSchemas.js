@@ -277,7 +277,7 @@ const countdown_timer = {
         // ── Colors ──
         { key: 'bg_color', label: 'Background Color', type: 'color', default: '#1a1a2e' },
         { key: 'text_color', label: 'Digits Color', type: 'color', default: '#FFFFFF' },
-        { key: 'accent_color', label: 'Accent / Header Color', type: 'color', default: '#e94560' },
+        { key: 'accent_color', label: 'Accent / Header Color', type: 'color', default: '#f0506a' },
         { key: 'label_color', label: 'Labels Color (Days, Hours, etc.)', type: 'color', default: '#a0a0b0' },
         { key: 'border_color', label: 'Border Color', type: 'color', default: '#e94560', showWhen: { key: 'border_style', value: ['solid', 'dashed'] } },
         {
@@ -421,6 +421,17 @@ const offer_bar = {
                 { value: 'bottom', label: 'Bottom of Page' },
             ],
             default: 'top',
+        },
+        {
+            key: 'show_on',
+            label: 'Show On',
+            type: 'select',
+            options: [
+                { value: 'all', label: 'All pages of the site' },
+                { value: 'shop', label: 'Shop, category and product pages only' },
+            ],
+            default: 'all',
+            hint: 'Never shown at checkout, so nothing distracts from paying.',
         },
         {
             key: 'text',
@@ -675,7 +686,7 @@ const urgency_escalator = {
             key: '_levels_info',
             label: '',
             type: 'info',
-            text: 'Configure the message for each urgency level. The module automatically picks the matching level based on remaining time and updates it live. Placeholders (whole units left): {days}, {hours}, {minutes}. With "Product Sale End Date" it only shows while the sale is running; on variable products it follows the chosen variation.',
+            text: 'Configure the message for each urgency level. The module automatically picks the matching level based on remaining time and updates it live. Placeholders (whole units left): {days_text} ("1 day", "3 days"), {days}, {hours}, {minutes}. With "Product Sale End Date" it only shows while the sale is running; on variable products it follows the chosen variation.',
         },
         {
             key: 'level_1_message',
@@ -688,8 +699,8 @@ const urgency_escalator = {
             key: 'level_2_message',
             label: 'Level 2: Attention (1–3 days left)',
             type: 'text',
-            default: 'Sale ends in {days} days!',
-            hint: 'Use {days} for the number of remaining days.',
+            default: 'Sale ends in {days_text}!',
+            hint: '{days_text} = "1 day" / "3 days"; {days} = just the number.',
         },
         {
             key: 'level_3_message',
@@ -1420,7 +1431,7 @@ const best_seller_badge = {
             label: 'Badge Style',
             type: 'select',
             options: [
-                { value: 'amazon', label: 'Amazon — orange badge (#E47911)' },
+                { value: 'amazon', label: 'Amazon — orange badge' },
                 { value: 'temu', label: 'Temu — red-orange compact (#FB5533)' },
                 { value: 'aliexpress', label: 'AliExpress — red badge (#E52F20)' },
                 { value: 'mercadolibre', label: 'MercadoLibre — yellow pill (#FFE600)' },
@@ -2880,7 +2891,7 @@ const back_in_stock = {
         { key: 'bg_color', label: 'Background', type: 'color', default: '#FEF3C7' },
         { key: 'border_color', label: 'Border Color', type: 'color', default: '#F59E0B' },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#92400E' },
-        { key: 'button_bg', label: 'Button Background', type: 'color', default: '#F59E0B' },
+        { key: 'button_bg', label: 'Button Background', type: 'color', default: '#B45309' },
         { key: 'button_text', label: 'Button Text', type: 'color', default: '#FFFFFF' },
         { key: 'button_hover', label: 'Button Hover', type: 'color', default: '#D97706' },
         { key: 'input_bg', label: 'Input Background', type: 'color', default: '#FFFFFF' },
@@ -3462,8 +3473,8 @@ const comparison_table = {
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },
         { key: 'header_bg', label: 'Header Row Background', type: 'color', default: '#F8FAFC' },
         { key: 'highlight_bg', label: 'Highlight Background', type: 'color', default: '#EEF2FF' },
-        { key: 'highlight_border', label: 'Highlight Border', type: 'color', default: '#6366F1' },
-        { key: 'button_bg', label: 'Button Background', type: 'color', default: '#6366F1' },
+        { key: 'highlight_border', label: 'Highlight Border', type: 'color', default: '#4F46E5' },
+        { key: 'button_bg', label: 'Button Background', type: 'color', default: '#4F46E5' },
         { key: 'button_text', label: 'Button Text', type: 'color', default: '#FFFFFF' },
     ],
 };
@@ -3692,7 +3703,7 @@ const size_guide = {
             default: 'default',
             hint: 'Platform styles override colors and table design to match the real platform look.',
         },
-        { key: 'link_color', label: 'Link Color', type: 'color', default: '#6366F1' },
+        { key: 'link_color', label: 'Link Color', type: 'color', default: '#4F46E5' },
         { key: 'bg_color', label: 'Panel Background', type: 'color', default: '#FFFFFF' },
         { key: 'border_color', label: 'Border Color', type: 'color', default: '#E2E8F0' },
         { key: 'text_color', label: 'Text Color', type: 'color', default: '#1E293B' },

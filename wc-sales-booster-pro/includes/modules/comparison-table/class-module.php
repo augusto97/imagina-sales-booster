@@ -48,8 +48,8 @@ class WSB_Module_Comparison_Table {
             'text_color'       => '#1E293B',
             'header_bg'        => '#F8FAFC',
             'highlight_bg'     => '#EEF2FF',
-            'highlight_border' => '#6366F1',
-            'button_bg'        => '#6366F1',
+            'highlight_border' => '#4F46E5',
+            'button_bg'        => '#4F46E5',
             'button_text'      => '#FFFFFF',
             'image_size'       => 120,
             'image_ratio'      => '3/4',
@@ -68,8 +68,6 @@ class WSB_Module_Comparison_Table {
         if ( count( $products ) < 2 ) return;
 
         // Auto-detect shared attributes.
-        $attr_slugs = $this->detect_shared_attributes( $products );
-
         $attr_slugs = $this->attribute_rows( $products, (string) $s['attributes'] );
 
         // WooCommerce's AJAX add-to-cart script is not always on product
@@ -149,11 +147,11 @@ class WSB_Module_Comparison_Table {
                                 <td class="wsb-ct__cell<?php echo esc_attr( $hl_cls( $p ) ); ?>">
                                     <?php if ( $avg > 0 ) : ?>
                                         <?php /* translators: 1: average rating, 2: number of reviews */ ?>
-                                        <span aria-label="<?php echo esc_attr( sprintf( __( 'Rated %1$s out of 5 (%2$s reviews)', 'wsb-pro' ), number_format_i18n( $avg, 1 ), number_format_i18n( $cnt ) ) ); ?>">
+                                        <span role="img" aria-label="<?php echo esc_attr( sprintf( __( 'Rated %1$s out of 5 (%2$s reviews)', 'wsb-pro' ), number_format_i18n( $avg, 1 ), number_format_i18n( $cnt ) ) ); ?>">
                                             <span aria-hidden="true">⭐ <?php echo esc_html( number_format_i18n( $avg, 1 ) ); ?> <span class="wsb-ct__rc">(<?php echo esc_html( number_format_i18n( $cnt ) ); ?>)</span></span>
                                         </span>
                                     <?php else : ?>
-                                        <span aria-label="<?php esc_attr_e( 'No reviews yet', 'wsb-pro' ); ?>">—</span>
+                                        <span role="img" aria-label="<?php esc_attr_e( 'No reviews yet', 'wsb-pro' ); ?>">—</span>
                                     <?php endif; ?>
                                 </td>
                             <?php endforeach; ?>
@@ -163,8 +161,8 @@ class WSB_Module_Comparison_Table {
                         <?php foreach ( $attr_slugs as $slug ) : ?>
                         <tr>
                             <th scope="row" class="wsb-ct__label"><?php echo esc_html( wc_attribute_label( $slug ) ); ?></th>
-                            <?php foreach ( $products as $p ) : $val = $p->get_attribute( $slug ); ?>
-                                <td class="wsb-ct__cell<?php echo esc_attr( $hl_cls( $p ) ); ?>"><?php echo '' !== $val ? esc_html( $val ) : '<span aria-label="' . esc_attr__( 'Not specified', 'wsb-pro' ) . '">—</span>'; ?></td>
+                            <?php foreach ( $products as $p ) : $val = self::attribute_value( $p, $slug ); ?>
+                                <td class="wsb-ct__cell<?php echo esc_attr( $hl_cls( $p ) ); ?>"><?php echo '' !== $val ? esc_html( $val ) : '<span role="img" aria-label="' . esc_attr__( 'Not specified', 'wsb-pro' ) . '">—</span>'; ?></td>
                             <?php endforeach; ?>
                         </tr>
                         <?php endforeach; ?>
@@ -182,14 +180,12 @@ class WSB_Module_Comparison_Table {
                                            data-product_sku="<?php echo esc_attr( $p->get_sku() ); ?>"
                                            data-quantity="1"
                                            rel="nofollow"
-                                           <?php /* translators: %s: product name */ ?>
-                                           aria-label="<?php echo esc_attr( sprintf( __( 'Add “%s” to your cart', 'wsb-pro' ), wp_strip_all_tags( $p->get_name() ) ) ); ?>">
+                                           aria-label="<?php echo esc_attr( $s['button_text'] . ': ' . wp_strip_all_tags( $p->get_name() ) ); ?>">
                                             <?php echo esc_html( $s['button_text'] ); ?>
                                         </a>
                                     <?php elseif ( $p->get_id() !== $pid ) : ?>
                                         <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__btn wsb-ct__btn--outline"
-                                           <?php /* translators: %s: product name */ ?>
-                                           aria-label="<?php echo esc_attr( sprintf( __( 'View %s', 'wsb-pro' ), wp_strip_all_tags( $p->get_name() ) ) ); ?>">
+                                           aria-label="<?php echo esc_attr( $s['view_text'] . ': ' . wp_strip_all_tags( $p->get_name() ) ); ?>">
                                             <?php echo esc_html( $s['view_text'] ); ?>
                                         </a>
                                     <?php endif; ?>
@@ -237,13 +233,8 @@ class WSB_Module_Comparison_Table {
         // Cached product IDs; its upsells / categories changing and WooCommerce product cache changes
         // refresh it.
         if ( class_exists( 'WC_Cache_Helper' ) ) {
-            $key = 'wsb_ctab_' . md5( wp_json_encode( array( $product->get_id(), $product->get_upsell_ids(), $product->get_category_ids(), $s['source'], absint( $s['max_products'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
-            $ids = get_transient( $key );
-            if ( ! is_array( $ids ) ) {
-                $ids = array_map( static function ( $p ) { return $p->get_id(); }, $this->find_products( $product, $s ) );
-                set_transient( $key, $ids, 12 * HOUR_IN_SECONDS );
-            }
-            _prime_post_caches( array_map( "absint", $ids ), true, true ); // posts, terms and meta in bulk
+            $ids = $this->product_ids( $product, $s );
+            WSB_Products::prime( $ids );
             $out = array( $product );
             foreach ( $ids as $id ) {
                 if ( (int) $id === $product->get_id() ) continue;
@@ -253,6 +244,17 @@ class WSB_Module_Comparison_Table {
             return $out;
         }
         return $this->find_products( $product, $s );
+    }
+
+    /** IDs of the products to compare, cached. */
+    private function product_ids( $product, $s ): array {
+        $key = 'wsb_ctab_' . md5( wp_json_encode( array( $product->get_id(), $product->get_upsell_ids(), $product->get_category_ids(), $s['source'], absint( $s['max_products'] ), WC_Cache_Helper::get_transient_version( 'product' ) ) ) );
+        $ids = get_transient( $key );
+        if ( ! is_array( $ids ) ) {
+            $ids = array_map( static function ( $p ) { return $p->get_id(); }, $this->find_products( $product, $s ) );
+            set_transient( $key, $ids, 12 * HOUR_IN_SECONDS );
+        }
+        return array_map( 'intval', $ids );
     }
 
     private function find_products( $product, $s ) {
@@ -319,6 +321,16 @@ class WSB_Module_Comparison_Table {
             return array_values( array_unique( $rows ) );
         }
         return $this->detect_shared_attributes( $products );
+    }
+
+    /** Value of an attribute; global attributes without a query per product. */
+    private static function attribute_value( $p, string $slug ): string {
+        return taxonomy_exists( $slug ) ? WSB_Products::attribute_names( $p->get_id(), $slug ) : (string) $p->get_attribute( $slug );
+    }
+
+    /** IDs this block will show (loaded together with the other blocks'). */
+    public function related_ids( $product, array $config ): array {
+        return $this->product_ids( $product, $this->settings( $config ) );
     }
 
     private function detect_shared_attributes( $products ) {

@@ -404,9 +404,29 @@ class WSB_Module_Added_To_Cart_Popup {
         return false;
     }
 
+    /** IDs the cross-sell row will use (loaded together with the other blocks'). */
+    public function related_ids( $product, array $config ): array {
+        $s = $config['settings'] ?? array();
+        if ( isset( $s['show_cross_sells'] ) && ! $s['show_cross_sells'] ) return array();
+        $count = absint( $s['cross_sell_count'] ?? 3 );
+        $ids   = array_slice( $product->get_cross_sell_ids(), 0, $count );
+        return count( $ids ) < $count ? array_merge( $ids, $this->related( $product, $count - count( $ids ) ) ) : $ids;
+    }
+
+    /** WooCommerce picks related products at random: keep one pick per request. */
+    private function related( $product, int $count ): array {
+        static $memo = array();
+        $k = $product->get_id() . ':' . $count;
+        if ( ! isset( $memo[ $k ] ) ) {
+            $memo[ $k ] = wc_get_related_products( $product->get_id(), $count, array_merge( array( $product->get_id() ), $product->get_cross_sell_ids() ) );
+        }
+        return $memo[ $k ];
+    }
+
     private function get_cross_sell_products( $product, $count ) {
         $cross_sell_ids = $product->get_cross_sell_ids();
         $products       = array();
+        WSB_Products::prime( array_slice( $cross_sell_ids, 0, $count ) );
 
         if ( ! empty( $cross_sell_ids ) ) {
             foreach ( array_slice( $cross_sell_ids, 0, $count ) as $id ) {
@@ -419,8 +439,9 @@ class WSB_Module_Added_To_Cart_Popup {
 
         if ( count( $products ) < $count ) {
             $remaining   = $count - count( $products );
-            $exclude     = array_merge( array( $product->get_id() ), $cross_sell_ids );
-            foreach ( wc_get_related_products( $product->get_id(), $remaining, $exclude ) as $id ) {
+            $related     = $this->related( $product, $remaining );
+            WSB_Products::prime( $related );
+            foreach ( $related as $id ) {
                 $p = wc_get_product( $id );
                 if ( $p && $p->is_visible() && $p->is_in_stock() ) {
                     $products[] = $p;

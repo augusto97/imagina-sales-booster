@@ -81,11 +81,28 @@ class WSB_Module_Bought_Together {
         );
         $ids     = isset( $_POST['ids'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['ids'] ) ) : array();
         $ids     = array_values( array_unique( array_intersect( $ids, $allowed ) ) );
-        // Only one-click products (simple, in stock): never a variable parent
-        // without a variation.
+        // In stock and purchasable; a variable one with the option chosen in
+        // the block (checked below).
         $ids     = array_values( array_filter( $ids, static function ( $id ) {
             return self::can_bundle( wc_get_product( $id ) );
         } ) );
+
+        $chosen = array_map( 'absint', (array) wp_unslash( $_POST['options'] ?? array() ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $extras = array();
+        foreach ( $ids as $id ) {
+            $p   = wc_get_product( $id );
+            $vid = 0;
+            $att = array();
+            if ( $p->is_type( 'variable' ) ) {
+                $vid = $chosen[ $id ] ?? 0;
+                if ( ! isset( self::options( $p )[ $vid ] ) ) {
+                    /* translators: %s: product name */
+                    wp_send_json( array( 'success' => false, 'messages' => array( sprintf( __( 'Please choose an option for %s.', 'wsb-pro' ), wp_strip_all_tags( $p->get_name() ) ) ) ) );
+                }
+                $att = wc_get_product( $vid )->get_variation_attributes();
+            }
+            $extras[] = array( $id, $vid, $att );
+        }
 
         // The current product, as the variation chosen in the page's form.
         $variation_id = 0;
@@ -109,7 +126,7 @@ class WSB_Module_Bought_Together {
 
         wc_clear_notices();
         $keys  = array();
-        $lines = array_merge( array( array( $main->get_id(), $variation_id, $variation ) ), array_map( static function ( $id ) { return array( $id, 0, array() ); }, $ids ) );
+        $lines = array_merge( array( array( $main->get_id(), $variation_id, $variation ) ), $extras );
         foreach ( $lines as $line ) {
             list( $pid, $vid, $attrs ) = $line;
             if ( ! apply_filters( 'woocommerce_add_to_cart_validation', true, $pid, 1, $vid, $attrs ) ) {
@@ -288,13 +305,14 @@ class WSB_Module_Bought_Together {
                          data-wsb-bt-product-id="<?php echo esc_attr( $p->get_id() ); ?>"
                          data-wsb-bt-price="<?php echo esc_attr( self::display_price( $p ) ); ?>">
                         <label class="wsb-bt__check">
-                            <input type="checkbox" data-wsb-bt-check checked <?php if ( $is_current ) echo 'disabled'; ?>>
+                            <input type="checkbox" data-wsb-bt-check aria-label="<?php echo esc_attr( $p->get_name() ); ?>" checked <?php if ( $is_current ) echo 'disabled'; ?>>
                         </label>
                         <div class="wsb-bt__img"><?php echo $p->get_image( 'woocommerce_thumbnail' ); // phpcs:ignore ?></div>
                         <p class="wsb-bt__name"><?php echo esc_html( $p->get_name() ); ?>
                             <?php if ( $is_current ) : ?><span class="wsb-bt__tag"><?php echo esc_html( $s['this_item_text'] ); ?></span><?php endif; ?>
                         </p>
                         <span class="wsb-bt__price"><?php echo wp_kses_post( $p->get_price_html() ); ?></span>
+                        <?php if ( ! $is_current ) self::option_select( $p ); ?>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -311,6 +329,7 @@ class WSB_Module_Bought_Together {
                         <div class="wsb-bt__img"><?php echo $p->get_image( 'woocommerce_thumbnail' ); // phpcs:ignore ?></div>
                         <span class="wsb-bt__price"><?php echo wp_kses_post( wc_price( self::display_price( $p ) ) ); ?></span>
                         <?php if ( $is_current ) : ?><span class="wsb-bt__tag"><?php echo esc_html( $s['this_item_text'] ); ?></span><?php endif; ?>
+                        <?php if ( ! $is_current ) self::option_select( $p ); ?>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -325,13 +344,14 @@ class WSB_Module_Bought_Together {
                          data-wsb-bt-product-id="<?php echo esc_attr( $p->get_id() ); ?>"
                          data-wsb-bt-price="<?php echo esc_attr( self::display_price( $p ) ); ?>">
                         <label class="wsb-bt__check">
-                            <input type="checkbox" data-wsb-bt-check checked <?php if ( $is_current ) echo 'disabled'; ?>>
+                            <input type="checkbox" data-wsb-bt-check aria-label="<?php echo esc_attr( $p->get_name() ); ?>" checked <?php if ( $is_current ) echo 'disabled'; ?>>
                         </label>
                         <div class="wsb-bt__img-sm"><?php echo $p->get_image( 'thumbnail' ); // phpcs:ignore ?></div>
                         <div class="wsb-bt__details">
                             <p class="wsb-bt__name"><?php echo esc_html( $p->get_name() ); ?>
                                 <?php if ( $is_current ) : ?><span class="wsb-bt__tag"><?php echo esc_html( $s['this_item_text'] ); ?></span><?php endif; ?>
                             </p>
+                            <?php if ( ! $is_current ) self::option_select( $p ); ?>
                         </div>
                         <span class="wsb-bt__price"><?php echo wp_kses_post( $p->get_price_html() ); ?></span>
                     </div>
@@ -351,6 +371,7 @@ class WSB_Module_Bought_Together {
                         <div class="wsb-bt__img"><?php echo $p->get_image( 'woocommerce_thumbnail' ); // phpcs:ignore ?></div>
                         <p class="wsb-bt__name"><?php echo esc_html( $p->get_name() ); ?></p>
                         <span class="wsb-bt__price"><?php echo wp_kses_post( $p->get_price_html() ); ?></span>
+                        <?php if ( ! $is_current ) self::option_select( $p ); ?>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -367,7 +388,7 @@ class WSB_Module_Bought_Together {
                     <span class="wsb-bt__save"><?php echo esc_html( $save_text ); ?></span>
                     <?php endif; ?>
                 </div>
-                <p class="wsb-bt__note" data-wsb-bt-note hidden><?php esc_html_e( 'Choose the product options above first.', 'wsb-pro' ); ?></p>
+                <p class="wsb-bt__note" data-wsb-bt-note role="status" hidden><?php esc_html_e( 'Choose the product options above first.', 'wsb-pro' ); ?></p>
                 <button type="button" class="wsb-bt__btn" data-wsb-bt-add
                     data-wsb-bt-main="<?php echo esc_attr( $product->get_id() ); ?>"
                     data-wsb-bt-endpoint="<?php echo esc_attr( WC_AJAX::get_endpoint( self::ENDPOINT ) ); ?>"
@@ -470,15 +491,90 @@ class WSB_Module_Bought_Together {
 
     /**
      * Whether a suggestion can be added with one click: visible, purchasable,
-     * in stock and addable through WooCommerce's AJAX endpoint (simple
-     * products — a variable one needs options chosen first).
+     * in stock and either simple or with options the shopper can pick in the
+     * block itself.
      */
+    /**
+     * Options of a variable suggestion: its variations that can be bought
+     * now and are fully defined (one with an "Any size" attribute would need
+     * a second choice, so it is left to its own product page).
+     *
+     * @return array<int,array{label:string,price:float}> Variation ID => option.
+     */
+    private static function options( WC_Product $p ): array {
+        static $memo = array();
+        if ( isset( $memo[ $p->get_id() ] ) ) {
+            return $memo[ $p->get_id() ];
+        }
+        $children = array_slice( array_map( 'intval', $p->get_children() ), 0, 100 );
+        _prime_post_caches( $children, true, true );
+
+        // slug => name, from the parent's cached terms (no query per option).
+        $names = array();
+        foreach ( $p->get_attributes() as $attribute ) {
+            if ( $attribute instanceof WC_Product_Attribute && $attribute->is_taxonomy() ) {
+                $terms = get_the_terms( $p->get_id(), $attribute->get_name() );
+                foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+                    $names[ 'attribute_' . sanitize_title( $attribute->get_name() ) ][ $term->slug ] = $term->name;
+                }
+            }
+        }
+
+        $out = array();
+        foreach ( $children as $id ) {
+            $v = wc_get_product( $id );
+            if ( ! $v instanceof WC_Product_Variation || ! $v->variation_is_visible() || ! $v->is_purchasable() || ! $v->is_in_stock() ) {
+                continue;
+            }
+            $attrs = $v->get_variation_attributes();
+            if ( ! $attrs || in_array( '', array_map( 'strval', $attrs ), true ) ) {
+                continue;
+            }
+            $label = array();
+            foreach ( $attrs as $key => $value ) {
+                $label[] = $names[ $key ][ $value ] ?? $value;
+            }
+            $out[ $id ] = array( 'label' => implode( ', ', $label ), 'price' => self::display_price( $v ) );
+        }
+        return $memo[ $p->get_id() ] = $out;
+    }
+
+    /** Option picker of a variable suggestion. */
+    private static function option_select( WC_Product $p ): void {
+        if ( ! $p->is_type( 'variable' ) ) {
+            return;
+        }
+        $options = self::options( $p );
+        $prices  = array_unique( array_map( 'strval', wp_list_pluck( $options, 'price' ) ) );
+        ?>
+        <select class="wsb-bt__option" data-wsb-bt-option
+                aria-label="<?php echo esc_attr( __( 'Choose an option', 'wsb-pro' ) . ': ' . $p->get_name() ); ?>">
+            <?php if ( count( $options ) > 1 ) : ?>
+            <option value=""><?php esc_html_e( 'Choose an option', 'wsb-pro' ); ?></option>
+            <?php endif; ?>
+            <?php foreach ( $options as $id => $o ) : ?>
+            <option value="<?php echo esc_attr( $id ); ?>" data-price="<?php echo esc_attr( $o['price'] ); ?>"><?php
+                echo esc_html( $o['label'] . ( count( $prices ) > 1 ? ' – ' . html_entity_decode( wp_strip_all_tags( wc_price( $o['price'] ) ), ENT_QUOTES, 'UTF-8' ) : '' ) );
+            ?></option>
+            <?php endforeach; ?>
+        </select>
+        <?php
+    }
+
+    /** IDs this block may show (loaded together with the other blocks'). */
+    public function related_ids( $product, array $config ): array {
+        $s   = self::settings( $config );
+        $max = absint( $s['max_products'] );
+        $ids = array_map( 'absint', array_filter( explode( ',', (string) ( $s['manual_product_ids'] ?? '' ) ) ) );
+        return array_slice( $ids ?: ( $this->get_copurchased( $product->get_id(), $max, absint( $s['analysis_period'] ) ) ?: $product->get_cross_sell_ids() ), 0, $max );
+    }
+
     private static function can_bundle( $p ): bool {
         return $p instanceof WC_Product
             && $p->is_visible()
             && $p->is_purchasable()
             && $p->is_in_stock()
-            && $p->supports( 'ajax_add_to_cart' );
+            && ( $p->is_type( 'variable' ) ? (bool) self::options( $p ) : $p->supports( 'ajax_add_to_cart' ) );
     }
 
     /**
@@ -550,10 +646,7 @@ class WSB_Module_Bought_Together {
      * @param array $ids Product IDs.
      */
     private static function prime_products( array $ids ): void {
-        $ids = array_values( array_filter( array_map( 'absint', $ids ) ) );
-        if ( empty( $ids ) ) {
-            return;
-        }
-        _prime_post_caches( $ids, true, true ); // terms too: product objects read their categories
+        WSB_Products::prime( $ids );
+        WSB_Products::prime_variations( $ids );
     }
 }

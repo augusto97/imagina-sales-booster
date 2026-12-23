@@ -28,8 +28,10 @@
         return 5;
     }
 
-    function fill( tpl, secs ) {
+    function fill( tpl, secs, words ) {
+        var days = Math.max( 1, Math.floor( secs / 86400 ) );
         return String( tpl || '' )
+            .replace( /\{days_text\}/g, ( words[ days === 1 ? 0 : 1 ] || '%d' ).replace( '%d', days ) )
             .replace( /\{days\}/g, Math.max( 1, Math.floor( secs / 86400 ) ) )
             .replace( /\{hours\}/g, Math.max( 1, Math.floor( secs / 3600 ) ) )
             .replace( /\{minutes\}/g, Math.max( 1, Math.floor( secs / 60 ) ) );
@@ -83,7 +85,7 @@
         var look = levels[ levelFor( secs ) ];
         if ( ! look ) return;
         el.hidden = false;
-        apply( el, look, fill( look.message, secs ) );
+        apply( el, look, fill( look.message, secs, ( el.getAttribute( 'data-wsb-ue-days' ) || '' ).split( '|' ) ) );
     }
 
     /* Variable product: follow the chosen variation's own sale end. */

@@ -22,12 +22,12 @@ const s = {
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 16, marginBottom: 28 },
   card: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px' },
   val: { fontSize: 26, fontWeight: 700, color: '#111827', lineHeight: 1.2 },
-  label: { fontSize: 12, color: '#6B7280', marginTop: 4 },
+  label: { fontSize: 12, color: '#596070', marginTop: 4 },
   section: { marginBottom: 32 },
   sectionTitle: { fontSize: 16, fontWeight: 600, color: '#111827', marginBottom: 12 },
   tableWrap: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, overflow: 'auto' },
-  empty: { textAlign: 'center', padding: 48, color: '#9CA3AF', fontSize: 14 },
-  hint: { fontSize: 12, color: '#9CA3AF', marginTop: 4 },
+  empty: { textAlign: 'center', padding: 48, color: '#596070', fontSize: 14 },
+  hint: { fontSize: 12, color: '#596070', marginTop: 4 },
   notice: { background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E', borderRadius: 12, padding: '12px 16px', fontSize: 13, marginBottom: 20 },
   th: { cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' },
 };
@@ -171,8 +171,8 @@ export default function AnalyticsPage() {
               <div style={s.card}><div style={s.val}>{fmt(totals.impressions)}</div><div style={s.label}>Impressions</div></div>
               <div style={s.card}><div style={s.val}>{fmt(totals.clicks)}</div><div style={s.label}>Clicks</div></div>
               <div style={s.card}><div style={{ ...s.val, color: '#4F46E5' }}>{fmtPct(pct(totals.clicks, totals.impressions))}</div><div style={s.label}>Click rate</div></div>
-              <div style={s.card}><div style={{ ...s.val, color: '#10B981' }}>{fmt(totals.conversions)}</div><div style={s.label}>Conversions</div></div>
-              <div style={s.card}><div style={{ ...s.val, color: '#10B981' }}>{fmtPct(pct(totals.conversions, totals.impressions))}</div><div style={s.label}>Conversion rate</div></div>
+              <div style={s.card}><div style={{ ...s.val, color: '#047857' }}>{fmt(totals.conversions)}</div><div style={s.label}>Conversions</div></div>
+              <div style={s.card}><div style={{ ...s.val, color: '#047857' }}>{fmtPct(pct(totals.conversions, totals.impressions))}</div><div style={s.label}>Conversion rate</div></div>
             </div>
 
             {!hasData ? (
@@ -191,7 +191,7 @@ export default function AnalyticsPage() {
                         return <rect key={d.date} x={i * 10 + 1} y={100 - h} width={8} height={h} fill="#6366F1" rx="1"><title>{ts('{date}: {i} impressions, {c} clicks, {v} conversions', { date: d.date, i: fmt(d.impressions), c: fmt(d.clicks), v: fmt(d.conversions) })}</title></rect>;
                       })}
                     </svg>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9CA3AF', marginTop: 4 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#596070', marginTop: 4 }}>
                       <span>{series[0]?.date}</span><span>{series[series.length - 1]?.date}</span>
                     </div>
                   </div>
@@ -228,7 +228,7 @@ export default function AnalyticsPage() {
               </>
             )}
 
-            <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px', fontSize: 13, color: '#6B7280' }}>
+            <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px', fontSize: 13, color: '#596070' }}>
               <strong style={{ color: '#374151' }}>How it is measured</strong>
               <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                 <li><strong>Impression</strong>{': '}{__("a module shown on a product page view (counted by the shopper's browser, so pages served from a page cache count too; modules hidden by their rules are not counted).")}</li>

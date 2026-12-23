@@ -185,7 +185,9 @@ class WSB_Module_Visitors_Counter {
     }
 
     private function get_visitor_id(): string {
-        $ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+        // The visitor's own address, also behind Cloudflare (REMOTE_ADDR is then
+        // the Cloudflare server, shared by many shoppers).
+        $ip = WSB_Ajax_Handler::client_ip();
         $ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
         // Hashed: no IP address is ever stored.
         return substr( wp_hash( $ip . '|' . $ua ), 0, 12 );

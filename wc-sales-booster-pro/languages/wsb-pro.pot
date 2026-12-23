@@ -667,18 +667,6 @@ msgstr ""
 msgid "Not specified"
 msgstr ""
 
-#. translators: %s: product name
-#: includes/modules/comparison-table/class-module.php:186
-#, php-format
-msgid "Add “%s” to your cart"
-msgstr ""
-
-#. translators: %s: product name
-#: includes/modules/comparison-table/class-module.php:192
-#, php-format
-msgid "View %s"
-msgstr ""
-
 #: includes/modules/countdown-timer/class-module.php:23
 #: includes/modules/urgency-escalator/class-module.php:35
 msgid "This offer has ended."
@@ -1094,7 +1082,7 @@ msgid "Sale ending soon"
 msgstr ""
 
 #: includes/modules/urgency-escalator/class-module.php:28
-msgid "Sale ends in {days} days!"
+msgid "Sale ends in {days_text}!"
 msgstr ""
 
 #: includes/modules/urgency-escalator/class-module.php:29
@@ -1137,4 +1125,30 @@ msgstr ""
 
 #: wc-sales-booster-pro.php:58
 msgid "WooCommerce Sales Booster Pro requires WooCommerce to be installed and active."
+msgstr ""
+
+#. translators: %s: product name
+#: includes/modules/bought-together/class-module.php
+#, php-format
+msgid "Please choose an option for %s."
+msgstr ""
+
+#: includes/modules/bought-together/class-module.php
+msgid "Choose an option"
+msgstr ""
+
+#: includes/modules/free-shipping-bar/class-module.php
+msgid "Progress towards free shipping"
+msgstr ""
+
+#. translators: %d: number of days left
+#: includes/modules/urgency-escalator/class-module.php
+#, php-format
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/integrations/class-wsb-gutenberg.php
+msgid "Rendered on the front end using this module's settings."
 msgstr ""

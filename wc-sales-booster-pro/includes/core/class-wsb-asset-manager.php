@@ -18,9 +18,6 @@ class WSB_Asset_Manager {
     /** @var bool Whether any module renders on this page. */
     private $has_modules = false;
 
-    /** @var array JS to load deferred. */
-    private $deferred_js = array();
-
     public function __construct( WSB_Module_Manager $module_manager ) {
         $this->module_manager = $module_manager;
     }
@@ -39,11 +36,7 @@ class WSB_Asset_Manager {
      * Enqueue CSS/JS only for active modules on the current page.
      */
     public function enqueue_frontend_assets(): void {
-        if ( ! is_product() && ! is_shop() && ! is_product_category() && ! is_product_tag() ) {
-            return;
-        }
-
-        $active_modules = $this->module_manager->get_active_modules_for_page();
+        $active_modules = $this->module_manager->get_active_modules_for_page() + $this->early;
 
         if ( empty( $active_modules ) ) {
             return;
@@ -51,23 +44,160 @@ class WSB_Asset_Manager {
 
         $this->has_modules = true;
 
+        $css = array();
+        $js  = array();
         foreach ( $active_modules as $module_id => $module ) {
-            $this->enqueue_module_assets( $module_id, $module );
+            $this->enqueued[ $module_id ] = true;
+            $file = self::module_file( $module_id, 'css' );
+            if ( $file ) {
+                if ( method_exists( $module, 'is_critical' ) && $module->is_critical() ) {
+                    // Collected now, cached as one blob in print_critical_css().
+                    $this->critical_files[ $module_id ] = $file;
+                } else {
+                    $css[ $module_id ] = $file;
+                }
+            }
+            $file = self::module_file( $module_id, 'js' );
+            if ( $file ) {
+                $js[ $module_id ] = $file;
+            }
+        }
+
+        // One stylesheet and one script for the page instead of one of each
+        // per module (some 40 requests with everything on).
+        $bundle = count( $css ) > 1 ? self::bundle( $css, 'css' ) : '';
+        if ( $bundle ) {
+            wp_enqueue_style( 'wsb-modules', $bundle, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters -- the name carries the hash.
+        } else {
+            foreach ( $css as $module_id => $file ) {
+                wp_enqueue_style( 'wsb-' . $module_id, self::file_url( $file ), array(), WSB_VERSION );
+            }
         }
 
         // Analytics is reported by core.js, so it loads whenever tracking is on
         // even if none of the page's modules ship JS of their own.
-        $track = $this->module_manager->analytics_enabled();
-        if ( $track && ! wp_script_is( 'wsb-frontend-core', 'registered' ) ) {
-            wp_register_script( 'wsb-frontend-core', WSB_PLUGIN_URL . 'assets/frontend/js/core.js', array(), WSB_VERSION, true );
+        if ( ! $js && ! $this->module_manager->analytics_enabled() ) {
+            return;
         }
 
-        // Enqueue shared frontend data — only if the core script was registered
-        // (it is registered lazily by the first module that ships JS).
-        if ( wp_script_is( 'wsb-frontend-core', 'registered' ) ) {
-            wp_enqueue_script( 'wsb-frontend-core' );
-            wp_localize_script( 'wsb-frontend-core', 'wsbData', $this->frontend_data() );
+        $bundle = $js ? self::bundle( array( 'core' => self::core_file() ) + $js, 'js' ) : '';
+        $this->enqueue_core( $bundle );
+        if ( ! $bundle ) {
+            foreach ( $js as $module_id => $file ) {
+                wp_enqueue_script( 'wsb-' . $module_id, self::file_url( $file ), array( 'wsb-frontend-core' ), WSB_VERSION, true );
+            }
         }
+    }
+
+    /**
+     * Load the core script (or the page's bundle, which contains it) once,
+     * with its data.
+     */
+    private function enqueue_core( string $bundle = '' ): void {
+        if ( wp_script_is( 'wsb-frontend-core', 'registered' ) ) {
+            return;
+        }
+        wp_register_script( 'wsb-frontend-core', $bundle ?: self::file_url( self::core_file() ), array(), $bundle ? null : WSB_VERSION, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters
+        wp_enqueue_script( 'wsb-frontend-core' );
+        wp_localize_script( 'wsb-frontend-core', 'wsbData', $this->frontend_data() );
+    }
+
+    /** Path of a module's stylesheet/script (minified unless SCRIPT_DEBUG), or ''. */
+    private static function module_file( string $module_id, string $type ): string {
+        return self::pick( WSB_PLUGIN_DIR . 'includes/modules/' . str_replace( '_', '-', $module_id ) . '/frontend', $type );
+    }
+
+    private static function core_file(): string {
+        return self::pick( WSB_PLUGIN_DIR . 'assets/frontend/js/core', 'js' );
+    }
+
+    private static function pick( string $base, string $type ): string {
+        $debug = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG;
+        foreach ( $debug ? array( '.', '.min.' ) : array( '.min.', '.' ) as $dot ) {
+            if ( file_exists( $base . $dot . $type ) ) {
+                return $base . $dot . $type;
+            }
+        }
+        return '';
+    }
+
+    private static function file_url( string $file ): string {
+        return WSB_PLUGIN_URL . substr( $file, strlen( WSB_PLUGIN_DIR ) );
+    }
+
+    /**
+     * Join several files into one in uploads/wsb-cache and return its URL.
+     *
+     * '' (load them one by one) when turned off, with SCRIPT_DEBUG, or when
+     * the folder is not writable or has no known public address.
+     *
+     * @param array<string,string> $files ID => path.
+     * @param string               $type  css|js.
+     */
+    private static function bundle( array $files, string $type ): string {
+        $settings = json_decode( (string) get_option( 'wsb_global_settings', '{}' ), true );
+        $on       = ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) && ! empty( $settings['combine_files'] ?? true );
+        /**
+         * Whether to join the modules' files into one stylesheet and one script.
+         *
+         * @param bool   $on   Current choice (Settings → Performance).
+         * @param string $type css|js.
+         */
+        if ( ! apply_filters( 'wsb/bundle_assets', $on, $type ) ) {
+            return '';
+        }
+
+        $base = self::cache_url();
+        if ( ! $base ) {
+            return '';
+        }
+
+        // File times in the name: an edited file is never served stale.
+        $stamp = '';
+        foreach ( $files as $id => $file ) {
+            $stamp .= $id . ':' . (int) @filemtime( $file ) . '|'; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        }
+        $name = 'wsb-' . sanitize_file_name( WSB_VERSION ) . '-' . substr( md5( $stamp ), 0, 12 ) . '.' . $type;
+        $path = self::cache_dir() . '/' . $name;
+
+        if ( ! is_readable( $path ) ) {
+            $out = '';
+            foreach ( $files as $file ) {
+                $raw = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+                if ( false === $raw ) {
+                    return '';
+                }
+                $out .= rtrim( $raw ) . ( 'js' === $type ? ";\n" : "\n" );
+            }
+            if ( ! self::write( $path, $out ) ) {
+                return '';
+            }
+        }
+        return $base . '/' . $name;
+    }
+
+    /** Atomic write: a concurrent request never reads half a file. */
+    private static function write( string $path, string $content ): bool {
+        $tmp = $path . '.' . wp_generate_password( 6, false ) . '.tmp';
+        if ( strlen( $content ) !== @file_put_contents( $tmp, $content ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors
+            @unlink( $tmp ); // phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors
+            return false;
+        }
+        return @rename( $tmp, $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors
+    }
+
+    /**
+     * Public address of uploads/wsb-cache, or '' when it cannot be derived:
+     * uploads outside wp-content (or offloaded to another server) may have
+     * an address where this file does not exist.
+     */
+    public static function cache_url(): string {
+        $dir  = wp_normalize_path( self::cache_dir() );
+        $root = untrailingslashit( wp_normalize_path( WP_CONTENT_DIR ) );
+        if ( ! $dir || 0 !== strpos( $dir, $root . '/' ) ) {
+            return '';
+        }
+        return set_url_scheme( content_url( substr( $dir, strlen( $root ) ) ) );
     }
 
     /** Data for the frontend scripts (window.wsbData). */
@@ -90,6 +220,9 @@ class WSB_Asset_Manager {
             );
     }
 
+    /** @var array Modules rendered before the page's assets were chosen. */
+    private $early = array();
+
     /** @var array Modules whose assets are already enqueued. */
     private $enqueued = array();
 
@@ -100,76 +233,22 @@ class WSB_Asset_Manager {
      */
     public function late_enqueue( string $module_id, $module ): void {
         if ( isset( $this->enqueued[ $module_id ] ) || did_action( 'wp_footer' ) ) return;
+        // Block themes build the whole page before wp_enqueue_scripts runs:
+        // leave it for the page's joined files instead of adding its own.
+        if ( ! did_action( 'wp_enqueue_scripts' ) ) {
+            $this->early[ $module_id ] = $module;
+            return;
+        }
         $this->enqueued[ $module_id ] = true;
 
-        $slug = str_replace( '_', '-', $module_id );
-        $dir  = WSB_PLUGIN_DIR . 'includes/modules/' . $slug . '/';
-        $url  = WSB_PLUGIN_URL . 'includes/modules/' . $slug . '/';
-        if ( file_exists( $dir . 'frontend.css' ) && ! isset( $this->critical_files[ $module_id ] ) ) {
-            wp_enqueue_style( 'wsb-' . $module_id, $url . 'frontend.css', array(), WSB_VERSION );
+        $css = self::module_file( $module_id, 'css' );
+        if ( $css ) {
+            wp_enqueue_style( 'wsb-' . $module_id, self::file_url( $css ), array(), WSB_VERSION );
         }
-        if ( file_exists( $dir . 'frontend.js' ) ) {
-            if ( ! wp_script_is( 'wsb-frontend-core', 'registered' ) ) {
-                wp_register_script( 'wsb-frontend-core', WSB_PLUGIN_URL . 'assets/frontend/js/core.js', array(), WSB_VERSION, true );
-            }
-            if ( ! wp_script_is( 'wsb-frontend-core', 'enqueued' ) ) {
-                wp_enqueue_script( 'wsb-frontend-core' );
-                wp_localize_script( 'wsb-frontend-core', 'wsbData', $this->frontend_data() );
-            }
-            wp_enqueue_script( 'wsb-' . $module_id, $url . 'frontend.js', array( 'wsb-frontend-core' ), WSB_VERSION, true );
-            wp_script_add_data( 'wsb-' . $module_id, 'strategy', 'defer' );
-        }
-    }
-
-    /**
-     * Enqueue assets for a specific module.
-     *
-     * @param string $module_id Module ID.
-     * @param object $module    Module instance.
-     */
-    private function enqueue_module_assets( string $module_id, $module ): void {
-        $this->enqueued[ $module_id ] = true;
-        $module_dir = WSB_PLUGIN_DIR . 'includes/modules/' . str_replace( '_', '-', $module_id ) . '/';
-        $module_url = WSB_PLUGIN_URL . 'includes/modules/' . str_replace( '_', '-', $module_id ) . '/';
-
-        // CSS.
-        $css_file = $module_dir . 'frontend.css';
-        if ( file_exists( $css_file ) ) {
-            if ( method_exists( $module, 'is_critical' ) && $module->is_critical() ) {
-                // Collected now, minified and cached as one blob in
-                // print_critical_css() — see the note there.
-                $this->critical_files[ $module_id ] = $css_file;
-            } else {
-                wp_enqueue_style(
-                    'wsb-' . $module_id,
-                    $module_url . 'frontend.css',
-                    array(),
-                    WSB_VERSION
-                );
-            }
-        }
-
-        // JS.
-        $js_file = $module_dir . 'frontend.js';
-        if ( file_exists( $js_file ) ) {
-            // Register core script first if not yet registered.
-            if ( ! wp_script_is( 'wsb-frontend-core', 'registered' ) ) {
-                wp_register_script(
-                    'wsb-frontend-core',
-                    WSB_PLUGIN_URL . 'assets/frontend/js/core.js',
-                    array(),
-                    WSB_VERSION,
-                    true
-                );
-            }
-
-            wp_enqueue_script(
-                'wsb-' . $module_id,
-                $module_url . 'frontend.js',
-                array( 'wsb-frontend-core' ),
-                WSB_VERSION,
-                true
-            );
+        $js = self::module_file( $module_id, 'js' );
+        if ( $js ) {
+            $this->enqueue_core();
+            wp_enqueue_script( 'wsb-' . $module_id, self::file_url( $js ), array( 'wsb-frontend-core' ), WSB_VERSION, true );
         }
     }
 
@@ -182,7 +261,7 @@ class WSB_Asset_Manager {
      */
     public function add_defer_attribute( string $tag, string $handle ): string {
         if ( strpos( $handle, 'wsb-' ) === 0 ) {
-            $tag = str_replace( ' src', ' defer src', $tag );
+            $tag = str_replace( ' src=', ' defer src=', $tag );
         }
         return $tag;
     }
@@ -198,8 +277,9 @@ class WSB_Asset_Manager {
         $css = preg_replace( '!/\*[^*]*\*+([^/][^*]*\*+)*/!', '', $css );
         // Collapse whitespace.
         $css = preg_replace( '/\s+/', ' ', $css );
-        // Trim around punctuation.
-        $css = preg_replace( '/\s*([{}:;,>~+])\s*/', '$1', $css );
+        // Trim around punctuation (not "+" or ":", which need their spaces in
+        // calc() and in descendant selectors).
+        $css = preg_replace( '/\s*([{};,>~])\s*/', '$1', $css );
         // Drop the last semicolon of each block.
         $css = str_replace( ';}', '}', $css );
 
@@ -222,7 +302,9 @@ class WSB_Asset_Manager {
      * a negative top margin, assuming it follows the title directly; a module
      * placed between them would be overlapped.
      */
-    const BASE_CSS = '[data-wsb-module]+.woocommerce-product-rating{margin-top:0}';
+    const BASE_CSS = '[data-wsb-module]+.woocommerce-product-rating{margin-top:0}'
+        // Shoppers who ask their device for less motion get none from us.
+        . '@media (prefers-reduced-motion:reduce){[data-wsb-module],[data-wsb-module] *,[data-wsb-module] ::before,[data-wsb-module] ::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}';
 
     /**
      * uploads/wsb-cache (created on demand), or '' when not writable.
@@ -243,13 +325,25 @@ class WSB_Asset_Manager {
         return $dir;
     }
 
-    /** Remove cached files (plugin update / uninstall). */
-    public static function clear_cache_dir(): void {
-        $up  = wp_upload_dir( null, false );
-        $dir = empty( $up['error'] ) ? trailingslashit( $up['basedir'] ) . 'wsb-cache' : '';
-        if ( ! $dir || ! is_dir( $dir ) ) return;
-        foreach ( (array) glob( $dir . '/ccss-*.css' ) as $f ) {
-            @unlink( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+    /**
+     * Plugin update: remove files of earlier versions, except the bundles of
+     * the version just replaced — pages in a full-page cache (or a browser)
+     * still point to them.
+     */
+    public static function clear_cache_dir( string $previous = '' ): void {
+        $dir = self::cache_dir();
+        if ( ! $dir ) return;
+        $keep = array( 'wsb-' . sanitize_file_name( WSB_VERSION ) . '-' );
+        if ( $previous ) {
+            $keep[] = 'wsb-' . sanitize_file_name( $previous ) . '-';
+        }
+        foreach ( (array) glob( $dir . '/*' ) as $f ) {
+            $name = basename( $f );
+            if ( ! preg_match( '/^(ccss|wsb)-.*\.(css|js|tmp)$/', $name ) ) continue;
+            foreach ( $keep as $prefix ) {
+                if ( 0 === strpos( $name, $prefix ) ) continue 2;
+            }
+            @unlink( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors
         }
     }
 
@@ -279,16 +373,12 @@ class WSB_Asset_Manager {
             foreach ( $this->critical_files as $f ) {
                 $raw = file_get_contents( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions
                 if ( false !== $raw ) {
-                    $css .= self::minify_css( $raw );
+                    $css .= '.min.css' === substr( $f, -8 ) ? trim( $raw ) : self::minify_css( $raw );
                 }
             }
             $css = self::BASE_CSS . $css;
             if ( $file ) {
-                // Atomic write: a concurrent request never reads half a file.
-                $tmp = $file . '.' . wp_generate_password( 6, false ) . '.tmp';
-                if ( false !== @file_put_contents( $tmp, $css ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
-                    @rename( $tmp, $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-                }
+                self::write( $file, $css );
             }
         }
 

@@ -11,7 +11,7 @@ const styles = {
     padding: '10px 20px',
     fontSize: 'var(--wsb-text-sm, 13px)',
     fontWeight: 500,
-    color: 'var(--wsb-gray-500, #6B7280)',
+    color: 'var(--wsb-gray-500, #596070)',
     background: 'none',
     border: 'none',
     borderBottom: '2px solid transparent',
