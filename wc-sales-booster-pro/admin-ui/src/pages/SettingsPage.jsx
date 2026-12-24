@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import PageHeader from '../components/Layout/PageHeader';
 import ContentArea from '../components/Layout/ContentArea';
 import Toggle from '../components/Toggle';
+import ColorField from '../components/ColorField';
 import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
 import { useModules } from '../hooks/useModules';
-import { __ } from '../i18n';
+import { __, LANG } from '../i18n';
 
 const s = {
   section: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 24, marginBottom: 20, maxWidth: 820 },
@@ -24,6 +25,21 @@ const defaultSettings = {
   analytics_enabled: true,
   analytics_retention_days: 90,
   admin_language: 'auto',
+  brand_color: window.wsbAdmin?.brand?.accent || '#111827',
+  corners: 'soft',
+};
+
+const CORNERS = [
+  { value: 'square', label: 'Straight', px: 0 },
+  { value: 'soft', label: 'Soft', px: 10 },
+  { value: 'round', label: 'Rounded', px: 18 },
+];
+
+/** White or dark text, whichever reads better on a colour. */
+const readable = (hex) => {
+  const c = [1, 3, 5].map((i) => parseInt((hex || '#111827').slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return 1.05 / (l + 0.05) >= 4.5 ? '#FFFFFF' : '#111827';
 };
 
 export default function SettingsPage() {
@@ -47,9 +63,10 @@ export default function SettingsPage() {
     try {
       await apiFetch('settings', { method: 'PUT', body: settings });
       addToast('Settings saved', 'success');
-      // The panel language is applied on load.
       const lang = settings.admin_language === 'auto' ? null : settings.admin_language;
-      if ((lang || window.wsbAdmin?.autoLanguage) !== window.wsbAdmin?.language) setTimeout(() => window.location.reload(), 600);
+      // The panel language and the store style (default of every colour field) are read on load.
+      const restyled = settings.brand_color !== window.wsbAdmin?.brand?.accent || (CORNERS.find((c) => c.value === settings.corners) || CORNERS[1]).px !== window.wsbAdmin?.brand?.radius;
+      if (restyled || (lang || window.wsbAdmin?.autoLanguage) !== window.wsbAdmin?.language) setTimeout(() => window.location.reload(), 600);
     } catch {
       addToast('Failed to save', 'error');
     } finally { setSaving(false); }
@@ -57,6 +74,8 @@ export default function SettingsPage() {
 
   const update = (key, value) => setSettings((prev) => ({ ...prev, [key]: value }));
 
+  const demoColor = /^#[0-9a-f]{6}$/i.test(settings.brand_color) ? settings.brand_color : '#111827';
+  const demoRadius = (CORNERS.find((c) => c.value === settings.corners) || CORNERS[1]).px;
   const pluginVersion = window.wsbAdmin?.version || '?';
   const wpUrl = window.wsbAdmin?.adminUrl || '/wp-admin/';
 
@@ -73,6 +92,37 @@ export default function SettingsPage() {
           <div style={{ textAlign: 'center', padding: 60, color: '#596070' }}>Loading...</div>
         ) : (
           <>
+            {/* Store style */}
+            <div style={s.section}>
+              <div style={s.title}>Store Style</div>
+              <div style={{ ...s.hint, marginTop: -10, marginBottom: 18 }}>The colour and corners every module uses unless you change them in its Design tab. Pick the ones of your store and all the blocks will look like part of it.</div>
+              <div className="wsb-style">
+                <div>
+                  <label style={{ ...s.label, display: 'block', marginBottom: 8 }} htmlFor="wsb-brand">Main Colour</label>
+                  <ColorField id="wsb-brand" label="Main Colour" value={settings.brand_color} onChange={(v) => update('brand_color', v)} />
+                  <div style={s.hint}>Buttons and chosen options. The colours of your theme are next to it.</div>
+                  <div style={{ ...s.label, margin: '20px 0 8px' }} id="wsb-corners">Corners</div>
+                  <div className="wsb-style__corners" role="group" aria-labelledby="wsb-corners">
+                    {CORNERS.map((c) => (
+                      <button key={c.value} type="button" aria-pressed={settings.corners === c.value} onClick={() => update('corners', c.value)}>
+                        <i style={{ borderRadius: Math.min(c.px, 14) }} />
+                        <span>{__(c.label)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="wsb-style__demo" aria-hidden="true" style={{ borderRadius: demoRadius }}>
+                  <div style={{ fontSize: 13, marginBottom: 8 }}><strong>{LANG === 'es' ? 'Talla' : 'Size'}</strong>: M</div>
+                  <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+                    {['S', 'M', 'L'].map((z) => (
+                      <span key={z} style={{ width: 42, height: 38, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 500, borderRadius: demoRadius, border: '1px solid ' + (z === 'M' ? demoColor : '#C9CDD4'), background: z === 'M' ? demoColor : '#fff', color: z === 'M' ? readable(demoColor) : '#111827' }}>{z}</span>
+                    ))}
+                  </div>
+                  <div style={{ padding: '12px 10px', textAlign: 'center', fontSize: 14, fontWeight: 600, borderRadius: demoRadius, background: demoColor, color: readable(demoColor) }}>{__('Add to Cart')}</div>
+                </div>
+              </div>
+            </div>
+
             {/* Plugin Info */}
             <div style={s.info}>
               <div style={{ fontSize: 14, fontWeight: 600, color: '#111827', marginBottom: 8 }}>Plugin Info</div>

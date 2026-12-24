@@ -4,6 +4,9 @@ import PageHeader from '../components/Layout/PageHeader';
 import ContentArea from '../components/Layout/ContentArea';
 import Tabs from '../components/Tabs';
 import Toggle from '../components/Toggle';
+import IconPicker from '../components/IconPicker';
+import ImageField from '../components/ImageField';
+import ColorField from '../components/ColorField';
 import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
 import { MODULES, CONDITION_TYPES, CONDITION_CATEGORIES } from '../utils/constants';
@@ -36,7 +39,6 @@ const s = {
     noSchema: { background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '12px 16px', fontSize: 13, color: '#92400E' },
     ruleGroup: { background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 8, padding: 16, marginBottom: 12 },
     ruleRow: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' },
-    colorRow: { display: 'flex', gap: 8, alignItems: 'center' },
 };
 
 // ─── Flash Sales Manager (inline component) ─────
@@ -384,7 +386,8 @@ export default function ModulePage() {
                 ) : (
                     <>
                         <label style={s.label} htmlFor={fid}>{field.label}</label>
-                        {field.type === 'text' && (
+                        {field.media && <ImageField id={fid} value={value || ''} onChange={(v) => setValue(field.key, v)} />}
+                        {field.type === 'text' && !field.media && (
                             <input id={fid} className="wsb-input" type="text" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} />
                         )}
                         {field.type === 'number' && (
@@ -403,11 +406,11 @@ export default function ModulePage() {
                                 ))}
                             </select>
                         )}
+                        {field.type === 'icon' && (
+                            <IconPicker id={fid} label={field.label} value={value || ''} options={field.options || []} onChange={(v) => setValue(field.key, v)} />
+                        )}
                         {field.type === 'color' && (
-                            <div style={s.colorRow}>
-                                <input id={fid} type="color" value={value || '#000000'} onChange={(e) => setValue(field.key, e.target.value)} style={{ width: 40, height: 32, border: '1px solid #E5E7EB', borderRadius: 6, padding: 2, cursor: 'pointer' }} />
-                                <input className="wsb-input" type="text" aria-label={ts('{label} (hex code)', { label: __(field.label) })} value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} style={{ width: 120 }} />
-                            </div>
+                            <ColorField id={fid} label={field.label} value={value} fallback={field.default} onChange={(v) => setValue(field.key, v)} />
                         )}
                         {field.type === 'range' && (
                             <input id={fid} type="range" min={field.min || 0} max={field.max || 100} value={value || field.default || 50} onChange={(e) => setValue(field.key, parseInt(e.target.value, 10))} />

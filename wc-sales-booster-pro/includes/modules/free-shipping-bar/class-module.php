@@ -16,14 +16,17 @@ class WSB_Module_Free_Shipping_Bar {
     public function settings( array $config ): array {
         return wp_parse_args( $config['settings'] ?? array(), array(
             'threshold'       => 0,
-            'message_before'  => __( 'Add {remaining} more for <strong>FREE shipping</strong>!', 'wsb-pro' ),
-            'message_after'   => __( '🎉 You qualify for FREE shipping!', 'wsb-pro' ),
+            'message_empty'   => __( 'FREE shipping on orders over {threshold}', 'wsb-pro' ),
+            'message_before'  => __( 'Add {remaining} more for FREE shipping', 'wsb-pro' ),
+            'message_after'   => __( 'You have FREE shipping', 'wsb-pro' ),
             'show_icon'       => true,
             'icon'            => 'truck',
+            'show_marker'     => true,
+            'show_amounts'    => false,
             'size'            => 'medium',
-            'width'           => 'auto',
-            'margin_top'      => 10,
-            'margin_bottom'   => 10,
+            'width'           => 'full',
+            'margin_top'      => 12,
+            'margin_bottom'   => 12,
             'show_in_cart'     => true,
             'show_in_checkout' => true,
             'show_in_popup'    => true,
@@ -35,82 +38,74 @@ class WSB_Module_Free_Shipping_Bar {
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'card',
-            'bg_color'      => '#F0FDF4',
+            'bg_color'      => '#FFFFFF',
             'bar_bg'        => '#E5E7EB',
-            'bar_fill'      => '#10B981',
-            'bar_complete'  => '#059669',
-            'text_color'    => '#1E293B',
-            'border_color'  => '#D1FAE5',
-            'bar_height'    => '8',
-            'border_radius' => '8',
-            'padding'       => '12px 14px',
+            'bar_fill'      => WSB_UI::accent(),
+            'bar_complete'  => '#0B7A4B',
+            'text_color'    => '#111827',
+            'border_color'  => '#E5E7EB',
+            'bar_height'    => 6,
+            'border_radius' => WSB_UI::radius(),
+            'padding'       => '14px 16px',
         ) );
 
         $state = self::compute( $s );
         if ( ! $state ) return;
 
-        $is_met = $state['is_met'];
-        $message = $state['message'];
+        $classes = array( 'wsb-fsb', 'wsb-fsb--' . sanitize_html_class( $d['style'] ), 'wsb-fsb--size-' . sanitize_html_class( $s['size'] ) );
+        if ( $state['is_met'] ) $classes[] = 'wsb-fsb--complete';
+        if ( 'full' !== $s['width'] ) $classes[] = 'wsb-fsb--fit';
 
-        $icons = array( 'truck' => '🚚', 'gift' => '🎁', 'star' => '⭐', 'check' => '✅' );
-        $icon  = ( $s['show_icon'] ?? true ) ? ( $icons[ $s['icon'] ] ?? '🚚' ) : '';
-
-        $style_class = 'wsb-fsb--' . sanitize_html_class( $d['style'] );
-        $size_class  = 'wsb-fsb--size-' . sanitize_html_class( $s['size'] );
-        $width_css   = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
-        $bar_color   = $is_met ? $d['bar_complete'] : $d['bar_fill'];
-
-        $css = sprintf(
-            '--wsb-fsb-bg:%s;--wsb-fsb-bar-bg:%s;--wsb-fsb-bar-fill:%s;--wsb-fsb-text:%s;--wsb-fsb-border:%s;--wsb-fsb-bar-h:%spx;border-radius:%spx;padding:%s;margin-top:%dpx;margin-bottom:%dpx;%s',
-            esc_attr( $d['bg_color'] ), esc_attr( $d['bar_bg'] ),
-            esc_attr( $bar_color ), esc_attr( $d['text_color'] ),
-            esc_attr( $d['border_color'] ), absint( $d['bar_height'] ),
-            absint( $d['border_radius'] ), esc_attr( $d['padding'] ),
-            absint( $s['margin_top'] ), absint( $s['margin_bottom'] ),
-            $width_css
+        $css = WSB_UI::vars( 'wsb-fsb', array(
+            'bg'       => $d['bg_color'],
+            'bar-bg'   => $d['bar_bg'],
+            'bar-fill' => $d['bar_fill'],
+            'done'     => $d['bar_complete'],
+            'text'     => $d['text_color'],
+            'border'   => $d['border_color'],
+        ) ) . sprintf(
+            '--wsb-fsb-bar-h:%dpx;--wsb-fsb-radius:%dpx;--wsb-fsb-p:%s;padding:%s;margin-top:%dpx;margin-bottom:%dpx;',
+            max( 2, absint( $d['bar_height'] ) ), absint( $d['border_radius'] ), number_format( $state['progress'] / 100, 3, '.', '' ),
+            preg_match( '/^(\d+(px)?\s*){1,4}$/', trim( (string) $d['padding'] ) ) ? trim( $d['padding'] ) : '14px 16px',
+            absint( $s['margin_top'] ), absint( $s['margin_bottom'] )
         );
+        $icon = $s['show_icon'] ? ( WSB_UI::icon( (string) $s['icon'], 'wsb-fsb__ico', 20 ) ?: WSB_UI::icon( 'truck', 'wsb-fsb__ico', 20 ) ) : '';
 
         ?>
-        <div class="wsb-fsb <?php echo esc_attr( trim( "$style_class $size_class" ) ); ?><?php echo $is_met ? ' wsb-fsb--complete' : ''; ?>"
+        <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"
              data-wsb-module="free_shipping_bar"
              data-wsb-fsb
              data-wsb-product="<?php echo esc_attr( $product ? $product->get_id() : 0 ); ?>"
              data-wsb-fsb-total="<?php echo esc_attr( $state['total'] ); ?>"
-             data-color-fill="<?php echo esc_attr( $d['bar_fill'] ); ?>"
-             data-color-complete="<?php echo esc_attr( $d['bar_complete'] ); ?>"
              style="<?php echo esc_attr( $css ); ?>">
 
             <div class="wsb-fsb__header">
-                <?php if ( ! empty( $icon ) ) : ?>
-                <span class="wsb-fsb__icon" aria-hidden="true"><?php echo $icon; ?></span>
+                <?php if ( $icon ) : ?>
+                <span class="wsb-fsb__icon" aria-hidden="true"><?php echo $icon . WSB_UI::icon( 'check-circle', 'wsb-fsb__done', 20 ); // phpcs:ignore -- static markup. ?></span>
                 <?php endif; ?>
-                <span class="wsb-fsb__message" data-wsb-fsb-message aria-live="polite"><?php echo wp_kses_post( $message ); ?></span>
+                <span class="wsb-fsb__message" data-wsb-fsb-message aria-live="polite"><?php echo wp_kses_post( $state['message'] ); ?></span>
             </div>
 
             <div class="wsb-fsb__track" role="progressbar" aria-label="<?php esc_attr_e( 'Progress towards free shipping', 'wsb-pro' ); ?>" aria-valuemin="0" aria-valuemax="100"
                  aria-valuenow="<?php echo esc_attr( (int) $state['progress'] ); ?>" data-wsb-fsb-track>
-                <div class="wsb-fsb__fill" data-wsb-fsb-fill
-                     style="width:<?php echo esc_attr( $state['progress'] ); ?>%;">
-                </div>
+                <span class="wsb-fsb__rail"><span class="wsb-fsb__fill"></span></span>
+                <?php if ( $s['show_marker'] ) : ?><span class="wsb-fsb__marker"></span><?php endif; ?>
             </div>
+            <?php if ( $s['show_amounts'] ) : ?>
+            <div class="wsb-fsb__amounts"><span data-wsb-fsb-total-text><?php echo esc_html( $state['total_text'] ); ?></span><span><?php echo esc_html( $state['threshold_text'] ); ?></span></div>
+            <?php endif; ?>
         </div>
         <?php
     }
 
-    /**
-     * Live state for the AJAX refresh after the cart changes on the page.
-     */
     /** A free-shipping threshold exists for this shopper. */
     public function has_content( $product, array $config ): bool {
         return null !== self::compute( $this->settings( $config ) );
     }
 
+    /** Live state for the AJAX refresh after the cart changes on the page. */
     public function get_ajax_data( $product, array $config = array() ): array {
-        $state = self::compute( wp_parse_args( $config['settings'] ?? array(), array(
-            'threshold'      => 0,
-            'message_before' => __( 'Add {remaining} more for <strong>FREE shipping</strong>!', 'wsb-pro' ),
-            'message_after'  => __( '🎉 You qualify for FREE shipping!', 'wsb-pro' ),
-        ) ) );
+        $state = self::compute( $this->settings( $config ) );
         if ( ! $state ) {
             return array( 'hidden' => true );
         }
@@ -154,15 +149,21 @@ class WSB_Module_Free_Shipping_Bar {
         }
 
         $threshold = (float) $rule['amount'];
-        $total     = self::qualifying_total( $rule['ignore_discounts'] );
+        /** Cart amount that counts (the admin preview supplies a sample). */
+        $total     = (float) apply_filters( 'wsb/free_shipping_bar/total', self::qualifying_total( $rule['ignore_discounts'] ), $threshold );
         $remaining = max( 0, $threshold - $total );
         $is_met    = $remaining <= 0;
         $progress  = round( min( 100, max( 0, $total / $threshold * 100 ) ), 1 );
 
-        $formatted = html_entity_decode( wp_strip_all_tags( wc_price( $remaining ) ), ENT_QUOTES, 'UTF-8' );
-        $message   = $is_met
-            ? $s['message_after']
-            : str_replace( '{remaining}', '<strong>' . esc_html( $formatted ) . '</strong>', $s['message_before'] );
+        $money = static function ( float $n ) {
+            return html_entity_decode( wp_strip_all_tags( wc_price( $n ) ), ENT_QUOTES, 'UTF-8' );
+        };
+        // Nothing in the cart yet: state the offer instead of "add … more".
+        $template = $is_met ? $s['message_after'] : ( $total <= 0 && '' !== trim( (string) ( $s['message_empty'] ?? '' ) ) ? $s['message_empty'] : $s['message_before'] );
+        $message  = strtr( (string) $template, array(
+            '{remaining}' => '<strong>' . esc_html( $money( $remaining ) ) . '</strong>',
+            '{threshold}' => '<strong>' . esc_html( $money( $threshold ) ) . '</strong>',
+        ) );
 
         return array(
             'threshold' => $threshold,
@@ -171,6 +172,8 @@ class WSB_Module_Free_Shipping_Bar {
             'progress'  => $progress,
             'is_met'    => $is_met,
             'message'   => $message,
+            'total_text'     => $money( $total ),
+            'threshold_text' => $money( $threshold ),
         );
     }
 

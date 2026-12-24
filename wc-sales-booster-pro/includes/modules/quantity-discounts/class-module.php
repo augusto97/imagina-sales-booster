@@ -34,8 +34,13 @@ class WSB_Module_Quantity_Discounts {
 			'click_sets_qty' => true,
 			'badge_text'     => __( 'Best price', 'wsb-pro' ),
 			'show_badge'     => true,
+			'badge_qty'      => 0,
+			'show_single'    => true,
+			'show_total'     => true,
+			'preselect'      => 1,
+			'summary_text'   => __( '{qty} units: {total}. You save {saved}.', 'wsb-pro' ),
 			'margin_top'     => 12,
-			'margin_bottom'  => 16,
+			'margin_bottom'  => 12,
 		) );
 	}
 
@@ -56,6 +61,13 @@ class WSB_Module_Quantity_Discounts {
 		}
 		ksort( $out );
 		return $out;
+	}
+
+	/** Levels that can be bought: none asks for more units than there are. */
+	private static function tiers_for( $product, array $s ): array {
+		$max   = (int) $product->get_max_purchase_quantity();
+		$tiers = self::tiers( $s );
+		return $max > 0 ? array_filter( $tiers, static function ( $qty ) use ( $max ) { return $qty <= $max; }, ARRAY_FILTER_USE_KEY ) : $tiers;
 	}
 
 	/** Discount reached with a quantity (0 = none). */
@@ -165,7 +177,7 @@ class WSB_Module_Quantity_Discounts {
 
 	public function has_content( $product, array $config ): bool {
 		$s = self::settings( $config );
-		return self::sells( $product ) && $product->is_in_stock() && self::tiers( $s )
+		return self::sells( $product ) && $product->is_in_stock() && self::tiers_for( $product, $s )
 			&& ( $s['apply_on_sale'] || $product->is_type( 'variable' ) || ! $product->is_on_sale() );
 	}
 
@@ -174,66 +186,97 @@ class WSB_Module_Quantity_Discounts {
 			return;
 		}
 		$s     = self::settings( $config );
-		$tiers = self::tiers( $s );
-		$d     = wp_parse_args( $config['design'] ?? array(), array(
-			'style'         => 'cards',
+		$tiers = self::tiers_for( $product, $s );
+		$own   = $config['design'] ?? array();
+		$d     = wp_parse_args( $own, array(
+			'style'         => 'list',
 			'bg_color'      => '#FFFFFF',
 			'border_color'  => '#E5E7EB',
 			'text_color'    => '#111827',
-			'accent_color'  => '#047857',
-			'active_bg'     => '#ECFDF5',
-			'border_radius' => 8,
+			'accent_color'  => WSB_UI::accent(),
+			'active_bg'     => '#F6F7F8',
+			// One colour did both jobs before: keep the merchant's.
+			'save_color'    => isset( $own['accent_color'] ) && 0 !== strcasecmp( (string) $own['accent_color'], WSB_UI::accent() ) ? $own['accent_color'] : '#0B7A4B',
+			'border_radius' => WSB_UI::radius(),
 		) );
-		$style = in_array( $d['style'], array( 'cards', 'table', 'list' ), true ) ? $d['style'] : 'cards';
+		$style  = in_array( $d['style'], array( 'cards', 'table', 'list' ), true ) ? $d['style'] : 'list';
+		$accent = sanitize_hex_color( $d['accent_color'] ) ?: WSB_UI::accent();
 
-		$css = sprintf( 'margin-top:%dpx;margin-bottom:%dpx;--wsb-qd-radius:%dpx;', absint( $s['margin_top'] ), absint( $s['margin_bottom'] ), absint( $d['border_radius'] ) );
-		foreach ( array( 'bg' => 'bg_color', 'border' => 'border_color', 'text' => 'text_color', 'accent' => 'accent_color', 'active' => 'active_bg' ) as $var => $key ) {
-			$color = sanitize_hex_color( $d[ $key ] );
-			if ( $color ) {
-				$css .= '--wsb-qd-' . $var . ':' . $color . ';';
-			}
-		}
+		$css = sprintf( 'margin-top:%dpx;margin-bottom:%dpx;--wsb-qd-radius:%dpx;', absint( $s['margin_top'] ), absint( $s['margin_bottom'] ), absint( $d['border_radius'] ) )
+			. WSB_UI::vars( 'wsb-qd', array(
+				'bg' => $d['bg_color'], 'border' => $d['border_color'], 'text' => $d['text_color'], 'accent' => $accent,
+				'on-accent' => WSB_UI::on( $accent ), 'active' => $d['active_bg'], 'save' => $d['save_color'],
+			) );
 
 		// Variable product: "from" prices until a variation is chosen.
 		$variable = $product->is_type( 'variable' );
 		$price    = $variable ? (float) $product->get_variation_price( 'min' ) : (float) $product->get_price();
 		$varies   = $variable && $price !== (float) $product->get_variation_price( 'max' );
+		// The cheapest variation may be one the discount leaves out.
+		$unsure   = $varies && ! $s['apply_on_sale'] && $product->is_on_sale();
 		$shown    = static function ( float $p ) use ( $product ) {
 			return (float) wc_get_price_to_display( $product, array( 'price' => $p ) );
 		};
-		$last = array_key_last( $tiers );
+		$money    = static function ( float $p ): string {
+			return html_entity_decode( wp_strip_all_tags( wc_price( $p ) ), ENT_QUOTES, 'UTF-8' );
+		};
+		$last  = array_key_last( $tiers );
+		$badge = $s['show_badge'] && '' !== $s['badge_text'] ? ( isset( $tiers[ absint( $s['badge_qty'] ) ] ) ? absint( $s['badge_qty'] ) : ( count( $tiers ) > 1 ? $last : 0 ) ) : 0;
+		$rows  = ( $s['show_single'] ? array( 1 => 0.0 ) : array() ) + $tiers;
+		$tag   = $s['click_sets_qty'] ? 'button' : 'div';
+		$first = $s['click_sets_qty'] && isset( $rows[ absint( $s['preselect'] ) ] ) ? absint( $s['preselect'] ) : 1;
 		?>
 		<div class="wsb-qd wsb-qd--<?php echo esc_attr( $style ); ?>" data-wsb-module="quantity_discounts"
 			data-wsb-product="<?php echo esc_attr( $product->get_id() ); ?>"
 			data-wsb-qd-type="<?php echo 'amount' === $s['discount_type'] ? 'amount' : 'percent'; ?>"
 			data-wsb-qd-price="<?php echo esc_attr( $shown( $price ) ); ?>"
 			data-wsb-qd-factor="<?php echo esc_attr( $price > 0 ? $shown( $price ) / $price : 1 ); ?>"
+			<?php if ( $first > 1 ) echo 'data-wsb-qd-first="' . esc_attr( $first ) . '"'; ?>
+			<?php if ( '' !== $s['summary_text'] ) echo 'data-wsb-qd-summary="' . esc_attr( $s['summary_text'] ) . '"'; ?>
 			<?php if ( ! $s['apply_on_sale'] ) echo 'data-wsb-qd-no-sale="1"'; ?>
-			style="<?php echo esc_attr( $css ); ?>">
+			style="<?php echo esc_attr( $css ); ?>--wsb-qd-n:<?php echo esc_attr( count( $rows ) ); ?>">
 			<?php if ( '' !== $s['title'] ) : ?>
 			<p class="wsb-qd__title"><?php echo esc_html( $s['title'] ); ?></p>
 			<?php endif; ?>
 			<div class="wsb-qd__tiers" role="group" aria-label="<?php echo esc_attr( $s['title'] ?: __( 'Quantity discounts', 'wsb-pro' ) ); ?>">
-				<?php foreach ( $tiers as $qty => $value ) :
-					$discount = 'amount' === $s['discount_type'] ? wp_strip_all_tags( wc_price( $shown( $value ) ) ) : wc_format_localized_decimal( $value ) . '%';
-					$tag      = $s['click_sets_qty'] ? 'button' : 'div';
-					$unit     = $shown( self::discounted( $price, $value, $s ) );
+				<?php foreach ( $rows as $qty => $value ) :
+					// Next to a total, "Save $5" on 3 units reads as the whole saving:
+					// say the whole one, unless the merchant wrote a text of their own.
+					$whole    = $s['show_total'] && __( 'Save {discount}', 'wsb-pro' ) === $s['save_text'];
+					$discount = 'amount' === $s['discount_type'] ? $money( $shown( $value ) * ( $whole ? $qty : 1 ) ) : wc_format_localized_decimal( $value ) . '%';
+					$unit     = $shown( $value > 0 ? self::discounted( $price, $value, $s ) : $price );
+					$active   = $qty === $first;
+					$label    = str_replace( '{qty}', $qty, $qty === $last && $qty > 1 ? $s['row_text_last'] : $s['row_text'] );
+					list( $pre, $post ) = array_pad( explode( '{price}', $s['unit_text'], 2 ), 2, '' );
 					?>
-				<<?php echo $tag; // phpcs:ignore ?> class="wsb-qd__tier"<?php echo 'button' === $tag ? ' type="button" aria-pressed="false"' : ''; ?> data-wsb-qd-min="<?php echo esc_attr( $qty ); ?>" data-wsb-qd-value="<?php echo esc_attr( $value ); ?>">
-					<span class="wsb-qd__qty"><?php echo esc_html( str_replace( '{qty}', $qty, $qty === $last ? $s['row_text_last'] : $s['row_text'] ) ); ?></span>
-					<span class="wsb-qd__save"><?php echo esc_html( str_replace( '{discount}', html_entity_decode( $discount, ENT_QUOTES, 'UTF-8' ), $s['save_text'] ) ); ?></span>
-					<?php if ( $s['show_unit'] ) : ?>
-					<span class="wsb-qd__unit"<?php if ( $varies ) echo ' hidden'; ?>><?php
-						list( $pre, $post ) = array_pad( explode( '{price}', $s['unit_text'], 2 ), 2, '' );
-						echo esc_html( $pre ) . '<span data-wsb-qd-unit>' . esc_html( html_entity_decode( wp_strip_all_tags( wc_price( $unit ) ), ENT_QUOTES, 'UTF-8' ) ) . '</span>' . esc_html( $post );
-					?></span>
+				<<?php echo $tag; // phpcs:ignore ?> class="wsb-qd__tier<?php echo $active ? ' wsb-qd__tier--active' : ''; ?><?php echo $qty === $badge ? ' wsb-qd__tier--best' : ''; ?>"<?php echo 'button' === $tag ? ' type="button" aria-pressed="' . ( $active ? 'true' : 'false' ) . '"' : ''; ?> data-wsb-qd-min="<?php echo esc_attr( $qty ); ?>" data-wsb-qd-value="<?php echo esc_attr( $value ); ?>">
+					<?php if ( 'button' === $tag ) : ?><span class="wsb-qd__radio" aria-hidden="true"></span><?php endif; ?>
+					<span class="wsb-qd__main">
+						<span class="wsb-qd__qty"><?php echo esc_html( $label ); ?></span>
+						<?php if ( $value > 0 ) : ?>
+						<span class="wsb-qd__save"><?php echo esc_html( str_replace( '{discount}', $discount, $s['save_text'] ) ); ?></span>
+						<?php endif; ?>
+						<?php if ( $s['show_unit'] ) : ?>
+						<span class="wsb-qd__unit"<?php if ( $varies ) echo ' hidden'; ?>><?php echo esc_html( $pre ) . '<span data-wsb-qd-unit>' . esc_html( $money( $unit ) ) . '</span>' . esc_html( $post ); ?></span>
+						<?php endif; ?>
+					</span>
+					<?php if ( $s['show_total'] ) : ?>
+					<span class="wsb-qd__prices"<?php if ( $unsure ) echo ' hidden'; ?>>
+						<span class="wsb-qd__total" data-wsb-qd-total><?php
+							/* translators: %s: lowest price */
+							echo esc_html( $varies ? sprintf( __( 'From %s', 'wsb-pro' ), $money( $unit * $qty ) ) : $money( $unit * $qty ) ); ?></span>
+						<?php if ( $value > 0 ) : ?>
+						<del class="wsb-qd__was" data-wsb-qd-was<?php if ( $varies ) echo ' hidden'; ?>><?php echo esc_html( $money( $shown( $price ) * $qty ) ); ?></del>
+						<?php endif; ?>
+					</span>
 					<?php endif; ?>
-					<?php if ( $s['show_badge'] && $qty === $last && '' !== $s['badge_text'] && count( $tiers ) > 1 ) : ?>
+					<?php if ( $qty === $badge ) : ?>
 					<span class="wsb-qd__badge"><?php echo esc_html( $s['badge_text'] ); ?></span>
 					<?php endif; ?>
 				</<?php echo $tag; // phpcs:ignore ?>>
 				<?php endforeach; ?>
 			</div>
+			<p class="wsb-qd__summary" data-wsb-qd-sum aria-live="polite" hidden></p>
 		</div>
 		<?php
 	}

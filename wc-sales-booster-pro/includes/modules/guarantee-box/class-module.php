@@ -13,21 +13,18 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Guarantee_Box {
 
-    private static $icons = array(
-        'local_shipping' => '🚚', 'replay' => '🔄', 'lock' => '🔒',
-        'headset_mic' => '🎧', 'verified' => '✅', 'star' => '⭐',
-        'thumb_up' => '👍', 'shield' => '🛡️', 'gift' => '🎁',
-        'clock' => '⏰', 'heart' => '❤️', 'award' => '🏆',
-    );
+    /** Separator characters ("pipe" is drawn as a hairline). */
+    private const SEPARATORS = array( 'none', 'pipe', 'dot', 'slash', 'dash' );
 
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'title'             => '',
             'items_count'       => 4,
-            'item1_icon'        => 'local_shipping',
+            'item1_icon'        => 'truck',
             'item1_custom_icon' => '',
             'item1_title'       => __( 'Free Shipping', 'wsb-pro' ),
             'item1_desc'        => __( 'On orders over {free_shipping_min}', 'wsb-pro' ),
-            'item2_icon'        => 'replay',
+            'item2_icon'        => 'return',
             'item2_custom_icon' => '',
             'item2_title'       => __( 'Easy Returns', 'wsb-pro' ),
             'item2_desc'        => __( 'Hassle-free returns', 'wsb-pro' ),
@@ -35,7 +32,7 @@ class WSB_Module_Guarantee_Box {
             'item3_custom_icon' => '',
             'item3_title'       => __( 'Secure Payment', 'wsb-pro' ),
             'item3_desc'        => __( 'Encrypted checkout', 'wsb-pro' ),
-            'item4_icon'        => 'headset_mic',
+            'item4_icon'        => 'support',
             'item4_custom_icon' => '',
             'item4_title'       => __( 'Customer Support', 'wsb-pro' ),
             'item4_desc'        => __( 'We\'re here to help', 'wsb-pro' ),
@@ -47,9 +44,9 @@ class WSB_Module_Guarantee_Box {
             'item6_custom_icon' => '',
             'item6_title'       => '',
             'item6_desc'        => '',
-            'desc_mode'         => 'tooltip',
+            'desc_mode'         => 'below',
             'size'              => 'medium',
-            'width'             => 'auto',
+            'width'             => 'full',
             'margin_top'        => 12,
             'margin_bottom'     => 12,
         ) );
@@ -57,15 +54,17 @@ class WSB_Module_Guarantee_Box {
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'layout'        => 'horizontal',
             'separator'     => 'none',
+            'align'         => 'center',
             'style'         => 'card',
-            'bg_color'      => '#F8FAF9',
-            'border_color'  => '#E2E8F0',
-            'icon_color'    => '#10B981',
-            'title_color'   => '#1E293B',
-            'desc_color'    => '#64748B',
-            'border_radius' => '8',
-            'padding'       => '14px',
-            'icon_size'     => '24',
+            'icon_style'    => 'plain',
+            'bg_color'      => '#FFFFFF',
+            'border_color'  => '#E5E7EB',
+            'icon_color'    => WSB_UI::accent(),
+            'title_color'   => '#111827',
+            'desc_color'    => '#5B6270',
+            'border_radius' => WSB_UI::radius(),
+            'padding'       => '20px',
+            'icon_size'     => 24,
         ) );
 
         // Build items.
@@ -102,67 +101,84 @@ class WSB_Module_Guarantee_Box {
 
         if ( empty( $items ) ) return;
 
-        $layout_class = 'wsb-guarantee--' . sanitize_html_class( $d['layout'] );
-        $style_class  = 'wsb-guarantee--style-' . sanitize_html_class( $d['style'] );
-        $sep_class    = 'wsb-guarantee--sep-' . sanitize_html_class( $d['separator'] );
-        $size_class   = 'wsb-guarantee--size-' . sanitize_html_class( $s['size'] );
-        $width_css    = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
+        $n       = count( $items );
+        $sep     = in_array( $d['separator'], self::SEPARATORS, true ) ? $d['separator'] : 'none';
+        $classes = array(
+            'wsb-guarantee',
+            'wsb-guarantee--' . sanitize_html_class( $d['layout'] ),
+            'wsb-guarantee--style-' . sanitize_html_class( $d['style'] ),
+            'wsb-guarantee--sep-' . $sep,
+            'wsb-guarantee--size-' . sanitize_html_class( $s['size'] ),
+            'wsb-guarantee--' . ( 'left' === $d['align'] ? 'left' : 'center' ),
+            'wsb-guarantee--' . ( $n % 2 ? 'odd' : 'even' ), // odd counts become a list when narrow: no orphan
+        );
+        if ( 'circle' === $d['icon_style'] ) $classes[] = 'wsb-guarantee--circle';
+        if ( 'full' !== $s['width'] ) $classes[] = 'wsb-guarantee--fit';
 
-        $css = sprintf(
-            '--wsb-gb-bg:%s;--wsb-gb-border:%s;--wsb-gb-icon:%s;--wsb-gb-title:%s;--wsb-gb-desc:%s;border-radius:%spx;padding:%s;margin-top:%dpx;margin-bottom:%dpx;%s',
-            esc_attr( $d['bg_color'] ), esc_attr( $d['border_color'] ),
-            esc_attr( $d['icon_color'] ), esc_attr( $d['title_color'] ),
-            esc_attr( $d['desc_color'] ), absint( $d['border_radius'] ),
-            esc_attr( $d['padding'] ), absint( $s['margin_top'] ),
-            absint( $s['margin_bottom'] ), $width_css
+        $css = WSB_UI::vars( 'wsb-gb', array(
+            'bg'     => $d['bg_color'],
+            'border' => $d['border_color'],
+            'icon'   => $d['icon_color'],
+            'title'  => $d['title_color'],
+            'desc'   => $d['desc_color'],
+        ) ) . sprintf(
+            '--wsb-gb-n:%d;--wsb-gb-radius:%dpx;--wsb-gb-padding:%dpx;--wsb-gb-size:%dpx;margin-top:%dpx;margin-bottom:%dpx;',
+            $n, absint( $d['border_radius'] ), absint( $d['padding'] ), max( 12, absint( $d['icon_size'] ) ),
+            absint( $s['margin_top'] ), absint( $s['margin_bottom'] )
         );
 
         $desc_mode = $s['desc_mode']; // 'tooltip', 'below', 'hidden'
-        $isize     = absint( $d['icon_size'] );
+        $wide      = doing_action( 'woocommerce_after_single_product_summary' ) ? WSB_UI::wide() : '';
 
         ?>
-        <div class="wsb-guarantee <?php echo esc_attr( trim( "$layout_class $style_class $sep_class $size_class" ) ); ?>"
+        <div class="<?php echo esc_attr( implode( ' ', $classes ) . $wide ); ?>"
              data-wsb-module="guarantee_box"
              style="<?php echo esc_attr( $css ); ?>">
-
+            <div class="wsb-guarantee__box">
+            <?php if ( '' !== trim( (string) $s['title'] ) ) : ?>
+                <p class="wsb-guarantee__heading"><?php echo esc_html( $s['title'] ); ?></p>
+            <?php endif; ?>
+            <div class="wsb-guarantee__items">
             <?php foreach ( $items as $idx => $item ) :
-                $custom = $item['custom_icon'] ?? '';
-                $emoji  = self::$icons[ $item['icon'] ] ?? '✅';
-                $desc   = $item['desc'] ?? '';
-                $tooltip = ( 'tooltip' === $desc_mode && ! empty( $desc ) ) ? $desc : '';
+                $desc    = $item['desc'];
+                $tooltip = ( 'tooltip' === $desc_mode && '' !== $desc ) ? $desc : '';
                 $tip_id  = $tooltip ? 'wsb-gb-tip-' . ( $product ? $product->get_id() : 0 ) . '-' . $idx : '';
             ?>
-                <?php if ( $idx > 0 ) : ?><span class="wsb-guarantee__sep"></span><?php endif; ?>
-
                 <div class="wsb-guarantee__item<?php echo $tooltip ? ' wsb-guarantee__item--has-tip' : ''; ?>"
                      <?php if ( $tooltip && ! $item['link'] ) : ?>tabindex="0" aria-describedby="<?php echo esc_attr( $tip_id ); ?>"<?php endif; ?>>
                     <?php if ( $tooltip ) : ?>
                     <span class="wsb-guarantee__tip" id="<?php echo esc_attr( $tip_id ); ?>" role="tooltip"><?php echo esc_html( $tooltip ); ?></span>
                     <?php endif; ?>
-                    <?php if ( ! empty( $custom ) && strpos( $custom, 'http' ) === 0 ) : ?>
-                        <span class="wsb-guarantee__icon"><img src="<?php echo esc_url( $custom ); ?>" alt="" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px;object-fit:contain;" loading="lazy" /></span>
-                    <?php elseif ( ! empty( $custom ) && strpos( trim( $custom ), '<svg' ) !== false ) : ?>
-                        <span class="wsb-guarantee__icon wsb-guarantee__icon--svg" style="width:<?php echo $isize; ?>px;height:<?php echo $isize; ?>px"><?php echo wp_kses( $custom, self::allowed_svg_tags() ); ?></span>
-                    <?php else : ?>
-                        <span class="wsb-guarantee__icon" style="font-size:<?php echo $isize; ?>px"><?php echo $emoji; ?></span>
-                    <?php endif; ?>
-
-                    <div class="wsb-guarantee__text">
+                    <span class="wsb-guarantee__icon"><?php echo self::icon_html( (string) $item['icon'], trim( (string) $item['custom_icon'] ) ); // phpcs:ignore -- escaped in icon_html(). ?></span>
+                    <span class="wsb-guarantee__text">
                         <?php if ( $item['link'] ) : ?>
                         <a class="wsb-guarantee__title wsb-guarantee__link" href="<?php echo esc_url( $item['link'] ); ?>"<?php echo $tooltip ? ' aria-describedby="' . esc_attr( $tip_id ) . '"' : ''; ?>><?php echo esc_html( $item['title'] ); ?></a>
                         <?php else : ?>
                         <span class="wsb-guarantee__title"><?php echo esc_html( $item['title'] ); ?></span>
                         <?php endif; ?>
-                        <?php if ( 'below' === $desc_mode && ! empty( $desc ) ) : ?>
+                        <?php if ( 'below' === $desc_mode && '' !== $desc ) : ?>
                         <span class="wsb-guarantee__desc"><?php echo esc_html( $desc ); ?></span>
                         <?php elseif ( $tooltip ) : ?>
                         <span class="wsb-guarantee__desc wsb-guarantee__desc--touch" aria-hidden="true"><?php echo esc_html( $desc ); ?></span>
                         <?php endif; ?>
-                    </div>
+                    </span>
                 </div>
             <?php endforeach; ?>
+            </div>
+            </div>
         </div>
         <?php
+    }
+
+    /** The merchant's own icon (image URL or inline SVG) or one of the set. */
+    private static function icon_html( string $name, string $custom ): string {
+        if ( 0 === strpos( $custom, 'http' ) || 0 === strpos( $custom, '/' ) ) {
+            return '<img src="' . esc_url( $custom ) . '" alt="" loading="lazy" />';
+        }
+        if ( false !== strpos( $custom, '<svg' ) ) {
+            return wp_kses( $custom, self::allowed_svg_tags() );
+        }
+        return WSB_UI::icon( $name ) ?: WSB_UI::icon( 'verified' );
     }
 
     public function get_ajax_data( $product ): array { return array(); }

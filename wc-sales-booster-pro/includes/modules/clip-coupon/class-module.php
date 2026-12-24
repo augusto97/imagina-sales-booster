@@ -2,7 +2,7 @@
 /**
  * Clip Coupon Module
  *
- * Amazon-style "clip coupon" checkbox on the product page.
+ * A coupon ticket on the product page that is applied with one click.
  * Uses native WooCommerce coupons marked with _wsb_clip_coupon = yes.
  *
  * Flow (no page reload):
@@ -262,23 +262,29 @@ class WSB_Module_Clip_Coupon {
 
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
-            'text_available'  => __( 'Coupon available: Save {amount}', 'wsb-pro' ),
+            'text_available'  => __( 'Save {amount} with this coupon', 'wsb-pro' ),
             'text_applied'    => __( 'Coupon applied!', 'wsb-pro' ),
             'text_error'      => __( 'Could not apply coupon', 'wsb-pro' ),
-            'text_pending'    => __( 'Coupon clipped! Discount applied at checkout', 'wsb-pro' ),
-            'text_min'        => __( 'Coupon clipped! Add {amount} more to activate', 'wsb-pro' ),
+            'text_pending'    => __( 'It will be applied when you buy this product', 'wsb-pro' ),
+            'text_min'        => __( 'Add {amount} more to use it', 'wsb-pro' ),
             'text_exhausted'  => __( 'Coupon exhausted', 'wsb-pro' ),
             'badge_label'     => __( 'Coupon', 'wsb-pro' ),
+            'clip_label'      => __( 'Apply', 'wsb-pro' ),
             'badge_applied'   => __( 'Applied', 'wsb-pro' ),
-            'clip_label'      => __( 'Clip', 'wsb-pro' ),
+            'badge_pending'   => __( 'Saved', 'wsb-pro' ),
+            'show_details'    => true,
+            'width'           => 'full',
+            'margin_top'      => 12,
+            'margin_bottom'   => 12,
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
-            'style'       => 'default',
-            'bg_color'    => '#F0FDF4',
-            'border_color' => '#86EFAC',
-            'text_color'  => '#166534',
-            'check_color' => '#16A34A',
+            'style'         => 'default',
+            'bg_color'      => '#FFFFFF',
+            'border_color'  => '#CFE3D8',
+            'text_color'    => '#111827',
+            'check_color'   => '#0B7A4B',
+            'border_radius' => WSB_UI::radius(),
         ) );
 
         $coupons = $this->get_clip_coupons( $product );
@@ -292,17 +298,18 @@ class WSB_Module_Clip_Coupon {
         $coupons = apply_filters( 'wsb/clip_coupon/coupons', $coupons, $product );
         if ( empty( $coupons ) ) return;
 
-        $style = sanitize_html_class( $d['style'] );
-        $css = sprintf(
-            '--wsb-cc-bg:%s;--wsb-cc-border:%s;--wsb-cc-text:%s;--wsb-cc-check:%s;',
-            esc_attr( $d['bg_color'] ), esc_attr( $d['border_color'] ),
-            esc_attr( $d['text_color'] ), esc_attr( $d['check_color'] )
-        );
+        $style  = isset( self::LOOKS[ $d['style'] ] ) || 'minimal' === $d['style'] ? $d['style'] : 'default';
+        $colors = self::LOOKS[ $style ] ?? array( 'bg' => $d['bg_color'], 'border' => $d['border_color'], 'text' => $d['text_color'], 'accent' => $d['check_color'] );
+        $accent = sanitize_hex_color( (string) $colors['accent'] ) ?: '#0B7A4B';
+        $css    = WSB_UI::vars( 'wsb-cc', array( 'accent' => $accent, 'on-accent' => WSB_UI::on( $accent ) ) + $colors )
+            . sprintf( '--wsb-cc-radius:%dpx;', absint( $d['border_radius'] ) );
+        $margins = array( absint( $s['margin_top'] ), absint( $s['margin_bottom'] ) );
 
         $ajax_url = admin_url( 'admin-ajax.php' );
         $nonce    = wp_create_nonce( 'wsb_clip_coupon' );
 
-        foreach ( $coupons as $cd ) :
+        $last = count( $coupons ) - 1;
+        foreach ( array_values( $coupons ) as $i => $cd ) :
             $coupon = $cd['coupon'];
             $code   = $coupon->get_code();
             $amount = $cd['savings'];
@@ -323,7 +330,15 @@ class WSB_Module_Clip_Coupon {
                 default:
                     $shown = $text;
             }
+            // Long amounts ("S/ 1,250.00") step down to fit the stub.
+            $len     = mb_strlen( $amount );
+            $details = $s['show_details'] ? $this->details( $coupon ) : array();
+            $allowed = $cd['variations'] ?? null;
+            $button  = array( 'available' => $s['clip_label'], 'pending' => $s['badge_pending'], 'applied' => $s['badge_applied'] )[ $state['state'] ] ?? '';
+            // Coupons come one under another, close together.
+            $margin  = sprintf( 'margin-top:%dpx;margin-bottom:%dpx;', $i ? 8 : $margins[0], $i === $last ? $margins[1] : 0 );
             $classes = 'wsb-cc wsb-cc--' . $style
+                . ( 'auto' === $s['width'] ? ' wsb-cc--fit' : '' )
                 . ( $done ? ' wsb-cc--clipped' : '' )
                 . ( 'pending' === $state['state'] ? ' wsb-cc--pending' : '' )
                 . ( 'exhausted' === $state['state'] ? ' wsb-cc--exhausted' : '' );
@@ -341,29 +356,57 @@ class WSB_Module_Clip_Coupon {
                  data-text-min="<?php echo esc_attr( $s['text_min'] ); ?>"
                  data-text-exhausted="<?php echo esc_attr( $s['text_exhausted'] ); ?>"
                  data-state="<?php echo esc_attr( $state['state'] ); ?>"
-                 data-badge="<?php echo esc_attr( $s['badge_label'] ); ?>"
                  data-badge-done="<?php echo esc_attr( $s['badge_applied'] ); ?>"
+                 data-badge-pending="<?php echo esc_attr( $s['badge_pending'] ); ?>"
                  data-clip-label="<?php echo esc_attr( $s['clip_label'] ); ?>"
+                 <?php if ( is_array( $allowed ) ) : ?>data-variations="<?php echo esc_attr( wp_json_encode( array_values( $allowed ) ) ); ?>"<?php endif; ?>
                  role="group"
-                 style="<?php echo esc_attr( $css ); ?>">
+                 aria-label="<?php echo esc_attr( $text ); ?>"
+                 style="<?php echo esc_attr( $css . $margin ); ?>">
 
-                <label class="wsb-cc__label" data-clip-label="<?php echo esc_attr( $s['clip_label'] ); ?>">
-                    <span class="wsb-cc__box">
-                        <input class="wsb-cc__input" type="checkbox" data-wsb-cc-check
-                            aria-label="<?php echo esc_attr( $text ); ?>"
-                            <?php checked( $done ); ?> <?php disabled( $done || 'exhausted' === $state['state'] ); ?> />
-                        <span class="wsb-cc__tick">
-                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                <path d="M2 6L5 9L10 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </span>
-                    </span>
+                <span class="wsb-cc__stub" aria-hidden="true">
+                    <span class="wsb-cc__amount<?php echo $len > 8 ? ' wsb-cc__amount--xs' : ( $len > 5 ? ' wsb-cc__amount--s' : '' ); ?>"><?php echo esc_html( $amount ); ?></span>
+                    <?php if ( '' !== trim( (string) $s['badge_label'] ) ) : ?>
+                    <span class="wsb-cc__kind"><?php echo esc_html( $s['badge_label'] ); ?></span>
+                    <?php endif; ?>
+                    <?php echo WSB_UI::icon( 'ticket', 'wsb-cc__ticket', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+                </span>
+                <span class="wsb-cc__body">
                     <span class="wsb-cc__text" data-wsb-cc-text aria-live="polite"><?php echo esc_html( $shown ); ?></span>
-                </label>
-
-                <span class="wsb-cc__spinner" data-wsb-cc-spin aria-hidden="true"></span>
+                    <?php if ( $details ) : ?>
+                    <span class="wsb-cc__details"><span><?php echo implode( '</span> <span>', array_map( 'esc_html', $details ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span></span>
+                    <?php endif; ?>
+                </span>
+                <button type="button" class="wsb-cc__btn" data-wsb-cc-btn<?php echo 'available' === $state['state'] ? '' : ' aria-disabled="true"'; ?>>
+                    <?php echo WSB_UI::icon( 'check', 'wsb-cc__tick', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+                    <span data-wsb-cc-btn-text><?php echo esc_html( $button ); ?></span>
+                </button>
             </div>
         <?php endforeach;
+    }
+
+    /** Marketplace looks: their own colours on the same ticket. */
+    const LOOKS = array(
+        'amazon'       => array( 'bg' => '#FFFFFF', 'border' => '#9CCBBE', 'text' => '#0F1111', 'accent' => '#067D62' ),
+        'temu'         => array( 'bg' => '#FFF6EE', 'border' => '#FFC79A', 'text' => '#222222', 'accent' => '#C64B00' ),
+        'aliexpress'   => array( 'bg' => '#FFF5F2', 'border' => '#FFBDAD', 'text' => '#191919', 'accent' => '#D32600' ),
+        'mercadolibre' => array( 'bg' => '#FFFFFF', 'border' => '#BFD6F7', 'text' => '#333333', 'accent' => '#2968C8' ),
+    );
+
+    /** Conditions worth knowing before clipping: minimum spend and expiry. */
+    private function details( WC_Coupon $coupon ): array {
+        $out = array();
+        $min = (float) $coupon->get_minimum_amount();
+        if ( $min > 0 ) {
+            /* translators: %s: amount */
+            $out[] = sprintf( __( 'Minimum %s', 'wsb-pro' ), html_entity_decode( wp_strip_all_tags( wc_price( $min ) ), ENT_QUOTES, 'UTF-8' ) );
+        }
+        $expiry = $coupon->get_date_expires();
+        if ( $expiry ) {
+            /* translators: %s: date */
+            $out[] = sprintf( __( 'Until %s', 'wsb-pro' ), wp_date( 'j M', $expiry->getTimestamp() ) );
+        }
+        return $out;
     }
 
     /** Cheap: the store has clippable coupons at all (cached ID list). */
@@ -416,6 +459,8 @@ class WSB_Module_Clip_Coupon {
             $coupon = new WC_Coupon( $coupon_id );
             if ( ! $coupon->get_id() ) continue;
             if ( ! $this->is_valid_for_product( $coupon, $product ) ) continue;
+            $variations = $this->valid_variations( $coupon, $product );
+            if ( array() === $variations ) continue;
 
             if ( count( $result ) >= 3 ) break;
 
@@ -425,6 +470,8 @@ class WSB_Module_Clip_Coupon {
                 'savings' => $this->format_savings( $coupon, $product ),
                 'state'   => $state,
                 'applied' => 'applied' === $state['state'],
+                // Variation IDs it works on, or null = all of them.
+                'variations' => $variations,
             );
         }
         return $result;
@@ -436,23 +483,50 @@ class WSB_Module_Clip_Coupon {
      * limit is reached is still shown, in its "exhausted" state.
      */
     private function is_valid_for_product( $coupon, $product ) {
-        $ids = array_filter( array( $product->get_id(), $product->get_parent_id() ) );
+        // A coupon may be limited to some variations of a product (which ones
+        // can use it: valid_variations()).
+        $variable = $product->is_type( 'variable' );
+        $ids      = array_filter( array( $product->get_id(), $product->get_parent_id() ) );
         $cats = wc_get_product_cat_ids( $product->get_parent_id() ?: $product->get_id() );
 
         $only = $coupon->get_product_ids();
-        if ( $only && ! array_intersect( $ids, $only ) ) return false;
+        if ( $only && ! array_intersect( $variable ? array_merge( $ids, $product->get_children() ) : $ids, $only ) ) return false;
         if ( array_intersect( $ids, $coupon->get_excluded_product_ids() ) ) return false;
 
         $only_cats = $coupon->get_product_categories();
         if ( $only_cats && ! array_intersect( $cats, $only_cats ) ) return false;
         if ( array_intersect( $cats, $coupon->get_excluded_product_categories() ) ) return false;
 
-        if ( $coupon->get_exclude_sale_items() && $product->is_on_sale() ) return false;
+        if ( ! $variable && $coupon->get_exclude_sale_items() && $product->is_on_sale() ) return false;
 
         $expiry = $coupon->get_date_expires();
         if ( $expiry && $expiry->getTimestamp() < time() ) return false;
 
         return true;
+    }
+
+    /**
+     * Variations of the product this coupon can discount: null when it makes
+     * no difference (all of them), or their IDs — the ticket then follows the
+     * chosen variation.
+     *
+     * @return int[]|null
+     */
+    private function valid_variations( WC_Coupon $coupon, $product ): ?array {
+        if ( ! $product->is_type( 'variable' ) ) return null;
+        $children = array_map( 'intval', $product->get_children() );
+        $only     = array_map( 'intval', $coupon->get_product_ids() );
+        $not      = array_map( 'intval', $coupon->get_excluded_product_ids() );
+        $no_sale  = $coupon->get_exclude_sale_items() && $product->is_on_sale();
+
+        $ok = array_filter( $children, static function ( $id ) use ( $only, $not, $no_sale, $product ) {
+            if ( $only && ! in_array( $id, $only, true ) && ! in_array( $product->get_id(), $only, true ) ) return false;
+            if ( in_array( $id, $not, true ) ) return false;
+            if ( ! $no_sale ) return true;
+            $v = wc_get_product( $id );
+            return $v && ! $v->is_on_sale();
+        } );
+        return count( $ok ) === count( $children ) ? null : array_values( $ok );
     }
 
     private function format_savings( $coupon, $product ) {

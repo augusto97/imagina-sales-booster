@@ -22,10 +22,11 @@
                 var st = states[ v.variation_id ];
                 el.hidden = ! st;
                 if ( ! st ) return;
-                if ( msg ) msg.textContent = st.message;
+                if ( msg ) msg.innerHTML = st.message; // escaped by the server
                 if ( fill ) fill.style.width = st.width + '%';
                 el.style.setProperty( '--wsb-si-fill', st.color );
                 el.classList.toggle( 'wsb-stock-indicator--critical', !! st.critical );
+                el.classList.toggle( 'wsb-stock-indicator--ok', ! st.low );
             } )
             .on( 'reset_data', function () { el.hidden = true; } );
     }

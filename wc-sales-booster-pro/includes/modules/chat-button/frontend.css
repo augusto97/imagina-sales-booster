@@ -1,120 +1,57 @@
-/**
- * Chat Button — Frontend Styles
- */
+/* Chat Button — a contact row (glyph, text, availability) or a floating button. */
+.wsb-cb { box-sizing: border-box; line-height: 1.4; }
+.wsb-cb *, .wsb-cb *::before { box-sizing: border-box; }
+.wsb-cb a.wsb-cb__link { --ring: #fff; display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; padding: 13px 16px; font: inherit; font-size: 14px; line-height: 20px; letter-spacing: normal; text-align: start; text-transform: none; text-decoration: none; color: #111827; background: #fff; border: 1px solid #E5E7EB; border-radius: var(--wsb-cb-radius, 10px); box-shadow: none; transition: background-color .15s, border-color .15s; }
+.wsb-cb--fit a.wsb-cb__link { width: fit-content; max-width: 100%; padding-inline-end: 20px; }
+.wsb-cb a.wsb-cb__link:hover { color: #111827; text-decoration: none; border-color: var(--wsb-cb-bg, #007A5A); }
+.wsb-cb a.wsb-cb__link:focus-visible { outline: 2px solid var(--wsb-cb-bg, #007A5A); outline-offset: 2px; }
+.wsb-cb__icon { position: relative; flex: none; align-self: flex-start; color: var(--wsb-cb-bg, #007A5A); }
+.wsb-cb__icon svg { display: block; width: 20px; height: 20px; }
+.wsb-cb__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wsb-cb__text { font-weight: 600; }
+.wsb-cb__meta { display: flex; flex-wrap: wrap; column-gap: 12px; overflow: hidden; font-size: 13px; line-height: 18px; color: var(--wsb-muted, #5B6270); }
+.wsb-cb__status + .wsb-cb__response { position: relative; }
+.wsb-cb__status + .wsb-cb__response::before { content: "·"; position: absolute; inset-inline-start: -12px; width: 12px; text-align: center; }
+.wsb-cb__arrow { color: var(--wsb-muted, #5B6270); }
+[dir="rtl"] .wsb-cb__arrow { transform: scaleX(-1); }
+.wsb-cb--fit .wsb-cb__arrow { display: none; }
 
-.wsb-cb { line-height: 1.4; }
+.wsb-cb__dot { position: absolute; inset-inline-end: -4px; bottom: -3px; width: 11px; height: 11px; border: 2px solid var(--ring); border-radius: 50%; }
+.wsb-cb__dot--on { background: #16A34A; }
+.wsb-cb__dot--off { background: #8A909C; }
 
-/* ── Inline ── */
-.wsb-cb--inline { margin: 10px 0; }
-
-/* ── Floating ── */
-.wsb-cb--floating {
-    position: fixed;
-    bottom: calc(24px + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px));
-    right: 24px;
-    z-index: 9998;
-}
-/* The floating cart button uses the same corner: stack above it. */
-html:has(.wsb-atc-float--bottom-right:not(.wsb-atc-float--hidden)) .wsb-cb--floating {
-    bottom: calc(96px + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px));
-}
-
-.wsb-cb--floating .wsb-cb__link {
-    border-radius: 50px;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
-    padding: 14px 20px;
-}
-
-/* ── Link Button ── */
-.wsb-cb__link {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 20px;
-    background: var(--wsb-cb-bg, #25D366);
-    color: var(--wsb-cb-text, #fff) !important;
-    border: none;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none !important;
-    cursor: pointer;
-    transition: background .2s, transform .15s, box-shadow .2s;
+/* ── Soft: a tint of the colour ── */
+.wsb-cb--soft a.wsb-cb__link { --ring: #EDF6F3; background: #EDF6F3; border-color: transparent; }
+.wsb-cb--soft a.wsb-cb__link:hover { border-color: transparent; }
+@supports (color: color-mix(in srgb, red, blue)) {
+    .wsb-cb--soft a.wsb-cb__link { --ring: color-mix(in srgb, var(--wsb-cb-bg, #007A5A) 9%, #fff); background: var(--ring); }
+    .wsb-cb--soft a.wsb-cb__link:hover { background: color-mix(in srgb, var(--wsb-cb-bg, #007A5A) 15%, #fff); }
 }
 
-.wsb-cb__link:hover {
-    background: var(--wsb-cb-hover, #1DA851);
-    color: var(--wsb-cb-text, #fff) !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
-}
+/* ── Solid ── */
+.wsb-cb--solid a.wsb-cb__link { --ring: var(--wsb-cb-bg, #007A5A); color: var(--wsb-cb-text, #fff); background: var(--wsb-cb-bg, #007A5A); border-color: transparent; }
+.wsb-cb--solid a.wsb-cb__link:hover { color: var(--wsb-cb-text, #fff); background: var(--wsb-cb-hover, #00634A); border-color: transparent; }
+.wsb-cb--solid :is(.wsb-cb__icon, .wsb-cb__meta, .wsb-cb__arrow) { color: inherit; }
+.wsb-cb--solid .wsb-cb__dot--on { background: #4ADE80; }
+.wsb-cb--solid .wsb-cb__dot--off { background: #D1D5DB; }
 
-.wsb-cb__link:active { transform: translateY(0); }
+/* ── Floating: over the sticky bar and any other floating button of its corner ── */
+.wsb-cb--floating { --y: 24px; --x: 24px; --lift: 0px; position: fixed; z-index: 9998; right: var(--x); bottom: calc(var(--y) + var(--lift) + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px)); max-width: min(340px, calc(100vw - 32px)); transition: bottom .25s; }
+.wsb-cb--floating.wsb-cb--left { right: auto; left: var(--x); }
+/* What shares its corner (core.js, dockFloats). */
+.wsb-cb--floating.wsb-cb--over-cart { --lift: 72px; }
+.wsb-cb--floating.wsb-cb--over-toast { --lift: 104px; }
+.wsb-cb--floating a.wsb-cb__link { min-height: 52px; padding: 11px 20px 11px 16px; border-radius: 28px; box-shadow: 0 1px 2px rgba(17, 24, 39, .08), 0 10px 28px -8px rgba(17, 24, 39, .28); }
+.wsb-cb--floating .wsb-cb__icon { align-self: center; }
+.wsb-cb--floating .wsb-cb__icon svg { width: 24px; height: 24px; }
+/* A purchase notice showing in the same corner. */
 
-/* ── Icon ── */
-.wsb-cb__icon {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-}
-
-.wsb-cb__icon svg { width: 20px; height: 20px; display: block; }
-
-/* ── Text ── */
-.wsb-cb__text { white-space: nowrap; }
-
-/* ── Status Dot ── */
-.wsb-cb__dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    margin-left: 2px;
-    border: 2px solid rgba(255,255,255,.95); /* visible on a green button too */
-    box-sizing: content-box;
-}
-
-.wsb-cb__dot--on {
-    background: #10B981;
-    box-shadow: 0 0 0 2px rgba(16,185,129,0.3);
-    animation: wsb-cb-pulse 2s ease-in-out infinite;
-}
-
-.wsb-cb__dot--off { background: #9CA3AF; }
-
-@keyframes wsb-cb-pulse {
-    0%,100% { box-shadow: 0 0 0 2px rgba(16,185,129,0.3); }
-    50% { box-shadow: 0 0 0 5px rgba(16,185,129,0); }
-}
-
-/* ── Status text (not colour alone) ── */
-.wsb-cb__status { display: block; margin-top: 4px; font-size: 12px; color: #374151; }
-.wsb-cb--floating .wsb-cb__status { text-align: right; text-shadow: 0 0 3px #fff; }
-.wsb-cb .screen-reader-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.wsb-cb__link:focus-visible { outline: 2px solid var(--wsb-cb-bg, #25D366); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .wsb-cb__dot--on { animation: none; } .wsb-cb__link:hover { transform: none; } }
-
-/* ── Response Time ── */
-.wsb-cb__response {
-    display: block;
-    margin-top: 4px;
-    font-size: 11px;
-    color: #6B7280;
-}
-
-/* ── Channel: WhatsApp defaults ── */
-.wsb-cb--whatsapp { --wsb-cb-bg: var(--wsb-cb-bg, #25D366); }
-
-/* ── Channel: Email defaults ── */
-.wsb-cb--email { --wsb-cb-bg: var(--wsb-cb-bg, #4F46E5); }
-
-/* ── Responsive ── */
 @media (max-width: 600px) {
-    .wsb-cb__link { padding: 8px 16px; font-size: 13px; gap: 6px; }
-    .wsb-cb__icon svg { width: 18px; height: 18px; }
-    .wsb-cb--floating { bottom: calc(16px + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px)); right: 16px; }
-    html:has(.wsb-atc-float--bottom-right:not(.wsb-atc-float--hidden)) .wsb-cb--floating { bottom: calc(84px + var(--wsb-bottom-offset, 0px) + var(--wsb-ob-bottom, 0px)); }
-    .wsb-cb--floating .wsb-cb__status, .wsb-cb--floating .wsb-cb__response { display: none; }
-    .wsb-cb--floating .wsb-cb__text { display: none; }
-    .wsb-cb--floating .wsb-cb__link { padding: 14px; border-radius: 50%; }
+    .wsb-cb--floating { --x: 16px; --y: 16px; }
+    .wsb-cb--floating a.wsb-cb__link { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; }
+    /* Only the glyph; the text stays for screen readers. */
+    .wsb-cb--floating .wsb-cb__body { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+.wsb-cb .screen-reader-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .wsb-cb--floating { transition: none; } }
+.wp-block-woocommerce-add-to-cart-form > .wsb-cb { padding-inline: 0; }

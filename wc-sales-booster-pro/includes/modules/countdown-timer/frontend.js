@@ -80,6 +80,16 @@
         set( '[data-wsb-ct-minutes]', pad( r.minutes ) );
         set( '[data-wsb-ct-seconds]', pad( r.seconds ) );
         el.classList.toggle( 'wsb-countdown--urgent', r.totalMs <= URGENT_THRESHOLD_MS );
+        if ( el.dataset.design === 'circular' ) {
+            const dial = function ( name, share ) {
+                const node = el.querySelector( '[data-wsb-ct-' + name + ']' );
+                if ( node ) node.parentNode.style.setProperty( '--p', Math.min( 100, share * 100 ).toFixed( 1 ) );
+            };
+            dial( 'days', r.days / Math.max( 1, Math.ceil( ( parseInt( el.dataset.period, 10 ) || 0 ) / 86400 ) ) );
+            dial( 'hours', ( showDays ? r.hours : r.days * 24 + r.hours ) / 24 );
+            dial( 'minutes', r.minutes / 60 );
+            dial( 'seconds', r.seconds / 60 );
+        }
 
         // Progress-bar design: share of the offer's period still left.
         const fill = el.querySelector( '[data-wsb-ct-fill]' );
@@ -134,6 +144,11 @@
         const first = getTimeRemaining( endMs );
         if ( ! first ) {
             handleExpiry( el );
+            return;
+        }
+        // "Only in the last N days": this variation's sale ends later than that.
+        if ( el.dataset.within && first.totalMs > el.dataset.within * 1000 ) {
+            el.hidden = true;
             return;
         }
         showRunning( el );

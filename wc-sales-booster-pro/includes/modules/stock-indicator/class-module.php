@@ -2,7 +2,7 @@
 /**
  * Smart Stock Indicator Module
  *
- * Progress bar + message when the real stock is at or below a threshold.
+ * Status dot, message and progress bar when the real stock is at or below a threshold.
  * Only for items that track stock and can be bought now: nothing for
  * products without stock management, out of stock, or on backorder.
  * "% sold" uses real sales (units sold vs. units sold + left), never a
@@ -23,11 +23,12 @@ class WSB_Module_Stock_Indicator {
 
         $s = self::settings( $config['settings'] ?? array() );
         $d = wp_parse_args( $config['design'] ?? array(), array(
-            'bar_height'    => '8',
-            'color_green'   => '#10B981',
-            'color_yellow'  => '#F59E0B',
-            'color_red'     => '#EF4444',
+            'bar_height'    => '4',
+            'color_green'   => '#0B7A4B',
+            'color_yellow'  => '#C2700A',
+            'color_red'     => '#D92D20',
             'text_color'    => '#374151',
+            'number_color'  => '#111827',
             'bg_color'      => '#E5E7EB',
             'border_radius' => '4',
         ) );
@@ -45,40 +46,56 @@ class WSB_Module_Stock_Indicator {
             $states = array_filter( $states );
             if ( ! $states ) return;
             // Nothing chosen yet: hidden until a low-stock variation is.
-            $current = array( 'message' => '', 'width' => 0, 'color' => $d['color_red'], 'critical' => false, 'stock' => 0 );
+            $current = array( 'message' => '', 'width' => 0, 'color' => $d['color_red'], 'critical' => false, 'low' => true );
         } else {
             $current = self::state( $product, $s, $d, ! empty( $s['show_sold_percent'] ) );
             if ( ! $current ) return;
         }
 
-        $icons = array( 'fire' => '🔥', 'warning' => '⚠️', 'bolt' => '⚡', 'clock' => '⏰', 'none' => '' );
-        $icon  = ! empty( $s['show_icon'] ) ? ( $icons[ $s['icon'] ] ?? $icons['fire'] ) : '';
+        $icon = $s['show_icon'] ? ( WSB_UI::icon( (string) $s['icon'] ) ?: WSB_UI::icon( 'fire' ) ) : '';
+        $size = array( 'small' => -1, 'large' => 2 )[ $s['size'] ] ?? 0;
 
-        $width_css = in_array( $s['width'], array( '100%', '300px', '400px' ), true ) ? 'max-width:' . $s['width'] . ';' : '';
-        $css = sprintf(
-            '--wsb-si-bg:%s;--wsb-si-text:%s;--wsb-si-fill:%s;--wsb-si-height:%dpx;--wsb-si-radius:%dpx;margin-top:%dpx;margin-bottom:%dpx;%s',
-            $d['bg_color'], $d['text_color'], $current['color'],
-            absint( $d['bar_height'] ) ?: 8, absint( $d['border_radius'] ),
-            absint( $s['margin_top'] ), absint( $s['margin_bottom'] ), $width_css
+        // Auto: a short bar next to the text it belongs to.
+        $width = array( '100%' => '100%', '300px' => '300px', '400px' => '400px' )[ $s['width'] ] ?? '260px';
+        $css   = WSB_UI::vars( 'wsb-si', array(
+            'bg'     => $d['bg_color'],
+            'text'   => $d['text_color'],
+            'number' => $d['number_color'],
+            'fill'   => $current['color'],
+        ) ) . sprintf(
+            '--wsb-si-height:%dpx;--wsb-si-radius:%dpx;--wsb-si-ico:%dpx;--wsb-si-width:%s;font-size:%dpx;margin-top:%dpx;margin-bottom:%dpx;',
+            absint( $d['bar_height'] ) ?: 4, absint( $d['border_radius'] ), 18 + $size, $width, 14 + $size, absint( $s['margin_top'] ), absint( $s['margin_bottom'] )
         );
 
-        $classes = 'wsb-stock-indicator wsb-stock-indicator--size-' . ( sanitize_html_class( $s['size'] ) ?: 'medium' )
-            . ( $current['critical'] ? ' wsb-stock-indicator--critical' : '' );
+        $classes = 'wsb-stock-indicator' . ( $current['critical'] ? ' wsb-stock-indicator--critical' : '' )
+            . ( $current['low'] ? '' : ' wsb-stock-indicator--ok' )
+            . ( $s['replace_wc'] ? ' wsb-stock-indicator--replace' : '' );
         ?>
         <div class="<?php echo esc_attr( $classes ); ?>"
              data-wsb-module="stock_indicator"
              data-wsb-stock-indicator
-             <?php if ( $is_variable ) : ?>data-wsb-si-variations="<?php echo esc_attr( wp_json_encode( $states ) ); ?>" hidden<?php endif; ?>
+             <?php if ( $is_variable ) : ?>data-wsb-si-variations="<?php echo esc_attr( wp_json_encode( $states, JSON_HEX_AMP | JSON_HEX_TAG ) ); // esc_attr() leaves entities alone: keep them encoded ?>" hidden<?php endif; ?>
              style="<?php echo esc_attr( $css ); ?>">
+            <p class="wsb-stock-indicator__message" role="status">
+                <span class="wsb-stock-indicator__icon" aria-hidden="true"><?php echo $icon ?: '<span class="wsb-stock-indicator__dot"></span>'; // phpcs:ignore WordPress.Security.EscapeOutput -- own SVG ?></span>
+                <span data-wsb-si-message><?php echo $current['message']; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in markup() ?></span>
+            </p>
+            <?php if ( $s['show_bar'] ) : ?>
             <div class="wsb-stock-indicator__bar" aria-hidden="true">
                 <div class="wsb-stock-indicator__fill" data-wsb-si-fill style="width:<?php echo esc_attr( $current['width'] ); ?>%"></div>
             </div>
-            <p class="wsb-stock-indicator__message" role="status">
-                <?php if ( $icon ) : ?><span class="wsb-stock-indicator__icon" aria-hidden="true"><?php echo esc_html( $icon ); ?></span><?php endif; ?>
-                <span data-wsb-si-message><?php echo esc_html( $current['message'] ); ?></span>
-            </p>
+            <?php endif; ?>
         </div>
         <?php
+    }
+
+    /** A message ready to print: template escaped, its figures emphasised. */
+    private static function markup( string $tpl, array $figures ): string {
+        return trim( (string) preg_replace_callback( '/\{(stock|percent)\}(\s?%)?/', static function ( $m ) use ( $figures ) {
+            return isset( $figures[ $m[1] ] )
+                ? '<strong class="wsb-stock-indicator__num">' . esc_html( $figures[ $m[1] ] ) . ( $m[2] ?? '' ) . '</strong>'
+                : $m[0];
+        }, esc_html( $tpl ) ) );
     }
 
     public static function settings( array $settings ): array {
@@ -87,10 +104,14 @@ class WSB_Module_Stock_Indicator {
             'message_template'   => __( 'Hurry! Only {stock} left in stock.', 'wsb-pro' ),
             'show_sold_percent'  => false,
             'sold_message'       => __( '{percent}% sold — only {stock} left', 'wsb-pro' ),
+            'show_bar'           => true,
+            'show_available'     => false,
+            'available_message'  => __( 'In stock, ready to ship', 'wsb-pro' ),
+            'replace_wc'         => true,
             'color_green_above'  => 10,
             'color_yellow_above' => 5,
             'icon'               => 'fire',
-            'show_icon'          => true,
+            'show_icon'          => false,
             'size'               => 'medium',
             'width'              => 'auto',
             'margin_top'         => 12,
@@ -100,14 +121,23 @@ class WSB_Module_Stock_Indicator {
 
     /**
      * What to show for one product/variation, or null when nothing should
-     * be shown (no stock tracking, not in stock, backorder, above threshold).
+     * be shown (not in stock, backorder; no stock tracking or above the
+     * threshold, unless the "available" message is on).
      */
     public static function state( $product, array $s, array $d, bool $sold_mode ): ?array {
-        if ( ! $product->managing_stock() || 'instock' !== $product->get_stock_status() ) return null;
+        if ( 'instock' !== $product->get_stock_status() ) return null;
 
-        $stock     = (int) $product->get_stock_quantity();
+        $managed   = $product->managing_stock();
+        $stock     = $managed ? (int) $product->get_stock_quantity() : 0;
         $threshold = absint( $s['threshold'] );
-        if ( $stock <= 0 || $threshold <= 0 || $stock > $threshold ) return null;
+        // Sold out but still sold on backorder: neither "low" nor "available".
+        if ( $managed && $stock <= 0 ) return null;
+        if ( ! $managed || $threshold <= 0 || $stock > $threshold ) {
+            $text = $s['show_available'] ? self::markup( (string) $s['available_message'], $managed ? array( 'stock' => number_format_i18n( $stock ) ) : array() ) : '';
+            // An untracked product has no quantity to name.
+            return '' === $text || false !== strpos( $text, '{stock}' ) ? null
+                : array( 'message' => $text, 'width' => 0, 'color' => $d['color_green'], 'critical' => false, 'low' => false );
+        }
 
         $green  = absint( $s['color_green_above'] );
         $yellow = absint( $s['color_yellow_above'] );
@@ -115,24 +145,24 @@ class WSB_Module_Stock_Indicator {
 
         $width   = max( 4, min( 100, round( $stock / $threshold * 100, 1 ) ) );
         $num     = number_format_i18n( $stock );
-        $message = str_replace( '{stock}', $num, (string) $s['message_template'] );
+        $message = self::markup( (string) $s['message_template'], array( 'stock' => $num ) );
 
         // Real share sold: units sold / (units sold + units left).
         if ( $sold_mode ) {
             $sold = (int) $product->get_total_sales();
             if ( $sold > 0 ) {
                 $pct     = (int) floor( $sold / ( $sold + $stock ) * 100 );
-                $message = str_replace( array( '{percent}', '{stock}' ), array( $pct, $num ), (string) $s['sold_message'] );
+                $message = self::markup( (string) $s['sold_message'], array( 'percent' => $pct, 'stock' => $num ) );
                 $width   = max( 4, $pct );
             }
         }
 
         return array(
-            'stock'    => $stock,
-            'message'  => trim( $message ),
+            'message'  => $message,
             'width'    => $width,
             'color'    => $color,
             'critical' => $stock <= 2,
+            'low'      => true,
         );
     }
 
@@ -140,8 +170,7 @@ class WSB_Module_Stock_Indicator {
     public function has_content( $product, array $config ): bool {
         if ( $product->is_type( 'variable' ) ) return true;
         $s = self::settings( $config['settings'] ?? array() );
-        return $product->managing_stock() && 'instock' === $product->get_stock_status()
-            && (int) $product->get_stock_quantity() > 0 && (int) $product->get_stock_quantity() <= absint( $s['threshold'] );
+        return null !== self::state( $product, $s, array( 'color_green' => '', 'color_yellow' => '', 'color_red' => '' ), false );
     }
 
     public function get_ajax_data( $product ): array {

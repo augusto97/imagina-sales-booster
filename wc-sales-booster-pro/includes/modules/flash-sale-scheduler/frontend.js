@@ -6,7 +6,24 @@
 
     function pad(n) { return String(n).padStart(2, '0'); }
 
+    /* Variations with different discounts: the figure of the chosen one. */
+    function followVariations(el) {
+        var each, note = el.querySelector('[data-wsb-fs-savings]');
+        try { each = JSON.parse(el.getAttribute('data-savings') || 'null'); } catch (e) { each = null; }
+        var form = document.querySelector('form.variations_form');
+        if (!each || !note || !form || !window.jQuery) return;
+        var upTo = note.textContent;
+        window.jQuery(form)
+            .on('found_variation', function (e, v) {
+                var n = each[v.variation_id];
+                note.textContent = (el.getAttribute('data-savings-text') || '').replace('{percent}', n);
+                note.hidden = !n;
+            })
+            .on('reset_data', function () { note.textContent = upTo; note.hidden = false; });
+    }
+
     function initBanner(el) {
+        followVariations(el);
         var endTime = el.getAttribute('data-end-time');
         if (!endTime) return;
 
@@ -28,7 +45,7 @@
                 if (countdown) {
                     var endedText = el.getAttribute('data-ended-text') || 'This deal has ended!';
                     var ended = document.createElement('span');
-                    ended.style.fontWeight = '700';
+                    ended.className = 'wsb-flash-sale__ended';
                     ended.textContent = endedText;
                     countdown.textContent = '';
                     countdown.appendChild(ended);

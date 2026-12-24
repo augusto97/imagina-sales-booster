@@ -26,6 +26,7 @@
 
         var purchases = cfg.purchases || [];
         if (!purchases.length || sget(KEY_CLOSED)) return;
+        if (cfg.showMobile === false && window.matchMedia('(max-width: 600px)').matches) return;
 
         var interval  = cfg.rotationInterval || 8000;
         var maxShow   = cfg.maxPerSession || 5;
@@ -68,6 +69,7 @@
         var textEl = el.querySelector('.wsb-recent-purchases__text');
         var timeEl = el.querySelector('.wsb-recent-purchases__time');
         var close  = el.querySelector('.wsb-recent-purchases__close');
+        var verified = el.querySelector('[data-wsb-rp-verified]');
         if (!card || !textEl) return;
 
         if (!showImg && imgBox) imgBox.style.display = 'none';
@@ -84,15 +86,34 @@
             return b;
         }
 
+        // The product's name; its link covers the whole notification (CSS).
+        function product(p) {
+            // (No link on the product's own page.)
+            if (cfg.linkProduct === false || !/^https?:/.test(p.url || '') || String(p.pid) === el.getAttribute('data-wsb-product')) return strong(p.product_name || '');
+            var a = document.createElement('a');
+            a.className = 'wsb-recent-purchases__link';
+            a.href = p.url;
+            a.appendChild(strong(p.product_name || ''));
+            return a;
+        }
+
         // Template → DOM (names and products are customer/store data: never HTML).
         function render(p) {
             var text = (p.city ? tpl : tplNoCity);
             textEl.textContent = '';
             text.split(/(\{name\}|\{city\}|\{product\})/).forEach(function (part) {
                 if (part === '{name}') textEl.appendChild(strong(p.name || ''));
-                else if (part === '{product}') textEl.appendChild(strong(p.product_name || ''));
+                else if (part === '{product}') textEl.appendChild(product(p));
                 else if (part === '{city}') textEl.appendChild(document.createTextNode(p.city || ''));
                 else if (part) textEl.appendChild(document.createTextNode(part));
+            });
+        }
+
+        function coversBuyButton() {
+            var a = card.getBoundingClientRect();
+            return Array.prototype.some.call(document.querySelectorAll('form.cart button[type="submit"], form.cart .single_add_to_cart_button, #place_order, .checkout-button'), function (btn) {
+                var b = btn.getBoundingClientRect();
+                return b.width && a.left < b.right && b.left < a.right && a.top - 12 < b.bottom && b.top < a.bottom + 12;
             });
         }
 
@@ -101,11 +122,20 @@
             shown = parseInt(sget(KEY_SHOWN) || '0', 10);
             if (shown >= maxShow || sget(KEY_CLOSED)) { stop(); return; }
 
+            // Never over the button the shopper is about to press: wait for the
+            // page to scroll, without using up one of the popups.
+            el.style.display = '';
             render(p);
-            if (thumb && showImg) { thumb.src = p.image_url || ''; thumb.alt = p.product_name || ''; }
+            if (coversBuyButton()) {
+                el.style.display = 'none';
+                nextT = setTimeout(function () { show(p); }, 2500);
+                return;
+            }
+            if (thumb && showImg) { thumb.src = p.image_url || ''; thumb.alt = ''; }
+            // Only real orders are "verified".
+            if (verified) verified.hidden = !p.real;
             if (timeEl && showTime) timeEl.textContent = timeAgo(p);
 
-            el.style.display = '';
             el.classList.remove('wsb-recent-purchases--hiding');
             void card.offsetHeight;
             el.classList.add('wsb-recent-purchases--visible');
@@ -145,6 +175,17 @@
         card.addEventListener('mouseleave', release);
         card.addEventListener('focusin', hold);
         card.addEventListener('focusout', release);
+
+        // Scrolling brought the buy button under it: step aside.
+        var checking = false;
+        window.addEventListener('scroll', function () {
+            if (checking || dead || !el.classList.contains('wsb-recent-purchases--visible')) return;
+            checking = true;
+            requestAnimationFrame(function () {
+                checking = false;
+                if (el.classList.contains('wsb-recent-purchases--visible') && coversBuyButton()) hide();
+            });
+        }, { passive: true });
 
         function next() {
             idx = (idx + 1) % purchases.length;

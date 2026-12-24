@@ -30,14 +30,16 @@ class WSB_Module_Product_Video {
             'play_text'     => __( 'Play video', 'wsb-pro' ),
             'clean_ui'      => true,
             'hide_controls' => false,
-            'margin_top'    => 16,
-            'margin_bottom' => 16,
+            'max_width'     => 0,
+            'margin_top'    => 12,
+            'margin_bottom' => 12,
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'card',
-            'border_radius' => '8',
+            'border_radius' => WSB_UI::radius(),
             'play_style'    => 'circle',
+            'play_color'    => '#FFFFFF',
         ) );
 
         // Priority: product meta field > legacy _wsb_video > global config.
@@ -58,7 +60,7 @@ class WSB_Module_Product_Video {
         $embed_url = $this->get_embed_url( $s['video_url'], $source, $s );
         if ( ! $embed_url ) return;
 
-        $aspect_pad = $this->get_aspect_padding( $s['aspect'] );
+        $aspect = $this->get_aspect( $s['aspect'] );
 
         // Thumbnail: custom > YouTube auto > product image.
         // (hqdefault always exists; maxresdefault is missing for many videos
@@ -87,11 +89,16 @@ class WSB_Module_Product_Video {
         $style  = sanitize_html_class( $d['style'] );
         $play   = sanitize_html_class( $d['play_style'] );
 
-        $css = sprintf( '--wsb-pv-radius:%spx;margin-top:%dpx;margin-bottom:%dpx;',
-            (int) $d['border_radius'], (int) $s['margin_top'], (int) $s['margin_bottom'] );
+        // A vertical video at full width would take more than a screen.
+        $max     = absint( $s['max_width'] ) ?: ( $aspect[1] > $aspect[0] ? 400 : 0 );
+        $on      = sanitize_hex_color( $d['play_color'] ) ?: '#FFFFFF';
+        $css     = sprintf( '--wsb-pv-radius:%dpx;--wsb-pv-ratio:%s / %s;margin-top:%dpx;margin-bottom:%dpx;', absint( $d['border_radius'] ), $aspect[0], $aspect[1], (int) $s['margin_top'], (int) $s['margin_bottom'] )
+            . ( $max ? '--wsb-pv-max:' . $max . 'px;' : '' )
+            . WSB_UI::vars( 'wsb-pv', array( 'play' => $on, 'on-play' => WSB_UI::on( $on ) ) );
+        $triangle = '<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
 
         ?>
-        <div class="wsb-pv wsb-pv--<?php echo esc_attr( $style ); ?>"
+        <div class="wsb-pv wsb-pv--<?php echo esc_attr( $style . WSB_UI::wide() ); ?>"
              data-wsb-module="product_video"
              data-wsb-pv-source="<?php echo esc_attr( $source ); ?>"
              data-wsb-pv-embed="<?php echo esc_attr( $embed_url ); ?>"
@@ -105,23 +112,16 @@ class WSB_Module_Product_Video {
                 <h3 class="wsb-pv__title"><?php echo esc_html( $s['title'] ); ?></h3>
             <?php endif; ?>
 
-            <div class="wsb-pv__wrapper" style="padding-bottom:<?php echo esc_attr( $aspect_pad ); ?>%;">
+            <div class="wsb-pv__wrapper">
                 <?php if ( $lazy ) : ?>
                     <div class="wsb-pv__poster" data-wsb-pv-poster data-wsb-pv-thumb="<?php echo esc_attr( $thumb ); ?>"<?php if ( $thumb_hd ) : ?> data-wsb-pv-thumb-hd="<?php echo esc_attr( $thumb_hd ); ?>"<?php endif; ?>>
-
-                        <?php if ( $s['show_badge'] ) : ?>
-                            <span class="wsb-pv__badge" aria-hidden="true">🎬 <?php echo esc_html( $s['badge_text'] ); ?></span>
-                        <?php endif; ?>
-
                         <button type="button" class="wsb-pv__play wsb-pv__play--<?php echo esc_attr( $play ); ?>" data-wsb-pv-play aria-label="<?php echo esc_attr( $s['play_text'] ); ?>">
-                            <?php if ( 'circle' === $play ) : ?>
-                                <svg width="68" height="68" viewBox="0 0 68 68" fill="none" aria-hidden="true" focusable="false"><circle cx="34" cy="34" r="34" fill="rgba(0,0,0,0.55)"/><path d="M28 21v26l22-13z" fill="#fff"/></svg>
-                            <?php elseif ( 'rounded' === $play ) : ?>
-                                <span class="wsb-pv__play-label">▶ <?php echo esc_html( $s['play_text'] ); ?></span>
-                            <?php elseif ( 'minimal' === $play ) : ?>
-                                <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><path d="M18 12v24l20-12z" fill="#fff" fill-opacity="0.9"/></svg>
-                            <?php endif; ?>
+                            <?php echo $triangle; // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG. ?>
+                            <?php if ( 'rounded' === $play ) : ?><span class="wsb-pv__play-label"><?php echo esc_html( $s['play_text'] ); ?></span><?php endif; ?>
                         </button>
+                        <?php if ( $s['show_badge'] && '' !== $s['badge_text'] ) : ?>
+                            <span class="wsb-pv__badge" aria-hidden="true"><?php echo WSB_UI::icon( 'video', '', 16 ) . esc_html( $s['badge_text'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+                        <?php endif; ?>
                     </div>
                 <?php elseif ( $is_mp4 ) : ?>
                     <video class="wsb-pv__video" src="<?php echo esc_url( $embed_url ); ?>"
@@ -215,8 +215,9 @@ class WSB_Module_Product_Video {
         return false;
     }
 
-    private function get_aspect_padding( $aspect ) {
-        $p = explode( ':', (string) $aspect );
-        return ( count( $p ) === 2 && floatval( $p[0] ) > 0 ) ? ( floatval( $p[1] ) / floatval( $p[0] ) ) * 100 : 56.25;
+    /** @return float[] Width, height. */
+    private function get_aspect( $aspect ): array {
+        $p = array_map( 'floatval', explode( ':', (string) $aspect ) );
+        return 2 === count( $p ) && $p[0] > 0 && $p[1] > 0 ? $p : array( 16.0, 9.0 );
     }
 }

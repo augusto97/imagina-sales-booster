@@ -4,7 +4,7 @@
  * Dates are computed on the server in the store's timezone and language
  * (business days, holidays, cutoff). This script only:
  * - keeps "{time_remaining}" ticking and switches to the after-cutoff
- *   message when the cutoff passes;
+ *   message and dates when the cutoff passes;
  * - asks the server again when the data is from an earlier day (a page
  *   served from cache), so the promised date is never stale;
  * - hides itself for a chosen variation that is out of stock or on
@@ -23,6 +23,7 @@
     function setup( el ) {
         var textEl = el.querySelector( '[data-wsb-de-message]' );
         if ( ! textEl ) return;
+        var stepEls = el.querySelectorAll( '[data-wsb-de-step]' );
 
         var state;
         try { state = JSON.parse( el.getAttribute( 'data-state' ) || '{}' ); } catch ( e ) { return; }
@@ -42,7 +43,12 @@
                 refresh();
                 return;
             }
-            if ( state.cutoff && now < state.cutoff ) {
+            var ahead = state.cutoff && now < state.cutoff;
+            stepEls.forEach( function ( node, i ) {
+                var t = ( ( ahead ? state.steps_before : state.steps_after ) || [] )[ i ];
+                if ( t && node.textContent !== t ) node.textContent = t;
+            } );
+            if ( ahead ) {
                 textEl.innerHTML = state.before.replace( '{time_remaining}', '<strong>' + remaining( state.cutoff - now ) + '</strong>' );
             } else {
                 textEl.innerHTML = state.after;

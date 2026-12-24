@@ -1,138 +1,57 @@
-/* Best Seller Badge */
+/* Best Seller Badge — a small tag; every style changes only a few values. */
+.wsb-bsb { box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: -moz-fit-content; width: fit-content; max-width: 100%; margin: 12px 0; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1.35; letter-spacing: normal; text-transform: none; text-decoration: none; text-align: start; color: var(--wsb-bsb-text, #111827); background: var(--wsb-bsb-bg, #fff); border: 1px solid transparent; border-radius: var(--wsb-bsb-radius, 6px); }
+.wsb-bsb *, .wsb-bsb *::before { box-sizing: border-box; }
+.wsb-bsb__icon { flex: none; display: grid; place-items: center; color: var(--wsb-bsb-icon, #B45309); }
+.wsb-bsb__icon .wsb-ico { width: 1.25em; height: 1.25em; stroke-width: 2; }
+.wsb-bsb__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wsb-bsb__rank { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wsb-bsb--chip .wsb-bsb__rank { margin-inline-end: 2px; padding: 1px 6px; background: var(--wsb-bsb-rank-bg); border-radius: min(4px, var(--wsb-bsb-radius, 6px)); }
+a.wsb-bsb:hover { color: var(--wsb-bsb-text, #111827); }
+a.wsb-bsb:hover .wsb-bsb__cat { text-decoration: underline; text-underline-offset: 3px; }
+a.wsb-bsb:focus-visible { outline: 2px solid var(--wsb-accent, #111827); outline-offset: 2px; }
 
-.wsb-bsb {
-    --wsb-bsb-bg: #E67E22;
-    --wsb-bsb-text: #FFFFFF;
-    --wsb-bsb-rank-bg: #CC6A10;
+.wsb-bsb--tag, .wsb-bsb--pill { border-color: var(--wsb-line, #E5E7EB); }
+.wsb-bsb--pill { border-radius: 999px; }
+.wsb-bsb--minimal { background: transparent; border-color: currentColor; }
 
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: var(--wsb-bsb-bg);
-    color: var(--wsb-bsb-text);
-    font-family: inherit;
-    font-weight: 700;
-    line-height: 1.2;
-    box-sizing: border-box;
-    white-space: nowrap;
-    margin: 6px 0;
-}
+/* Ribbon: swallow-tail end. */
+.wsb-bsb--ribbon { padding-inline-end: 22px !important; border: 0; border-radius: 3px 0 0 3px; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%); }
+[dir="rtl"] .wsb-bsb--ribbon { border-radius: 0 3px 3px 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 9px 50%); }
 
-.wsb-bsb *, .wsb-bsb *::before, .wsb-bsb *::after { box-sizing: border-box; }
+/* Banner: a strip as wide as its place. */
+.wsb-bsb--banner { width: 100%; justify-content: center; }
 
-.wsb-bsb__icon {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    opacity: 0.9;
-}
+/* Marketplace looks: their colours, the same build. */
+.wsb-bsb--market { font-weight: 600; }
+.wsb-bsb--amazon { --wsb-bsb-bg: #C45500; --wsb-bsb-text: #fff; --wsb-bsb-icon: #fff; }
+.wsb-bsb--temu { --wsb-bsb-bg: #D93A12; --wsb-bsb-text: #fff; --wsb-bsb-icon: #fff; }
+.wsb-bsb--aliexpress { --wsb-bsb-bg: #D92A1C; --wsb-bsb-text: #fff; --wsb-bsb-icon: #fff; }
+.wsb-bsb--mercadolibre { --wsb-bsb-bg: #FFE600; --wsb-bsb-text: #2D3277; --wsb-bsb-icon: #2D3277; border-radius: 999px; }
 
-.wsb-bsb__text { font-weight: 600; }
-
-/* ═══ AMAZON ═══
-   Orange/dark warm badge with subtle rounded corners.
-   Uses Amazon's signature #FF9900 orange family.
-   Flat design, no heavy gradients. */
-.wsb-bsb--amazon {
-    background: #C45500;
-    color: #FFFFFF;
-    border-radius: 3px;
-    padding: 4px 10px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-}
-.wsb-bsb--amazon .wsb-bsb__icon svg { fill: #FFFFFF; }
-
-/* ═══ TEMU ═══
-   Red-orange warm badge, slightly rounded, bold.
-   Temu uses red tones with white text, compact pill. */
-.wsb-bsb--temu {
-    background: #FB5533;
-    color: #FFFFFF;
-    border-radius: 2px;
-    padding: 3px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-.wsb-bsb--temu .wsb-bsb__icon svg { fill: #FFFFFF; }
-
-/* ═══ ALIEXPRESS ═══
-   Red badge with slight rounding, compact.
-   AliExpress uses #E52F20 red with white text. */
-.wsb-bsb--aliexpress {
-    background: #E52F20;
-    color: #FFFFFF;
-    border-radius: 2px;
-    padding: 2px 8px;
-    font-size: 11px;
-    font-weight: 600;
-}
-.wsb-bsb--aliexpress .wsb-bsb__icon svg { fill: #FFFFFF; }
-
-/* ═══ MERCADOLIBRE ═══
-   Bright yellow (#FFE600) pill with dark text.
-   MercadoLibre uses yellow bg with near-black text, rounded. */
-.wsb-bsb--mercadolibre {
-    background: #FFE600;
-    color: #2D3277;
-    border-radius: 20px;
-    padding: 3px 12px;
-    font-size: 12px;
-    font-weight: 600;
-}
-.wsb-bsb--mercadolibre .wsb-bsb__text { color: #2D3277; }
-.wsb-bsb--mercadolibre .wsb-bsb__icon svg { fill: #2D3277; }
-
-/* ═══ MINIMAL ═══
-   No background, just outlined border. Uses --wsb-bsb-bg as accent. */
-.wsb-bsb--minimal {
-    background: transparent;
-    color: var(--wsb-bsb-bg);
-    border: 1.5px solid var(--wsb-bsb-bg);
-    padding: 3px 8px;
-    font-weight: 600;
-    border-radius: 3px;
-}
-.wsb-bsb--minimal .wsb-bsb__text { color: var(--wsb-bsb-bg); }
-.wsb-bsb--minimal .wsb-bsb__icon svg { fill: var(--wsb-bsb-bg); }
-
-/* ═══ BANNER ═══
-   Full width strip. */
-.wsb-bsb--banner {
-    width: 100%;
-    justify-content: center;
-    padding: 6px 12px;
-    border-radius: 0;
-}
-
-/* ── Sizes ── */
-.wsb-bsb--size-small { font-size: 10px; gap: 3px; }
-.wsb-bsb--size-small .wsb-bsb__icon svg { width: 11px; height: 11px; }
-
-.wsb-bsb--size-large { font-size: 14px; gap: 6px; }
-.wsb-bsb--size-large .wsb-bsb__icon svg { width: 17px; height: 17px; }
-
-/* ── Catalog / archive ── */
-/* Over the image's top-left corner: classic loops and block grids
-   (Product Collection / Products blocks). */
+/* ── On a picture: shop grids (classic loops and block grids) and the gallery ── */
 ul.products li.product,
 .wc-block-product,
 .wp-block-woocommerce-product-template > li,
 .wc-block-components-product-image { position: relative; }
 
-.woocommerce ul.products .wsb-bsb,
 ul.products li.product .wsb-bsb,
 .wc-block-product .wsb-bsb,
 .wp-block-woocommerce-product-template > li .wsb-bsb,
-.wc-block-components-product-image > .wsb-bsb {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 2;
-    max-width: calc(100% - 16px);
+.wc-block-components-product-image > .wsb-bsb,
+.wsb-bsb.wsb-bsb--on-image {
+    position: absolute; z-index: 2; pointer-events: none; top: 10px; left: 10px; right: auto; max-width: calc(100% - 20px); margin: 0;
 }
+ul.products li.product .wsb-bsb:is(.wsb-bsb--tag, .wsb-bsb--pill),
+.wc-block-product .wsb-bsb:is(.wsb-bsb--tag, .wsb-bsb--pill),
+.wc-block-components-product-image > .wsb-bsb:is(.wsb-bsb--tag, .wsb-bsb--pill),
+.wsb-bsb--on-image:is(.wsb-bsb--tag, .wsb-bsb--pill) { border-color: transparent; box-shadow: 0 1px 3px rgba(17, 24, 39, .14); }
+/* An outline alone would get lost in the photo. */
+:is(ul.products li.product, .wc-block-product, .wc-block-components-product-image) .wsb-bsb--minimal, .wsb-bsb--on-image.wsb-bsb--minimal { background: rgba(255, 255, 255, .92); }
 
-@media (max-width: 480px) { .wsb-bsb { font-size: 11px; } }
+:is(ul.products li.product, .wc-block-product, .wp-block-woocommerce-product-template > li) .wsb-bsb--at-top-right, .wsb-bsb--on-image.wsb-bsb--at-top-right { left: auto; right: 10px; }
+.wc-block-components-product-image > .wsb-bsb--at-bottom-left { top: auto; bottom: 10px; }
+.wc-block-components-product-image > .wsb-bsb--at-bottom-right { top: auto; bottom: 10px; left: auto; right: 10px; }
+
+/* Ribbon and banner sit on the edge. */
+:is(ul.products li.product, .wc-block-product, .wp-block-woocommerce-product-template > li) .wsb-bsb--ribbon:not(.wsb-bsb--at-top-right, .wsb-bsb--at-bottom-right) { left: 0; }
+:is(ul.products li.product, .wc-block-product, .wp-block-woocommerce-product-template > li) .wsb-bsb--banner { top: 0; left: 0; right: 0; max-width: none; border-radius: 0; }

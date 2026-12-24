@@ -20,6 +20,7 @@
         img.className = 'wsb-pv__thumb';
         img.alt = '';
         img.decoding = 'async';
+        img.onload = function () { img.classList.add( 'is-ready' ); };
         img.src = src;
         poster.insertBefore( img, poster.firstChild );
 
@@ -41,6 +42,7 @@
         var label   = el.getAttribute( 'data-wsb-pv-label' ) || '';
         if ( ! wrapper || ! embed ) return;
         if ( poster ) poster.remove();
+        wrapper.classList.add( 'is-loading' );
 
         var player;
         if ( source === 'file' ) {

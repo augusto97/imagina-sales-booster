@@ -1,421 +1,57 @@
-/**
- * Comparison Table — Frontend Styles
- * BEM: .wsb-ct__element--modifier
- */
+/* Comparison table */
+.wsb-ct { box-sizing: border-box; clear: both; font-size: 14px; line-height: 1.45; color: var(--wsb-ct-text, #111827); }
+.wsb-ct * { box-sizing: border-box; }
+.wsb-ct .wsb-ct__title { margin: 0 0 18px; font-family: inherit; font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; color: inherit; }
+.wsb-ct__scroll { position: relative; overflow-x: auto; background: var(--wsb-ct-bg, #fff); border: 1px solid var(--wsb-ct-border, #E5E7EB); border-radius: var(--wsb-radius, 10px); scrollbar-width: thin; }
+.wsb-ct__scroll:focus-visible { outline: 2px solid var(--wsb-accent, #111827); outline-offset: 2px; }
+.wsb-ct .wsb-ct__table { width: 100%; min-width: calc(130px + var(--wsb-ct-n, 4) * 150px); margin: 0; border: 0; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: inherit; color: inherit; background: none; }
+.wsb-ct .wsb-ct__table th, .wsb-ct .wsb-ct__table td { border: 0; border-bottom: 1px solid var(--wsb-ct-border, #E5E7EB); background: var(--wsb-ct-bg, #fff); color: inherit; vertical-align: middle; }
+.wsb-ct .wsb-ct__table tbody tr:last-child > * { border-bottom: 0; }
+.wsb-ct .wsb-ct__label { position: sticky; inset-inline-start: 0; z-index: 1; width: 150px; padding: 14px 16px 14px 20px; font-weight: 500; font-size: 13px; text-align: start; color: var(--wsb-muted, #5B6270) !important; overflow-wrap: anywhere; }
+.wsb-ct .wsb-ct__cell { padding: 14px 12px; text-align: center; font-weight: 400; }
+.wsb-ct .wsb-ct__cell--head { padding: 20px 12px 16px; vertical-align: top !important; }
+.wsb-ct__photo { position: relative; display: block; width: min(var(--wsb-ct-img-w, 160px), 100%); margin: 0 auto 12px; }
+.wsb-ct__photo a { display: block; }
+.wsb-ct .wsb-ct__img { display: block; width: 100%; height: auto; max-width: none; margin: 0; aspect-ratio: var(--wsb-ct-img-ratio, 3/4); object-fit: var(--wsb-ct-img-fit, cover); background: var(--wsb-soft, #F6F7F8); border-radius: var(--wsb-radius-sm, 6px); }
+.wsb-ct__badge { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); padding: 4px 10px; font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; color: var(--wsb-ct-hl-on, #fff); background: var(--wsb-ct-hl-border, #111827); border-radius: 999px; }
+.wsb-ct .wsb-ct__link { display: block; font-size: 14px; font-weight: 600; line-height: 1.4; color: inherit; text-decoration: none; }
+.wsb-ct a.wsb-ct__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.wsb-ct a:focus-visible { outline: 2px solid var(--wsb-accent, #111827); outline-offset: 2px; border-radius: 4px; }
 
-/* ── Base ── */
-.wsb-ct {
-    background: var(--wsb-ct-bg, #fff);
-    border: 1px solid var(--wsb-ct-border, #E2E8F0);
-    border-radius: 8px;
-    overflow: hidden;
-    line-height: 1.4;
+/* The product of the page */
+.wsb-ct--hl .wsb-ct__table .is-current { background: var(--wsb-ct-hl-bg, #F6F7F8); }
+.wsb-ct--hl .wsb-ct__cell--head.is-current { box-shadow: inset 0 3px 0 var(--wsb-ct-hl-border, #111827); }
+
+.wsb-ct__row--price .wsb-ct__cell { font-size: 15px; font-weight: 600; }
+.wsb-ct .woocommerce-Price-amount { white-space: nowrap; }
+.wsb-ct ins { text-decoration: none; background: none; }
+.wsb-ct del { font-weight: 400; color: var(--wsb-muted, #5B6270); opacity: 1; }
+.wsb-ct__off { display: inline-block; margin-inline-start: 6px; padding: 2px 7px; font-size: 12px; font-weight: 600; color: var(--wsb-bad, #B42318); background: var(--wsb-bad-soft, #FEF1F0); border-radius: 999px; }
+.wsb-ct__rating { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 7px; }
+.wsb-ct__rc { font-size: 13px; color: var(--wsb-muted, #5B6270); }
+.wsb-ct__in, .wsb-ct__yes { color: var(--wsb-good, #0B7A4B); font-weight: 500; }
+.wsb-ct__out { color: var(--wsb-bad, #B42318); }
+.wsb-ct__no { color: var(--wsb-muted, #5B6270); }
+.wsb-ct__yes svg, .wsb-ct__no svg { display: inline-block; vertical-align: middle; }
+
+.wsb-ct .wsb-ct__btn { display: flex; align-items: center; justify-content: center; min-height: 42px; margin: 0; padding: 9px 10px; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.25; letter-spacing: normal; text-align: center; text-decoration: none; text-transform: none; color: var(--wsb-ct-btn-text, #fff); background: var(--wsb-ct-btn-bg, #111827); border: 1px solid var(--wsb-ct-btn-bg, #111827); border-radius: var(--wsb-radius-sm, 6px); transition: opacity .15s; }
+.wsb-ct .wsb-ct__btn:hover { opacity: .9; color: var(--wsb-ct-btn-text, #fff); }
+.wsb-ct .wsb-ct__btn--outline, .wsb-ct .wsb-ct__btn--outline:hover { color: var(--wsb-ct-text, #111827); background: transparent; border-color: #C9CDD4; }
+.wsb-ct .wsb-ct__btn.loading, .wsb-ct .wsb-ct__btn[aria-busy="true"] { opacity: .55; cursor: progress; }
+.wsb-ct .wsb-ct__btn::after { content: none; }
+.wsb-ct .wsb-ct__btn.added::before { content: "✓"; margin-inline-end: 6px; }
+.wsb-ct .added_to_cart { display: block; margin-top: 8px; font-size: 13px; color: inherit; }
+
+.wsb-ct--minimal .wsb-ct__scroll { border-width: 1px 0; border-radius: 0; }
+.wsb-ct--striped .wsb-ct__row:nth-child(odd) > :not(.is-current) { background: var(--wsb-ct-header, #F6F7F8) !important; }
+.wsb-ct--striped .wsb-ct__table tbody > tr > * { border-bottom-color: transparent !important; }
+.wsb-ct--amazon .wsb-ct__btn { border-radius: 999px; }
+
+@media (max-width: 640px) {
+    .wsb-ct .wsb-ct__title { font-size: 18px; }
+    .wsb-ct .wsb-ct__table { min-width: calc(92px + var(--wsb-ct-n, 4) * 138px); }
+    .wsb-ct .wsb-ct__label { width: 92px; padding: 12px 8px 12px 12px; font-size: 12px; border-inline-end: 1px solid var(--wsb-ct-border, #E5E7EB) !important; }
+    .wsb-ct .wsb-ct__cell { padding: 12px 8px; }
+    .wsb-ct .wsb-ct__btn { padding-inline: 4px; font-size: 13px; }
+    .wsb-ct__off { margin: 4px 0 0; }
 }
-
-.wsb-ct__title {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--wsb-ct-text, #1E293B);
-    margin: 0;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--wsb-ct-border, #E2E8F0);
-}
-
-/* ── Scroll Wrapper ── */
-.wsb-ct__scroll {
-    position: relative; /* keeps screen-reader texts inside the scroll area */
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-}
-
-/* ── Table ── */
-.wsb-ct__table {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 480px;
-    font-size: 13px;
-}
-
-/* ── Label Cell ── */
-.wsb-ct__label {
-    background: var(--wsb-ct-header, #F8FAFC);
-    color: var(--wsb-ct-text, #1E293B);
-    font-weight: 600;
-    font-size: 13px;
-    text-align: left;
-    padding: 10px 16px;
-    border-bottom: 1px solid var(--wsb-ct-border, #E2E8F0);
-    border-right: 1px solid var(--wsb-ct-border, #E2E8F0);
-    white-space: nowrap;
-    min-width: 90px;
-}
-
-/* ── Data Cell ── */
-.wsb-ct__cell {
-    padding: 10px 16px;
-    text-align: center;
-    color: var(--wsb-ct-text, #1E293B);
-    border-bottom: 1px solid var(--wsb-ct-border, #E2E8F0);
-    vertical-align: middle;
-}
-
-/* ── Highlight (current product column) ── */
-.wsb-ct__cell--hl {
-    background: var(--wsb-ct-hl-bg, #EEF2FF);
-    border-left: 2px solid var(--wsb-ct-hl-border, #6366F1);
-    border-right: 2px solid var(--wsb-ct-hl-border, #6366F1);
-}
-
-.wsb-ct__cell--hl-top {
-    border-top: 2px solid var(--wsb-ct-hl-border, #6366F1);
-}
-
-.wsb-ct__cell--hl-bottom {
-    border-bottom: 2px solid var(--wsb-ct-hl-border, #6366F1);
-}
-
-/* ── Image ── */
-.wsb-ct__cell--img { padding: 16px; }
-
-/* Same box for every image. Themes, image plugins and WooCommerce's own
-   placeholder put width/height on images (even inline), so these win. */
-.wsb-ct img.wsb-ct__img {
-    width: var(--wsb-ct-img-w, 120px) !important;
-    max-width: none !important; /* a narrow column must not shrink one image */
-    height: auto !important;
-    aspect-ratio: var(--wsb-ct-img-ratio, 3/4) !important;
-    object-fit: var(--wsb-ct-img-fit, cover) !important;
-    object-position: center top;
-    display: block;
-    margin: 0 auto;
-    border-radius: 6px;
-    background: #fff;
-}
-
-/* ── Product link ── */
-.wsb-ct__link {
-    color: var(--wsb-ct-text, #1E293B);
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 13px;
-}
-
-.wsb-ct__link:hover {
-    text-decoration: underline;
-    color: var(--wsb-ct-hl-border, #6366F1);
-}
-
-/* ── Current badge ── */
-.wsb-ct__badge {
-    display: block;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--wsb-ct-hl-border, #6366F1);
-    margin-top: 4px;
-}
-
-/* ── Price ── */
-.wsb-ct__cell--price {
-    font-weight: 700;
-    font-size: 14px;
-}
-
-/* ── Rating ── */
-.wsb-ct__rc {
-    font-weight: 400;
-    opacity: .7;
-    font-size: 11px;
-}
-
-/* ── Buttons ── */
-.wsb-ct__btn {
-    display: inline-block;
-    padding: 8px 16px;
-    background: var(--wsb-ct-btn-bg, #6366F1);
-    color: var(--wsb-ct-btn-text, #fff);
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: opacity .2s;
-    white-space: nowrap;
-}
-
-.wsb-ct__btn:hover { opacity: .9; }
-
-.wsb-ct__btn--outline {
-    background: transparent;
-    color: var(--wsb-ct-btn-bg, #6366F1);
-    border: 1px solid var(--wsb-ct-btn-bg, #6366F1);
-}
-
-.wsb-ct__btn--outline:hover {
-    background: var(--wsb-ct-btn-bg, #6366F1);
-    color: var(--wsb-ct-btn-text, #fff);
-    opacity: 1;
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: default
-   ═══════════════════════════════════════ */
-/* Base styles above */
-
-
-/* ═══════════════════════════════════════
-   STYLE: minimal
-   No outer border, clean
-   ═══════════════════════════════════════ */
-.wsb-ct--minimal {
-    border: none;
-    border-radius: 0;
-}
-
-.wsb-ct--minimal .wsb-ct__title {
-    padding-left: 0;
-    border-bottom: 2px solid var(--wsb-ct-border, #E2E8F0);
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: striped
-   Alternating row colors
-   ═══════════════════════════════════════ */
-.wsb-ct--striped .wsb-ct__table tr:nth-child(even) .wsb-ct__cell {
-    background: #F9FAFB;
-}
-
-.wsb-ct--striped .wsb-ct__table tr:nth-child(even) .wsb-ct__cell--hl {
-    background: var(--wsb-ct-hl-bg, #EEF2FF);
-}
-
-
-/* ═══════════════════════════════════════
-   Responsive
-   ═══════════════════════════════════════ */
-@media (max-width: 768px) {
-    .wsb-ct__title {
-        font-size: 16px;
-        padding: 12px 16px;
-    }
-
-    .wsb-ct img.wsb-ct__img {
-        width: min(var(--wsb-ct-img-w, 120px), 90px) !important;
-    }
-
-    .wsb-ct__label,
-    .wsb-ct__cell {
-        padding: 8px 10px;
-        font-size: 12px;
-    }
-
-    .wsb-ct__btn {
-        padding: 6px 12px;
-        font-size: 12px;
-    }
-}
-
-
-/* ═══════════════════════════════════════════════════════
-   PLATFORM: Amazon
-   ═══════════════════════════════════════════════════════
-   "Compare with similar items" style:
-   - Yellow highlight on current product column
-   - Amazon gold buttons (pill)
-   - Teal product name links (#007185)
-   - Orange star rating
-   - Alternating row backgrounds
-   - Clean border style
-   ═══════════════════════════════════════════════════════ */
-.wsb-ct--amazon {
-    --wsb-ct-bg: #FFFFFF;
-    --wsb-ct-border: #E3E6E6;
-    --wsb-ct-text: #0F1111;
-    --wsb-ct-header: #F0F2F2;
-    --wsb-ct-hl-bg: #FEF9E7;
-    --wsb-ct-hl-border: #FFC107;
-    --wsb-ct-btn-bg: #FFD814;
-    --wsb-ct-btn-text: #0F1111;
-    border: 1px solid #D5D9D9;
-    border-radius: 4px;
-}
-
-.wsb-ct--amazon .wsb-ct__title {
-    font-size: 21px;
-    font-weight: 700;
-    color: #0F1111;
-    border-bottom: 1px solid #E3E6E6;
-}
-
-/* Amazon: teal product links */
-.wsb-ct--amazon .wsb-ct__link {
-    color: #007185;
-    font-weight: 400;
-    font-size: 13px;
-}
-
-.wsb-ct--amazon .wsb-ct__link:hover {
-    color: #C7511F;
-    text-decoration: underline;
-}
-
-/* Amazon: "This item" badge in bold dark */
-.wsb-ct--amazon .wsb-ct__badge {
-    color: #0F1111;
-    font-weight: 700;
-    font-size: 12px;
-}
-
-/* Amazon: alternating rows */
-.wsb-ct--amazon .wsb-ct__table tbody tr:nth-child(even) .wsb-ct__cell {
-    background: #F7FAFA;
-}
-.wsb-ct--amazon .wsb-ct__table tbody tr:nth-child(even) .wsb-ct__cell--hl {
-    background: var(--wsb-ct-hl-bg);
-}
-
-/* Amazon: pill buttons */
-.wsb-ct--amazon .wsb-ct__btn {
-    background: #FFD814;
-    color: #0F1111;
-    border: 1px solid #FCD200;
-    border-radius: 20px;
-    font-weight: 400;
-    font-size: 13px;
-    padding: 6px 16px;
-}
-
-.wsb-ct--amazon .wsb-ct__btn:hover {
-    background: #F7CA00;
-    opacity: 1;
-}
-
-.wsb-ct--amazon .wsb-ct__btn--outline {
-    background: #fff;
-    color: #0F1111;
-    border: 1px solid #D5D9D9;
-    border-radius: 20px;
-}
-
-.wsb-ct--amazon .wsb-ct__btn--outline:hover {
-    background: #F7FAFA;
-    color: #0F1111;
-}
-
-/* Amazon: price styling */
-.wsb-ct--amazon .wsb-ct__cell--price {
-    font-size: 15px;
-    font-weight: 400;
-    color: #0F1111;
-}
-
-/* Amazon: header cells */
-.wsb-ct--amazon .wsb-ct__label {
-    background: #F0F2F2;
-    font-size: 13px;
-    color: #565959;
-    font-weight: 600;
-}
-
-
-/* ═══════════════════════════════════════════════════════
-   PLATFORM: MercadoLibre
-   ═══════════════════════════════════════════════════════
-   - Blue highlight border on current product (#3483FA)
-   - Blue product links
-   - Blue CTA buttons (rectangular, 6px radius)
-   - Clean white, no alternating rows
-   - "Este producto" badge in blue
-   ═══════════════════════════════════════════════════════ */
-.wsb-ct--mercadolibre {
-    --wsb-ct-bg: #FFFFFF;
-    --wsb-ct-border: #EEEEEE;
-    --wsb-ct-text: #333333;
-    --wsb-ct-header: #F5F5F5;
-    --wsb-ct-hl-bg: #F0F7FF;
-    --wsb-ct-hl-border: #3483FA;
-    --wsb-ct-btn-bg: #3483FA;
-    --wsb-ct-btn-text: #FFFFFF;
-    border: 1px solid #EEEEEE;
-    border-radius: 6px;
-}
-
-.wsb-ct--mercadolibre .wsb-ct__title {
-    font-size: 20px;
-    font-weight: 600;
-    color: #333;
-}
-
-/* ML: blue product links */
-.wsb-ct--mercadolibre .wsb-ct__link {
-    color: #3483FA;
-    font-weight: 400;
-    font-size: 14px;
-}
-
-.wsb-ct--mercadolibre .wsb-ct__link:hover {
-    color: #2968C8;
-}
-
-/* ML: blue badge */
-.wsb-ct--mercadolibre .wsb-ct__badge {
-    color: #3483FA;
-    font-weight: 600;
-}
-
-/* ML: price large, thin */
-.wsb-ct--mercadolibre .wsb-ct__cell--price {
-    font-size: 18px;
-    font-weight: 400;
-    color: #333;
-}
-
-/* ML: blue rectangular buttons */
-.wsb-ct--mercadolibre .wsb-ct__btn {
-    background: #3483FA;
-    color: #fff;
-    border-radius: 6px;
-    font-weight: 600;
-    font-size: 14px;
-    padding: 10px 20px;
-}
-
-.wsb-ct--mercadolibre .wsb-ct__btn:hover {
-    background: #2968C8;
-    opacity: 1;
-}
-
-.wsb-ct--mercadolibre .wsb-ct__btn--outline {
-    background: rgba(52,131,250,0.1);
-    color: #3483FA;
-    border: none;
-    border-radius: 6px;
-    font-size: 14px;
-}
-
-.wsb-ct--mercadolibre .wsb-ct__btn--outline:hover {
-    background: rgba(52,131,250,0.15);
-    color: #3483FA;
-}
-
-/* ML: header cells */
-.wsb-ct--mercadolibre .wsb-ct__label {
-    background: #F5F5F5;
-    color: #666;
-    font-weight: 400;
-    font-size: 14px;
-}
-
-/* ── Column headers (image + name per product) ── */
-.wsb-ct__cell--head { padding: 16px; font-weight: 400; vertical-align: top; text-align: center; }
-.wsb-ct__cell--head .wsb-ct__img { margin: 0 auto 8px; }
-.wsb-ct__cell--head .wsb-ct__link { display: block; }
-.wsb-ct__imglink { display: block; }
-
-/* WooCommerce adds its own classes to the AJAX button: keep our look. */
-.wsb-ct .wsb-ct__btn.button { margin: 0; line-height: 1.3; }
-.wsb-ct .wsb-ct__btn.loading { opacity: .7; }
-.wsb-ct .added_to_cart { display: block; margin-top: 6px; font-size: 12px; }
-
-.wsb-ct__scroll:focus-visible { outline: 2px solid var(--wsb-ct-hl-border, #6366F1); outline-offset: 2px; }
-.wsb-ct .screen-reader-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

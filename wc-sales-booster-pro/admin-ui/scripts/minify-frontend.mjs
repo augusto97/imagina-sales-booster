@@ -14,7 +14,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const modules = join(root, 'includes', 'modules');
 const files = readdirSync(modules)
   .flatMap((m) => [join(modules, m, 'frontend.css'), join(modules, m, 'frontend.js')])
-  .concat(join(root, 'assets', 'frontend', 'js', 'core.js'))
+  .concat(
+    join(root, 'assets', 'frontend', 'js', 'core.js'),
+    join(root, 'assets', 'frontend', 'js', 'picker.js'),
+    join(root, 'assets', 'frontend', 'css', 'ui.css'),
+  )
   .filter(existsSync);
 
 let before = 0;

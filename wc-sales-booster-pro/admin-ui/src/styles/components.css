@@ -504,7 +504,7 @@
 }
 
 @media (max-width: 1240px) {
-  .wsb-admin .wsb-config-split { grid-template-columns: 1fr; }
+  .wsb-admin .wsb-config-split { grid-template-columns: minmax(0, 1fr); }
   .wsb-admin .wsb-preview { position: static; }
   /* Stacked: see the block first, then its settings. */
   .wsb-admin .wsb-config-split > .wsb-config-preview { order: -1; }

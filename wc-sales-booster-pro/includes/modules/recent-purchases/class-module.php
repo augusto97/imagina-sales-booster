@@ -31,6 +31,10 @@ class WSB_Module_Recent_Purchases {
             'show_image'        => true,
             'show_time'         => true,
             'show_close'        => true,
+            'link_product'      => true,
+            'show_verified'     => true,
+            'verified_text'     => __( 'Verified purchase', 'wsb-pro' ),
+            'show_mobile'       => true,
             'initial_delay'     => 3,
             // Real orders only by default: simulated purchases shown as real
             // are deceptive advertising (EU UCPD, FTC). Demo is opt-in.
@@ -59,13 +63,13 @@ class WSB_Module_Recent_Purchases {
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'bg_color'      => '#FFFFFF',
-            'text_color'    => '#374151',
-            'accent_color'  => '#10B981',
+            'text_color'    => '#111827',
+            'accent_color'  => '#0B7A4B',
             'border_color'  => '#E5E7EB',
             'shadow'        => 'medium',
-            'border_radius' => '10',
-            'font_size'     => '13',
-            'max_width'     => '340',
+            'border_radius' => WSB_UI::radius(),
+            'font_size'     => '14',
+            'max_width'     => '360',
         ) );
 
         // Get purchases: real orders, demo data, or auto (real first, demo fallback).
@@ -85,27 +89,18 @@ class WSB_Module_Recent_Purchases {
         // Shadow map.
         $shadow_map = array(
             'none'   => 'none',
-            'small'  => '0 2px 8px rgba(0,0,0,0.1)',
-            'medium' => '0 4px 16px rgba(0,0,0,0.12)',
-            'large'  => '0 8px 30px rgba(0,0,0,0.18)',
+            'small'  => '0 1px 2px rgba(17,24,39,.06),0 4px 12px -4px rgba(17,24,39,.14)',
+            'medium' => '0 1px 2px rgba(17,24,39,.05),0 12px 32px -8px rgba(17,24,39,.2)',
+            'large'  => '0 2px 4px rgba(17,24,39,.06),0 24px 56px -12px rgba(17,24,39,.34)',
         );
         $shadow = $shadow_map[ $d['shadow'] ] ?? $shadow_map['medium'];
 
         // Position map → CSS classes.
-        $pos = sanitize_html_class( $s['popup_position'] );
+        $pos = in_array( $s['popup_position'], array( 'bottom-left', 'bottom-right', 'top-left', 'top-right' ), true ) ? $s['popup_position'] : 'bottom-left';
 
         // Build CSS vars.
-        $css = sprintf(
-            '--wsb-rp-bg:%s;--wsb-rp-text:%s;--wsb-rp-accent:%s;--wsb-rp-border:%s;--wsb-rp-shadow:%s;--wsb-rp-radius:%spx;--wsb-rp-font:%spx;--wsb-rp-max-w:%spx;',
-            esc_attr( $d['bg_color'] ),
-            esc_attr( $d['text_color'] ),
-            esc_attr( $d['accent_color'] ),
-            esc_attr( $d['border_color'] ),
-            esc_attr( $shadow ),
-            absint( $d['border_radius'] ),
-            absint( $d['font_size'] ),
-            absint( $d['max_width'] )
-        );
+        $css = WSB_UI::vars( 'wsb-rp', array( 'bg' => $d['bg_color'], 'text' => $d['text_color'], 'accent' => $d['accent_color'], 'border' => $d['border_color'] ) )
+            . sprintf( '--wsb-rp-shadow:%s;--wsb-rp-radius:%dpx;--wsb-rp-font:%dpx;--wsb-rp-max-w:%dpx;', $shadow, absint( $d['border_radius'] ), absint( $d['font_size'] ) ?: 14, absint( $d['max_width'] ) ?: 360 );
 
         $container_data = wp_json_encode( array(
             'purchases'        => $purchases,
@@ -116,6 +111,8 @@ class WSB_Module_Recent_Purchases {
             'showImage'        => (bool) $s['show_image'],
             'showTime'         => (bool) $s['show_time'],
             'showClose'        => (bool) $s['show_close'],
+            'linkProduct'      => (bool) $s['link_product'],
+            'showMobile'       => (bool) $s['show_mobile'],
             'messageTemplate'  => $s['message_template'],
             'messageNoCity'    => $s['message_no_city'],
             'now'              => time(),
@@ -140,14 +137,19 @@ class WSB_Module_Recent_Purchases {
              aria-live="polite"
              aria-label="<?php esc_attr_e( 'Recent purchase notifications', 'wsb-pro' ); ?>">
             <div class="wsb-recent-purchases__notification">
-                <button class="wsb-recent-purchases__close" type="button" aria-label="<?php esc_attr_e( 'Close', 'wsb-pro' ); ?>">&times;</button>
                 <div class="wsb-recent-purchases__image">
-                    <img src="" alt="" class="wsb-recent-purchases__thumb" width="60" height="60" loading="lazy" />
+                    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" class="wsb-recent-purchases__thumb" width="60" height="60" />
                 </div>
                 <div class="wsb-recent-purchases__content">
                     <p class="wsb-recent-purchases__text"></p>
-                    <span class="wsb-recent-purchases__time"></span>
+                    <p class="wsb-recent-purchases__meta">
+                        <span class="wsb-recent-purchases__time"></span>
+                        <?php if ( $s['show_verified'] && '' !== trim( (string) $s['verified_text'] ) ) : // Hidden by the script on simulated entries. ?>
+                        <span class="wsb-recent-purchases__verified" data-wsb-rp-verified><?php echo WSB_UI::icon( 'verified', '', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo esc_html( $s['verified_text'] ); ?></span>
+                        <?php endif; ?>
+                    </p>
                 </div>
+                <button class="wsb-recent-purchases__close" type="button" aria-label="<?php esc_attr_e( 'Close', 'wsb-pro' ); ?>"><?php echo WSB_UI::icon( 'close', '', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
             </div>
         </div>
         <?php
@@ -173,7 +175,7 @@ class WSB_Module_Recent_Purchases {
         $scope     = 'all_store' === $s['product_filter'] || ! in_array( $s['product_filter'], array( 'current_product', 'current_category' ), true )
             ? 'all'
             : $product->get_id();
-        $cache_key = 'rp_' . md5( wp_json_encode( array( $scope, $s['product_filter'], absint( $s['time_window'] ), (bool) $s['anonymize'] ) ) );
+        $cache_key = 'rp_' . md5( wp_json_encode( array( 2, $scope, $s['product_filter'], absint( $s['time_window'] ), (bool) $s['anonymize'] ) ) );
         $cached    = get_transient( 'wsb_' . $cache_key );
         if ( false === $cached ) {
             $cached = $this->query_recent_purchases( $product, $s );
@@ -264,7 +266,7 @@ class WSB_Module_Recent_Purchases {
 
             $name = trim( (string) $order->get_billing_first_name() );
             if ( $anonymize || '' === $name ) {
-                $name = '' !== $name ? mb_substr( $name, 0, 1 ) . '***' : __( 'Someone', 'wsb-pro' );
+                $name = '' !== $name ? self::initial( $name ) : __( 'Someone', 'wsb-pro' );
             }
             $img_id = $p->get_image_id();
 
@@ -272,6 +274,9 @@ class WSB_Module_Recent_Purchases {
                 'name'         => $name,
                 'city'         => trim( (string) $order->get_billing_city() ),
                 'product_name' => $p->get_name(),
+                'pid'          => $p->get_id(),
+                'url'          => $p->is_visible() ? $p->get_permalink() : '',
+                'real'         => 1,
                 'ts'           => $order->get_date_created()->getTimestamp(),
                 'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
             );
@@ -289,15 +294,9 @@ class WSB_Module_Recent_Purchases {
         return true;
     }
 
-    private function time_ago( int $ts ): string {
-        $diff = time() - $ts;
-        if ( $diff < 60 ) return sprintf( _n( '%d second ago', '%d seconds ago', $diff, 'wsb-pro' ), $diff );
-        $min = (int) floor( $diff / 60 );
-        if ( $min < 60 ) return sprintf( _n( '%d minute ago', '%d minutes ago', $min, 'wsb-pro' ), $min );
-        $hr = (int) floor( $diff / 3600 );
-        if ( $hr < 24 ) return sprintf( _n( '%d hour ago', '%d hours ago', $hr, 'wsb-pro' ), $hr );
-        $d = (int) floor( $diff / 86400 );
-        return sprintf( _n( '%d day ago', '%d days ago', $d, 'wsb-pro' ), $d );
+    /** "Laura" → "L." */
+    private static function initial( string $name ): string {
+        return mb_strtoupper( mb_substr( $name, 0, 1 ) ) . '.';
     }
 
     /**
@@ -356,7 +355,7 @@ class WSB_Module_Recent_Purchases {
             $p    = $products[ $i % count( $products ) ];
 
             if ( $anonymize ) {
-                $name = mb_substr( $name, 0, 1 ) . '***';
+                $name = self::initial( $name );
             }
 
             $img_id = $p->get_image_id();
@@ -366,6 +365,8 @@ class WSB_Module_Recent_Purchases {
                 'name'         => $name,
                 'city'         => $city,
                 'product_name' => $p->get_name(),
+                'pid'          => $p->get_id(),
+                'url'          => $p->get_permalink(),
                 'seconds_ago'  => $time,
                 'ts'           => time() - $time,
                 'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),

@@ -13,13 +13,31 @@
         return native && native.classList.contains('wsb-sw-native') ? native.querySelector('select') : null;
     }
 
+    /* "Colour: Blue", next to the name of the attribute. */
+    function name(group, text) {
+        if (!group.hasAttribute('data-wsb-sw-named')) return;
+        if (!group._name) {
+            var row = group.closest('tr');
+            var label = row ? row.querySelector('label') : (group.previousElementSibling && group.previousElementSibling.querySelector('label'));
+            if (!label) return;
+            group._name = document.createElement('span');
+            group._name.className = 'wsb-sw__name';
+            group._name.setAttribute('aria-hidden', 'true');
+            label.insertAdjacentElement('afterend', group._name);
+        }
+        group._name.textContent = text;
+    }
+
     function sync(group) {
         var sel = selectOf(group);
-        if (!sel) return;
+        if (!sel) { // admin preview
+            var on = group.querySelector('.wsb-sw__opt--on');
+            if (on) name(group, on.getAttribute('data-n'));
+            return;
+        }
         var free = {};
         [].forEach.call(sel.options, function (o) { if (o.value && !o.disabled) free[o.value] = o.text; });
-        var name = group.querySelector('[data-wsb-sw-name]');
-        if (name) name.textContent = sel.value ? (free[sel.value] || '') : '';
+        name(group, sel.value ? (free[sel.value] || '') : '');
         group.querySelectorAll('[data-wsb-sw]').forEach(function (b) {
             var v = b.getAttribute('data-wsb-sw');
             var on = sel.value === v;
@@ -47,6 +65,7 @@
             if (!sel) {
                 // Admin preview: no form behind.
                 group.querySelectorAll('[data-wsb-sw]').forEach(function (x) { x.classList.toggle('wsb-sw__opt--on', x === b); });
+                name(group, b.getAttribute('data-n'));
                 return;
             }
             var v = b.getAttribute('data-wsb-sw');

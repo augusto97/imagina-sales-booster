@@ -12,31 +12,28 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Module_Urgency_Escalator {
 
-    /** SVG icon paths. */
-    private static $icons = array(
-        'info'    => '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>',
-        'warning' => '<path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>',
-        'fire'    => '<path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/>',
-    );
-
     /** Settings with their defaults (shared by render() and has_content()). */
     public function settings( array $config ): array {
         return wp_parse_args( $config['settings'] ?? array(), array(
             'source'          => 'sale_end',
             'custom_end_date' => '',
-            'level_1_message' => __( 'Sale ending soon', 'wsb-pro' ),
-            'level_2_message' => __( 'Sale ends in {days_text}!', 'wsb-pro' ),
-            'level_3_message' => __( 'Last day! Sale ends today!', 'wsb-pro' ),
-            'level_4_message' => __( 'Only {hours} hours left!', 'wsb-pro' ),
-            'level_5_message' => __( 'Last minutes! Act NOW!', 'wsb-pro' ),
+            'level_1_message' => __( 'This offer ends in {days_text}', 'wsb-pro' ),
+            'level_2_message' => __( 'Only {days_text} left on this offer', 'wsb-pro' ),
+            'level_3_message' => __( 'Last day of this offer', 'wsb-pro' ),
+            'level_4_message' => __( 'Only {hours_text} left on this offer', 'wsb-pro' ),
+            'level_5_message' => __( 'Only {minutes_text} left on this offer', 'wsb-pro' ),
             'size'            => 'medium',
             'show_icon'       => true,
             'expired_action'  => 'hide',
             'expired_message' => __( 'This offer has ended.', 'wsb-pro' ),
             'width'           => 'auto',
             'alignment'       => 'left',
-            'margin_top'      => 8,
-            'margin_bottom'   => 8,
+            'icon_normal'     => 'clock',
+            'icon_warning'    => 'timer',
+            'icon_urgent'     => 'fire',
+            'animation'       => true,
+            'margin_top'      => 12,
+            'margin_bottom'   => 12,
         ) );
     }
 
@@ -50,21 +47,29 @@ class WSB_Module_Urgency_Escalator {
         $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
+            'style'             => 'line',
             // Level colors (text/icon for each level).
-            'color_normal'      => '#6B7280',
-            'color_warning'     => '#92400E',
-            'color_urgent'      => '#991B1B',
-            // Backgrounds per level.
-            'bg_normal'         => '#F3F4F6',
-            'bg_warning'        => '#FFFBEB',
-            'bg_urgent'         => '#FEF2F2',
-            // Borders per level.
-            'border_normal'     => '#D1D5DB',
-            'border_warning'    => '#FDE68A',
-            'border_urgent'     => '#FECACA',
-            'border_radius'     => '6',
+            'color_normal'      => '#5B6270',
+            'color_warning'     => '#9A5B00',
+            'color_urgent'      => '#B42318',
+            // Backgrounds and borders per level (boxed styles).
+            'bg_normal'         => '#F6F7F8',
+            'bg_warning'        => '#FFF7E8',
+            'bg_urgent'         => '#FEF3F1',
+            'border_normal'     => '#E5E7EB',
+            'border_warning'    => '#F3DDB3',
+            'border_urgent'     => '#F6CFC9',
+            'border_radius'     => WSB_UI::radius(),
             'font_weight'       => '600',
         ) );
+
+        // A shop that had chosen its own backgrounds (before the one-line
+        // style existed) keeps its boxes.
+        if ( ! isset( $config['design']['style'] ) ) {
+            foreach ( array( 'bg_normal' => '#F3F4F6 #F6F7F8', 'bg_warning' => '#FFFBEB #FFF7E8', 'bg_urgent' => '#FEF2F2 #FEF3F1' ) as $k => $stock ) {
+                if ( false === strpos( $stock, strtoupper( (string) $d[ $k ] ) ) ) $d['style'] = 'soft';
+            }
+        }
 
         // Resolve end timestamp.
         $end_ts = $this->get_end_timestamp( $product, $s );
@@ -74,89 +79,81 @@ class WSB_Module_Urgency_Escalator {
 
         $remaining_secs = $end_ts - time();
 
-        // Texts saved before {days_text} existed read "1 days" on the last day.
-        for ( $i = 1; $i <= 5; $i++ ) {
-            $s[ "level_{$i}_message" ] = str_replace( array( '{days} days', '{days} días' ), '{days_text}', (string) $s[ "level_{$i}_message" ] );
-        }
-
-        // One entry per level (colours/icon/animation). Messages stay as
-        // templates: {days}, {hours} and {minutes} are filled with the live
-        // remaining time here and, as time passes, by the script.
-        $levels = array(
-            1 => array( 'message' => $s['level_1_message'], 'color' => $d['color_normal'], 'bg' => $d['bg_normal'], 'border' => $d['border_normal'], 'icon' => 'info', 'animation' => 'none' ),
-            2 => array( 'message' => $s['level_2_message'], 'color' => $d['color_warning'], 'bg' => $d['bg_warning'], 'border' => $d['border_warning'], 'icon' => 'warning', 'animation' => 'none' ),
-            3 => array( 'message' => $s['level_3_message'], 'color' => $d['color_urgent'], 'bg' => $d['bg_urgent'], 'border' => $d['border_urgent'], 'icon' => 'fire', 'animation' => 'none' ),
-            4 => array( 'message' => $s['level_4_message'], 'color' => $d['color_urgent'], 'bg' => $d['bg_urgent'], 'border' => $d['border_urgent'], 'icon' => 'fire', 'animation' => 'pulse' ),
-            5 => array( 'message' => $s['level_5_message'], 'color' => $d['color_urgent'], 'bg' => $d['bg_urgent'], 'border' => $d['border_urgent'], 'icon' => 'fire', 'animation' => 'shake' ),
+        // Texts saved before {days_text}, {hours_text} and {minutes_text}
+        // existed read "1 days", "1 hours", "1 minutes".
+        $plural = array(
+            '{days} days' => '{days_text}', '{days} días' => '{days_text}',
+            '{hours} hours' => '{hours_text}', '{hours} horas' => '{hours_text}',
+            '{minutes} minutes' => '{minutes_text}', '{minutes} minutos' => '{minutes_text}',
         );
+
+        // One entry per level (colours/icon/emphasis). Messages stay as
+        // templates: the placeholders are filled with the live remaining time
+        // here and, as time passes, by the script.
+        $levels = array();
+        foreach ( array( 1 => 'normal', 2 => 'warning', 3 => 'urgent', 4 => 'urgent', 5 => 'urgent' ) as $i => $tone ) {
+            $levels[ $i ] = array(
+                'message' => strtr( (string) $s[ "level_{$i}_message" ], $plural ),
+                'color'   => $d[ "color_{$tone}" ],
+                'bg'      => $d[ "bg_{$tone}" ],
+                'border'  => $d[ "border_{$tone}" ],
+                'icon'    => $s['show_icon'] ? self::icon( (string) $s[ "icon_{$tone}" ], $tone ) : '',
+            );
+        }
 
         if ( $remaining_secs <= 0 ) {
             if ( 'hide' === $s['expired_action'] ) {
                 return;
             }
-            $active = array(
-                'message'   => $s['expired_message'],
-                'color'     => $d['color_normal'],
-                'bg'        => $d['bg_normal'],
-                'border'    => $d['border_normal'],
-                'icon'      => 'info',
-                'animation' => 'none',
-            );
+            $level             = 0;
+            $active            = $levels[1];
+            $active['message'] = $s['expired_message'];
         } else {
-            $active            = $levels[ self::level_for( $remaining_secs ) ];
+            $level             = self::level_for( $remaining_secs );
+            $active            = $levels[ $level ];
             $active['message'] = self::fill( $active['message'], $remaining_secs );
         }
 
         // Variable products: each variation has its own sale end.
         $variation_ends = 'sale_end' === $s['source'] && $product->is_type( 'variable' ) ? $this->variation_sale_ends( $product ) : array();
 
-        $icon_svg  = self::$icons[ $active['icon'] ?? 'info' ] ?? self::$icons['info'];
-        $animation = $active['animation'] ?? 'none';
-
-        $size_class = 'wsb-urgency-escalator--size-' . sanitize_html_class( $s['size'] );
-        $anim_class = 'none' !== $animation ? 'wsb-urgency-escalator--' . sanitize_html_class( $animation ) : '';
-
-        // Width.
-        $width_css = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
-
-        // Alignment.
-        $align_map = array( 'left' => '', 'center' => 'margin-left:auto;margin-right:auto;', 'right' => 'margin-left:auto;' );
-        $align_css = $align_map[ $s['alignment'] ] ?? '';
-
-        $css = sprintf(
-            '--wsb-ue-bg:%s;--wsb-ue-text:%s;--wsb-ue-border:%s;--wsb-ue-icon:%s;border-radius:%spx;font-weight:%s;margin-top:%dpx;margin-bottom:%dpx;%s%s',
-            esc_attr( $active['bg'] ?? $d['bg_normal'] ),
-            esc_attr( $active['color'] ?? $d['color_normal'] ),
-            esc_attr( $active['border'] ?? $d['border_normal'] ),
-            esc_attr( $active['color'] ?? $d['color_normal'] ),
-            absint( $d['border_radius'] ),
-            esc_attr( $d['font_weight'] ),
-            absint( $s['margin_top'] ),
-            absint( $s['margin_bottom'] ),
-            $width_css,
-            $align_css
+        $style   = in_array( $d['style'], array( 'line', 'soft', 'accent' ), true ) ? $d['style'] : 'line';
+        $classes = array(
+            'wsb-urgency-escalator',
+            'wsb-urgency-escalator--' . $style,
+            'wsb-urgency-escalator--size-' . sanitize_html_class( $s['size'] ),
+            'wsb-urgency-escalator--align-' . sanitize_html_class( $s['alignment'] ),
         );
+        if ( $s['animation'] ) $classes[] = 'wsb-urgency-escalator--animated';
 
-        $levels_json = wp_json_encode( $levels );
+        $css = WSB_UI::vars( 'wsb-ue', array( 'bg' => $active['bg'], 'text' => $active['color'], 'border' => $active['border'] ) )
+            . sprintf(
+                '--wsb-ue-radius:%dpx;font-weight:%d;margin-top:%dpx;margin-bottom:%dpx;',
+                absint( $d['border_radius'] ), absint( $d['font_weight'] ) ?: 600, absint( $s['margin_top'] ), absint( $s['margin_bottom'] )
+            );
+        if ( 'full' === $s['width'] ) {
+            $css .= 'width:100%;';
+        } elseif ( preg_match( '/^\d{1,4}px$/', (string) $s['width'] ) ) {
+            $css .= 'width:' . $s['width'] . ';';
+        }
 
         ?>
-        <div class="wsb-urgency-escalator <?php echo esc_attr( $size_class . ' ' . $anim_class ); ?>"
+        <div class="wsb-urgency-escalator <?php echo esc_attr( implode( ' ', array_slice( $classes, 1 ) ) ); ?>"
              data-wsb-module="urgency_escalator"
+             data-level="<?php echo esc_attr( $level ); ?>"
              data-wsb-ue-end="<?php echo esc_attr( $end_ts ); ?>"
-             data-wsb-ue-levels="<?php echo esc_attr( $levels_json ); ?>"
+             data-wsb-ue-levels="<?php echo esc_attr( wp_json_encode( $levels ) ); ?>"
              <?php if ( $variation_ends ) : ?>data-wsb-ue-variation-ends="<?php echo esc_attr( wp_json_encode( $variation_ends ) ); ?>"<?php endif; ?>
              data-wsb-ue-days="<?php echo esc_attr( _n( '%d day', '%d days', 1, 'wsb-pro' ) . '|' . _n( '%d day', '%d days', 2, 'wsb-pro' ) ); ?>"
+             data-wsb-ue-hours="<?php echo esc_attr( __( '1 hour', 'wsb-pro' ) . '|' . __( '%d hours', 'wsb-pro' ) ); ?>"
+             data-wsb-ue-minutes="<?php echo esc_attr( __( '1 minute', 'wsb-pro' ) . '|' . __( '%d minutes', 'wsb-pro' ) ); ?>"
              data-wsb-ue-expired="<?php echo 'message' === $s['expired_action'] ? esc_attr( $s['expired_message'] ) : ''; ?>"
              style="<?php echo esc_attr( $css ); ?>"
              role="status"
              aria-live="polite">
 
             <?php if ( $s['show_icon'] ) : ?>
-            <span class="wsb-urgency-escalator__icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <?php echo $icon_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?>
-                </svg>
-            </span>
+            <span class="wsb-urgency-escalator__icon" aria-hidden="true" data-wsb-ue-icon><?php echo $active['icon']; // phpcs:ignore WordPress.Security.EscapeOutput -- built by WSB_UI::icon(). ?></span>
             <?php endif; ?>
 
             <span class="wsb-urgency-escalator__message" data-wsb-ue-message><?php echo esc_html( $active['message'] ); ?></span>
@@ -178,6 +175,11 @@ class WSB_Module_Urgency_Escalator {
         return 5;
     }
 
+    /** A level's icon; an unknown name falls back to that level's default. */
+    private static function icon( string $name, string $tone ): string {
+        return WSB_UI::icon( $name, '', 20 ) ?: WSB_UI::icon( array( 'normal' => 'clock', 'warning' => 'timer', 'urgent' => 'fire' )[ $tone ], '', 20 );
+    }
+
     /** "1 day" / "2 days". */
     private static function days_text( int $days ): string {
         /* translators: %d: number of days left */
@@ -185,21 +187,22 @@ class WSB_Module_Urgency_Escalator {
     }
 
     /**
-     * Fill {days_text} ("1 day", "2 days"), {days}, {hours}, {minutes} — whole units left (2 days 3 h → "2"),
-     * never below 1.
+     * Fill {days_text}, {hours_text}, {minutes_text} ("1 day", "2 days") and
+     * {days}, {hours}, {minutes} (just the number) — whole units left
+     * (2 days 3 h → "2"), never below 1.
      */
     public static function fill( string $template, int $remaining_secs ): string {
-        $days = max( 1, (int) floor( $remaining_secs / DAY_IN_SECONDS ) );
-        return str_replace(
-            array( '{days_text}', '{days}', '{hours}', '{minutes}' ),
-            array(
-                self::days_text( $days ),
-                (string) max( 1, (int) floor( $remaining_secs / DAY_IN_SECONDS ) ),
-                (string) max( 1, (int) floor( $remaining_secs / HOUR_IN_SECONDS ) ),
-                (string) max( 1, (int) floor( $remaining_secs / MINUTE_IN_SECONDS ) ),
-            ),
-            $template
-        );
+        $days    = max( 1, intdiv( $remaining_secs, DAY_IN_SECONDS ) );
+        $hours   = max( 1, intdiv( $remaining_secs, HOUR_IN_SECONDS ) );
+        $minutes = max( 1, intdiv( $remaining_secs, MINUTE_IN_SECONDS ) );
+        return strtr( $template, array(
+            '{days_text}'    => self::days_text( $days ),
+            '{hours_text}'   => 1 === $hours ? __( '1 hour', 'wsb-pro' ) : sprintf( __( '%d hours', 'wsb-pro' ), $hours ),
+            '{minutes_text}' => 1 === $minutes ? __( '1 minute', 'wsb-pro' ) : sprintf( __( '%d minutes', 'wsb-pro' ), $minutes ),
+            '{days}'         => (string) $days,
+            '{hours}'        => (string) $hours,
+            '{minutes}'      => (string) $minutes,
+        ) );
     }
 
     /**

@@ -2,7 +2,8 @@
 /**
  * Best Seller Badge Module
  *
- * Shows "#1 Best Seller in [Category]" badge like Amazon/MercadoLibre.
+ * Shows a small "#1 in [Category]" tag: next to the title, and on the
+ * picture in the shop, category and search pages.
  * Reads from $config['settings'] and $config['design'].
  *
  * @package WSB
@@ -25,7 +26,10 @@ class WSB_Module_Best_Seller_Badge {
             'fallback_category' => __( 'All Products', 'wsb-pro' ),
             'show_on_catalog'   => true,
             'show_on_single'    => true,
+            'link_category'     => false,
             'show_icon'         => true,
+            'icon'              => 'award',
+            'image_corner'      => 'top-left',
             'manual_ids'        => '',
             'min_sales'         => 1,
             'size'              => 'medium',
@@ -36,15 +40,18 @@ class WSB_Module_Best_Seller_Badge {
     public function render( $product, array $config ): void {
         $s = $this->settings( $config );
 
-        $d = wp_parse_args( $config['design'] ?? array(), array(
-            'style'         => 'amazon',
-            'bg_color'      => '#E67E22',
-            'text_color'    => '#FFFFFF',
-            'rank_bg'       => '#CC6A10',
+        $design = (array) ( $config['design'] ?? array() );
+        $d      = wp_parse_args( $design, array(
+            'style'         => 'tag',
+            'bg_color'      => '#FFFFFF',
+            'text_color'    => '#111827',
+            'icon_color'    => '#B45309',
+            'rank_bg'       => 'transparent',
             'font_size'     => '12',
-            'border_radius' => '4',
+            'border_radius' => 6,
             'padding'       => '5px 10px',
         ) );
+        $style  = in_array( $d['style'], array( 'tag', 'pill', 'ribbon', 'banner', 'minimal', 'amazon', 'temu', 'aliexpress', 'mercadolibre' ), true ) ? $d['style'] : 'tag';
 
         $rank_data = $this->get_rank( $product->get_id(), $s );
         if ( ! $rank_data ) {
@@ -59,50 +66,81 @@ class WSB_Module_Best_Seller_Badge {
 
         if ( null === $rank ) {
             // Manually selected: generic label only.
-            $badge_label = $s['badge_text'];
+            $tpl = $s['badge_text'];
         } elseif ( $s['show_rank'] && $s['show_category'] && ! empty( $cat_name ) ) {
-            // Full: "#1 in Television"
-            $badge_label = str_replace(
-                array( '{rank}', '{category}' ),
-                array( $rank, $cat_name ),
-                $s['rank_category_text']
-            );
+            $tpl = $s['rank_category_text']; // "#1 in Television"
         } elseif ( $s['show_rank'] ) {
-            // Rank only: "#1 Best Seller"
-            $badge_label = str_replace( '{rank}', $rank, $s['rank_only_text'] );
+            $tpl = $s['rank_only_text']; // "#1 Best Seller"
         } else {
-            // Generic: "Best Seller"
-            $badge_label = $s['badge_text'];
+            $tpl = $s['badge_text']; // "Best Seller"
         }
 
-        $style_class = 'wsb-bsb--' . sanitize_html_class( $d['style'] );
-        $size_class  = 'wsb-bsb--size-' . sanitize_html_class( $s['size'] );
+        // The number with its sign ("#1", "N.º 1") is one piece: it can have
+        // its own background and never breaks across lines.
+        $label = (string) preg_replace_callback( '/((?:#|n(?:\.?\s?[º°]|[º°]|\.))\s*)?\{rank\}/iu', static function ( $m ) use ( $rank ) {
+            return '<span class="wsb-bsb__rank">' . ( $m[1] ?? '' ) . (int) $rank . '</span>';
+        }, esc_html( $tpl ) );
+        $label = str_replace( '{category}', '<span class="wsb-bsb__cat">' . esc_html( $cat_name ) . '</span>', $label );
 
-        // Width.
-        $width_css = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
+        // Solid shapes start from the store's colour; the marketplace looks
+        // keep theirs (in the stylesheet).
+        $market = in_array( $style, array( 'amazon', 'temu', 'aliexpress', 'mercadolibre' ), true );
+        $solid  = in_array( $style, array( 'ribbon', 'banner' ), true );
+        if ( $solid && ! isset( $design['bg_color'] ) ) {
+            $d['bg_color'] = WSB_UI::accent();
+        }
+        if ( $solid && ! isset( $design['text_color'] ) ) {
+            $d['text_color'] = WSB_UI::on( sanitize_hex_color( $d['bg_color'] ) ?: '#111827' );
+        }
+        // On a dark background the default amber would not read.
+        if ( ! isset( $design['icon_color'] ) && '#FFFFFF' === WSB_UI::on( sanitize_hex_color( $d['bg_color'] ) ?: '#FFFFFF' ) ) {
+            $d['icon_color'] = $d['text_color'];
+        }
+        // Outline: earlier versions drew it with the main colour.
+        if ( 'minimal' === $style && isset( $design['bg_color'] ) && ! isset( $design['icon_color'] ) ) {
+            $d['text_color'] = $d['bg_color'];
+            $d['icon_color'] = $d['bg_color'];
+        }
 
-        $css = sprintf(
-            '--wsb-bsb-bg:%s;--wsb-bsb-text:%s;--wsb-bsb-rank-bg:%s;font-size:%spx;border-radius:%spx;padding:%s;%s',
-            esc_attr( $d['bg_color'] ),
-            esc_attr( $d['text_color'] ),
-            esc_attr( $d['rank_bg'] ),
-            absint( $d['font_size'] ),
-            absint( $d['border_radius'] ),
-            esc_attr( $d['padding'] ),
-            $width_css
+        $css = $market ? '' : WSB_UI::vars( 'wsb-bsb', array(
+            'bg'      => $d['bg_color'],
+            'text'    => $d['text_color'],
+            'icon'    => $d['icon_color'],
+        ) );
+        $css .= WSB_UI::vars( 'wsb-bsb', array( 'rank-bg' => $d['rank_bg'] ) );
+        $font = max( 9, absint( $d['font_size'] ) ?: 12 ) + ( array( 'small' => -1, 'large' => 2 )[ $s['size'] ] ?? 0 );
+        $pad  = trim( (string) $d['padding'] );
+        $css .= sprintf(
+            '--wsb-bsb-radius:%dpx;font-size:%dpx;padding:%s;',
+            absint( $d['border_radius'] ), $font, preg_match( '/^(\d+(\.\d+)?(px|em|rem)?\s*){1,4}$/', $pad ) ? $pad : '5px 10px'
         );
+        if ( 'full' === $s['width'] ) {
+            $css .= 'width:100%;';
+        } elseif ( preg_match( '/^\d+px$/', (string) $s['width'] ) ) {
+            $css .= 'max-width:' . $s['width'] . ';';
+        }
 
+        $icon   = $s['show_icon'] ? ( WSB_UI::icon( (string) $s['icon'] ) ?: WSB_UI::icon( 'award' ) ) : '';
+        $corner = in_array( $s['image_corner'], array( 'top-left', 'top-right', 'bottom-left', 'bottom-right' ), true ) ? $s['image_corner'] : 'top-left';
+        $class  = 'wsb-bsb wsb-bsb--' . $style . ( $market ? ' wsb-bsb--market' : '' ) . ' wsb-bsb--at-' . $corner
+            . ( in_array( $d['rank_bg'], array( '', 'transparent' ), true ) ? '' : ' wsb-bsb--chip' );
+
+        // A link inside a product card's own link would break it: page of the product only.
+        $url = '';
+        if ( $s['link_category'] && ! empty( $rank_data['term_id'] ) && ! doing_action( 'woocommerce_before_shop_loop_item_title' ) && is_product() && get_queried_object_id() === $product->get_id() ) {
+            $url = get_term_link( (int) $rank_data['term_id'], 'product_cat' );
+            $url = is_wp_error( $url ) ? '' : $url;
+        }
+        $tag = $url ? 'a' : 'div';
         ?>
-        <div class="wsb-bsb <?php echo esc_attr( $style_class . ' ' . $size_class ); ?>"
+        <<?php echo $tag; ?> class="<?php echo esc_attr( $class ); ?>"<?php echo $url ? ' href="' . esc_url( $url ) . '"' : ''; ?>
              data-wsb-module="best_seller_badge"
              style="<?php echo esc_attr( $css ); ?>">
-            <?php if ( $s['show_icon'] ) : ?>
-            <span class="wsb-bsb__icon" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-            </span>
+            <?php if ( $icon ) : ?>
+            <span class="wsb-bsb__icon" aria-hidden="true"><?php echo $icon; // phpcs:ignore WordPress.Security.EscapeOutput -- own SVG ?></span>
             <?php endif; ?>
-            <span class="wsb-bsb__text"><?php echo esc_html( $badge_label ); ?></span>
-        </div>
+            <span class="wsb-bsb__text"><?php echo $label; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above ?></span>
+        </<?php echo $tag; ?>>
         <?php
     }
 
@@ -172,7 +210,7 @@ class WSB_Module_Best_Seller_Badge {
                 if ( $rank ) {
                     $term = get_term( $cat_id, 'product_cat' );
                     $name = ( $term && ! is_wp_error( $term ) ) ? $term->name : '';
-                    return array( 'rank' => $rank, 'category' => $name );
+                    return array( 'rank' => $rank, 'category' => $name, 'term_id' => (int) $cat_id );
                 }
             }
         }

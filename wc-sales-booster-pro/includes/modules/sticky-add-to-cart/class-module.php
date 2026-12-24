@@ -18,6 +18,17 @@ class WSB_Module_Sticky_Add_To_Cart {
 
     const MODULE_ID = 'sticky_add_to_cart';
 
+    /** Looks inspired by the large marketplaces; the first two use the colours chosen. */
+    const PALETTES = array(
+        'default'      => array(),
+        'minimal'      => array(),
+        'dark'         => array( 'bg_color' => '#111827', 'text_color' => '#F9FAFB', 'price_color' => '#FFFFFF', 'border_color' => '#2B3444', 'button_bg' => '#FFFFFF', 'button_text' => '#111827' ),
+        'amazon'       => array( 'bg_color' => '#FFFFFF', 'text_color' => '#0F1111', 'price_color' => '#0F1111', 'border_color' => '#D5D9D9', 'button_bg' => '#FFD814', 'button_text' => '#0F1111', 'button_radius' => 24 ),
+        'temu'         => array( 'bg_color' => '#FFFFFF', 'text_color' => '#222222', 'price_color' => '#C2410C', 'border_color' => '#F0E6E3', 'button_bg' => '#C2410C', 'button_text' => '#FFFFFF', 'button_radius' => 24 ),
+        'aliexpress'   => array( 'bg_color' => '#FFFFFF', 'text_color' => '#191919', 'price_color' => '#C81E10', 'border_color' => '#E8E8E8', 'button_bg' => '#C81E10', 'button_text' => '#FFFFFF', 'button_radius' => 24 ),
+        'mercadolibre' => array( 'bg_color' => '#FFFFFF', 'text_color' => '#333333', 'price_color' => '#333333', 'border_color' => '#E6E6E6', 'button_bg' => '#2968C8', 'button_text' => '#FFFFFF', 'button_radius' => 6 ),
+    );
+
     /**
      * "Buy now" submits the real product form (so variations, quantity and
      * WooCommerce's validation all apply) with this flag; on success
@@ -46,7 +57,8 @@ class WSB_Module_Sticky_Add_To_Cart {
             'show_buy_now'      => false,
             'buy_now_url'       => 'checkout',
             'button_text'       => __( 'Add to Cart', 'wsb-pro' ),
-            'button_text_var'   => __( 'Select Options', 'wsb-pro' ),
+            'button_text_var'   => __( 'Add to Cart', 'wsb-pro' ),
+            'choose_text'       => __( 'Choose options', 'wsb-pro' ),
             'options_notice'    => __( 'Please choose the product options first.', 'wsb-pro' ),
             'buy_now_text'      => __( 'Buy Now', 'wsb-pro' ),
             'show_discount_badge' => false,
@@ -66,13 +78,14 @@ class WSB_Module_Sticky_Add_To_Cart {
             'bg_color'       => '#FFFFFF',
             'text_color'     => '#111827',
             'price_color'    => '#111827',
-            'button_bg'      => '#4F46E5',
-            'button_text'    => '#FFFFFF',
-            'button_hover'   => '#4338CA',
+            'button_bg'      => WSB_UI::accent(),
+            'button_text'    => WSB_UI::on_accent(),
             'border_color'   => '#E5E7EB',
             'shadow'         => 'medium',
-            'button_radius'  => '6',
+            'button_radius'  => WSB_UI::radius(),
         ) );
+        $style = array_key_exists( $d['style'], self::PALETTES ) ? $d['style'] : 'default';
+        $d     = array_merge( $d, self::PALETTES[ $style ] );
 
         // Nothing to buy: out of stock, not purchasable, or a variable product
         // without any available variation.
@@ -86,78 +99,32 @@ class WSB_Module_Sticky_Add_To_Cart {
         $price_html   = $product->get_price_html();
         $is_variable  = 'variable' === $product_type;
 
-        // Style-specific overrides.
-        $style = sanitize_html_class( $d['style'] );
-        $position = $s['position'];
-
-        // Amazon: top on desktop.
-        if ( 'amazon' === $style && 'bottom' === $position ) {
-            $position = 'top';
+        $position = 'top' === $s['position'] ? 'top' : 'bottom';
+        $classes  = array( 'wsb-satc', 'wsb-satc--' . $position, 'wsb-satc--' . $style );
+        foreach ( array( 'desktop', 'tablet', 'mobile' ) as $device ) {
+            if ( $s[ 'hide_' . $device ] ) $classes[] = 'wsb-satc--hide-' . $device;
         }
+        $shadows = array( 'none' => 'none', 'small' => '0 0 4px rgba(17,24,39,.08)', 'medium' => '0 0 24px rgba(17,24,39,.12)', 'large' => '0 0 44px rgba(17,24,39,.2)' );
+        $css     = WSB_UI::vars( 'wsb-satc', array(
+            'bg'       => $d['bg_color'],
+            'text'     => $d['text_color'],
+            'price'    => $d['price_color'],
+            'btn-bg'   => $d['button_bg'],
+            'btn-text' => $d['button_text'],
+            'border'   => $d['border_color'],
+        ) ) . '--wsb-satc-shadow:' . ( $shadows[ $d['shadow'] ] ?? $shadows['medium'] ) . ';--wsb-satc-radius:' . absint( $d['button_radius'] ) . 'px;';
 
-        // Classes.
-        $classes = array( 'wsb-satc', 'wsb-satc--' . sanitize_html_class( $position ), 'wsb-satc--' . $style );
-        if ( $s['hide_desktop'] )  $classes[] = 'wsb-satc--hide-desktop';
-        if ( $s['hide_tablet'] )   $classes[] = 'wsb-satc--hide-tablet';
-        if ( $s['hide_mobile'] )   $classes[] = 'wsb-satc--hide-mobile';
+        $image = $s['show_image'] && $product->get_image_id() ? (string) wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_gallery_thumbnail' ) : '';
+        $off   = $s['show_discount_badge'] ? WSB_Products::discount_percent( $product ) : 0;
+        $avg   = $s['show_rating'] && $product->get_review_count() > 0 ? (float) $product->get_average_rating() : 0;
 
-        // Shadow.
-        $shadow_map = array(
-            'none'   => 'none',
-            'small'  => '0 -1px 3px rgba(0,0,0,0.06)',
-            'medium' => '0 -2px 10px rgba(0,0,0,0.08)',
-            'large'  => '0 -4px 20px rgba(0,0,0,0.12)',
-        );
-        $shadow_val = $shadow_map[ $d['shadow'] ] ?? $shadow_map['medium'];
-        if ( 'top' === $position ) {
-            // Flip shadow direction for top position.
-            $shadow_val = str_replace( array( '-1px', '-2px', '-4px' ), array( '1px', '2px', '4px' ), $shadow_val );
-        }
-
-        // CSS vars.
-        $css = sprintf(
-            '--wsb-satc-bg:%s;--wsb-satc-text:%s;--wsb-satc-price:%s;--wsb-satc-btn-bg:%s;--wsb-satc-btn-text:%s;--wsb-satc-btn-hover:%s;--wsb-satc-border:%s;--wsb-satc-shadow:%s;--wsb-satc-btn-radius:%spx;',
-            esc_attr( $d['bg_color'] ),
-            esc_attr( $d['text_color'] ),
-            esc_attr( $d['price_color'] ),
-            esc_attr( $d['button_bg'] ),
-            esc_attr( $d['button_text'] ),
-            esc_attr( $d['button_hover'] ),
-            esc_attr( $d['border_color'] ),
-            esc_attr( $shadow_val ),
-            (int) $d['button_radius']
-        );
-
-        // Thumbnail.
-        $thumb_url = '';
-        if ( $s['show_image'] ) {
-            $img_id = $product->get_image_id();
-            if ( $img_id ) {
-                $src = wp_get_attachment_image_src( $img_id, 'woocommerce_gallery_thumbnail' );
-                $thumb_url = $src ? $src[0] : '';
-            }
-        }
-
-        // Rating.
-        $rating_html = '';
-        if ( $s['show_rating'] && $product->get_review_count() > 0 ) {
-            $avg = round( (float) $product->get_average_rating(), 1 );
-            $rating_html = '<span class="wsb-satc__rating">⭐ ' . esc_html( $avg ) . '</span>';
-        }
-
-        // Discount badge (Temu style).
-        $discount_html = '';
-        if ( $s['show_discount_badge'] ) {
-            $pct = WSB_Products::discount_percent( $product );
-            if ( $pct > 0 ) {
-                $discount_html = '<span class="wsb-satc__discount">-' . $pct . '%</span>';
-            }
-        }
-
-        // Shipping hint.
-        $shipping_html = '';
-        if ( $s['show_shipping_hint'] && ! empty( $s['shipping_hint_text'] ) ) {
-            $shipping_html = '<span class="wsb-satc__shipping">' . esc_html( $s['shipping_hint_text'] ) . '</span>';
+        // Colour and size as buttons, in a panel that opens over the bar. They
+        // drive the product form of the page and follow it.
+        $picker = '';
+        if ( $is_variable ) {
+            ob_start();
+            WSB_Picker::render( $product, array( 'form' => true, 'size' => 'medium' ) );
+            $picker = trim( (string) ob_get_clean() );
         }
 
         // Button text: external products keep their own label; grouped ones
@@ -171,7 +138,7 @@ class WSB_Module_Sticky_Add_To_Cart {
         $buy_dest  = 'cart' === $s['buy_now_url'] ? 'cart' : 'checkout';
 
         ?>
-        <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"
+        <div class="<?php echo esc_attr( implode( ' ', $classes ) . ( $show_buy ? ' wsb-satc--two' : '' ) ); ?>"
              data-wsb-module="sticky_add_to_cart"
              data-wsb-sticky-atc
              data-product-id="<?php echo esc_attr( $product_id ); ?>"
@@ -185,14 +152,19 @@ class WSB_Module_Sticky_Add_To_Cart {
              role="complementary"
              aria-label="<?php esc_attr_e( 'Quick add to cart', 'wsb-pro' ); ?>">
 
+            <?php if ( $picker ) : ?>
+            <div class="wsb-satc__panel" id="wsb-satc-panel" data-wsb-satc-panel hidden>
+                <div class="wsb-satc__panel-head">
+                    <span><?php echo esc_html( $s['choose_text'] ); ?></span>
+                    <button type="button" class="wsb-satc__close" data-wsb-satc-close aria-label="<?php esc_attr_e( 'Close', 'wsb-pro' ); ?>"><?php echo WSB_UI::icon( 'close', '', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+                </div>
+                <?php echo $picker; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in WSB_Picker::render(). ?>
+            </div>
+            <?php endif; ?>
+
             <div class="wsb-satc__inner">
-                <?php // LEFT SECTION: image + info ?>
-                <?php if ( $s['show_image'] && $thumb_url ) : ?>
-                    <div class="wsb-satc__thumb">
-                        <img src="<?php echo esc_url( $thumb_url ); ?>" data-wsb-satc-img
-                             alt="<?php echo esc_attr( $product_name ); ?>"
-                             width="44" height="44" loading="lazy" />
-                    </div>
+                <?php if ( $image ) : ?>
+                    <img class="wsb-satc__thumb" src="<?php echo esc_url( $image ); ?>" data-wsb-satc-img alt="" width="52" height="52" loading="lazy">
                 <?php endif; ?>
 
                 <div class="wsb-satc__info">
@@ -203,45 +175,23 @@ class WSB_Module_Sticky_Add_To_Cart {
                         <?php if ( $s['show_price'] ) : ?>
                             <span class="wsb-satc__price" data-wsb-satc-price><?php echo wp_kses_post( $price_html ); ?></span>
                         <?php endif; ?>
-                        <?php echo $discount_html; // phpcs:ignore ?>
-                        <?php echo $rating_html; // phpcs:ignore ?>
-                        <?php echo $shipping_html; // phpcs:ignore ?>
+                        <?php if ( $off > 0 ) : ?><span class="wsb-satc__discount">-<?php echo (int) $off; ?>%</span><?php endif; ?>
+                        <?php if ( $avg > 0 ) : ?>
+                            <?php /* translators: 1: average rating, 2: number of reviews */ ?>
+                            <span class="wsb-satc__rating" role="img" aria-label="<?php echo esc_attr( sprintf( __( 'Rated %1$s out of 5 (%2$s reviews)', 'wsb-pro' ), number_format_i18n( $avg, 1 ), number_format_i18n( $product->get_review_count() ) ) ); ?>"><?php echo WSB_Picker::stars( $avg ) . '<span aria-hidden="true">' . esc_html( number_format_i18n( $avg, 1 ) ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+                        <?php endif; ?>
+                        <?php if ( $s['show_shipping_hint'] && '' !== $s['shipping_hint_text'] ) : ?>
+                            <span class="wsb-satc__shipping"><?php echo WSB_UI::icon( 'truck', '', 15 ) . esc_html( $s['shipping_hint_text'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+                        <?php endif; ?>
                     </span>
                 </div>
 
-                <?php // MIDDLE SECTION: variations + qty ?>
-                <?php if ( $is_variable && $s['show_variations'] ) : ?>
-                    <div class="wsb-satc__vars">
-                        <?php
-                        foreach ( $product->get_variation_attributes() as $attr_name => $options ) :
-                            $label = wc_attribute_label( $attr_name, $product );
-                            $field = 'attribute_' . sanitize_title( $attr_name );
-                            $choices = array();
-                            if ( taxonomy_exists( $attr_name ) ) {
-                                // Global attribute: values are term slugs, shown by name,
-                                // in the order the product defines.
-                                foreach ( wc_get_product_terms( $product->get_id(), $attr_name, array( 'fields' => 'all' ) ) as $term ) {
-                                    if ( in_array( $term->slug, $options, true ) ) {
-                                        $choices[ $term->slug ] = $term->name;
-                                    }
-                                }
-                            } else {
-                                foreach ( $options as $opt ) {
-                                    $choices[ $opt ] = $opt;
-                                }
-                            }
-                            ?>
-                            <select class="wsb-satc__select"
-                                    data-wsb-satc-attribute="<?php echo esc_attr( sanitize_title( $attr_name ) ); ?>"
-                                    data-attribute_name="<?php echo esc_attr( $field ); ?>"
-                                    aria-label="<?php echo esc_attr( $label ); ?>">
-                                <option value=""><?php echo esc_html( $label ); ?></option>
-                                <?php foreach ( $choices as $value => $text ) : ?>
-                                    <option value="<?php echo esc_attr( $value ); ?>"><?php echo esc_html( $text ); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        <?php endforeach; ?>
-                    </div>
+                <?php if ( $picker && $s['show_variations'] ) : ?>
+                    <button type="button" class="wsb-satc__choice" data-wsb-satc-choice aria-expanded="false" aria-controls="wsb-satc-panel">
+                        <span class="wsb-satc__dot" data-wsb-satc-dot hidden></span>
+                        <span data-wsb-satc-chosen data-empty="<?php echo esc_attr( $s['choose_text'] ); ?>"><?php echo esc_html( $s['choose_text'] ); ?></span>
+                        <?php echo WSB_UI::icon( 'chevron', 'wsb-satc__chevron', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+                    </button>
                 <?php endif; ?>
 
                 <?php if ( $show_qty ) : ?>
@@ -255,8 +205,7 @@ class WSB_Module_Sticky_Add_To_Cart {
                     </div>
                 <?php endif; ?>
 
-                <?php // RIGHT SECTION: buttons ?>
-                <div class="wsb-satc__actions">
+                <div class="wsb-satc__actions<?php echo $show_buy ? ' wsb-satc__actions--two' : ''; ?>">
                     <button type="button" class="wsb-satc__btn wsb-satc__btn--primary" data-wsb-satc-add>
                         <?php echo esc_html( $btn_text ); ?>
                     </button>

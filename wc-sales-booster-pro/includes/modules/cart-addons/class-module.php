@@ -25,10 +25,11 @@ class WSB_Module_Cart_Addons {
 			'max_price'          => 0,
 			'button_text'        => __( 'Add', 'wsb-pro' ),
 			'adding_text'        => __( 'Adding...', 'wsb-pro' ),
-			'added_text'         => __( '✓ Added!', 'wsb-pro' ),
+			'added_text'         => __( 'Added', 'wsb-pro' ),
 			'replace_wc'         => true,
-			'margin_top'         => 24,
-			'margin_bottom'      => 24,
+			'layout'             => 'grid',
+			'margin_top'         => 32,
+			'margin_bottom'      => 32,
 		) );
 	}
 
@@ -123,9 +124,9 @@ class WSB_Module_Cart_Addons {
 			'bg_color'      => '#FFFFFF',
 			'border_color'  => '#E5E7EB',
 			'text_color'    => '#111827',
-			'btn_bg'        => '#111827',
-			'btn_text'      => '#FFFFFF',
-			'border_radius' => 8,
+			'btn_bg'        => WSB_UI::accent(),
+			'btn_text'      => WSB_UI::on_accent(),
+			'border_radius' => WSB_UI::radius(),
 		) );
 		$css = sprintf( 'margin-top:%dpx;margin-bottom:%dpx;--wsb-ca-radius:%dpx;', absint( $s['margin_top'] ), absint( $s['margin_bottom'] ), absint( $d['border_radius'] ) );
 		foreach ( array( 'bg' => 'bg_color', 'border' => 'border_color', 'text' => 'text_color', 'btn-bg' => 'btn_bg', 'btn-text' => 'btn_text' ) as $var => $key ) {
@@ -135,22 +136,24 @@ class WSB_Module_Cart_Addons {
 			}
 		}
 		?>
-		<section class="wsb-ca" data-wsb-module="cart_addons" style="<?php echo esc_attr( $css ); ?>"
+		<section class="wsb-ca wsb-ca--<?php echo 'carousel' === $s['layout'] ? 'carousel' : 'grid'; ?>" data-wsb-module="cart_addons" style="<?php echo esc_attr( $css ); ?>"
 			aria-label="<?php echo esc_attr( $s['title'] ); ?>"
 			data-wsb-ca-adding="<?php echo esc_attr( $s['adding_text'] ); ?>"
 			data-wsb-ca-added="<?php echo esc_attr( $s['added_text'] ); ?>"
 			data-wsb-ca-error="<?php esc_attr_e( 'The product could not be added to your cart.', 'wsb-pro' ); ?>">
 			<h2 class="wsb-ca__title"><?php echo esc_html( $s['title'] ); ?></h2>
 			<ul class="wsb-ca__list">
-				<?php foreach ( $all as $p ) : ?>
-				<li class="wsb-ca__item" data-wsb-product="<?php echo esc_attr( $p->get_id() ); ?>">
-					<a class="wsb-ca__img" href="<?php echo esc_url( $p->get_permalink() ); ?>" tabindex="-1" aria-hidden="true"><?php echo $p->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy', 'alt' => '' ) ); // phpcs:ignore ?></a>
+				<?php foreach ( $all as $p ) :
+					$off = WSB_Products::discount_percent( $p );
+					?>
+				<li class="wsb-ca__item" data-wsb-product="<?php echo esc_attr( $p->get_id() ); ?>" data-wsb-pick-scope>
+					<a class="wsb-ca__img" href="<?php echo esc_url( $p->get_permalink() ); ?>" tabindex="-1" aria-hidden="true" data-wsb-pick-img><?php echo $p->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy', 'alt' => '' ) ); // phpcs:ignore ?><?php if ( $off > 0 ) : ?><span class="wsb-ca__off">-<?php echo esc_html( $off ); ?>%</span><?php endif; ?></a>
 					<div class="wsb-ca__body">
 						<a class="wsb-ca__name" href="<?php echo esc_url( $p->get_permalink() ); ?>"><?php echo esc_html( $p->get_name() ); ?></a>
-						<span class="wsb-ca__price"><?php echo wp_kses_post( $p->get_price_html() ); ?></span>
-						<?php WSB_Module_Bought_Together::option_select( $p ); ?>
+						<span class="wsb-ca__price" data-wsb-pick-price><?php echo wp_kses_post( $p->get_price_html() ); ?></span>
+						<?php WSB_Picker::render( $p ); ?>
 						<button type="button" class="wsb-ca__btn" data-wsb-ca-add="<?php echo esc_attr( $p->get_id() ); ?>"
-							aria-label="<?php echo esc_attr( $s['button_text'] . ': ' . $p->get_name() ); ?>"><?php echo esc_html( $s['button_text'] ); ?></button>
+							aria-label="<?php echo esc_attr( $s['button_text'] . ': ' . $p->get_name() ); ?>"><?php echo WSB_UI::icon( 'plus', '', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><?php echo esc_html( $s['button_text'] ); ?></span></button>
 					</div>
 				</li>
 				<?php endforeach; ?>

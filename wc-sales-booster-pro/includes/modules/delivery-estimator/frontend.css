@@ -1,226 +1,39 @@
-/**
- * Delivery Estimator — Frontend Styles
- */
-
-/* ── Base: single inline element ── */
-.wsb-de {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    line-height: 1.4;
-    color: var(--wsb-de-text, #374151);
-    margin: 8px 0;
-}
-
-.wsb-de__icon {
-    font-size: 16px;
-    flex-shrink: 0;
-    line-height: 1;
-}
-
-.wsb-de__text {
-    color: var(--wsb-de-text, #374151);
-}
-
-.wsb-de__text strong {
-    color: var(--wsb-de-hi, #15803D);
-    font-weight: 700;
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: minimal (default)
-   Just text + icon, no background
-   ═══════════════════════════════════════ */
-/* Base styles above */
-
-
-/* ═══════════════════════════════════════
-   STYLE: card
-   Background with border
-   ═══════════════════════════════════════ */
-.wsb-de--card {
-    background: var(--wsb-de-bg, #F0FDF4);
-    border: 1px solid var(--wsb-de-border, #BBF7D0);
-    border-radius: var(--wsb-de-radius, 8px);
-    padding: 10px 14px;
-    display: flex;
-    width: 100%;
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: accent
-   Left border highlight
-   ═══════════════════════════════════════ */
-.wsb-de--accent {
-    background: var(--wsb-de-bg, #F0FDF4);
-    border-left: 3px solid var(--wsb-de-icon, #16A34A);
-    border-radius: 0;
-    padding: 8px 12px;
-    display: flex;
-    width: 100%;
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: pill
-   Rounded capsule
-   ═══════════════════════════════════════ */
-.wsb-de--pill {
-    background: var(--wsb-de-bg, #F0FDF4);
-    border: 1px solid var(--wsb-de-border, #BBF7D0);
-    border-radius: 20px;
-    padding: 6px 14px;
-    font-size: 13px;
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: banner
-   Full width, solid green bg, white text
-   ═══════════════════════════════════════ */
-.wsb-de--banner {
-    background: var(--wsb-de-icon, #16A34A);
-    border-radius: var(--wsb-de-radius, 8px);
-    padding: 10px 16px;
-    display: flex;
-    width: 100%;
-    color: #fff;
-    --wsb-de-text: #fff;
-    --wsb-de-hi: #fff;
-}
-
-.wsb-de--banner .wsb-de__icon {
-    opacity: .8;
-}
-
-
-/* ═══════════════════════════════════════════════════════
-   PLATFORM: Amazon
-   Dark text, "FREE delivery" bold, green countdown,
-   no background, 2-line feel (message + countdown)
-   ═══════════════════════════════════════════════════════ */
-.wsb-de--amazon {
-    --wsb-de-text: #0F1111;
-    --wsb-de-hi: #007600;
-    font-size: 14px;
-    gap: 6px;
-}
-
-.wsb-de--amazon .wsb-de__icon {
-    font-size: 15px;
-    color: #0F1111;
-}
-
-.wsb-de--amazon .wsb-de__text strong {
-    color: #0F1111;
-    font-weight: 700;
-}
-
-
-/* ═══════════════════════════════════════════════════════
-   PLATFORM: Temu
-   Orange "Free shipping" badge inline, delivery date
-   as normal text, compact, warm feel
-   ═══════════════════════════════════════════════════════ */
-.wsb-de--temu {
-    --wsb-de-text: #222;
-    --wsb-de-hi: #FB7701;
-    font-size: 13px;
-    gap: 8px;
-    align-items: center;
-}
-
-.wsb-de--temu .wsb-de__icon {
-    background: #FB7701;
-    color: #fff;
-    font-size: 11px;
-    padding: 3px 8px;
-    border-radius: 10px;
-    line-height: 1.2;
-}
-
-/* Override the truck emoji to text for Temu badge look */
-.wsb-de--temu .wsb-de__icon::after {
-    content: ' Free';
-    font-weight: 700;
-    font-size: 11px;
-    font-style: normal;
-}
-
-.wsb-de--temu .wsb-de__text strong {
-    color: #222;
-    font-weight: 600;
-}
-
-
-/* ═══════════════════════════════════════════════════════
-   PLATFORM: AliExpress
-   Green "Free Shipping" text, inside a light bordered
-   card, truck icon, dates in regular text
-   ═══════════════════════════════════════════════════════ */
-.wsb-de--aliexpress {
-    --wsb-de-text: #191919;
-    --wsb-de-hi: #191919;
-    --wsb-de-bg: #FFFFFF;
-    --wsb-de-border: #EFEFEF;
-    background: #FFFFFF;
-    border: 1px solid #EFEFEF;
-    border-radius: 8px;
-    padding: 10px 14px;
-    display: flex;
-    width: 100%;
-    font-size: 13px;
-    gap: 8px;
-}
-
-.wsb-de--aliexpress .wsb-de__icon {
-    color: #00B578;
-    font-size: 16px;
-}
-
-.wsb-de--aliexpress .wsb-de__text strong {
-    color: #191919;
-    font-weight: 600;
-}
-
-
-/* ═══════════════════════════════════════════════════════
-   PLATFORM: MercadoLibre
-   Green truck icon, "Llega gratis" in bold green #00A650,
-   no background, clean 2-line look
-   ═══════════════════════════════════════════════════════ */
-.wsb-de--mercadolibre {
-    --wsb-de-text: #333;
-    --wsb-de-hi: #00A650;
-    font-size: 14px;
-    gap: 8px;
-}
-
-.wsb-de--mercadolibre .wsb-de__icon {
-    color: #00A650;
-    font-size: 18px;
-}
-
-.wsb-de--mercadolibre .wsb-de__text {
-    color: #00A650;
-    font-weight: 600;
-}
-
-.wsb-de--mercadolibre .wsb-de__text strong {
-    color: #00A650;
-    font-weight: 700;
-}
-
-
-/* ═══════════════════════════════════════
-   Responsive
-   ═══════════════════════════════════════ */
-@media (max-width: 768px) {
-    .wsb-de {
-        font-size: 13px;
-    }
-}
+/* Delivery Estimator — an info row, alone or with the way of the order below it. */
+.wsb-de { box-sizing: border-box; margin: 12px 0; padding: 14px 16px; font-size: 14px; line-height: 20px; color: var(--wsb-de-text, #111827); background: var(--wsb-de-bg, #fff); border: 1px solid var(--wsb-de-border, #E5E7EB); border-radius: var(--wsb-de-radius, 10px); container-type: inline-size; }
 .wsb-de[hidden] { display: none !important; }
+.wsb-de *, .wsb-de *::before { box-sizing: border-box; }
+.wsb-de__row { display: flex; align-items: flex-start; gap: 12px; }
+.wsb-de__icon { flex: none; color: var(--wsb-de-icon, #111827); }
+.wsb-de__text { min-width: 0; font-variant-numeric: tabular-nums; }
+.wsb-de .wsb-de__text strong { font-weight: 600; color: var(--wsb-de-hi, #0B7A4B); }
+
+/* ── Timeline ── */
+.wsb-de .wsb-de__steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid var(--wsb-de-border, #E5E7EB); }
+.wsb-de .wsb-de__step { position: relative; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 0 4px; text-align: center; list-style: none; }
+.wsb-de__dot { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 8px; color: var(--wsb-de-icon, #111827); background: var(--wsb-de-bg, #fff); border: 1.5px solid var(--wsb-de-border, #E5E7EB); border-radius: 50%; }
+.wsb-de .wsb-de__step + .wsb-de__step::before { content: ""; position: absolute; top: 16px; inset-inline-end: calc(50% + 23px); width: calc(100% - 46px); height: 2px; border-radius: 2px; background: var(--wsb-de-border, #E5E7EB); }
+.wsb-de__step:first-child .wsb-de__dot { color: var(--wsb-de-on-icon, #fff); background: var(--wsb-de-icon, #111827); border-color: var(--wsb-de-icon, #111827); }
+.wsb-de__step:last-child .wsb-de__dot { color: var(--wsb-de-hi, #0B7A4B); border-color: currentColor; }
+.wsb-de__step-label { font-size: 13px; line-height: 18px; color: var(--wsb-muted, #5B6270); }
+.wsb-de__step-date { font-size: 14px; font-weight: 600; line-height: 20px; }
+.wsb-de__step:last-child .wsb-de__step-date { color: var(--wsb-de-hi, #0B7A4B); }
+@container (max-width: 300px) {
+    .wsb-de__step-date { font-size: 13px; }
+}
+
+/* ── One-line styles ── */
+.wsb-de:is(.wsb-de--minimal, .wsb-de--amazon, .wsb-de--temu, .wsb-de--mercadolibre) { padding: 0; background: none; border: 0; border-radius: 0; }
+.wsb-de:is(.wsb-de--minimal, .wsb-de--amazon, .wsb-de--mercadolibre) .wsb-de__row { gap: 8px; }
+.wsb-de--accent { padding-block: 10px; border: 0; border-inline-start: 3px solid var(--wsb-de-icon, #111827); border-radius: 0; }
+.wsb-de--pill { container-type: normal; width: fit-content; max-width: 100%; padding: 8px 16px 8px 12px; border-radius: 20px; }
+.wsb-de--pill .wsb-de__row { gap: 8px; }
+.wsb-de--banner { color: var(--wsb-de-on-icon, #fff); background: var(--wsb-de-icon, #111827); border-color: transparent; }
+.wsb-de--banner :is(.wsb-de__icon, .wsb-de__text, .wsb-de__text strong) { color: inherit !important; }
+
+/* Marketplace looks: their colours on the same structure. */
+.wsb-de--amazon { --wsb-de-text: #0F1111 !important; --wsb-de-icon: #0F1111 !important; --wsb-de-hi: #007600 !important; }
+.wsb-de--temu { --wsb-de-text: #222 !important; --wsb-de-hi: #C2410C !important; }
+.wsb-de--temu .wsb-de__row { gap: 10px; align-items: center; }
+.wsb-de--temu .wsb-de__icon { padding: 4px 10px; color: #fff; background: #E8590C; border-radius: 999px; }
+.wsb-de--aliexpress { --wsb-de-text: #191919 !important; --wsb-de-hi: #191919 !important; --wsb-de-icon: #007A4D !important; --wsb-de-bg: #fff !important; --wsb-de-border: #E8E8E8 !important; }
+.wsb-de--mercadolibre { --wsb-de-text: #333 !important; --wsb-de-icon: #00803D !important; --wsb-de-hi: #00803D !important; }

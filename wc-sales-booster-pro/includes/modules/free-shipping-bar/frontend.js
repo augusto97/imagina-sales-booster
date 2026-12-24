@@ -25,19 +25,19 @@
         }
         bar.hidden = false;
 
-        var fill    = bar.querySelector( '[data-wsb-fsb-fill]' );
         var track   = bar.querySelector( '[data-wsb-fsb-track]' );
         var message = bar.querySelector( '[data-wsb-fsb-message]' );
+        var total   = bar.querySelector( '[data-wsb-fsb-total-text]' );
         var wasMet  = bar.classList.contains( 'wsb-fsb--complete' );
 
-        if ( fill ) fill.style.width = data.progress + '%';
+        // The fill and the marker slide to it (CSS transforms).
+        bar.style.setProperty( '--wsb-fsb-p', data.progress / 100 );
         if ( track ) track.setAttribute( 'aria-valuenow', Math.round( data.progress ) );
         // Server-side sanitised (wp_kses_post) — may contain <strong>.
+        if ( total && data.total_text ) total.textContent = data.total_text;
         if ( message && typeof data.message === 'string' ) message.innerHTML = data.message;
 
         bar.classList.toggle( 'wsb-fsb--complete', !! data.is_met );
-        var color = data.is_met ? bar.dataset.colorComplete : bar.dataset.colorFill;
-        if ( color ) bar.style.setProperty( '--wsb-fsb-bar-fill', color );
 
         if ( data.is_met && ! wasMet ) {
             bar.classList.remove( 'wsb-fsb--celebrate' );

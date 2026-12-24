@@ -811,7 +811,11 @@ class WSB_Module_Manager {
                 return false; // the cart itself is already on screen
             }
             $config = $this->get_config( $module_id );
-            if ( 'shop' === ( $config['settings']['show_on'] ?? 'all' ) ) {
+            $where = $config['settings']['show_on'] ?? 'all';
+            if ( 'product' === $where ) {
+                return is_product();
+            }
+            if ( 'shop' === $where ) {
                 return is_product() || is_shop() || is_product_taxonomy();
             }
         }

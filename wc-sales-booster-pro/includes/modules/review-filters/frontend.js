@@ -20,12 +20,20 @@
         var clear = root.querySelector('[data-wsb-rf-clear]');
         var search = root.querySelector('[data-wsb-rf-search]');
         var sort = root.querySelector('[data-wsb-rf-sort]');
+        var write = root.querySelector('[data-wsb-rf-write]');
         var ticket = 0;
         var timer;
 
+        // Inside the theme's own reviews the list gets the theme's own look.
+        var home = document.querySelector('#reviews #comments .commentlist');
+        if (home && !root.contains(home)) {
+            results.style.cssText = root.style.cssText;
+            home.parentNode.insertBefore(results, home);
+        }
+
         function native(hide) {
             document.querySelectorAll(NATIVE).forEach(function (el) {
-                if (!root.contains(el)) el.classList.toggle('wsb-rf-hidden', hide);
+                if (!root.contains(el) && !results.contains(el)) el.classList.toggle('wsb-rf-hidden', hide);
             });
         }
 
@@ -73,13 +81,13 @@
         root.addEventListener('click', function (e) {
             var b = e.target.closest('button');
             if (!b) return;
-            if (b === more) return load(true);
             if (b === clear) {
                 state = { rating: '', verified: '', q: '', sort: '', paged: 1 };
                 if (search) search.value = '';
                 if (sort) sort.value = '';
                 load();
-                (root.querySelector('.wsb-rf__bar:not([disabled]), .wsb-rf__chip') || root).focus();
+                var first = root.querySelector('.wsb-rf__bar:not([disabled]), .wsb-rf__chip');
+                if (first) first.focus();
                 return;
             }
             if (b.hasAttribute('data-wsb-rf-rating')) {
@@ -94,6 +102,7 @@
             }
             load();
         });
+        more.addEventListener('click', function () { load(true); });
         if (search) search.addEventListener('input', function () {
             clearTimeout(timer);
             timer = setTimeout(function () {
@@ -102,6 +111,21 @@
                 if (q !== state.q) { state.q = q; load(); }
             }, 400);
         });
+        // The form may be closed to this shopper (only verified buyers…):
+        // then there is nowhere to go.
+        if (write) {
+            var form = document.querySelector('#review_form, #commentform');
+            var place = document.querySelector('#reviews, .wp-block-woocommerce-product-reviews');
+            if (place && !document.querySelector('#commentform')) write.hidden = true;
+            write.addEventListener('click', function (e) {
+                if (!form) return;
+                e.preventDefault();
+                var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                form.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+                var field = form.querySelector('.stars a, textarea, input:not([type="hidden"])');
+                if (field) field.focus({ preventScroll: true });
+            });
+        }
         if (sort) sort.addEventListener('change', function () { state.sort = sort.value; load(); });
     }
 

@@ -138,6 +138,9 @@ class WSB_Loader {
 
         WSB_AB_Tests::register_hooks();
 
+        // Visual option picker: quick-choice window of the product cards.
+        WSB_Picker::register_hooks();
+
         // Initialize frontend hooks.
         if ( ! is_admin() || wp_doing_ajax() ) {
             // Load every WSB transient in one query so the per-module

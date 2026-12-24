@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { apiFetch } from '../utils/api';
 import PreviewProductPicker from './PreviewProductPicker';
+import { LineIcon } from './IconPicker';
 import { tx } from '../i18n';
 
 /**
@@ -13,9 +14,14 @@ import { tx } from '../i18n';
  */
 
 const DEVICES = [
-  { id: 'desktop', label: 'Desktop', width: '100%' },
-  { id: 'mobile', label: 'Mobile', width: '390px' },
+  { id: 'desktop', label: 'Desktop' },
+  { id: 'mobile', label: 'Mobile' },
 ];
+
+// Real widths, scaled down to fit the panel: blocks across the page need a
+// page; the ones next to the photo live in a column of about 520px.
+const WIDE = ['offer_bar', 'sticky_add_to_cart', 'recent_purchases', 'added_to_cart_popup', 'bought_together', 'personalized_recommendations', 'comparison_table', 'cart_addons', 'review_filters'];
+const widthOf = (moduleId, device) => (device === 'mobile' ? 390 : WIDE.includes(moduleId) ? 1000 : 520);
 
 const REASONS = {
   no_product: {
@@ -47,6 +53,10 @@ export default function ModulePreview({ moduleId, config, productId, variationId
   const [state, setState] = useState({ loading: true, html: '', css: '', js: '', reason: '', detail: '', demo: false, product: null });
   const [device, setDevice] = useState('desktop');
   const [nothingShown, setNothingShown] = useState(false);
+  const [large, setLarge] = useState(false);
+  const [room, setRoom] = useState(0);
+  const [height, setHeight] = useState(120);
+  const stageRef = useRef(null);
   const frameRef = useRef(null);
   const timerRef = useRef(null);
   const reqRef = useRef(0);
@@ -75,6 +85,26 @@ export default function ModulePreview({ moduleId, config, productId, variationId
     }
   }, [moduleId, config, productId, variationId]);
 
+  useEffect(() => {
+    if (!stageRef.current || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => setRoom(Math.floor(e.contentRect.width)));
+    ro.observe(stageRef.current);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!large) return undefined;
+    const esc = (e) => { if (e.key === 'Escape') setLarge(false); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [large]);
+
+  // Never so small that it cannot be read: a narrow panel shows a narrower
+  // page instead, and "enlarge" shows the real one.
+  const full = widthOf(moduleId, device);
+  const width = room && !large ? Math.min(full, Math.max(360, Math.round(room / 0.72))) : full;
+  const scale = room ? Math.min(1, room / width) : 1;
+
   // Debounced so dragging a colour picker does not fire a request per pixel.
   useEffect(() => {
     clearTimeout(timerRef.current);
@@ -100,7 +130,7 @@ export default function ModulePreview({ moduleId, config, productId, variationId
       <style>
         html,body{margin:0;padding:0;background:#fff;}
         body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-             font-size:15px;line-height:1.5;color:#1f2937;padding:20px;${floating ? 'min-height:360px;box-sizing:border-box;' : ''}}
+             font-size:15px;line-height:1.5;color:#1f2937;padding:20px;${floating ? `min-height:${WIDE.includes(moduleId) ? 600 : 360}px;box-sizing:border-box;` : ''}}
         img{max-width:100%;height:auto;}
         .screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
         ${state.css}
@@ -118,7 +148,7 @@ export default function ModulePreview({ moduleId, config, productId, variationId
     const fit = () => {
       try {
         const h = doc.body?.scrollHeight || 0;
-        frame.style.height = Math.min(Math.max(h + 8, floating ? 380 : 80), 760) + 'px';
+        setHeight(Math.min(Math.max(h + 8, floating ? (WIDE.includes(moduleId) ? 620 : 380) : 80), 1100));
       } catch { /* cross-document access can fail mid-write */ }
     };
 
@@ -186,7 +216,7 @@ export default function ModulePreview({ moduleId, config, productId, variationId
   const productBound = !PRODUCT_INDEPENDENT.includes(moduleId);
 
   return (
-    <div className="wsb-preview">
+    <div className={`wsb-preview${large ? ' wsb-preview--large' : ''}`}>
       {onSelect && productBound && (
         <PreviewProductPicker
           product={state.product}
@@ -196,7 +226,7 @@ export default function ModulePreview({ moduleId, config, productId, variationId
         />
       )}
       <div className="wsb-preview__bar">
-        <span className="wsb-preview__title">Live preview</span>
+        {!state.demo && <span className="wsb-preview__title">Preview</span>}
         {state.demo && (
           <span
             className="wsb-preview__demo-badge"
@@ -219,6 +249,9 @@ export default function ModulePreview({ moduleId, config, productId, variationId
           ))}
         </div>
 
+        <button type="button" className="wsb-preview__refresh" onClick={() => setLarge(!large)} title={large ? 'Close' : 'Enlarge preview'} aria-label={large ? 'Close' : 'Enlarge preview'} data-wsb-preview-large>
+          <LineIcon name={large ? 'close' : 'expand'} size={15} />
+        </button>
         <button type="button" className="wsb-preview__refresh" onClick={load} title="Refresh preview">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <polyline points="23 4 23 10 17 10" />
@@ -234,7 +267,8 @@ export default function ModulePreview({ moduleId, config, productId, variationId
       )}
 
       <div className="wsb-preview__stage">
-        <div className="wsb-preview__frame-wrap" style={{ width: DEVICES.find((d) => d.id === device).width }}>
+       <div ref={stageRef} style={{ flex: 1, minWidth: 0 }}>
+        <div className="wsb-preview__frame-wrap" style={reason ? undefined : { width: width * scale, height: nothingShown ? undefined : height * scale, margin: '0 auto' }}>
           {reason ? (
             <div className="wsb-preview__empty">
               <div className="wsb-preview__empty-title">{reason.title}</div>
@@ -245,6 +279,7 @@ export default function ModulePreview({ moduleId, config, productId, variationId
             <iframe
               ref={frameRef}
               className="wsb-preview__frame"
+              style={{ width, height, transform: `scale(${scale})`, transformOrigin: '0 0' }}
               title="Module preview"
               sandbox="allow-scripts allow-same-origin"
             />
@@ -259,6 +294,7 @@ export default function ModulePreview({ moduleId, config, productId, variationId
           )}
           {state.loading && <div className="wsb-preview__loading">Updating…</div>}
         </div>
+       </div>
       </div>
 
       {productBound && !state.loading && !reason && <PreviewNote state={state} />}

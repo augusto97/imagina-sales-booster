@@ -15,11 +15,25 @@ class WSB_Module_Personalized_Recommendations {
 
     const MODULE_ID = 'personalized_recommendations';
 
+    /** Looks inspired by the large marketplaces; the first three use the colours chosen. */
+    const PALETTES = array(
+        'card'         => array(),
+        'minimal'      => array(),
+        'carousel'     => array(),
+        'amazon'       => array( 'title_color' => '#0F1111', 'card_bg' => '#FFFFFF', 'card_border' => '#FFFFFF', 'price_color' => '#0F1111', 'button_bg' => '#FFD814', 'button_text' => '#0F1111', 'border_radius' => 8 ),
+        'temu'         => array( 'title_color' => '#222222', 'card_bg' => '#FFFFFF', 'card_border' => '#F0E6E3', 'price_color' => '#C2410C', 'button_bg' => '#C2410C', 'button_text' => '#FFFFFF', 'border_radius' => 14 ),
+        'aliexpress'   => array( 'title_color' => '#191919', 'card_bg' => '#FFFFFF', 'card_border' => '#E8E8E8', 'price_color' => '#C81E10', 'button_bg' => '#C81E10', 'button_text' => '#FFFFFF', 'border_radius' => 4 ),
+        'mercadolibre' => array( 'title_color' => '#333333', 'card_bg' => '#FFFFFF', 'card_border' => '#E6E6E6', 'price_color' => '#333333', 'button_bg' => '#2968C8', 'button_text' => '#FFFFFF', 'border_radius' => 6 ),
+    );
+
+    /** Styles laid out as one row that scrolls sideways. */
+    const CAROUSELS = array( 'carousel', 'amazon', 'mercadolibre' );
+
     /** Settings with their defaults (shared by render() and has_content()). */
     public function settings( array $config ): array {
         return wp_parse_args( $config['settings'] ?? array(), array(
             'title'          => __( 'Recommended for You', 'wsb-pro' ),
-            'count'          => 6,
+            'count'          => 4,
             'columns'        => 4,
             'source'         => 'mixed',
             'fallback'       => 'popular',
@@ -29,6 +43,11 @@ class WSB_Module_Personalized_Recommendations {
             'show_sold'      => false,
             'show_shipping'  => false,
             'button_text'    => __( 'Add to Cart', 'wsb-pro' ),
+            'options_text'   => __( 'Choose options', 'wsb-pro' ),
+            'button_style'   => 'outline',
+            'image_ratio'    => '3/4',
+            'show_colors'    => true,
+            'show_discount'  => true,
             'shipping_text'  => __( 'Free shipping', 'wsb-pro' ),
             'sold_text'      => __( '{count} sold', 'wsb-pro' ),
             'see_all_text'     => '',
@@ -36,8 +55,8 @@ class WSB_Module_Personalized_Recommendations {
             'show_load_more'   => false,
             'load_more_text'   => __( 'Load more', 'wsb-pro' ),
             'load_more_count'  => 6,
-            'margin_top'       => 24,
-            'margin_bottom'    => 24,
+            'margin_top'       => 32,
+            'margin_bottom'    => 32,
         ) );
     }
 
@@ -46,138 +65,160 @@ class WSB_Module_Personalized_Recommendations {
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'card',
-            'bg_color'      => '#FFFFFF',
+            'bg_color'      => 'transparent',
             'title_color'   => '#111827',
             'card_bg'       => '#FFFFFF',
             'card_border'   => '#E5E7EB',
             'price_color'   => '#111827',
-            'button_bg'     => '#4F46E5',
-            'button_text'   => '#FFFFFF',
-            'border_radius' => '8',
+            'button_bg'     => WSB_UI::accent(),
+            'button_text'   => WSB_UI::on_accent(),
+            'border_radius' => WSB_UI::radius(),
         ) );
 
-        $is_grid       = in_array( $d['style'], array( 'card', 'minimal', 'temu', 'aliexpress' ), true );
-        $load_more     = $is_grid && ! empty( $s['show_load_more'] );
+        // "Recently viewed" is known by the browser only (cached pages are the
+        // same for everybody): the block stays hidden until the script fills it.
+        $viewed   = 'recently_viewed' === $s['source'];
+        $waiting  = $viewed && did_action( 'wp_head' );
+        $products = $waiting ? array() : $this->get_recommendations( $product, $viewed ? array_merge( $s, array( 'source' => 'mixed' ) ) : $s );
+        if ( empty( $products ) && ! $waiting ) return;
 
-        // Only fetch the visible count — "load more" fetches via AJAX.
-        $products = $this->get_recommendations( $product, $s );
-        if ( empty( $products ) ) return;
+        $style       = isset( self::PALETTES[ $d['style'] ] ) ? $d['style'] : 'card';
+        $is_carousel = in_array( $style, self::CAROUSELS, true );
+        $load_more   = ! $is_carousel && ! $viewed && ! empty( $s['show_load_more'] );
+        $c           = array_merge( $d, self::PALETTES[ $style ] );
+        $ratio       = in_array( $s['image_ratio'], array( '1/1', '3/4', '2/3', '4/3' ), true ) ? $s['image_ratio'] : '3/4';
 
-        $style   = sanitize_html_class( $d['style'] );
-        $columns = min( 6, max( 2, absint( $s['columns'] ) ) );
-
-        $css = sprintf(
-            '--wsb-pr-title:%s;--wsb-pr-bg:%s;--wsb-pr-card-bg:%s;--wsb-pr-card-border:%s;--wsb-pr-price:%s;--wsb-pr-btn-bg:%s;--wsb-pr-btn-text:%s;--wsb-pr-columns:%d;--wsb-pr-radius:%spx;margin-top:%dpx;margin-bottom:%dpx;',
-            esc_attr( $d['title_color'] ), esc_attr( $d['bg_color'] ),
-            esc_attr( $d['card_bg'] ), esc_attr( $d['card_border'] ),
-            esc_attr( $d['price_color'] ), esc_attr( $d['button_bg'] ),
-            esc_attr( $d['button_text'] ), $columns,
-            (int) $d['border_radius'], (int) $s['margin_top'], (int) $s['margin_bottom']
+        $css = WSB_UI::vars( 'wsb-pr', array(
+            'title'       => $c['title_color'],
+            'bg'          => $c['bg_color'],
+            'card-bg'     => $c['card_bg'],
+            'card-border' => $c['card_border'],
+            'price'       => $c['price_color'],
+            'btn-bg'      => $c['button_bg'],
+            'btn-text'    => $c['button_text'],
+        ) ) . sprintf(
+            '--wsb-pr-columns:%d;--wsb-pr-radius:%dpx;--wsb-pr-ratio:%s;margin-top:%dpx;margin-bottom:%dpx;',
+            min( 6, max( 2, absint( $s['columns'] ) ) ), absint( $c['border_radius'] ), $ratio, absint( $s['margin_top'] ), absint( $s['margin_bottom'] )
         );
 
-        $history_data = wp_json_encode( array(
+        $data = array(
             'productId'  => $product->get_id(),
             'categories' => $product->get_category_ids(),
-        ) );
-
-        $is_carousel = in_array( $style, array( 'amazon', 'mercadolibre', 'carousel' ), true );
-
+            'source'     => $s['source'],
+            'count'      => absint( $s['count'] ),
+        );
+        $boxed = 'transparent' !== $c['bg_color'] && '#FFFFFF' !== strtoupper( (string) $c['bg_color'] );
         ?>
-        <div class="wsb-recs wsb-recs--<?php echo esc_attr( $style ); ?>"
+        <section class="wsb-recs wsb-recs--<?php echo esc_attr( $style . ( $is_carousel ? ' wsb-recs--row' : ' wsb-recs--grid' ) . ( $boxed ? ' wsb-recs--boxed' : '' ) . ' wsb-recs--btn-' . sanitize_html_class( $s['button_style'] ) . WSB_UI::wide() ); ?>"
              data-wsb-module="personalized_recommendations"
              data-wsb-recommendations
              data-wsb-product="<?php echo esc_attr( $product->get_id() ); ?>"
-             data-wsb-history="<?php echo esc_attr( $history_data ); ?>"
-             style="<?php echo $css; ?>">
+             data-wsb-history="<?php echo esc_attr( wp_json_encode( $data ) ); ?>"
+             <?php if ( '' !== $s['title'] ) : ?>aria-label="<?php echo esc_attr( $s['title'] ); ?>"<?php endif; ?>
+             style="<?php echo esc_attr( $css ); ?>"<?php echo $waiting ? ' hidden' : ''; ?>>
 
             <div class="wsb-recs__header">
                 <?php if ( ! empty( $s['title'] ) ) : ?>
                     <h3 class="wsb-recs__title"><?php echo esc_html( $s['title'] ); ?></h3>
                 <?php endif; ?>
                 <?php if ( ! empty( $s['see_all_text'] ) && ! empty( $s['see_all_url'] ) ) : ?>
-                    <a href="<?php echo esc_url( $s['see_all_url'] ); ?>" class="wsb-recs__see-all"><?php echo esc_html( $s['see_all_text'] ); ?></a>
+                    <a href="<?php echo esc_url( $s['see_all_url'] ); ?>" class="wsb-recs__see-all"><?php echo esc_html( $s['see_all_text'] ) . WSB_UI::icon( 'arrow', '', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
                 <?php endif; ?>
-            </div>
-
-            <div class="wsb-recs__track">
                 <?php if ( $is_carousel ) : ?>
-                    <button class="wsb-recs__arrow wsb-recs__arrow--prev" data-wsb-recs-prev aria-label="<?php esc_attr_e( 'Previous', 'wsb-pro' ); ?>">‹</button>
-                    <button class="wsb-recs__arrow wsb-recs__arrow--next" data-wsb-recs-next aria-label="<?php esc_attr_e( 'Next', 'wsb-pro' ); ?>">›</button>
-                <?php endif; ?>
-
-                <div class="wsb-recs__grid" data-wsb-recs-grid>
-                    <?php foreach ( $products as $rec ) :
-                        $sold_count = (int) $rec->get_total_sales();
-                        $discount_pct = WSB_Products::discount_percent( $rec );
-                    ?>
-                        <div class="wsb-recs__card" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
-                            <a href="<?php echo esc_url( $rec->get_permalink() ); ?>" class="wsb-recs__link">
-                                <div class="wsb-recs__img">
-                                    <?php echo $rec->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy' ) ); // phpcs:ignore ?>
-                                    <?php if ( $discount_pct > 0 ) : ?>
-                                        <span class="wsb-recs__badge">-<?php echo $discount_pct; ?>%</span>
-                                    <?php endif; ?>
-                                </div>
-                                <div class="wsb-recs__info">
-                                    <h4 class="wsb-recs__name"><?php echo esc_html( $rec->get_name() ); ?></h4>
-                                    <?php if ( $s['show_rating'] && $rec->get_review_count() > 0 ) : ?>
-                                        <span class="wsb-recs__rating">⭐ <?php echo esc_html( number_format( (float) $rec->get_average_rating(), 1 ) ); ?> <span class="wsb-recs__rating-count">(<?php echo $rec->get_review_count(); ?>)</span></span>
-                                    <?php endif; ?>
-                                    <?php if ( $s['show_price'] ) : ?>
-                                        <span class="wsb-recs__price"><?php echo $rec->get_price_html(); // phpcs:ignore ?></span>
-                                    <?php endif; ?>
-                                    <?php if ( $s['show_sold'] && $sold_count > 0 ) : ?>
-                                        <span class="wsb-recs__sold"><?php echo esc_html( str_replace( '{count}', number_format( $sold_count ), $s['sold_text'] ) ); ?></span>
-                                    <?php endif; ?>
-                                    <?php if ( $s['show_shipping'] ) : ?>
-                                        <span class="wsb-recs__shipping"><?php echo esc_html( $s['shipping_text'] ); ?></span>
-                                    <?php endif; ?>
-                                </div>
-                            </a>
-                            <?php if ( $s['show_button'] && $rec->is_purchasable() && $rec->is_in_stock() && $rec->supports( 'ajax_add_to_cart' ) ) : ?>
-                                <button class="wsb-recs__btn"
-                                        data-wsb-add-to-cart="<?php echo esc_attr( $rec->get_id() ); ?>">
-                                    <?php echo esc_html( $s['button_text'] ); ?>
-                                </button>
-                            <?php endif; ?>
-                        </div>
-                    <?php endforeach; ?>
+                <div class="wsb-recs__arrows">
+                    <button type="button" class="wsb-recs__arrow" data-wsb-recs-prev aria-label="<?php esc_attr_e( 'Previous', 'wsb-pro' ); ?>"><?php echo WSB_UI::icon( 'chevron-left', '', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+                    <button type="button" class="wsb-recs__arrow" data-wsb-recs-next aria-label="<?php esc_attr_e( 'Next', 'wsb-pro' ); ?>"><?php echo WSB_UI::icon( 'chevron-right', '', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
                 </div>
+                <?php endif; ?>
             </div>
 
-            <?php if ( $load_more ) :
-                // Data for AJAX load more: product ID, source, exclude IDs already shown.
-                $shown_ids = array_map( function( $p ) { return $p->get_id(); }, $products );
-                $lm_data = wp_json_encode( array(
-                    'product_id'  => $product->get_id(),
-                    'source'      => $s['source'],
-                    'fallback'    => $s['fallback'],
-                    'exclude'     => $shown_ids,
-                    'per_load'    => absint( $s['load_more_count'] ),
-                    'show_price'  => $s['show_price'],
-                    'show_rating' => $s['show_rating'],
-                    'show_sold'   => $s['show_sold'],
-                    'sold_text'   => $s['sold_text'],
-                    'show_shipping' => $s['show_shipping'],
-                    'shipping_text' => $s['shipping_text'],
-                    'show_button' => $s['show_button'],
-                    'button_text' => $s['button_text'],
-                ) );
-            ?>
+            <ul class="wsb-recs__grid" data-wsb-recs-grid><?php echo $this->cards( $products, $s ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in cards(). ?></ul>
+
+            <?php if ( $load_more ) : ?>
                 <div class="wsb-recs__load-more-wrap">
-                    <button class="wsb-recs__load-more"
+                    <button type="button" class="wsb-recs__load-more"
                             data-wsb-recs-load-more
-                            data-wsb-recs-lm-config="<?php echo esc_attr( $lm_data ); ?>">
-                        <?php echo esc_html( $s['load_more_text'] ); ?>
-                    </button>
+                            data-wsb-recs-lm-config="<?php echo esc_attr( wp_json_encode( array(
+                                'product_id' => $product->get_id(),
+                                'exclude'    => array_map( static function ( $p ) { return $p->get_id(); }, $products ),
+                                'per_load'   => absint( $s['load_more_count'] ),
+                            ) ) ); ?>"><?php echo esc_html( $s['load_more_text'] ); ?></button>
                 </div>
             <?php endif; ?>
-        </div>
+        </section>
         <?php
     }
 
+    /**
+     * Cards of these products (also used by the "load more" request).
+     *
+     * @param WC_Product[] $products Products.
+     * @param array        $s        Settings.
+     */
+    public function cards( array $products, array $s ): string {
+        ob_start();
+        foreach ( $products as $rec ) :
+            $off     = $s['show_discount'] ? WSB_Products::discount_percent( $rec ) : 0;
+            $sold    = (int) $rec->get_total_sales();
+            $reviews = (int) $rec->get_review_count();
+            $name    = wp_strip_all_tags( $rec->get_name() );
+            $dots    = $s['show_colors'] && $rec->is_type( 'variable' ) ? WSB_Picker::dots( $rec ) : '';
+            $can_buy = $rec->is_purchasable() && $rec->is_in_stock();
+            $icon    = 'icon' === $s['button_style'];
+            ?>
+            <li class="wsb-recs__card" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
+                <div class="wsb-recs__media">
+                    <a href="<?php echo esc_url( $rec->get_permalink() ); ?>" class="wsb-recs__img" tabindex="-1" aria-hidden="true"><?php echo $rec->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
+                    <?php if ( $off > 0 ) : ?><span class="wsb-recs__badge">-<?php echo esc_html( $off ); ?>%</span><?php endif; ?>
+                </div>
+                <div class="wsb-recs__info">
+                    <?php echo $dots; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in dots(). ?>
+                    <a href="<?php echo esc_url( $rec->get_permalink() ); ?>" class="wsb-recs__name"><?php echo esc_html( $name ); ?></a>
+                    <?php if ( $s['show_rating'] && $reviews > 0 ) :
+                        $avg = (float) $rec->get_average_rating();
+                        /* translators: 1: average rating, 2: number of reviews */
+                        $label = sprintf( __( 'Rated %1$s out of 5 (%2$s reviews)', 'wsb-pro' ), number_format_i18n( $avg, 1 ), number_format_i18n( $reviews ) );
+                        ?>
+                    <span class="wsb-recs__rating" role="img" aria-label="<?php echo esc_attr( $label ); ?>"><?php echo WSB_Picker::stars( $avg ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span class="wsb-recs__rating-count" aria-hidden="true">(<?php echo esc_html( number_format_i18n( $reviews ) ); ?>)</span></span>
+                    <?php endif; ?>
+                    <?php if ( $s['show_price'] ) : ?><span class="wsb-recs__price"><?php echo wp_kses_post( $rec->get_price_html() ); ?></span><?php endif; ?>
+                    <?php if ( $s['show_sold'] && $sold > 0 ) : ?><span class="wsb-recs__sold"><?php echo esc_html( str_replace( '{count}', number_format_i18n( $sold ), $s['sold_text'] ) ); ?></span><?php endif; ?>
+                    <?php if ( $s['show_shipping'] && $s['shipping_text'] ) : ?><span class="wsb-recs__shipping"><?php echo WSB_UI::icon( 'truck', '', 15 ) . esc_html( $s['shipping_text'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span><?php endif; ?>
+                </div>
+                <?php if ( $s['show_button'] && $can_buy && $rec->supports( 'ajax_add_to_cart' ) ) : ?>
+                    <button type="button" class="wsb-recs__btn" data-wsb-add-to-cart="<?php echo esc_attr( $rec->get_id() ); ?>"
+                        aria-label="<?php echo esc_attr( $s['button_text'] . ': ' . $name ); ?>"><?php echo $icon ? WSB_UI::icon( 'plus', '', 20 ) : esc_html( $s['button_text'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+                <?php elseif ( $s['show_button'] && WSB_Picker::can_quick( $rec ) ) : ?>
+                    <a class="wsb-recs__btn" href="<?php echo esc_url( $rec->get_permalink() ); ?>" role="button" data-wsb-quick="<?php echo esc_attr( $rec->get_id() ); ?>" data-wsb-quick-src="personalized_recommendations"
+                        aria-label="<?php echo esc_attr( $s['options_text'] . ': ' . $name ); ?>"><?php echo $icon ? WSB_UI::icon( 'plus', '', 20 ) : esc_html( $s['options_text'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
+                <?php endif; ?>
+            </li>
+            <?php
+        endforeach;
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * Next products for the "load more" button, or the shopper's own ones
+     * (browsing history, recently viewed) on pages served from a cache.
+     *
+     * @param int[] $exclude Already shown.
+     * @param int[] $viewed  Products seen by this shopper, last first.
+     */
+    public function more( $product, array $s, int $limit, array $exclude, array $viewed ): array {
+        if ( 'recently_viewed' === $s['source'] ) {
+            $ids = array_slice( array_diff( $viewed, array( $product->get_id() ) ), 0, $limit );
+            WSB_Products::prime( $ids );
+            return array_values( array_filter( array_map( 'wc_get_product', $ids ), static function ( $p ) {
+                return $p instanceof WC_Product && 'publish' === $p->get_status() && $p->is_visible();
+            } ) );
+        }
+        return $this->find_recommendations( $product, array_merge( $s, array( 'count' => $limit ) ), $exclude );
+    }
+
     public function has_content( $product, array $config ): bool {
-        return (bool) $this->get_recommendations( $product, $this->settings( $config ) );
+        $s = $this->settings( $config );
+        return 'recently_viewed' === $s['source'] || $this->get_recommendations( $product, $s );
     }
 
     public function get_ajax_data( $product ) {
@@ -226,36 +267,36 @@ class WSB_Module_Personalized_Recommendations {
     /** IDs this block will show (loaded together with the other blocks'). */
     public function related_ids( $product, array $config ): array {
         $s = $this->settings( $config );
-        return 'browsing_history' === $s['source'] ? array() : $this->product_ids( $product, $s );
+        return in_array( $s['source'], array( 'browsing_history', 'recently_viewed' ), true ) ? array() : $this->product_ids( $product, $s );
     }
 
-    private function find_recommendations( $product, $s ) {
+    private function find_recommendations( $product, $s, array $shown = array() ) {
         $count      = absint( $s['count'] );
         $exclude_id = $product->get_id();
         $products   = array();
 
         switch ( $s['source'] ) {
             case 'browsing_history':
-                $products = $this->query_products( $exclude_id, $count, $this->get_browsing_categories(), array() );
+                $products = $this->query_products( $exclude_id, $count, $this->get_browsing_categories(), array(), $shown );
                 break;
             case 'same_category':
-                $products = $this->query_products( $exclude_id, $count, $product->get_category_ids(), array() );
+                $products = $this->query_products( $exclude_id, $count, $product->get_category_ids(), array(), $shown );
                 break;
             case 'similar_tags':
-                $products = $this->query_products( $exclude_id, $count, array(), $product->get_tag_ids() );
+                $products = $this->query_products( $exclude_id, $count, array(), $product->get_tag_ids(), $shown );
                 break;
             case 'mixed':
                 // Same category first, then products sharing a tag.
-                $products = $this->query_products( $exclude_id, $count, $product->get_category_ids(), array() );
+                $products = $this->query_products( $exclude_id, $count, $product->get_category_ids(), array(), $shown );
                 if ( count( $products ) < $count ) {
                     $have     = array_map( static function ( $p ) { return $p->get_id(); }, $products );
-                    $products = array_merge( $products, $this->query_products( $exclude_id, $count - count( $products ), array(), $product->get_tag_ids(), $have ) );
+                    $products = array_merge( $products, $this->query_products( $exclude_id, $count - count( $products ), array(), $product->get_tag_ids(), array_merge( $have, $shown ) ) );
                 }
                 break;
         }
 
         if ( count( $products ) < $count ) {
-            $ids = array( $exclude_id );
+            $ids = array_merge( array( $exclude_id ), $shown );
             foreach ( $products as $p ) $ids[] = $p->get_id();
             $remaining = $count - count( $products );
             $products = array_merge( $products, wc_get_products( array(

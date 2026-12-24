@@ -63,8 +63,19 @@ class WSB_Preview {
 				'product' => array( 'out_of_stock' => true ),
 			),
 			'size_guide' => array(
-				'meta' => array(
-					'_wsb_size_table' => "Size, Chest (cm), Waist (cm)\nS, 86-91, 71-76\nM, 91-97, 76-81\nL, 97-102, 81-86\nXL, 102-107, 86-91",
+				// A complete guide, for products that have none.
+				'guide' => array(
+					'title'      => '',
+					'table'      => array(
+						'headers' => array( __( 'Size', 'wsb-pro' ), __( 'Chest (cm)', 'wsb-pro' ), __( 'Waist (cm)', 'wsb-pro' ) ),
+						'rows'    => array( array( 'S', '86-91', '71-76' ), array( 'M', '91-97', '76-81' ), array( 'L', '97-102', '81-86' ), array( 'XL', '102-107', '86-91' ) ),
+					),
+					'image'      => '',
+					'fit_notes'  => __( 'Regular fit. Between two sizes, choose the larger one for a looser feel.', 'wsb-pro' ),
+					'conversion' => array(
+						'headers' => array( 'EU', 'US', 'UK' ),
+						'rows'    => array( array( '46', '36', '36' ), array( '48', '38', '38' ), array( '50', '40', '40' ), array( '52', '42', '42' ) ),
+					),
 				),
 			),
 			'product_video' => array(
@@ -158,6 +169,14 @@ class WSB_Preview {
 			}
 		}
 
+		// Free Shipping Bar: the admin's cart is empty; preview it on its way.
+		if ( 'free_shipping_bar' === $module_id ) {
+			$cb = static function ( $total, $threshold = 0 ) { return $total > 0 ? $total : round( $threshold * .65 ); };
+			add_filter( 'wsb/free_shipping_bar/total', $cb, 10, 2 );
+			$filters[] = array( 'wsb/free_shipping_bar/total', $cb );
+			$demo      = true;
+		}
+
 		// Sales Counter: a product without sales previews with a sample figure.
 		if ( 'sales_counter' === $module_id ) {
 			$cb = static function ( $count ) {
@@ -227,6 +246,13 @@ class WSB_Preview {
 			}
 		}
 
+		if ( ! empty( $spec['guide'] ) && ! $instance->has_content( $product, $config ) ) {
+			$cb = static function () use ( $spec ) { return $spec['guide']; };
+			add_filter( 'wsb/size_guide/guide', $cb );
+			$filters[] = array( 'wsb/size_guide/guide', $cb );
+			$demo      = true;
+		}
+
 		if ( ! empty( $spec['sale'] ) ) {
 			$sale = $spec['sale'];
 			$cb   = static function ( $existing ) use ( $sale ) {
@@ -259,6 +285,7 @@ class WSB_Preview {
 				$coupon->set_code( 'SAVE5' );
 				$coupon->set_discount_type( 'fixed_cart' );
 				$coupon->set_amount( 5 );
+				$coupon->set_minimum_amount( 50 ); // shows its conditions too
 
 				return array(
 					array(

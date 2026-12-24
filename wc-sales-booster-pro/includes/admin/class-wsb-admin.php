@@ -71,6 +71,7 @@ class WSB_Admin {
 
         // Enqueue the built React app.
         if ( file_exists( $build_dir . 'admin.js' ) ) {
+            wp_enqueue_media(); // Image fields: choose from the media library.
             wp_enqueue_script(
                 'wsb-admin-app',
                 $build_url . 'admin.js',
@@ -88,6 +89,10 @@ class WSB_Admin {
                 'locale'     => get_locale(),
                 'language'   => self::admin_language(),
                 'autoLanguage' => 0 === strpos( get_user_locale(), 'es' ) ? 'es' : 'en',
+                'icons'      => WSB_UI::ICONS,
+                'iconAliases' => WSB_UI::ALIASES,
+                'brand'      => WSB_UI::brand(),
+                'themeColors' => WSB_UI::theme_colors(),
                 'currency'   => get_woocommerce_currency(),
                 'currSymbol' => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
             ) );

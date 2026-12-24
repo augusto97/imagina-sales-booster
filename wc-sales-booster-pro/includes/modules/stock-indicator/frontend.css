@@ -1,74 +1,27 @@
-/**
- * Stock Indicator — Frontend Styles
- */
-
-.wsb-stock-indicator {
-    --wsb-si-bg: #e5e7eb;
-    --wsb-si-text: #374151;
-    --wsb-si-fill: #EF4444;
-    --wsb-si-height: 8px;
-    --wsb-si-radius: 4px;
-    font-family: inherit;
-    box-sizing: border-box;
-}
-.wsb-stock-indicator[hidden] { display: none; }
-
+/* Stock Indicator — status dot, message and a thin bar. */
+.wsb-stock-indicator { box-sizing: border-box; width: 100%; font-family: inherit; font-size: 14px; line-height: 1.4; letter-spacing: normal; text-align: start; color: var(--wsb-si-text, #374151); }
+.wsb-stock-indicator[hidden] { display: none !important; }
 .wsb-stock-indicator *, .wsb-stock-indicator *::before, .wsb-stock-indicator *::after { box-sizing: border-box; }
+.wsb-stock-indicator .wsb-stock-indicator__message { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 0; font: inherit; color: inherit; }
+.wsb-stock-indicator__icon { flex: none; display: grid; place-items: center; width: var(--wsb-si-ico, 18px); height: 1.4em; color: var(--wsb-si-fill, #D92D20); }
+.wsb-stock-indicator__icon .wsb-ico { width: var(--wsb-si-ico, 18px); height: var(--wsb-si-ico, 18px); }
+.wsb-stock-indicator__dot { position: relative; width: 8px; height: 8px; background: currentColor; border-radius: 50%; }
+.wsb-stock-indicator__dot::before { content: ""; position: absolute; inset: -4px; background: currentColor; border-radius: 50%; opacity: .16; }
+.wsb-stock-indicator .wsb-stock-indicator__num { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--wsb-si-number, #111827); }
 
-/* Bar */
-.wsb-stock-indicator__bar {
-    width: 100%;
-    height: var(--wsb-si-height);
-    background: var(--wsb-si-bg);
-    border-radius: var(--wsb-si-radius);
-    overflow: hidden;
-}
-
-.wsb-stock-indicator__fill {
-    height: 100%;
-    border-radius: var(--wsb-si-radius);
-    background: var(--wsb-si-fill);
-    transform-origin: left center;
-    transition: width 0.4s ease, background-color 0.3s ease;
-    animation: wsb-si-grow 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
+.wsb-stock-indicator__bar { width: 100%; max-width: var(--wsb-si-width, 260px); height: var(--wsb-si-height, 4px); margin-top: 10px; overflow: hidden; background: var(--wsb-si-bg, #E5E7EB); border-radius: var(--wsb-si-radius, 4px); }
+.wsb-stock-indicator__fill { height: 100%; background: var(--wsb-si-fill, #D92D20); border-radius: inherit; transform-origin: left center; transition: background-color .3s ease; animation: wsb-si-grow .6s cubic-bezier(.2, .7, .3, 1); }
+[dir="rtl"] .wsb-stock-indicator__fill { transform-origin: right center; }
 @keyframes wsb-si-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-/* Message */
-.wsb-stock-indicator__message {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 8px 0 0;
-    padding: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--wsb-si-text);
-    line-height: 1.4;
-}
+/* Plenty left: only the message. */
+.wsb-stock-indicator--ok .wsb-stock-indicator__bar { display: none; }
 
-.wsb-stock-indicator__icon { font-size: 14px; line-height: 1; flex-shrink: 0; }
+/* Last 1–2 units: the dot breathes. */
+.wsb-stock-indicator--critical .wsb-stock-indicator__dot::before { animation: wsb-si-ping 1.8s cubic-bezier(0, 0, .2, 1) infinite; }
+@keyframes wsb-si-ping { 0% { transform: scale(.5); opacity: .5; } 80%, 100% { transform: scale(1.35); opacity: 0; } }
 
-/* Critical pulse (1-2 items) */
-@keyframes wsb-si-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.7; }
-}
-.wsb-stock-indicator--critical .wsb-stock-indicator__message {
-    animation: wsb-si-pulse 1.5s ease-in-out infinite;
-    font-weight: 700;
-}
+/* WooCommerce's own "N in stock" says the same: hidden while this shows. */
+:is(.summary, .entry-summary, .wp-block-add-to-cart-form, .wp-block-column):has(.wsb-stock-indicator--replace:not([hidden])) .stock.in-stock { display: none; }
 
-/* ── Size (text only; the bar height is its own setting) ── */
-.wsb-stock-indicator--size-small .wsb-stock-indicator__message { font-size: 11px; gap: 4px; margin-top: 4px; }
-.wsb-stock-indicator--size-small .wsb-stock-indicator__icon { font-size: 11px; }
-.wsb-stock-indicator--size-large .wsb-stock-indicator__message { font-size: 15px; gap: 8px; margin-top: 10px; }
-.wsb-stock-indicator--size-large .wsb-stock-indicator__icon { font-size: 17px; }
-
-@media (min-width: 768px) {
-    .wsb-stock-indicator--size-medium .wsb-stock-indicator__message { font-size: 14px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .wsb-stock-indicator__fill, .wsb-stock-indicator--critical .wsb-stock-indicator__message { animation: none; transition: none; }
-}
+@media (prefers-reduced-motion: reduce) { .wsb-stock-indicator__fill, .wsb-stock-indicator--critical .wsb-stock-indicator__dot::before { animation: none; transition: none; } }

@@ -1,7 +1,7 @@
 /**
  * Clip Coupon — Frontend JS
  *
- * Amazon-style: one click clips the coupon, without reloading the page.
+ * One click clips the coupon, without reloading the page.
  * The server applies it to the cart right away when the cart qualifies, or
  * keeps it clipped and applies it automatically once it does (product added,
  * minimum spend reached). The block reflects the state the server reports.
@@ -12,7 +12,10 @@
     var STATES = [ 'available', 'pending', 'applied', 'exhausted' ];
 
     function init() {
-        document.querySelectorAll( '[data-wsb-cc]' ).forEach( setup );
+        document.querySelectorAll( '[data-wsb-cc]' ).forEach( function ( el ) {
+            setup( el );
+            followVariations( el );
+        } );
 
         // The cart changed on this page (popup add-to-cart, sticky bar, bundle…):
         // a clipped coupon may have just been applied — refresh its state.
@@ -20,6 +23,17 @@
         if ( window.jQuery ) {
             window.jQuery( document.body ).on( 'added_to_cart wc_fragments_refreshed', refreshPending );
         }
+    }
+
+    /* A coupon valid only for some variations shows when one of them is chosen. */
+    function followVariations( el ) {
+        var ids;
+        try { ids = JSON.parse( el.dataset.variations || 'null' ); } catch ( e ) { ids = null; }
+        var form = document.querySelector( 'form.variations_form' );
+        if ( ! ids || ! form || ! window.jQuery ) return;
+        window.jQuery( form )
+            .on( 'found_variation', function ( e, v ) { el.hidden = ids.indexOf( v.variation_id ) < 0; } )
+            .on( 'reset_data', function () { el.hidden = false; } );
     }
 
     function textFor( el, data ) {
@@ -38,7 +52,8 @@
     }
 
     function render( el, data ) {
-        var check  = el.querySelector( '[data-wsb-cc-check]' );
+        var btn    = el.querySelector( '[data-wsb-cc-btn]' );
+        var label  = el.querySelector( '[data-wsb-cc-btn-text]' );
         var textEl = el.querySelector( '[data-wsb-cc-text]' );
         var done   = data.state === 'applied' || data.state === 'pending';
 
@@ -46,17 +61,18 @@
         el.classList.toggle( 'wsb-cc--clipped', done );
         el.classList.toggle( 'wsb-cc--pending', data.state === 'pending' );
         el.classList.toggle( 'wsb-cc--exhausted', data.state === 'exhausted' );
-        if ( check ) {
-            check.checked  = done;
-            check.disabled = done || data.state === 'exhausted';
+        if ( btn ) {
+            if ( data.state === 'available' ) btn.removeAttribute( 'aria-disabled' );
+            else btn.setAttribute( 'aria-disabled', 'true' );
+        }
+        if ( label ) {
+            label.textContent = { applied: el.dataset.badgeDone, pending: el.dataset.badgePending, available: el.dataset.clipLabel }[ data.state ] || '';
         }
         if ( textEl ) textEl.textContent = textFor( el, data ) || '';
     }
 
     function showError( el ) {
         var textEl = el.querySelector( '[data-wsb-cc-text]' );
-        var check  = el.querySelector( '[data-wsb-cc-check]' );
-        if ( check ) check.checked = false;
         el.classList.add( 'wsb-cc--error' );
         if ( textEl ) textEl.textContent = el.dataset.textError || '';
         setTimeout( function () {
@@ -79,20 +95,16 @@
         if ( el.dataset.wsbBound ) return;
         el.dataset.wsbBound = '1';
 
-        var code  = ( el.dataset.code || '' ).trim();
-        var check = el.querySelector( '[data-wsb-cc-check]' );
+        var code = ( el.dataset.code || '' ).trim();
         if ( ! code ) return;
 
         function clip( e ) {
-            // The label would toggle the checkbox natively and fire a second
-            // event; the state is driven from here instead.
             if ( e ) e.preventDefault();
             var state = el.dataset.state || 'available';
             if ( state !== 'available' || el.classList.contains( 'wsb-cc--loading' ) ) return;
 
             el.classList.add( 'wsb-cc--loading' );
             el.setAttribute( 'aria-busy', 'true' );
-            if ( check ) check.checked = true;
 
             post( el, { action: 'wsb_clip_coupon', coupon_code: code } )
                 .then( function ( res ) {
@@ -117,10 +129,8 @@
                 } );
         }
 
+        // The whole ticket is clickable; the button serves keyboard and screen readers.
         el.addEventListener( 'click', clip );
-        el.addEventListener( 'keydown', function ( e ) {
-            if ( e.key === ' ' || e.key === 'Enter' ) clip( e );
-        } );
     }
 
     var refreshing = false;
