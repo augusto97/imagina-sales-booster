@@ -4,7 +4,7 @@ Tags: woocommerce, conversion, sales, urgency, social proof, trust badges
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 4.8.0
+Stable tag: 5.0.0
 WC requires at least: 8.0
 WC tested up to: 9.0
 License: GPLv2 or later
@@ -59,6 +59,17 @@ Yes. The plugin uses standard WooCommerce hooks and is tested with popular theme
 Yes. Modules are available as Gutenberg blocks, Elementor widgets, and shortcodes.
 
 == Changelog ==
+
+= 5.0.0 =
+* New look for all 31 modules: same typography, icons, spacing and corners everywhere
+* Options are always chosen with colour and size buttons: bought together, cart suggestions, sticky bar, popup, recommendations and comparison
+* New: quick window to choose colour and size without leaving the page
+* New: Store Style, one main colour and corner shape for every module
+* New: visual icon picker, quick store colours and media library in the panel
+* The preview shows each module at its real width and can be enlarged
+* New: recently viewed products, colours of each product, international sizes table, coupon conditions, rotating messages and many more settings
+* Fixed: the popup "Product pages only" setting had no effect
+* Faster: the floating blocks no longer make the browser restyle the page
 
 = 4.8.0 =
 * New: Quantity Discounts, applied for real in the cart and counting all variations together

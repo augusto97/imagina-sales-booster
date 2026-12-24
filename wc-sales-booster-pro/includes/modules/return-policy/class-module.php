@@ -24,10 +24,11 @@ class WSB_Module_Return_Policy {
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'        => 'card',
-            'bg_color'     => '#F0FDF4',
-            'text_color'   => '#1E293B',
-            'icon_color'   => '#10B981',
-            'border_color' => '#D1FAE5',
+            'bg_color'     => '#FFFFFF',
+            'text_color'   => '#111827',
+            'icon_color'   => WSB_UI::accent(),
+            'border_color' => '#E5E7EB',
+            'border_radius' => WSB_UI::radius(),
         ) );
 
         $days       = $s['days'];
@@ -39,22 +40,20 @@ class WSB_Module_Return_Policy {
         $text = $fill( $final_sale ? $s['final_sale_text'] : $s['main_text'] );
         if ( '' === trim( $text ) ) return;
 
+        $short  = $final_sale ? '' : trim( $fill( $s['short_text'] ) );
         $detail = $final_sale ? '' : trim( $fill( $s['detail_text'] ) );
         $link   = esc_url( (string) $s['link_url'] );
         $style  = sanitize_html_class( $d['style'] ) ?: 'card';
 
-        $icons = array(
-            'refresh' => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>',
-            'shield'  => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>',
-            'box'     => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
-            'info'    => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
-        );
-        $icon_svg = $final_sale ? $icons['info'] : ( $icons[ $s['icon'] ] ?? $icons['refresh'] );
+        $icon = WSB_UI::icon( $final_sale ? 'info' : (string) $s['icon'], '', 20 ) ?: WSB_UI::icon( 'return', '', 20 );
 
-        $css = sprintf(
-            '--wsb-rp-bg:%s;--wsb-rp-text:%s;--wsb-rp-icon:%s;--wsb-rp-border:%s;',
-            $d['bg_color'], $d['text_color'], $d['icon_color'], $d['border_color']
-        );
+        $css = WSB_UI::vars( 'wsb-rp', array(
+            'bg'      => $d['bg_color'],
+            'text'    => $d['text_color'],
+            'icon'    => $d['icon_color'],
+            'border'  => $d['border_color'],
+            'on-icon' => sanitize_hex_color( $d['icon_color'] ) ? WSB_UI::on( $d['icon_color'] ) : '',
+        ) ) . sprintf( '--wsb-rp-radius:%dpx;margin-top:%dpx;margin-bottom:%dpx;', absint( $d['border_radius'] ), absint( $s['margin_top'] ), absint( $s['margin_bottom'] ) );
 
         $classes = 'wsb-rp wsb-rp--' . $style . ( $final_sale ? ' wsb-rp--final' : '' );
         $tag     = '' !== $detail ? 'details' : 'div';
@@ -70,11 +69,14 @@ class WSB_Module_Return_Policy {
              style="<?php echo esc_attr( $css ); ?>">
             <?php if ( 'details' === $tag ) : ?><summary class="wsb-rp__header"><?php else : ?><div class="wsb-rp__header"><?php endif; ?>
                 <?php if ( $s['show_icon'] || $final_sale ) : ?>
-                    <span class="wsb-rp__icon"><?php echo $icon_svg; // phpcs:ignore -- static markup. ?></span>
+                    <span class="wsb-rp__icon"><?php echo $icon; // phpcs:ignore -- static markup. ?></span>
                 <?php endif; ?>
-                <span class="wsb-rp__text"><?php echo esc_html( $text ); ?></span>
+                <span class="wsb-rp__text">
+                    <span class="wsb-rp__title"><?php echo esc_html( $text ); ?></span>
+                    <?php if ( '' !== $short ) : ?><span class="wsb-rp__short"><?php echo esc_html( $short ); ?></span><?php endif; ?>
+                </span>
                 <?php if ( 'details' === $tag ) : ?>
-                    <svg class="wsb-rp__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg>
+                    <?php echo WSB_UI::icon( 'chevron', 'wsb-rp__chevron', 18 ); // phpcs:ignore -- static markup. ?>
                 <?php elseif ( $link_html ) : ?>
                     <?php echo $link_html; // phpcs:ignore -- escaped above. ?>
                 <?php endif; ?>
@@ -108,13 +110,16 @@ class WSB_Module_Return_Policy {
         $s = wp_parse_args( $settings, array(
             'main_text'       => __( 'Returns accepted within {days} days', 'wsb-pro' ),
             'final_sale_text' => __( 'Final sale — this item cannot be returned', 'wsb-pro' ),
+            'short_text'      => '',
             'detail_text'     => '',
             'days'            => 30,
             'show_icon'       => true,
-            'icon'            => 'refresh',
+            'icon'            => 'return',
             'link_url'        => '',
             'link_text'       => __( 'Full policy', 'wsb-pro' ),
             'category_rules'  => array(),
+            'margin_top'      => 12,
+            'margin_bottom'   => 12,
         ) );
 
         $rule = self::category_rule( $product, (array) $s['category_rules'] );

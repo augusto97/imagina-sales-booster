@@ -41,26 +41,32 @@ class WSB_Module_Flash_Sale_Scheduler {
      */
     public function render( $product, $config ) {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
-            'badge_text'       => __( '⚡ Flash Sale', 'wsb-pro' ),
+            'badge_text'       => __( 'Flash Sale', 'wsb-pro' ),
+            'icon'             => 'bolt',
+            'show_title'       => true,
             'show_progress'    => true,
             'show_savings'     => true,
             'show_countdown'   => true,
             'countdown_label'  => __( 'Ends in:', 'wsb-pro' ),
-            'savings_text'     => __( 'You save {percent}% on this deal!', 'wsb-pro' ),
+            'savings_text'     => __( 'You save {percent}%', 'wsb-pro' ),
+            'savings_upto'     => __( 'Save up to {percent}%', 'wsb-pro' ),
             'progress_text'    => __( '{claimed}% claimed', 'wsb-pro' ),
             'ended_text'       => __( 'This deal has ended!', 'wsb-pro' ),
             'claimed_mode'     => 'stock',
             'claimed_total'    => 0,
             'claimed_sold'     => 0,
+            'margin_top'       => 12,
+            'margin_bottom'    => 12,
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
-            'bg_color'     => '#FEF2F2',
-            'border_color' => '#EF4444',
-            'badge_bg'     => '#EF4444',
-            'badge_text'   => '#FFFFFF',
-            'text_color'   => '#991B1B',
-            'bar_color'    => '#EF4444',
+            'bg_color'      => '#FFFFFF',
+            'border_color'  => '#E5E7EB',
+            'badge_bg'      => '#B42318',
+            'badge_text'    => '#FFFFFF',
+            'text_color'    => '#111827',
+            'bar_color'     => '#B42318',
+            'border_radius' => WSB_UI::radius(),
         ) );
 
         // Find active flash sale for this product.
@@ -100,13 +106,18 @@ class WSB_Module_Flash_Sale_Scheduler {
         }
 
         // Savings: the best one across variations on variable products.
+        // Each one's own figure lets the banner follow the chosen variation.
         $savings = 0;
+        $each    = array();
         foreach ( $product->is_type( 'variable' ) ? array_map( 'wc_get_product', $product->get_children() ) : array( $product ) as $p ) {
-            if ( ! $p || ! $p->is_on_sale() ) continue;
+            if ( ! $p ) continue;
+            $each[ $p->get_id() ] = 0;
+            if ( ! $p->is_on_sale() ) continue;
             $regular = (float) $p->get_regular_price();
             $current = (float) $p->get_sale_price();
             if ( $regular > 0 && $current > 0 ) {
-                $savings = max( $savings, (int) round( ( $regular - $current ) / $regular * 100 ) );
+                $each[ $p->get_id() ] = (int) round( ( $regular - $current ) / $regular * 100 );
+                $savings              = max( $savings, $each[ $p->get_id() ] );
             }
         }
 
@@ -165,61 +176,70 @@ class WSB_Module_Flash_Sale_Scheduler {
         }
 
         // Replace merge tags in text templates.
-        $savings_text  = str_replace( '{percent}', (string) $savings, $s['savings_text'] );
+        // Not every variation has the best discount: say "up to" until one is chosen.
+        $varies        = count( array_unique( $each ) ) > 1;
+        $savings_text  = str_replace( '{percent}', (string) $savings, $varies ? $s['savings_upto'] : $s['savings_text'] );
         $progress_text = str_replace( '{claimed}', (string) $claimed, $s['progress_text'] );
 
-        $css = sprintf(
-            '--wsb-fs-bg:%s;--wsb-fs-border:%s;--wsb-fs-badge-bg:%s;--wsb-fs-badge-text:%s;--wsb-fs-text:%s;--wsb-fs-bar:%s;',
-            esc_attr( $d['bg_color'] ),
-            esc_attr( $d['border_color'] ),
-            esc_attr( $d['badge_bg'] ),
-            esc_attr( $d['badge_text'] ),
-            esc_attr( $d['text_color'] ),
-            esc_attr( $d['bar_color'] )
-        );
+        // The icon is drawn apart: a badge saved with its own emoji keeps only the words.
+        $badge = trim( preg_replace( '/^\x{26A1}\x{FE0F}?\s*/u', '', (string) $s['badge_text'] ) );
+        $icon  = 'none' === $s['icon'] ? '' : ( WSB_UI::icon( (string) $s['icon'], '', 14 ) ?: WSB_UI::icon( 'bolt', '', 14 ) );
+
+        $css = WSB_UI::vars( 'wsb-fs', array(
+            'bg'         => $d['bg_color'],
+            'border'     => $d['border_color'],
+            'badge-bg'   => $d['badge_bg'],
+            'badge-text' => $d['badge_text'],
+            'text'       => $d['text_color'],
+            'bar'        => $d['bar_color'],
+        ) ) . sprintf( '--wsb-fs-radius:%dpx;margin-top:%dpx;margin-bottom:%dpx;', absint( $d['border_radius'] ), absint( $s['margin_top'] ), absint( $s['margin_bottom'] ) );
 
         ?>
         <div class="wsb-flash-sale"
              data-wsb-module="flash_sale_scheduler"
              data-end-time="<?php echo esc_attr( WSB_Time::to_iso( $end_time ) ); ?>"
+             <?php if ( $varies ) : ?>data-savings="<?php echo esc_attr( wp_json_encode( $each ) ); ?>" data-savings-text="<?php echo esc_attr( $s['savings_text'] ); ?>"<?php endif; ?>
              data-ended-text="<?php echo esc_attr( $s['ended_text'] ); ?>"
              style="<?php echo esc_attr( $css ); ?>">
 
-            <div class="wsb-flash-sale__header">
-                <span class="wsb-flash-sale__badge"><?php echo esc_html( $s['badge_text'] ); ?></span>
-                <?php if ( $title ) : ?>
+            <div class="wsb-flash-sale__top">
+                <div class="wsb-flash-sale__header">
+                    <?php if ( '' !== $badge ) : ?>
+                    <span class="wsb-flash-sale__badge"><?php echo $icon; // phpcs:ignore WordPress.Security.EscapeOutput -- built by WSB_UI::icon(). ?><?php echo esc_html( $badge ); ?></span>
+                    <?php endif; ?>
+                    <?php if ( $s['show_title'] && $title && $title !== $badge ) : ?>
                     <span class="wsb-flash-sale__title"><?php echo esc_html( $title ); ?></span>
+                    <?php endif; ?>
+                </div>
+
+                <?php if ( $s['show_countdown'] && $end_ts ) : ?>
+                <div class="wsb-flash-sale__countdown" data-wsb-fs-countdown>
+                    <span class="wsb-flash-sale__countdown-label"><?php echo esc_html( $s['countdown_label'] ); ?></span>
+                    <span class="wsb-flash-sale__countdown-timer">
+                        <span data-wsb-fs-days<?php echo $cd['d'] > 0 ? '' : ' style="display:none"'; ?>><b data-wsb-fs-days-num><?php echo esc_html( $cd['d'] ); ?></b>d</span>
+                        <span><b data-wsb-fs-hours><?php echo esc_html( $two( $cd['h'] ) ); ?></b>h</span>
+                        <span><b data-wsb-fs-minutes><?php echo esc_html( $two( $cd['m'] ) ); ?></b>m</span>
+                        <span><b data-wsb-fs-seconds><?php echo esc_html( $two( $cd['s'] ) ); ?></b>s</span>
+                    </span>
+                </div>
                 <?php endif; ?>
             </div>
 
-            <?php if ( $s['show_countdown'] && $end_ts ) : ?>
-            <div class="wsb-flash-sale__countdown" data-wsb-fs-countdown>
-                <span class="wsb-flash-sale__countdown-label"><?php echo esc_html( $s['countdown_label'] ); ?></span>
-                <span class="wsb-flash-sale__countdown-timer">
-                    <span class="wsb-flash-sale__countdown-unit" data-wsb-fs-days<?php echo $cd['d'] > 0 ? '' : ' style="display:none"'; ?>><span class="wsb-flash-sale__countdown-num" data-wsb-fs-days-num><?php echo esc_html( $cd['d'] ); ?></span><span class="wsb-flash-sale__countdown-lbl">d</span></span>
-                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-hours><?php echo esc_html( $two( $cd['h'] ) ); ?></span><span class="wsb-flash-sale__countdown-lbl">h</span></span>
-                    <span class="wsb-flash-sale__countdown-sep">:</span>
-                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-minutes><?php echo esc_html( $two( $cd['m'] ) ); ?></span><span class="wsb-flash-sale__countdown-lbl">m</span></span>
-                    <span class="wsb-flash-sale__countdown-sep">:</span>
-                    <span class="wsb-flash-sale__countdown-unit"><span class="wsb-flash-sale__countdown-num" data-wsb-fs-seconds><?php echo esc_html( $two( $cd['s'] ) ); ?></span><span class="wsb-flash-sale__countdown-lbl">s</span></span>
-                </span>
+            <?php $has_bar = $s['show_progress'] && null !== $claimed; ?>
+            <?php if ( $has_bar ) : ?>
+            <div class="wsb-flash-sale__progress-bar" role="presentation">
+                <div class="wsb-flash-sale__progress-fill" style="width:<?php echo esc_attr( $claimed ); ?>%"></div>
             </div>
             <?php endif; ?>
 
-            <?php if ( $s['show_savings'] && $savings > 0 ) : ?>
-            <div class="wsb-flash-sale__savings">
-                <?php echo esc_html( $savings_text ); ?>
-            </div>
-            <?php endif; ?>
-
-            <?php if ( $s['show_progress'] && null !== $claimed ) : ?>
-            <div class="wsb-flash-sale__progress">
-                <div class="wsb-flash-sale__progress-bar">
-                    <div class="wsb-flash-sale__progress-fill" style="width:<?php echo esc_attr( $claimed ); ?>%"></div>
-                </div>
-                <span class="wsb-flash-sale__progress-text">
-                    <?php echo esc_html( $progress_text ); ?>
-                </span>
+            <?php if ( $has_bar || ( $s['show_savings'] && $savings > 0 ) ) : ?>
+            <div class="wsb-flash-sale__foot">
+                <?php if ( $s['show_savings'] && $savings > 0 ) : ?>
+                <span class="wsb-flash-sale__savings" data-wsb-fs-savings><?php echo esc_html( $savings_text ); ?></span>
+                <?php endif; ?>
+                <?php if ( $has_bar ) : ?>
+                <span class="wsb-flash-sale__progress-text"><?php echo esc_html( $progress_text ); ?></span>
+                <?php endif; ?>
             </div>
             <?php endif; ?>
         </div>

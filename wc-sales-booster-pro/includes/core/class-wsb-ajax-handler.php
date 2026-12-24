@@ -357,134 +357,20 @@ class WSB_Ajax_Handler {
 
         // Display settings come from the stored module config, never from the
         // request — the client must not be able to dictate rendered copy.
-        $config   = $this->module_manager->get_config( 'personalized_recommendations' );
-        $settings = isset( $config['settings'] ) && is_array( $config['settings'] ) ? $config['settings'] : array();
-
-        $s = wp_parse_args( $settings, array(
-            'source'        => 'mixed',
-            'fallback'      => 'popular',
-            'show_price'    => true,
-            'show_rating'   => true,
-            'show_sold'     => false,
-            'sold_text'     => '{count} sold',
-            'show_shipping' => false,
-            'shipping_text' => '',
-            'show_button'   => false,
-            'button_text'   => __( 'Add to Cart', 'wsb-pro' ),
-        ) );
-
-        $source        = sanitize_key( $s['source'] );
-        $fallback      = sanitize_key( $s['fallback'] );
-        $show_price    = ! empty( $s['show_price'] );
-        $show_rating   = ! empty( $s['show_rating'] );
-        $show_sold     = ! empty( $s['show_sold'] );
-        $sold_text     = (string) $s['sold_text'];
-        $show_shipping = ! empty( $s['show_shipping'] );
-        $shipping_text = (string) $s['shipping_text'];
-        $show_button   = ! empty( $s['show_button'] );
-        $button_text   = (string) $s['button_text'];
-
-        if ( empty( $config['enabled'] ) ) {
-            wp_send_json_error();
-        }
-
+        $config  = $this->module_manager->get_config( 'personalized_recommendations' );
         $product = wc_get_product( $product_id );
-        if ( ! $product ) {
+        $module  = $this->module_manager->get_module( 'personalized_recommendations' );
+        if ( empty( $config['enabled'] ) || ! $product || ! $module ) {
             wp_send_json_error();
         }
-
-        // Query products excluding already shown ones.
-        $args = array(
-            'status'     => 'publish',
-            'visibility' => 'catalog', 'stock_status' => 'instock',
-            'limit'      => $per_load,
-            'exclude'    => $exclude,
-            'orderby'    => 'popularity',
-            'order'      => 'DESC',
-        );
-
-        // wc_get_products() takes term slugs, not IDs.
-        $slugs = static function ( array $ids, string $tax ): array {
-            $terms = $ids ? get_terms( array( 'taxonomy' => $tax, 'include' => $ids, 'fields' => 'id=>slug', 'hide_empty' => false ) ) : array();
-            return is_array( $terms ) ? array_values( $terms ) : array();
-        };
-        if ( 'mixed' === $source || 'same_category' === $source ) {
-            $cats = $slugs( $product->get_category_ids(), 'product_cat' );
-            if ( $cats ) $args['category'] = $cats;
-        }
-        if ( 'similar_tags' === $source ) {
-            $tags = $slugs( $product->get_tag_ids(), 'product_tag' );
-            if ( $tags ) $args['tag'] = $tags;
-        }
-
-        $products = wc_get_products( $args );
-
-        // Fallback if not enough.
-        if ( count( $products ) < $per_load ) {
-            $remaining = $per_load - count( $products );
-            $all_exclude = $exclude;
-            foreach ( $products as $p ) $all_exclude[] = $p->get_id();
-            $fb = wc_get_products( array(
-                'status'     => 'publish',
-                'visibility' => 'catalog', 'stock_status' => 'instock',
-                'limit'      => $remaining,
-                'exclude' => $all_exclude,
-                'orderby' => 'popular' === $fallback ? 'popularity' : 'date',
-                'order'   => 'DESC',
-            ) );
-            $products = array_merge( $products, $fb );
-        }
-
-        if ( empty( $products ) ) {
-            wp_send_json_success( array( 'html' => '', 'ids' => array() ) );
-        }
-
-        // Render HTML cards.
+        $viewed   = isset( $_POST['viewed'] ) ? array_slice( array_values( array_unique( array_filter( array_map( 'absint', (array) $_POST['viewed'] ) ) ) ), 0, 13 ) : array();
+        $s        = $module->settings( $this->module_manager->config_for( 'personalized_recommendations', $product ) );
+        $products = $module->more( $product, $s, $per_load, $exclude, $viewed );
         WSB_Products::prime( array_map( static function ( $p ) { return $p->get_id(); }, $products ) );
-        ob_start();
-        foreach ( $products as $rec ) {
-            $sold_count   = (int) $rec->get_total_sales();
-            $discount_pct = WSB_Products::discount_percent( $rec );
-            ?>
-            <div class="wsb-recs__card" data-product-id="<?php echo esc_attr( $rec->get_id() ); ?>">
-                <a href="<?php echo esc_url( $rec->get_permalink() ); ?>" class="wsb-recs__link">
-                    <div class="wsb-recs__img">
-                        <?php echo $rec->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy' ) ); // phpcs:ignore ?>
-                        <?php if ( $discount_pct > 0 ) : ?>
-                            <span class="wsb-recs__badge">-<?php echo $discount_pct; ?>%</span>
-                        <?php endif; ?>
-                    </div>
-                    <div class="wsb-recs__info">
-                        <h4 class="wsb-recs__name"><?php echo esc_html( $rec->get_name() ); ?></h4>
-                        <?php if ( $show_rating && $rec->get_review_count() > 0 ) : ?>
-                            <span class="wsb-recs__rating">⭐ <?php echo esc_html( number_format( (float) $rec->get_average_rating(), 1 ) ); ?> <span class="wsb-recs__rating-count">(<?php echo $rec->get_review_count(); ?>)</span></span>
-                        <?php endif; ?>
-                        <?php if ( $show_price ) : ?>
-                            <span class="wsb-recs__price"><?php echo $rec->get_price_html(); // phpcs:ignore ?></span>
-                        <?php endif; ?>
-                        <?php if ( $show_sold && $sold_count > 0 ) : ?>
-                            <span class="wsb-recs__sold"><?php echo esc_html( str_replace( '{count}', number_format( $sold_count ), $sold_text ) ); ?></span>
-                        <?php endif; ?>
-                        <?php if ( $show_shipping && $shipping_text ) : ?>
-                            <span class="wsb-recs__shipping"><?php echo esc_html( $shipping_text ); ?></span>
-                        <?php endif; ?>
-                    </div>
-                </a>
-                <?php if ( $show_button && $rec->is_purchasable() && $rec->is_in_stock() && $rec->supports( 'ajax_add_to_cart' ) ) : ?>
-                    <button class="wsb-recs__btn" data-wsb-add-to-cart="<?php echo esc_attr( $rec->get_id() ); ?>">
-                        <?php echo esc_html( $button_text ); ?>
-                    </button>
-                <?php endif; ?>
-            </div>
-            <?php
-        }
-        $html = ob_get_clean();
-
-        $new_ids = array_map( function( $p ) { return $p->get_id(); }, $products );
 
         wp_send_json_success( array(
-            'html' => $html,
-            'ids'  => $new_ids,
+            'html' => $products ? $module->cards( $products, $s ) : '',
+            'ids'  => array_map( static function ( $p ) { return $p->get_id(); }, $products ),
         ) );
     }
 }

@@ -117,7 +117,7 @@
         var details = document.createElement( 'div' );
         details.className = 'wsb-atc-popup__details';
 
-        var nameEl = document.createElement( 'h4' );
+        var nameEl = document.createElement( 'span' );
         nameEl.className = 'wsb-atc-popup__name';
         nameEl.textContent = item.name || '';
         if ( item.qty > 1 && ! editable ) {
@@ -127,6 +127,12 @@
             nameEl.appendChild( qtyEl );
         }
         details.appendChild( nameEl );
+        if ( item.meta ) {
+            var metaEl = document.createElement( 'span' );
+            metaEl.className = 'wsb-atc-popup__meta';
+            metaEl.textContent = item.meta;
+            details.appendChild( metaEl );
+        }
 
         var priceEl = document.createElement( 'span' );
         priceEl.className = 'wsb-atc-popup__price';
@@ -492,7 +498,26 @@
         }
         var contBtn = popup.querySelector( '[data-wsb-atc-continue]' );
         if ( contBtn ) contBtn.addEventListener( 'click', hidePopup );
+
+        // "+" of a suggested product without variations.
+        popup.addEventListener( 'click', function ( e ) {
+            if ( e.target.closest( '[data-wsb-quick]' ) ) { stopAutoClose(); return; }
+            var more = e.target.closest( '[data-wsb-atc-more]' );
+            if ( ! more || more.getAttribute( 'aria-busy' ) === 'true' ) return;
+            var pid = parseInt( more.getAttribute( 'data-wsb-atc-more' ), 10 );
+            stopAutoClose();
+            more.setAttribute( 'aria-busy', 'true' );
+            WSB.addToCart( pid, 1, 'added_to_cart_popup' ).then( function ( ok ) {
+                more.removeAttribute( 'aria-busy' );
+                if ( ! ok ) { window.location.href = more.parentNode.querySelector( 'a' ).href; return; }
+                lastClicked = { pid: pid, qty: 1 };
+                lastShown = 0;
+                onNativeAdded( null, null, null, null );
+            } );
+        } );
         document.addEventListener( 'keydown', function ( e ) {
+            // The quick-choice window opens over this one and closes first.
+            if ( document.querySelector( 'dialog[open]' ) ) return;
             if ( e.key === 'Escape' && popup.classList.contains( 'wsb-atc-popup--active' ) ) hidePopup();
         } );
         document.addEventListener( 'keydown', trapFocus );

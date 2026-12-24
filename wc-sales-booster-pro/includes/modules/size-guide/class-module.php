@@ -62,32 +62,42 @@ L, 97-102, 81-86', 'wsb-pro' ),
 
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
-            'guide_id'      => 0,
-            'display'       => 'modal',
-            'link_text'     => __( '📏 Size Guide', 'wsb-pro' ),
-            'title'         => __( 'Size Guide', 'wsb-pro' ),
-            'show_icon'     => true,
-            'show_units'    => true,
-            'unit_cm_label' => __( 'cm', 'wsb-pro' ),
-            'unit_in_label' => __( 'inches', 'wsb-pro' ),
-            'intl_title'    => __( 'International Sizes', 'wsb-pro' ),
-            'fit_title'     => __( 'Fit Notes', 'wsb-pro' ),
+            'guide_id'       => 0,
+            'display'        => 'modal',
+            'link_text'      => __( 'Size Guide', 'wsb-pro' ),
+            'title'          => __( 'Size Guide', 'wsb-pro' ),
+            'show_icon'      => true,
+            'show_units'     => true,
+            'highlight_size' => true,
+            'unit_cm_label'  => __( 'cm', 'wsb-pro' ),
+            'unit_in_label'  => __( 'inches', 'wsb-pro' ),
+            'measure_title'  => __( 'How to measure', 'wsb-pro' ),
+            'intl_title'     => __( 'International Sizes', 'wsb-pro' ),
+            'fit_title'      => __( 'Fit Notes', 'wsb-pro' ),
         ) );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'default',
-            'link_color'    => '#4F46E5',
+            'rows'          => 'lines',
+            'link_color'    => WSB_UI::accent(),
             'bg_color'      => '#FFFFFF',
-            'border_color'  => '#E2E8F0',
-            'text_color'    => '#1E293B',
-            'header_bg'     => '#F8FAFC',
+            'border_color'  => '#E5E7EB',
+            'text_color'    => '#111827',
+            'header_bg'     => '#F6F7F8',
+            'border_radius' => WSB_UI::radius(),
         ) );
 
-        // Resolve guide data with inheritance.
-        $guide = $this->resolve_guide( $product, $s );
+        /**
+         * The guide shown for a product, resolved with inheritance.
+         *
+         * @param array|null $guide   title, table, image, fit_notes, conversion.
+         * @param WC_Product $product Product.
+         */
+        $guide = apply_filters( 'wsb/size_guide/guide', $this->resolve_guide( $product, $s ), $product );
         if ( ! $guide || empty( $guide['table'] ) ) return;
 
-        $display  = in_array( $s['display'], array( 'modal', 'expandable' ), true ) ? $s['display'] : 'modal';
+        $display  = in_array( $s['display'], array( 'modal', 'drawer', 'expandable' ), true ) ? $s['display'] : 'modal';
+        $window   = 'expandable' !== $display;
         $modal_id = 'wsb-sg-' . $product->get_id();
         $title_id = $modal_id . '-title';
 
@@ -95,34 +105,32 @@ L, 97-102, 81-86', 'wsb-pro' ),
         $base_unit = self::table_unit( $guide['table'] );
         $show_units = ! empty( $s['show_units'] ) && $base_unit;
 
-        $css = sprintf(
-            '--wsb-sg-link:%s;--wsb-sg-bg:%s;--wsb-sg-border:%s;--wsb-sg-text:%s;--wsb-sg-header:%s;',
-            esc_attr( $d['link_color'] ), esc_attr( $d['bg_color'] ),
-            esc_attr( $d['border_color'] ), esc_attr( $d['text_color'] ),
-            esc_attr( $d['header_bg'] )
-        );
+        $link = sanitize_hex_color( $d['link_color'] ) ?: WSB_UI::accent();
+        $css  = WSB_UI::vars( 'wsb-sg', array(
+            'link' => $link, 'on-link' => WSB_UI::on( $link ), 'bg' => $d['bg_color'], 'border' => $d['border_color'], 'text' => $d['text_color'], 'header' => $d['header_bg'],
+        ) ) . '--wsb-sg-radius:' . absint( $d['border_radius'] ) . 'px;';
 
+        // The ruler is drawn: earlier texts carried it as an emoji.
+        $link_text = trim( str_replace( '📏', '', (string) $s['link_text'] ) );
+
+        $classes = 'wsb-sg wsb-sg--' . $display . ( 'striped' === $d['rows'] ? ' wsb-sg--striped' : '' ) . ( 'default' !== $d['style'] ? ' wsb-sg--' . sanitize_html_class( $d['style'] ) : '' );
+        $tag     = $window ? 'dialog' : 'div';
         ?>
-        <?php $style_class = 'default' !== $d['style'] ? ' wsb-sg--' . sanitize_html_class( $d['style'] ) : ''; ?>
-        <div class="wsb-sg wsb-sg--<?php echo esc_attr( $display ); ?><?php echo esc_attr( $style_class ); ?>"
+        <div class="<?php echo esc_attr( $classes ); ?>"
              data-wsb-module="size_guide"
              data-wsb-sg-display="<?php echo esc_attr( $display ); ?>"
              data-wsb-sg-in-label="<?php echo esc_attr( $s['unit_in_label'] ); ?>"
              data-wsb-sg-cm-label="<?php echo esc_attr( $s['unit_cm_label'] ); ?>"
+             <?php if ( $s['highlight_size'] ) echo 'data-wsb-sg-mark="' . esc_attr__( 'Your size', 'wsb-pro' ) . '"'; ?>
              style="<?php echo esc_attr( $css ); ?>">
 
-            <button type="button" class="wsb-sg__link" data-wsb-sg-trigger aria-expanded="false" aria-controls="<?php echo esc_attr( $modal_id ); ?>"<?php echo 'modal' === $display ? ' aria-haspopup="dialog"' : ''; ?>>
-                <?php if ( $s['show_icon'] && false === strpos( $s['link_text'], '📏' ) ) : ?>
-                    <span class="wsb-sg__link-icon" aria-hidden="true">📏</span>
-                <?php endif; ?>
-                <?php echo esc_html( $s['link_text'] ); ?>
+            <button type="button" class="wsb-sg__link" data-wsb-sg-trigger aria-expanded="false" aria-controls="<?php echo esc_attr( $modal_id ); ?>"<?php echo $window ? ' aria-haspopup="dialog"' : ''; ?>>
+                <?php if ( $s['show_icon'] ) echo WSB_UI::icon( 'ruler', 'wsb-sg__link-icon', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG. ?>
+                <span class="wsb-sg__link-text"><?php echo esc_html( $link_text ); ?></span>
+                <?php if ( ! $window ) echo WSB_UI::icon( 'chevron', 'wsb-sg__chevron', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
             </button>
 
-            <div class="wsb-sg__content" id="<?php echo esc_attr( $modal_id ); ?>" data-wsb-sg-content hidden<?php echo 'modal' === $display ? ' role="dialog" aria-modal="true" aria-labelledby="' . esc_attr( $title_id ) . '"' : ''; ?>>
-                <?php if ( 'modal' === $display ) : ?>
-                    <div class="wsb-sg__overlay" data-wsb-sg-overlay></div>
-                <?php endif; ?>
-
+            <<?php echo $tag; // phpcs:ignore ?> class="wsb-sg__content" id="<?php echo esc_attr( $modal_id ); ?>" data-wsb-sg-content <?php echo $window ? 'aria-labelledby="' . esc_attr( $title_id ) . '"' : 'hidden'; ?>>
                 <div class="wsb-sg__panel">
                     <div class="wsb-sg__header">
                         <h3 class="wsb-sg__title" id="<?php echo esc_attr( $title_id ); ?>"><?php echo esc_html( $guide['title'] ?: $s['title'] ); ?></h3>
@@ -134,38 +142,46 @@ L, 97-102, 81-86', 'wsb-pro' ),
                             </div>
                         <?php endif; ?>
 
-                        <?php if ( 'modal' === $display ) : ?>
-                            <button type="button" class="wsb-sg__close" data-wsb-sg-close aria-label="<?php esc_attr_e( 'Close', 'wsb-pro' ); ?>">✕</button>
+                        <?php if ( $window ) : ?>
+                            <button type="button" class="wsb-sg__close" data-wsb-sg-close aria-label="<?php esc_attr_e( 'Close', 'wsb-pro' ); ?>"><?php echo WSB_UI::icon( 'close', '', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
                         <?php endif; ?>
                     </div>
 
                     <div class="wsb-sg__body">
-                        <?php if ( ! empty( $guide['image'] ) ) : ?>
-                            <img class="wsb-sg__image" src="<?php echo esc_url( $guide['image'] ); ?>" alt="<?php esc_attr_e( 'How to measure', 'wsb-pro' ); ?>" loading="lazy">
-                        <?php endif; ?>
-
                         <?php $this->render_table( $guide['table'] ); ?>
 
-                        <?php if ( ! empty( $guide['conversion']['headers'] ) ) : ?>
-                            <h4 class="wsb-sg__subtitle"><?php echo esc_html( $s['intl_title'] ); ?></h4>
-                            <?php $this->render_table( $guide['conversion'] ); ?>
+                        <?php if ( ! empty( $guide['image'] ) || ! empty( $guide['fit_notes'] ) ) : ?>
+                        <div class="wsb-sg__help">
+                            <?php if ( ! empty( $guide['image'] ) ) : ?>
+                            <div class="wsb-sg__measure">
+                                <?php if ( '' !== $s['measure_title'] ) : ?><h4 class="wsb-sg__subtitle"><?php echo esc_html( $s['measure_title'] ); ?></h4><?php endif; ?>
+                                <img class="wsb-sg__image" src="<?php echo esc_url( $guide['image'] ); ?>" alt="<?php echo esc_attr( $s['measure_title'] ?: __( 'How to measure', 'wsb-pro' ) ); ?>" loading="lazy">
+                            </div>
+                            <?php endif; ?>
+                            <?php if ( ! empty( $guide['fit_notes'] ) ) : ?>
+                            <div class="wsb-sg__notes">
+                                <?php if ( '' !== $s['fit_title'] ) : ?><h4 class="wsb-sg__subtitle"><?php echo esc_html( $s['fit_title'] ); ?></h4><?php endif; ?>
+                                <?php echo wp_kses_post( wpautop( esc_html( $guide['fit_notes'] ) ) ); ?>
+                            </div>
+                            <?php endif; ?>
+                        </div>
                         <?php endif; ?>
 
-                        <?php if ( ! empty( $guide['fit_notes'] ) ) : ?>
-                            <div class="wsb-sg__notes">
-                                <h4 class="wsb-sg__subtitle"><?php echo esc_html( $s['fit_title'] ); ?></h4>
-                                <?php echo wp_kses_post( wpautop( esc_html( $guide['fit_notes'] ) ) ); ?>
+                        <?php if ( ! empty( $guide['conversion']['headers'] ) ) : ?>
+                            <div class="wsb-sg__intl">
+                                <h4 class="wsb-sg__subtitle"><?php echo esc_html( $s['intl_title'] ); ?></h4>
+                                <?php $this->render_table( $guide['conversion'] ); ?>
                             </div>
                         <?php endif; ?>
                     </div>
                 </div>
-            </div>
+            </<?php echo $tag; // phpcs:ignore ?>>
         </div>
         <?php
     }
 
     public function has_content( $product, array $config ): bool {
-        $guide = $this->resolve_guide( $product, wp_parse_args( $config['settings'] ?? array(), array( 'guide_id' => 0 ) ) );
+        $guide = apply_filters( 'wsb/size_guide/guide', $this->resolve_guide( $product, wp_parse_args( $config['settings'] ?? array(), array( 'guide_id' => 0 ) ) ), $product );
         return $guide && ! empty( $guide['table'] );
     }
 
@@ -294,10 +310,10 @@ L, 97-102, 81-86', 'wsb-pro' ),
                 </tr></thead>
                 <tbody>
                     <?php foreach ( $table['rows'] as $row ) : ?>
-                        <tr>
+                        <tr data-wsb-sg-size="<?php echo esc_attr( (string) ( array_values( (array) $row )[0] ?? '' ) ); ?>">
                             <?php foreach ( array_values( (array) $row ) as $i => $cell ) : ?>
                                 <?php if ( 0 === $i ) : ?>
-                                    <th class="wsb-sg__td wsb-sg__td--first" scope="row"><?php echo esc_html( $cell ); ?></th>
+                                    <th class="wsb-sg__td wsb-sg__td--first" scope="row"><span><?php echo esc_html( $cell ); ?></span></th>
                                 <?php else : ?>
                                     <td class="wsb-sg__td"<?php echo ! empty( $units[ $i ] ) ? ' data-wsb-sg-col="' . esc_attr( $units[ $i ] ) . '"' : ''; ?>><?php echo esc_html( $cell ); ?></td>
                                 <?php endif; ?>

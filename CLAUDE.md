@@ -890,7 +890,12 @@ Before shipping any module:
 
 ---
 
-## Implementation Notes (v4.8.0)
+## Implementation Notes (v5.0.0)
+
+- **Look:** start every block from `WSB_UI` (icons, `brand()`, contrast, tokens in `ui.css`). Colours and corners default to the Store Style (Settings); in the schema use `BRAND`, `BRAND_TEXT`, `BRAND_RADIUS`. Never emoji, never coloured side borders.
+- **Options of a variable product:** always `WSB_Picker` (buttons), never a `<select>`. `[data-wsb-quick]` opens the quick-choice window.
+- **Schema types:** `icon` (with `iconsFor(...)`), `color` (default `transparent` adds "no colour"), `text` + `media: true` (media library).
+- **CSS:** no `html:has()` / `body:has()`: every change restyles the whole page. Floating blocks are arranged by `dockFloats()` in `core.js`.
 
 - **Registry:** 31 modules in `class-wsb-module-manager.php`. `CART_HOOK` modules render only on the cart/checkout (classic hooks, or around the blocks through `render_cart_surface()`); `INLINE_HOOK` modules place themselves (`register_hooks` / `register_frontend`) and have no shortcode, block or widget.
 - **Exceptions:** always read a module's settings with `config_for( $id, $product )`, never `get_config()`, when there is a product. `WSB_Overrides` resolves product > subcategory > category > global (`_wsb_overrides` meta, `wsb_module_category_overrides` option).

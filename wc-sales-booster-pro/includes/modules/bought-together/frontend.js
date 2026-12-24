@@ -18,11 +18,18 @@
 
     function init() {
         document.addEventListener('change', function (e) {
-            var cb = closestEl(e.target, '[data-wsb-bt-check], [data-wsb-bt-option]');
+            var cb = closestEl(e.target, '[data-wsb-bt-check]');
             if (!cb) return;
-            if (cb.hasAttribute('data-wsb-bt-option')) cb.removeAttribute('aria-invalid');
             var container = cb.closest('[data-wsb-module="bought_together"]');
             if (container) recalculate(container);
+        });
+
+        document.addEventListener('wsb:pick', function (e) {
+            var container = closestEl(e.target, '[data-wsb-module="bought_together"]');
+            if (!container) return;
+            var note = container.querySelector('[data-wsb-bt-note]');
+            if (note && !e.detail.silent) note.hidden = true;
+            recalculate(container);
         });
 
         document.addEventListener('click', function (e) {
@@ -35,7 +42,7 @@
 
         // The browser may restore earlier choices when coming back.
         document.querySelectorAll('[data-wsb-module="bought_together"]').forEach(function (c) {
-            if (c.querySelector('[data-wsb-bt-option]')) recalculate(c);
+            recalculate(c);
         });
 
         followVariations();
@@ -43,6 +50,15 @@
 
     function money(n) {
         return (window.WSB && WSB.formatPrice) ? WSB.formatPrice(n) : n.toFixed(2);
+    }
+
+    function pickedOf(el) {
+        var pick = el.querySelector('.wsb-pick');
+        var id = pick && pick.getAttribute('data-value');
+        if (!id) return null;
+        try {
+            return JSON.parse(pick.getAttribute('data-wsb-pick')).filter(function (v) { return String(v.i) === id; })[0] || null;
+        } catch (e) { return null; }
     }
 
     function recalculate(container) {
@@ -53,13 +69,11 @@
         container.querySelectorAll('[data-wsb-bt-product-id]').forEach(function (el) {
             var cb = el.querySelector('[data-wsb-bt-check]');
             var price = parseFloat(el.getAttribute('data-wsb-bt-price')) || 0;
-            // Variable suggestion: the price of the option picked.
-            var opt = el.querySelector('[data-wsb-bt-option]');
-            var picked = opt && opt.options[opt.selectedIndex];
-            if (picked && picked.value) price = parseFloat(picked.getAttribute('data-price')) || price;
-            if (opt) opt.disabled = !!cb && !cb.checked;
-            var checked = cb ? (cb.checked || cb.disabled) : true;
-            el.classList.toggle('wsb-bt__card--unchecked', !checked);
+            // Variable product: the price of the option picked.
+            var picked = pickedOf(el);
+            if (picked) price = picked.p;
+            var checked = cb ? cb.checked : true;
+            el.classList.toggle('wsb-bt__item--off', !checked);
             if (checked) { total += price; count++; }
         });
 
@@ -73,7 +87,7 @@
             regEl.textContent = money(total);
             regEl.hidden = final === total;
         }
-        var saveEl = container.querySelector('.wsb-bt__save');
+        var saveEl = container.querySelector('[data-wsb-bt-save]');
         if (saveEl) saveEl.hidden = final === total;
     }
 
@@ -93,7 +107,7 @@
         $form.on('found_variation', function (e, v) {
             mainCards().forEach(function (card) {
                 if (v.display_price !== undefined) card.setAttribute('data-wsb-bt-price', v.display_price);
-                var priceEl = card.querySelector('.wsb-bt__price');
+                var priceEl = card.querySelector('.wsb-pick') ? null : card.querySelector('.wsb-bt__price');
                 if (priceEl && v.price_html) priceEl.innerHTML = v.price_html;
                 var c = card.closest('[data-wsb-module="bought_together"]');
                 var note = c && c.querySelector('[data-wsb-bt-note]');
@@ -108,6 +122,11 @@
                 if (c) recalculate(c);
             });
         });
+    }
+
+    function formVariation() {
+        var input = document.querySelector('form.variations_form input[name="variation_id"]');
+        return input ? parseInt(input.value, 10) || 0 : 0;
     }
 
     function showNote(container, text) {
@@ -128,24 +147,25 @@
 
         container.querySelectorAll('[data-wsb-bt-product-id]').forEach(function (el) {
             var cb = el.querySelector('[data-wsb-bt-check]');
-            if (!(cb ? (cb.checked || cb.disabled) : true)) return;
+            if (cb && !cb.checked) return;
             var id = el.getAttribute('data-wsb-bt-product-id');
             if (id === mainId) {
                 mainVariable = el.getAttribute('data-wsb-bt-variable') === '1';
                 return;
             }
             ids.push(id);
-            var opt = el.querySelector('[data-wsb-bt-option]');
-            if (opt) {
-                if (opt.value) options[id] = opt.value;
-                else if (!missing) missing = opt;
+            var pick = el.querySelector('.wsb-pick');
+            if (pick) {
+                if (pick.getAttribute('data-value')) options[id] = pick.getAttribute('data-value');
+                else if (!missing) missing = pick;
             }
         });
 
+        // The current product first: it is the one the shopper is looking at.
+        var mainPick = container.querySelector('[data-wsb-pick-form]');
+        if (mainVariable && mainPick && !formVariation()) missing = mainPick;
         if (missing) {
-            missing.setAttribute('aria-invalid', 'true');
-            missing.focus();
-            showNote(container);
+            WSB.pickMissing(missing);
             return;
         }
 
@@ -161,8 +181,7 @@
         // product form; without a choice, send the shopper there.
         if (mainVariable) {
             var form = document.querySelector('form.variations_form');
-            var vInput = form && form.querySelector('input[name="variation_id"]');
-            var vid = vInput ? parseInt(vInput.value, 10) : 0;
+            var vid = formVariation();
             if (!vid) {
                 if (form) {
                     form.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -199,8 +218,8 @@
                     return;
                 }
 
-                btn.textContent = btn.getAttribute('data-wsb-bt-added') || '✓ Added!';
-                btn.style.opacity = '0.7';
+                btn.textContent = btn.getAttribute('data-wsb-bt-added') || 'Added';
+                setTimeout(function () { btn.disabled = false; btn.textContent = origText; }, 2500);
                 if (res.partial) showNote(container, (res.messages || []).join(' '));
 
                 // The Added-to-Cart popup shows exactly what was added…

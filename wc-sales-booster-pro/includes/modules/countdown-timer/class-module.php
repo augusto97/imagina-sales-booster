@@ -21,21 +21,24 @@ class WSB_Module_Countdown_Timer {
             'recurring_time'   => '23:59',
             'expired_action'   => 'hide',
             'expired_message'  => __( 'This offer has ended.', 'wsb-pro' ),
+            'show_within_days' => 0,
             'show_days'        => true,
+            'show_seconds'     => true,
             'label_text'       => __( 'Offer ends in:', 'wsb-pro' ),
             'label_days'       => __( 'Days', 'wsb-pro' ),
             'label_hours'      => __( 'Hours', 'wsb-pro' ),
             'label_minutes'    => __( 'Min', 'wsb-pro' ),
             'label_seconds'    => __( 'Sec', 'wsb-pro' ),
+            'layout'           => 'auto',
             'size'             => 'medium',
             'width'            => 'auto',
             'alignment'        => 'left',
             'show_icon'        => true,
             'icon_type'        => 'clock',
-            'border_style'     => 'none',
+            'border_style'     => 'solid',
             'padding'          => 'normal',
-            'margin_top'       => 16,
-            'margin_bottom'    => 16,
+            'margin_top'       => 12,
+            'margin_bottom'    => 12,
         ) );
     }
 
@@ -50,13 +53,15 @@ class WSB_Module_Countdown_Timer {
         $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
-            'design_style' => 'flip-clock',
-            'bg_color'     => '#1a1a2e',
-            'text_color'   => '#ffffff',
-            'accent_color' => '#f0506a',
-            'label_color'  => '#a0a0b0',
-            'border_color' => '#e94560',
-            'border_radius' => '8',
+            'design_style'  => 'tiles',
+            'digit_style'   => 'soft',
+            'box_color'     => WSB_UI::accent(),
+            'bg_color'      => '#FFFFFF',
+            'text_color'    => '#111827',
+            'accent_color'  => '#B42318',
+            'label_color'   => '#5B6270',
+            'border_color'  => '#E5E7EB',
+            'border_radius' => WSB_UI::radius(),
         ) );
 
         // Resolve end time.
@@ -70,6 +75,9 @@ class WSB_Module_Countdown_Timer {
         $end_ts  = 'evergreen' === $end_time ? 0 : (int) WSB_Time::to_timestamp( $end_time );
         $expired = $end_ts && $end_ts <= time();
         if ( $expired && 'message' !== $s['expired_action'] ) {
+            return;
+        }
+        if ( ! $expired && $this->too_early( $product, $s, $end_ts ) ) {
             return;
         }
 
@@ -104,58 +112,60 @@ class WSB_Module_Countdown_Timer {
             ? $this->variation_sale_ends( $product )
             : array();
 
-        // Icon map.
-        $icons = array(
-            'clock' => '&#9200;',
-            'fire'  => '&#128293;',
-            'bell'  => '&#128276;',
-            'bolt'  => '&#9889;',
-            'none'  => '',
+        // The names saved by earlier versions (clock, fire, bell, bolt) are still valid.
+        $icon = ! empty( $s['show_icon'] ) && 'none' !== $s['icon_type']
+            ? ( WSB_UI::icon( (string) $s['icon_type'], 'wsb-countdown__icon' ) ?: WSB_UI::icon( 'clock', 'wsb-countdown__icon' ) )
+            : '';
+
+        $style = in_array( $d['design_style'], array( 'tiles', 'flip-clock', 'progress-bar', 'minimal', 'circular' ), true ) ? $d['design_style'] : 'tiles';
+        $boxes = in_array( $d['digit_style'], array( 'soft', 'solid', 'outline' ), true ) ? $d['digit_style'] : 'soft';
+        $box   = sanitize_hex_color( (string) $d['box_color'] ) ?: WSB_UI::accent();
+
+        $classes = array(
+            'wsb-countdown',
+            'wsb-countdown--' . $style,
+            'wsb-countdown--size-' . sanitize_html_class( $s['size'] ),
+            'wsb-countdown--pad-' . sanitize_html_class( $s['padding'] ),
+            'wsb-countdown--align-' . sanitize_html_class( $s['alignment'] ),
         );
-        $icon = $icons[ $s['icon_type'] ] ?? $icons['clock'];
+        if ( in_array( $style, array( 'tiles', 'flip-clock' ), true ) ) $classes[] = 'wsb-countdown--boxes-' . $boxes;
+        if ( 'stacked' === $s['layout'] ) $classes[] = 'wsb-countdown--stacked';
+        if ( $expired ) $classes[] = 'wsb-countdown--expired';
 
-        // Size map → CSS class modifier.
-        $size_class = 'wsb-countdown--size-' . sanitize_html_class( $s['size'] );
+        // Inline styles leave only units: the first letter is enough ("06h").
+        $short  = in_array( $style, array( 'minimal', 'progress-bar' ), true );
+        $labels = array();
+        foreach ( array( 'days', 'hours', 'minutes', 'seconds' ) as $u ) {
+            $l            = trim( (string) $s[ 'label_' . $u ] );
+            $labels[ $u ] = $short ? mb_strtolower( mb_substr( $l, 0, 1 ) ) : $l;
+        }
 
-        // Width.
-        $width_style = 'auto' === $s['width'] ? '' : 'max-width:' . esc_attr( $s['width'] ) . ';';
+        // Units shown: value, and how full its dial is (circular style).
+        $units = array();
+        if ( $s['show_days'] ) $units['days'] = array( $days, min( 100, $period > 0 ? $days / max( 1, ceil( $period / DAY_IN_SECONDS ) ) * 100 : 0 ) );
+        $units['hours']   = array( $hours, min( 100, $hours / 24 * 100 ) );
+        $units['minutes'] = array( $minutes, $minutes / 60 * 100 );
+        if ( $s['show_seconds'] ) $units['seconds'] = array( $seconds, $seconds / 60 * 100 );
 
-        // Alignment.
-        $align_map = array( 'left' => 'flex-start', 'center' => 'center', 'right' => 'flex-end' );
-        $align_val = $align_map[ $s['alignment'] ] ?? 'flex-start';
-
-        // Padding map.
-        $pad_map = array( 'compact' => '8px 12px', 'normal' => '16px', 'spacious' => '24px 28px' );
-        $pad_val = $pad_map[ $s['padding'] ] ?? '16px';
-
-        // Border.
-        $border_val = 'none' !== $s['border_style']
-            ? '1px ' . esc_attr( $s['border_style'] ) . ' ' . esc_attr( $d['border_color'] )
-            : 'none';
-
-        // Build inline CSS variables.
-        $css_vars = sprintf(
-            '--wsb-ct-bg:%s;--wsb-ct-text:%s;--wsb-ct-accent:%s;--wsb-ct-label:%s;--wsb-ct-radius:%spx;',
-            esc_attr( $d['bg_color'] ),
-            esc_attr( $d['text_color'] ),
-            esc_attr( $d['accent_color'] ),
-            esc_attr( $d['label_color'] ),
-            absint( $d['border_radius'] )
-        );
-        $css_vars .= sprintf(
-            'padding:%s;border:%s;margin-top:%dpx;margin-bottom:%dpx;%salign-self:%s;',
-            $pad_val,
-            $border_val,
-            absint( $s['margin_top'] ),
-            absint( $s['margin_bottom'] ),
-            $width_style,
-            $align_val
-        );
-
-        $style = sanitize_html_class( $d['design_style'] );
+        $css_vars = WSB_UI::vars( 'wsb-ct', array(
+            'bg'     => $d['bg_color'],
+            'text'   => $d['text_color'],
+            'accent' => $d['accent_color'],
+            'label'  => $d['label_color'],
+            'border' => $d['border_color'],
+            'box'    => $box,
+            'on-box' => WSB_UI::on( $box ),
+        ) );
+        $css_vars .= sprintf( '--wsb-ct-radius:%dpx;margin-top:%dpx;margin-bottom:%dpx;', absint( $d['border_radius'] ), absint( $s['margin_top'] ), absint( $s['margin_bottom'] ) );
+        if ( in_array( $s['border_style'], array( 'none', 'solid', 'dashed' ), true ) ) {
+            $css_vars .= '--wsb-ct-line:' . $s['border_style'] . ';';
+        }
+        if ( preg_match( '/^\d{1,4}(px|%)$/', (string) $s['width'] ) ) {
+            $css_vars .= 'width:' . $s['width'] . ';';
+        }
 
         ?>
-        <div class="wsb-countdown wsb-countdown--<?php echo esc_attr( $style ); ?> <?php echo esc_attr( $size_class ); ?><?php echo $expired ? ' wsb-countdown--expired' : ''; ?>"
+        <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"
              data-wsb-module="countdown_timer"
              data-wsb-countdown
              data-end-time="<?php echo esc_attr( $end_time ); ?>"
@@ -164,47 +174,29 @@ class WSB_Module_Countdown_Timer {
              data-design="<?php echo esc_attr( $style ); ?>"
              data-show-days="<?php echo $s['show_days'] ? '1' : '0'; ?>"
              data-expired-message="<?php echo 'message' === $s['expired_action'] ? esc_attr( $s['expired_message'] ) : ''; ?>"
+             <?php if ( absint( $s['show_within_days'] ) && 'fixed' === $s['timer_type'] ) : ?>data-within="<?php echo esc_attr( absint( $s['show_within_days'] ) * DAY_IN_SECONDS ); ?>"<?php endif; ?>
              data-period="<?php echo esc_attr( $period ); ?>"
              data-evergreen-duration="<?php echo absint( $s['evergreen_hours'] ); ?>"
              data-product-id="<?php echo esc_attr( $product->get_id() ); ?>"
              style="<?php echo esc_attr( $css_vars ); ?>"
-             aria-label="<?php esc_attr_e( 'Sale countdown timer', 'wsb-pro' ); ?>"
+             aria-label="<?php echo esc_attr( trim( (string) $s['label_text'] ) ?: __( 'Sale countdown timer', 'wsb-pro' ) ); ?>"
              role="timer">
 
             <?php if ( ! empty( $s['label_text'] ) ) : ?>
             <div class="wsb-countdown__header" data-wsb-ct-header<?php echo $expired ? ' hidden' : ''; ?>>
-                <?php if ( $s['show_icon'] && ! empty( $icon ) ) : ?>
-                    <span class="wsb-countdown__icon" aria-hidden="true"><?php echo $icon; ?></span>
-                <?php endif; ?>
+                <?php echo $icon; // phpcs:ignore WordPress.Security.EscapeOutput -- built by WSB_UI::icon(). ?>
                 <span class="wsb-countdown__title"><?php echo esc_html( $s['label_text'] ); ?></span>
             </div>
             <?php endif; ?>
 
             <div class="wsb-countdown__timer"<?php echo $expired ? ' hidden' : ''; ?>>
-                <?php if ( $s['show_days'] ) : ?>
-                <div class="wsb-countdown__unit">
-                    <span class="wsb-countdown__digits" data-wsb-ct-days><?php echo esc_html( $two( $days ) ); ?></span>
-                    <span class="wsb-countdown__label"><?php echo esc_html( $s['label_days'] ); ?></span>
-                </div>
-                <span class="wsb-countdown__separator" aria-hidden="true">:</span>
-                <?php endif; ?>
-
-                <div class="wsb-countdown__unit">
-                    <span class="wsb-countdown__digits" data-wsb-ct-hours><?php echo esc_html( $two( $hours ) ); ?></span>
-                    <span class="wsb-countdown__label"><?php echo esc_html( $s['label_hours'] ); ?></span>
-                </div>
-                <span class="wsb-countdown__separator" aria-hidden="true">:</span>
-
-                <div class="wsb-countdown__unit">
-                    <span class="wsb-countdown__digits" data-wsb-ct-minutes><?php echo esc_html( $two( $minutes ) ); ?></span>
-                    <span class="wsb-countdown__label"><?php echo esc_html( $s['label_minutes'] ); ?></span>
-                </div>
-                <span class="wsb-countdown__separator" aria-hidden="true">:</span>
-
-                <div class="wsb-countdown__unit">
-                    <span class="wsb-countdown__digits" data-wsb-ct-seconds><?php echo esc_html( $two( $seconds ) ); ?></span>
-                    <span class="wsb-countdown__label"><?php echo esc_html( $s['label_seconds'] ); ?></span>
-                </div>
+                <?php $n = 0; foreach ( $units as $u => list( $value, $dial ) ) : ?>
+                <?php if ( $n++ ) : ?><span class="wsb-countdown__separator" aria-hidden="true">:</span><?php endif; ?>
+                <span class="wsb-countdown__unit"<?php if ( 'circular' === $style ) : ?> style="--p:<?php echo esc_attr( round( $dial, 1 ) ); ?>"<?php endif; ?>>
+                    <span class="wsb-countdown__digits" data-wsb-ct-<?php echo esc_attr( $u ); ?>><?php echo esc_html( $two( $value ) ); ?></span>
+                    <span class="wsb-countdown__label"><?php echo esc_html( $labels[ $u ] ); ?></span>
+                </span>
+                <?php endforeach; ?>
             </div>
 
             <?php if ( 'progress-bar' === $style ) : ?>
@@ -218,12 +210,6 @@ class WSB_Module_Countdown_Timer {
         <?php
     }
 
-    /**
-     * Get AJAX data.
-     *
-     * @param WC_Product $product Product.
-     * @return array
-     */
     /** A deadline to count down to that has not passed (or a message for it). */
     public function has_content( $product, array $config ): bool {
         $s   = $this->settings( $config );
@@ -231,7 +217,18 @@ class WSB_Module_Countdown_Timer {
         if ( empty( $end ) ) return false;
         if ( 'evergreen' === $end ) return true;
         $ts = (int) WSB_Time::to_timestamp( $end );
+        if ( $ts > time() && $this->too_early( $product, $s, $ts ) ) return false;
         return ! ( $ts && $ts <= time() && 'message' !== $s['expired_action'] );
+    }
+
+    /**
+     * "Only in the last N days": the deadline is still further away. On a
+     * variable product the earliest sale end decides (the script then applies
+     * the same limit to each chosen variation).
+     */
+    private function too_early( $product, array $s, int $end_ts ): bool {
+        $within = 'fixed' === $s['timer_type'] ? absint( $s['show_within_days'] ) * DAY_IN_SECONDS : 0;
+        return $within && $end_ts && $end_ts - time() > $within;
     }
 
     public function get_ajax_data( $product ): array {

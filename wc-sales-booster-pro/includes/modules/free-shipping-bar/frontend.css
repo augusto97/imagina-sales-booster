@@ -1,169 +1,46 @@
-/* Free Shipping Bar */
-
-.wsb-fsb {
-    --wsb-fsb-bg: #F0FDF4;
-    --wsb-fsb-bar-bg: #E5E7EB;
-    --wsb-fsb-bar-fill: #10B981;
-    --wsb-fsb-text: #1E293B;
-    --wsb-fsb-border: #D1FAE5;
-    --wsb-fsb-bar-h: 8px;
-
-    font-family: inherit;
-    box-sizing: border-box;
-}
-
-.wsb-fsb *, .wsb-fsb *::before, .wsb-fsb *::after { box-sizing: border-box; }
-
-.wsb-fsb__header {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
-}
-
-.wsb-fsb__icon {
-    flex-shrink: 0;
-    font-size: 1.1em;
-    line-height: 1;
-}
-
-.wsb-fsb__message {
-    font-size: inherit;
-    color: var(--wsb-fsb-text);
-    line-height: 1.4;
-}
-
-.wsb-fsb__message strong { font-weight: 700; color: var(--wsb-fsb-bar-fill); color: color-mix(in srgb, var(--wsb-fsb-bar-fill) 60%, var(--wsb-fsb-text)); }
-
-/* Track */
-.wsb-fsb__track {
-    width: 100%;
-    height: var(--wsb-fsb-bar-h);
-    background: var(--wsb-fsb-bar-bg);
-    border-radius: calc(var(--wsb-fsb-bar-h) / 2);
-    overflow: hidden;
-}
-
-.wsb-fsb__fill {
-    height: 100%;
-    background: var(--wsb-fsb-bar-fill);
-    border-radius: calc(var(--wsb-fsb-bar-h) / 2);
-    transition: width 0.6s ease-out;
-    min-width: 0;
-}
-
-/* Complete state */
-.wsb-fsb--complete .wsb-fsb__message { color: var(--wsb-fsb-bar-fill); color: color-mix(in srgb, var(--wsb-fsb-bar-fill) 60%, var(--wsb-fsb-text)); font-weight: 600; }
-
-/* ── Style: Card ── */
-.wsb-fsb--card {
-    background: var(--wsb-fsb-bg);
-    border: 1px solid var(--wsb-fsb-border);
-}
-
-/* ── Style: Clean ── */
-.wsb-fsb--clean {
-    background: transparent;
-    border: none;
-    padding: 0 !important;
-}
-
-/* ── Style: Bordered ── */
-.wsb-fsb--bordered {
-    background: #FFF;
-    border: 1px solid var(--wsb-fsb-border);
-}
-
-/* ── Style: Accent ── */
-.wsb-fsb--accent {
-    background: var(--wsb-fsb-bg);
-    border: none;
-    border-left: 3px solid var(--wsb-fsb-bar-fill);
-}
-
-/* ═══ AMAZON ═══
-   No background box. Green text message, thin gray bar.
-   Minimal, like Amazon's "Add $X for free shipping" under price. */
-.wsb-fsb--amazon {
-    background: transparent;
-    border: none;
-    padding: 6px 0 !important;
-}
-.wsb-fsb--amazon .wsb-fsb__message { color: #067D62; font-size: 13px; }
-.wsb-fsb--amazon .wsb-fsb__message strong { color: #067D62; }
-.wsb-fsb--amazon .wsb-fsb__track { height: 4px; background: #E5E7EB; border-radius: 2px; }
-.wsb-fsb--amazon .wsb-fsb__fill { background: #067D62; border-radius: 2px; }
-.wsb-fsb--amazon.wsb-fsb--complete .wsb-fsb__message { color: #067D62; }
-
-/* ═══ TEMU ═══
-   Warm orange background, rounded, bold bar, progress prominent.
-   Like Temu's cart upsell prompts. */
-.wsb-fsb--temu {
-    background: #FFF5F0;
-    border: 1px solid #FFE0CC;
-    border-radius: 12px !important;
-    padding: 12px 16px !important;
-}
-.wsb-fsb--temu .wsb-fsb__message { color: #333; font-weight: 500; }
-.wsb-fsb--temu .wsb-fsb__message strong { color: #FB5533; }
-.wsb-fsb--temu .wsb-fsb__track { height: 10px; background: #FFE0CC; border-radius: 5px; }
-.wsb-fsb--temu .wsb-fsb__fill { background: #FB5533; border-radius: 5px; }
-.wsb-fsb--temu.wsb-fsb--complete .wsb-fsb__message { color: #FB5533; }
-
-/* ═══ ALIEXPRESS ═══
-   White card with thin border, red bar, compact.
-   Like AliExpress checkout promotions. */
-.wsb-fsb--aliexpress {
-    background: #FFFFFF;
-    border: 1px solid #E8E8E8;
-    border-radius: 4px !important;
-    padding: 10px 12px !important;
-}
-.wsb-fsb--aliexpress .wsb-fsb__message { color: #191919; font-size: 13px; }
-.wsb-fsb--aliexpress .wsb-fsb__message strong { color: #E52F20; }
-.wsb-fsb--aliexpress .wsb-fsb__track { height: 6px; background: #F0F0F0; border-radius: 3px; }
-.wsb-fsb--aliexpress .wsb-fsb__fill { background: #E52F20; border-radius: 3px; }
-.wsb-fsb--aliexpress.wsb-fsb--complete .wsb-fsb__message { color: #E52F20; }
-
-/* ═══ MERCADOLIBRE ═══
-   Light blue box, blue bar, clean.
-   Like MercadoLibre's "Envío gratis" progress in cart. */
-.wsb-fsb--mercadolibre {
-    background: #F0F8FF;
-    border: 1px solid #D4E8F7;
-    border-radius: 6px !important;
-    padding: 12px 14px !important;
-}
-.wsb-fsb--mercadolibre .wsb-fsb__message { color: #333; }
-.wsb-fsb--mercadolibre .wsb-fsb__message strong { color: #3483FA; }
-.wsb-fsb--mercadolibre .wsb-fsb__track { height: 6px; background: #D4E8F7; border-radius: 3px; }
-.wsb-fsb--mercadolibre .wsb-fsb__fill { background: #3483FA; border-radius: 3px; }
-.wsb-fsb--mercadolibre.wsb-fsb--complete .wsb-fsb__message { color: #00A650; }
-
-/* ── Sizes ── */
-.wsb-fsb--size-small { font-size: 12px; }
-.wsb-fsb--size-small .wsb-fsb__header { gap: 4px; margin-bottom: 5px; }
-
-.wsb-fsb--size-large { font-size: 15px; }
-.wsb-fsb--size-large .wsb-fsb__header { gap: 8px; margin-bottom: 10px; }
-
-/* Responsive */
-@media (max-width: 480px) {
-    .wsb-fsb { font-size: 12px; }
-}
-
+/* Free Shipping Bar — message, rounded bar and a marker that moves along it. */
+.wsb-fsb { --fs: 14px; --m: calc(var(--wsb-fsb-bar-h, 6px) + 10px); --c: var(--wsb-fsb-bar-fill, #111827); --d: 1; box-sizing: border-box; clear: both; width: 100%; padding: 14px 16px; line-height: 20px; text-align: start; color: var(--wsb-fsb-text, #111827); background: var(--wsb-fsb-bg, #fff); border: 1px solid var(--wsb-fsb-border, #E5E7EB); border-radius: var(--wsb-fsb-radius, 10px); }
 .wsb-fsb[hidden] { display: none; }
+.wsb-fsb *, .wsb-fsb *::before { box-sizing: border-box; }
+[dir="rtl"] .wsb-fsb { --d: -1; }
+.wsb-fsb--fit { max-width: 480px; }
+.wsb-fsb--size-small { --fs: 13px; }
+.wsb-fsb--size-large { --fs: 16px; line-height: 24px; }
 
-/* Threshold just reached (cart changed on the page): a short pop. */
-@keyframes wsb-fsb-pop {
-    0%   { transform: scale(1); }
-    40%  { transform: scale(1.03); }
-    100% { transform: scale(1); }
-}
-.wsb-fsb--celebrate { animation: wsb-fsb-pop .5s ease-out; }
-.wsb-fsb--celebrate .wsb-fsb__icon { display: inline-block; animation: wsb-fsb-pop .5s ease-out 2; }
+.wsb-fsb__header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.wsb-fsb__icon { flex: none; color: var(--c); }
+.wsb-fsb__icon .wsb-fsb__done { display: none; }
+.wsb-fsb__message { min-width: 0; font-size: var(--fs); }
+.wsb-fsb .wsb-fsb__message strong { font-weight: 600; color: inherit; font-variant-numeric: tabular-nums; }
 
+.wsb-fsb__track { position: relative; container-type: inline-size; height: var(--wsb-fsb-bar-h, 6px); margin-block: 5px; }
+.wsb-fsb__rail { display: block; overflow: hidden; height: 100%; background: var(--wsb-fsb-bar-bg, #E5E7EB); border-radius: 99px; }
+.wsb-fsb__fill { display: block; width: 100%; height: 100%; background: var(--c); border-radius: inherit; transform: translateX(calc((var(--wsb-fsb-p, 0) - 1) * 100% * var(--d))); transition: transform .6s cubic-bezier(.3, .8, .3, 1); }
+/* 100cqi = width of the track: only the marker itself moves, so nothing sticks out of the page. */
+.wsb-fsb__marker { position: absolute; inset-inline-start: 0; transform: translateX(calc(var(--wsb-fsb-p, 0) * (100cqi - var(--m)) * var(--d))); transition: transform .6s cubic-bezier(.3, .8, .3, 1); top: calc(var(--m) / -2); width: var(--m); height: var(--m); background: #fff; border: 3px solid var(--c); border-radius: 50%; box-shadow: 0 1px 3px rgba(17, 24, 39, .18); }
+.wsb-fsb__amounts { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--wsb-muted, #5B6270); }
+
+/* Reached: green, with a check. */
+.wsb-fsb--complete { --c: var(--wsb-fsb-done, #0B7A4B); }
+.wsb-fsb--complete .wsb-fsb__message { font-weight: 600; color: var(--c); }
+.wsb-fsb--complete .wsb-fsb__ico { display: none; }
+.wsb-fsb--complete .wsb-fsb__icon .wsb-fsb__done { display: block; }
+
+/* ── Styles ── */
+.wsb-fsb:is(.wsb-fsb--clean, .wsb-fsb--amazon) { padding: 4px 0 !important; background: none; border: 0; border-radius: 0; }
+.wsb-fsb:is(.wsb-fsb--clean, .wsb-fsb--amazon) .wsb-fsb__header { gap: 8px; margin-bottom: 10px; }
+.wsb-fsb--bordered { background: none; }
+.wsb-fsb--accent { border: 0; border-inline-start: 3px solid var(--c); border-radius: 0; }
+
+/* Marketplace looks: their colours on the same structure. */
+.wsb-fsb--amazon { --wsb-fsb-bar-fill: #067D62 !important; --wsb-fsb-done: #067D62 !important; --wsb-fsb-text: #0F1111 !important; --wsb-fsb-bar-bg: #E3E6E6 !important; --wsb-fsb-bar-h: 4px !important; }
+.wsb-fsb--temu { --wsb-fsb-bg: #FFF6F0 !important; --wsb-fsb-border: #FFD9C2 !important; --wsb-fsb-bar-fill: #E8480C !important; --wsb-fsb-done: #C2410C !important; --wsb-fsb-text: #222 !important; --wsb-fsb-bar-bg: #FFDFCC !important; --wsb-fsb-bar-h: 8px !important; }
+.wsb-fsb--aliexpress { --wsb-fsb-bg: #fff !important; --wsb-fsb-border: #E8E8E8 !important; --wsb-fsb-bar-fill: #E52F20 !important; --wsb-fsb-done: #007A4D !important; --wsb-fsb-text: #191919 !important; --wsb-fsb-bar-bg: #F0F0F0 !important; --wsb-fsb-bar-h: 6px !important; }
+.wsb-fsb--mercadolibre { --wsb-fsb-bg: #F3F8FF !important; --wsb-fsb-border: #D4E5FA !important; --wsb-fsb-bar-fill: #3483FA !important; --wsb-fsb-done: #00803D !important; --wsb-fsb-text: #333 !important; --wsb-fsb-bar-bg: #D4E5FA !important; --wsb-fsb-bar-h: 6px !important; }
+
+/* Threshold just reached (cart changed on the page): the check pops. */
+@keyframes wsb-fsb-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); } }
+.wsb-fsb--celebrate .wsb-fsb__done { animation: wsb-fsb-pop .45s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-    .wsb-fsb__fill { transition: none; }
-    .wsb-fsb--celebrate, .wsb-fsb--celebrate .wsb-fsb__icon { animation: none; }
+    .wsb-fsb__fill,     .wsb-fsb--celebrate .wsb-fsb__done { animation: none; }
 }

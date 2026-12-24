@@ -176,6 +176,34 @@
         });
     };
 
+    /* ── Floating blocks ─────────────────────────────────────
+       The chat, the floating cart and the purchase notices make room for
+       each other. (With html:has() in CSS the browser would restyle the
+       whole page at every change.) */
+    function dockFloats() {
+        var chat = document.querySelector('.wsb-cb--floating');
+        var cart = document.querySelector('.wsb-atc-float');
+        var toast = document.querySelector('.wsb-recent-purchases');
+        if (!!chat + !!cart + !!toast < 2) return;
+
+        function is(el, name) { return !!el && el.classList.contains(name); }
+        function dock() {
+            var side = is(chat, 'wsb-cb--left') ? 'left' : 'right';
+            var cartOn = cart && !is(cart, 'wsb-atc-float--hidden');
+            var over = is(toast, 'wsb-recent-purchases--bottom-' + side) && is(toast, 'wsb-recent-purchases--visible');
+            if (chat) {
+                chat.classList.toggle('wsb-cb--over-toast', over);
+                chat.classList.toggle('wsb-cb--over-cart', !over && !!cartOn && is(cart, 'wsb-atc-float--bottom-' + side));
+            }
+            if (toast) toast.classList.toggle('wsb-recent-purchases--narrow', !!chat || (!!cartOn && is(cart, 'wsb-atc-float--bottom-right')));
+        }
+        var watcher = new MutationObserver(dock);
+        [cart, toast].forEach(function (el) { if (el) watcher.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+        dock();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dockFloats);
+    else dockFloats();
+
     /* ── Analytics ───────────────────────────────────────────
        Impressions and clicks are reported from the browser in one beacon,
        so the server never writes during page render and pages served from

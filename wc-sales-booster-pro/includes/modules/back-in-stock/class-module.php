@@ -38,26 +38,21 @@ class WSB_Module_Back_In_Stock {
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'          => 'card',
-            'bg_color'       => '#FEF3C7',
-            'border_color'   => '#F59E0B',
-            'text_color'     => '#92400E',
-            'button_bg'      => '#B45309',
-            'button_text'    => '#FFFFFF',
-            'button_hover'   => '#D97706',
+            'bg_color'       => '#FFFFFF',
+            'border_color'   => '#E5E7EB',
+            'text_color'     => '#111827',
+            'button_bg'      => WSB_UI::accent(),
+            'button_text'    => WSB_UI::on_accent(),
+            'button_hover'   => WSB_UI::accent(),
             'input_bg'       => '#FFFFFF',
-            'input_border'   => '#D1D5DB',
-            'border_radius'  => '8',
-            'button_radius'  => '6',
+            'input_border'   => '#8A909C',
+            'border_radius'  => WSB_UI::radius(),
+            'button_radius'  => (int) round( WSB_UI::radius() * .6 ),
         ) );
 
         $product_id = $product->get_id();
         $style      = sanitize_html_class( $d['style'] ) ?: 'card';
-
-        $icons = array(
-            'bell'  => '🔔', 'email' => '📧', 'alert' => '⚠️',
-            'clock' => '⏰', 'star'  => '⭐',
-        );
-        $icon = ! empty( $s['show_icon'] ) ? ( $icons[ $s['icon'] ] ?? '🔔' ) : '';
+        $icon       = ! empty( $s['show_icon'] ) ? ( WSB_UI::icon( (string) $s['icon'], '', 22 ) ?: WSB_UI::icon( 'bell', '', 22 ) ) : '';
 
         // Waitlist count (real subscribers; hidden when nobody is waiting).
         $waitlist_html = '';
@@ -68,11 +63,13 @@ class WSB_Module_Back_In_Stock {
             }
         }
 
-        $css = sprintf(
-            '--wsb-bis-bg:%s;--wsb-bis-border:%s;--wsb-bis-text:%s;--wsb-bis-btn-bg:%s;--wsb-bis-btn-text:%s;--wsb-bis-btn-hover:%s;--wsb-bis-input-bg:%s;--wsb-bis-input-border:%s;--wsb-bis-radius:%dpx;--wsb-bis-btn-radius:%dpx;',
-            $d['bg_color'], $d['border_color'], $d['text_color'], $d['button_bg'], $d['button_text'],
-            $d['button_hover'], $d['input_bg'], $d['input_border'], (int) $d['border_radius'], (int) $d['button_radius']
-        );
+        // The outlined and banner styles need a colour that is seen: the
+        // button's, while the border is still the neutral one.
+        $edge = 0 === strcasecmp( (string) $d['border_color'], '#E5E7EB' ) ? $d['button_bg'] : $d['border_color'];
+        $css  = WSB_UI::vars( 'wsb-bis', array(
+            'bg' => $d['bg_color'], 'border' => $d['border_color'], 'edge' => $edge, 'text' => $d['text_color'], 'btn-bg' => $d['button_bg'], 'btn-text' => $d['button_text'],
+            'btn-hover' => $d['button_hover'], 'input-bg' => $d['input_bg'], 'input-border' => $d['input_border'],
+        ) ) . sprintf( '--wsb-bis-radius:%dpx;--wsb-bis-btn-radius:%dpx;', (int) $d['border_radius'], (int) $d['button_radius'] );
 
         $layout  = in_array( $s['layout'], array( 'inline', 'stacked' ), true ) ? $s['layout'] : 'inline';
         $classes = array( 'wsb-bis', 'wsb-bis--' . $style, 'wsb-bis--' . $layout );
@@ -82,11 +79,13 @@ class WSB_Module_Back_In_Stock {
         $user  = wp_get_current_user();
         $email = $user && $user->exists() ? $user->user_email : '';
         $input = 'wsb-bis-email-' . $product_id;
+        $links = array( 'a' => array( 'href' => array(), 'target' => array(), 'rel' => array() ) );
         ?>
         <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"
              data-wsb-module="back_in_stock"
              data-wsb-bis-product="<?php echo esc_attr( $product_id ); ?>"
              <?php if ( $is_variable ) : ?>data-wsb-bis-variations="<?php echo esc_attr( wp_json_encode( $waitable ) ); ?>" hidden<?php endif; ?>
+             <?php if ( $s['hide_cart'] ) echo 'data-wsb-bis-hide-cart="1"'; ?>
              data-wsb-bis-success="<?php echo esc_attr( $s['success_message'] ); ?>"
              data-wsb-bis-error="<?php echo esc_attr( $s['error_message'] ); ?>"
              data-wsb-bis-already="<?php echo esc_attr( $s['already_message'] ); ?>"
@@ -94,11 +93,11 @@ class WSB_Module_Back_In_Stock {
 
             <div class="wsb-bis__header">
                 <?php if ( $icon ) : ?>
-                    <span class="wsb-bis__icon" aria-hidden="true"><?php echo esc_html( $icon ); ?></span>
+                    <span class="wsb-bis__icon" aria-hidden="true"><?php echo $icon; // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG. ?></span>
                 <?php endif; ?>
                 <div class="wsb-bis__titles">
-                    <p class="wsb-bis__heading"><?php echo esc_html( $s['heading'] ); ?></p>
-                    <p class="wsb-bis__desc"><?php echo esc_html( $s['description'] ); ?></p>
+                    <p class="wsb-bis__heading"><?php echo esc_html( $s['heading'] ); ?><?php if ( $is_variable && $s['show_variation'] ) : ?><span class="wsb-bis__variation" data-wsb-bis-variation hidden></span><?php endif; ?></p>
+                    <?php if ( '' !== $s['description'] ) : ?><p class="wsb-bis__desc"><?php echo esc_html( $s['description'] ); ?></p><?php endif; ?>
                 </div>
             </div>
 
@@ -112,6 +111,7 @@ class WSB_Module_Back_In_Stock {
                 <input type="email"
                        id="<?php echo esc_attr( $input ); ?>"
                        class="wsb-bis__input"
+                       aria-describedby="<?php echo esc_attr( $input ); ?>-msg"
                        name="email"
                        value="<?php echo esc_attr( $email ); ?>"
                        placeholder="<?php echo esc_attr( $s['email_placeholder'] ); ?>"
@@ -121,18 +121,22 @@ class WSB_Module_Back_In_Stock {
                 <?php // Honeypot: real people never fill it. ?>
                 <input type="text" name="wsb_website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="wsb-bis__hp">
 
-                <button type="submit" class="wsb-bis__btn" data-wsb-bis-submit>
-                    <?php echo esc_html( $s['button_text'] ); ?>
-                </button>
+                <button type="submit" class="wsb-bis__btn" data-wsb-bis-submit><span><?php echo esc_html( $s['button_text'] ); ?></span></button>
+
+                <?php if ( $s['show_consent'] && '' !== trim( (string) $s['consent_text'] ) ) : ?>
+                <label class="wsb-bis__consent"><input type="checkbox" name="wsb_consent" value="1" required> <span><?php echo wp_kses( $s['consent_text'], $links ); ?></span></label>
+                <?php endif; ?>
             </form>
 
+            <div class="wsb-bis__msg" id="<?php echo esc_attr( $input ); ?>-msg" data-wsb-bis-message role="status"></div>
+            <?php // Drawn here, copied by the script next to the answer. ?>
+            <template data-wsb-bis-icons><?php echo WSB_UI::icon( 'check-circle', 'is-success', 20 ) . WSB_UI::icon( 'alert', 'is-error', 18 ) . WSB_UI::icon( 'info', 'is-info', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG. ?></template>
+
             <?php if ( '' !== trim( (string) $s['privacy_text'] ) ) : ?>
-                <p class="wsb-bis__privacy"><?php echo wp_kses( $s['privacy_text'], array( 'a' => array( 'href' => array(), 'target' => array(), 'rel' => array() ) ) ); ?></p>
+                <p class="wsb-bis__privacy"><?php echo wp_kses( $s['privacy_text'], $links ); ?></p>
             <?php endif; ?>
 
             <?php echo $waitlist_html; // phpcs:ignore -- escaped above. ?>
-
-            <div class="wsb-bis__msg" data-wsb-bis-message role="status" hidden></div>
         </div>
         <?php
     }
@@ -166,6 +170,10 @@ class WSB_Module_Back_In_Stock {
             'show_icon'           => true,
             'icon'                => 'bell',
             'layout'              => 'inline',
+            'show_variation'      => true,
+            'hide_cart'           => true,
+            'show_consent'        => false,
+            'consent_text'        => __( 'I agree to receive an email when this product is available.', 'wsb-pro' ),
             'email_subject'       => __( '{product_name} is back in stock!', 'wsb-pro' ),
             'email_heading'       => __( 'Good news!', 'wsb-pro' ),
             'email_body'          => __( 'The product you were waiting for is back in stock.', 'wsb-pro' ),
@@ -521,7 +529,7 @@ class WSB_Module_Back_In_Stock {
                 </td>
             </tr>
         </table>
-        <p><a href="<?php echo esc_url( $url ); ?>" style="display:inline-block;padding:12px 24px;border-radius:4px;text-decoration:none;font-weight:bold;background:<?php echo esc_attr( get_option( 'woocommerce_email_base_color', '#7f54b3' ) ); ?>;color:#ffffff;"><?php echo esc_html( $settings['email_button_text'] ); ?></a></p>
+        <p><a href="<?php echo esc_url( $url ); ?>" style="display:inline-block;padding:12px 24px;border-radius:4px;text-decoration:none;font-weight:bold;background:<?php echo esc_attr( get_option( 'woocommerce_email_base_color', '#7f54b3' ) ); ?>;color:<?php echo esc_attr( WSB_UI::on( sanitize_hex_color( get_option( 'woocommerce_email_base_color', '#7f54b3' ) ) ?: '#7f54b3' ) ); ?>;"><?php echo esc_html( $settings['email_button_text'] ); ?></a></p>
         <p style="font-size:12px;color:#888;"><?php echo esc_html( $settings['email_footer'] ); ?></p>
         <?php
         $content = ob_get_clean();

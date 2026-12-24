@@ -2,7 +2,8 @@
 /**
  * Satisfaction Rate Module
  *
- * Transforms reviews into "95% buyer satisfaction" with visual bar.
+ * Turns the reviews into "95% buyer satisfaction", with a thin bar and a
+ * link to the reviews behind it.
  * Reads from $config['settings'] and $config['design'].
  *
  * @package WSB
@@ -22,12 +23,14 @@ class WSB_Module_Satisfaction_Rate {
             'show_review_count' => true,
             'count_text'        => __( 'Based on {count} reviews', 'wsb-pro' ),
             'count_text_one'    => __( 'Based on 1 review', 'wsb-pro' ),
+            'link_reviews'      => true,
+            'min_rate'          => 0,
             'show_icon'         => true,
-            'icon'              => 'thumbsup',
+            'icon'              => 'like',
             'size'              => 'medium',
             'width'             => 'auto',
-            'margin_top'        => 8,
-            'margin_bottom'     => 8,
+            'margin_top'        => 12,
+            'margin_bottom'     => 12,
             'preview_mode'      => false,
             'preview_rate'      => 95,
             'preview_count'     => 48,
@@ -38,18 +41,20 @@ class WSB_Module_Satisfaction_Rate {
         $s = $this->settings( $config );
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
-            'style'         => 'card',
-            'bar_color'     => '#10B981',
-            'text_color'    => '#065F46',
-            'bg_color'      => '#ECFDF5',
-            'bar_bg_color'  => '#D1FAE5',
-            'count_color'   => '#6B7280',
-            'bar_height'    => '6',
+            'style'         => 'inline',
+            'text_color'    => '#374151',
+            'number_color'  => '#111827',
+            'icon_color'    => '#0B7A4B',
+            'bg_color'      => '#F6F7F8',
+            'bar_color'     => '#0B7A4B',
+            'bar_bg_color'  => '#E5E7EB',
+            'count_color'   => '#5B6270',
+            'bar_height'    => '4',
             'border'        => 'none',
-            'border_color'  => '#A7F3D0',
-            'border_radius' => '8',
+            'border_color'  => '#E5E7EB',
+            'border_radius' => WSB_UI::radius(),
             'font_size'     => '14',
-            'font_weight'   => '600',
+            'font_weight'   => '400',
             'padding'       => '10px 14px',
         ) );
 
@@ -59,7 +64,7 @@ class WSB_Module_Satisfaction_Rate {
         $stats        = $this->calculate( $product_id, $s['formula'] );
         $rate         = $stats['rate'];
         $review_count = $stats['total'];
-        if ( null !== $rate && $review_count < max( 1, absint( $s['min_reviews'] ) ) ) {
+        if ( null !== $rate && ( $review_count < max( 1, absint( $s['min_reviews'] ) ) || $rate < absint( $s['min_rate'] ) ) ) {
             $rate = null;
         }
 
@@ -78,65 +83,69 @@ class WSB_Module_Satisfaction_Rate {
             }
         }
 
-        $message    = str_replace( '{rate}', $rate, $s['message'] );
+        $message = (string) preg_replace( '/\{rate\}(\s?%)?/', '<strong class="wsb-satisfaction-rate__num">' . (int) $rate . '$1</strong>', esc_html( $s['message'] ) );
         $count_text = 1 === $review_count && '' !== trim( (string) $s['count_text_one'] )
             ? $s['count_text_one']
             : str_replace( '{count}', number_format_i18n( $review_count ), $s['count_text'] );
 
-        // Icons.
-        $icons = array(
-            'thumbsup' => '👍',
-            'check'    => '✅',
-            'star'     => '⭐',
-            'heart'    => '❤️',
-        );
-        $icon = ( $s['show_icon'] ?? true ) ? ( $icons[ $s['icon'] ] ?? '👍' ) : '';
+        $icon  = $s['show_icon'] ? ( WSB_UI::icon( (string) $s['icon'] ) ?: WSB_UI::icon( 'like' ) ) : '';
+        $style = in_array( $d['style'], array( 'inline', 'clean', 'card', 'bordered', 'pill' ), true ) ? $d['style'] : 'inline';
+        $size  = array( 'small' => -1, 'large' => 2 )[ $s['size'] ] ?? 0;
+        $boxed = in_array( $style, array( 'card', 'bordered', 'pill' ), true );
 
-        $size_class  = 'wsb-satisfaction-rate--size-' . sanitize_html_class( $s['size'] );
-        $style_class = 'wsb-satisfaction-rate--style-' . sanitize_html_class( $d['style'] ?? 'card' );
-        $width_css   = 'auto' === $s['width'] ? '' : ( 'full' === $s['width'] ? 'width:100%;' : 'max-width:' . esc_attr( $s['width'] ) . ';' );
-        $border_css = 'none' !== $d['border'] ? '1px ' . esc_attr( $d['border'] ) . ' ' . esc_attr( $d['border_color'] ) : 'none';
-
-        $css = sprintf(
-            '--wsb-sr-text:%s;--wsb-sr-bg:%s;--wsb-sr-bar:%s;--wsb-sr-bar-bg:%s;--wsb-sr-count:%s;--wsb-sr-height:%spx;font-size:%spx;font-weight:%s;border:%s;border-radius:%spx;padding:%s;margin-top:%dpx;margin-bottom:%dpx;%s',
-            esc_attr( $d['text_color'] ),
-            esc_attr( $d['bg_color'] ),
-            esc_attr( $d['bar_color'] ),
-            esc_attr( $d['bar_bg_color'] ),
-            esc_attr( $d['count_color'] ),
-            absint( $d['bar_height'] ),
-            absint( $d['font_size'] ),
-            esc_attr( $d['font_weight'] ),
-            $border_css,
-            absint( $d['border_radius'] ),
-            esc_attr( $d['padding'] ),
-            absint( $s['margin_top'] ),
-            absint( $s['margin_bottom'] ),
-            $width_css
+        $css = WSB_UI::vars( 'wsb-sr', array(
+            'text'   => $d['text_color'],
+            'number' => $d['number_color'],
+            'icon'   => $d['icon_color'],
+            'bg'     => $boxed ? ( 'bordered' === $style && ! isset( $config['design']['bg_color'] ) ? '#FFFFFF' : $d['bg_color'] ) : '',
+            'bar'    => $d['bar_color'],
+            'bar-bg' => $d['bar_bg_color'],
+            'count'  => $d['count_color'],
+        ) ) . sprintf(
+            '--wsb-sr-height:%dpx;--wsb-sr-ico:%dpx;font-size:%dpx;font-weight:%d;margin-top:%dpx;margin-bottom:%dpx;',
+            absint( $d['bar_height'] ) ?: 4, 18 + $size, max( 10, absint( $d['font_size'] ) ?: 14 ) + $size, absint( $d['font_weight'] ) ?: 400, absint( $s['margin_top'] ), absint( $s['margin_bottom'] )
         );
+        if ( 'full' === $s['width'] ) {
+            $css .= 'width:100%;';
+        } elseif ( preg_match( '/^\d+px$/', (string) $s['width'] ) ) {
+            $css .= 'width:100%;max-width:' . $s['width'] . ';';
+        }
+        if ( $boxed ) {
+            $pad  = trim( (string) $d['padding'] );
+            $css .= 'border-radius:' . ( 'pill' === $style ? 22 : absint( $d['border_radius'] ) ) . 'px;';
+            // The pill keeps its own slim padding unless one was chosen.
+            if ( 'pill' !== $style || isset( $config['design']['padding'] ) ) {
+                $css .= 'padding:' . ( preg_match( '/^(\d+(\.\d+)?(px|em|rem)?\s*){1,4}$/', $pad ) ? $pad : '10px 14px' ) . ';';
+            }
+            if ( 'solid' === $d['border'] || 'bordered' === $style ) {
+                $css .= 'border:1px solid ' . ( sanitize_hex_color( $d['border_color'] ) ?: '#E5E7EB' ) . ';';
+            }
+        }
 
         ?>
-        <div class="wsb-satisfaction-rate <?php echo esc_attr( $size_class . ' ' . $style_class ); ?>"
+        <div class="wsb-satisfaction-rate wsb-satisfaction-rate--<?php echo esc_attr( $style ); ?>"
              data-wsb-module="satisfaction_rate"
-             style="<?php echo esc_attr( $css ); ?>"
-             role="status">
-
-            <div class="wsb-satisfaction-rate__header">
-                <?php if ( ! empty( $icon ) ) : ?>
-                <span class="wsb-satisfaction-rate__icon" aria-hidden="true"><?php echo $icon; ?></span>
+             style="<?php echo esc_attr( $css ); ?>">
+            <?php if ( $icon ) : ?>
+            <span class="wsb-satisfaction-rate__icon" aria-hidden="true"><?php echo $icon; // phpcs:ignore WordPress.Security.EscapeOutput -- own SVG ?></span>
+            <?php endif; ?>
+            <div class="wsb-satisfaction-rate__body">
+                <span class="wsb-satisfaction-rate__value"><?php echo $message; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above ?></span>
+                <?php if ( ( $s['show_bar'] && 'pill' !== $style ) || $s['show_review_count'] ) : ?>
+                <span class="wsb-satisfaction-rate__meta">
+                <?php if ( $s['show_bar'] && 'pill' !== $style ) : ?>
+                <span class="wsb-satisfaction-rate__bar" aria-hidden="true"><span class="wsb-satisfaction-rate__fill" style="width:<?php echo (int) $rate; ?>%"></span></span>
                 <?php endif; ?>
-                <span class="wsb-satisfaction-rate__value"><?php echo esc_html( $message ); ?></span>
+                <?php if ( $s['show_review_count'] ) : ?>
+                    <?php if ( $s['link_reviews'] ) : ?>
+                <a class="wsb-satisfaction-rate__count" href="#reviews" data-wsb-sr-link><?php echo esc_html( $count_text ); ?></a>
+                    <?php else : ?>
+                <span class="wsb-satisfaction-rate__count"><?php echo esc_html( $count_text ); ?></span>
+                    <?php endif; ?>
+                <?php endif; ?>
+                </span>
+                <?php endif; ?>
             </div>
-
-            <?php if ( $s['show_bar'] ) : ?>
-            <div class="wsb-satisfaction-rate__bar">
-                <div class="wsb-satisfaction-rate__fill" style="width:<?php echo esc_attr( $rate ); ?>%;"></div>
-            </div>
-            <?php endif; ?>
-
-            <?php if ( $s['show_review_count'] ) : ?>
-            <span class="wsb-satisfaction-rate__count"><?php echo esc_html( $count_text ); ?></span>
-            <?php endif; ?>
         </div>
         <?php
     }
@@ -145,7 +154,7 @@ class WSB_Module_Satisfaction_Rate {
     public function has_content( $product, array $config ): bool {
         $s     = $this->settings( $config );
         $stats = $this->calculate( $product->get_id(), $s['formula'] );
-        return null !== $stats['rate'] && $stats['total'] >= max( 1, absint( $s['min_reviews'] ) );
+        return null !== $stats['rate'] && $stats['total'] >= max( 1, absint( $s['min_reviews'] ) ) && $stats['rate'] >= absint( $s['min_rate'] );
     }
 
     public function get_ajax_data( $product ): array {

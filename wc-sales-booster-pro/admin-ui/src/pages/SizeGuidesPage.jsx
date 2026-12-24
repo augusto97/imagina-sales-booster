@@ -3,13 +3,16 @@ import PageHeader from '../components/Layout/PageHeader';
 import ContentArea from '../components/Layout/ContentArea';
 import Modal from '../components/Modal';
 import EmptyState from '../components/EmptyState';
+import ImageField from '../components/ImageField';
 import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
-import { __, ts, tx } from '../i18n';
+import { __, ts, tx, LANG } from '../i18n';
+
+const SIZE = LANG === 'es' ? 'Talla' : 'Size';
 
 const emptyGuide = {
   name: '',
-  columns: ['Size', 'Chest (cm)', 'Waist (cm)', 'Hips (cm)'],
+  columns: [SIZE, 'Chest (cm)', 'Waist (cm)', 'Hips (cm)'],
   rows: [
     ['S', '86-91', '71-76', '91-96'],
     ['M', '91-96', '76-81', '96-101'],
@@ -18,7 +21,62 @@ const emptyGuide = {
   image_url: '',
   fit_notes: '',
   assign_categories: '',
+  intl: null,
 };
+
+// Usual women's clothing equivalences, to start from and correct.
+const intlExample = () => ({
+  columns: [SIZE, 'EU', 'US', 'UK'],
+  rows: [['S', '36', '4', '8'], ['M', '38', '6', '10'], ['L', '40', '8', '12'], ['XL', '42', '10', '14']],
+});
+
+const cell = { fontSize: 13, padding: '7px 8px', width: '100%', border: '1px solid #E5E7EB', borderRadius: 6 };
+
+/** Editable table of a guide: { columns, rows }. */
+function TableEditor({ columns, rows, onChange }) {
+  const set = (c, r) => onChange({ columns: c, rows: r });
+  return (
+    <>
+      <div style={{ overflowX: 'auto', border: '1px solid #E5E7EB', borderRadius: 8, padding: 8, background: '#FAFAFA' }}>
+        <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+          <thead>
+            <tr>
+              {columns.map((col, ci) => (
+                <th key={ci} style={{ padding: 2, minWidth: 80 }}>
+                  <input style={{ ...cell, fontWeight: 700, borderColor: '#D1D5DB', background: '#F3F4F6' }} value={col} aria-label={ts('Column {n}', { n: ci + 1 })}
+                    onChange={(e) => set(columns.map((c, i) => (i === ci ? e.target.value : c)), rows)} />
+                </th>
+              ))}
+              <th style={{ width: 34 }}></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, ri) => (
+              <tr key={ri}>
+                {columns.map((col, ci) => (
+                  <td key={ci} style={{ padding: 2 }}>
+                    <input style={cell} value={row[ci] || ''} aria-label={`${col} ${ri + 1}`}
+                      onChange={(e) => set(columns, rows.map((r, i) => (i === ri ? columns.map((_, c) => (c === ci ? e.target.value : r[c] || '')) : r)))} />
+                  </td>
+                ))}
+                <td style={{ padding: 2 }}>
+                  <button type="button" style={{ background: 'none', border: 'none', color: '#B42318', cursor: 'pointer', fontSize: 14, width: 30, height: 30 }} onClick={() => set(columns, rows.filter((_, i) => i !== ri))} title="Remove row" aria-label="Remove row">✕</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <button type="button" className="wsb-btn wsb-btn--sm" onClick={() => set(columns, [...rows, columns.map(() => '')])}>+ Row</button>
+        <button type="button" className="wsb-btn wsb-btn--sm" onClick={() => set([...columns, __('New')], rows.map((r) => [...r, '']))}>+ Column</button>
+        {columns.length > 1 && (
+          <button type="button" className="wsb-btn wsb-btn--sm" style={{ color: '#B42318' }} onClick={() => set(columns.slice(0, -1), rows.map((r) => r.slice(0, columns.length - 1)))}>- Last Column</button>
+        )}
+      </div>
+    </>
+  );
+}
 
 export default function SizeGuidesPage() {
   const { addToast } = useToast();
@@ -62,13 +120,14 @@ export default function SizeGuidesPage() {
       image_url: meta._wsb_sg_image || '',
       fit_notes: meta._wsb_sg_fit_notes || '',
       assign_categories: meta._wsb_sg_categories || '',
+      intl: meta._wsb_sg_conversion?.headers ? { columns: meta._wsb_sg_conversion.headers, rows: meta._wsb_sg_conversion.rows || [] } : null,
     };
   };
 
   useEffect(() => { fetchGuides(); fetchCategories(); }, []);
 
   const openCreate = () => {
-    setEditGuide({ ...emptyGuide, rows: emptyGuide.rows.map(r => [...r]) });
+    setEditGuide({ ...emptyGuide, columns: emptyGuide.columns.map((c) => __(c)), rows: emptyGuide.rows.map(r => [...r]) });
     setEditModal(true);
   };
 
@@ -92,6 +151,7 @@ export default function SizeGuidesPage() {
         title: editGuide.name,
         meta: {
           _wsb_sg_table: JSON.stringify({ headers: editGuide.columns, rows: editGuide.rows }),
+          _wsb_sg_conversion: editGuide.intl ? JSON.stringify({ headers: editGuide.intl.columns, rows: editGuide.intl.rows }) : '',
           _wsb_sg_image: editGuide.image_url || '',
           _wsb_sg_fit_notes: editGuide.fit_notes || '',
           _wsb_sg_categories: editGuide.assign_categories || '',
@@ -125,57 +185,8 @@ export default function SizeGuidesPage() {
     }
   };
 
-  const updateCell = (ri, ci, value) => {
-    setEditGuide((prev) => {
-      const rows = prev.rows.map((r) => [...r]);
-      rows[ri][ci] = value;
-      return { ...prev, rows };
-    });
-  };
-
-  const updateColumn = (ci, value) => {
-    setEditGuide((prev) => {
-      const columns = [...prev.columns];
-      columns[ci] = value;
-      return { ...prev, columns };
-    });
-  };
-
-  const removeRow = (ri) => {
-    setEditGuide((prev) => ({
-      ...prev,
-      rows: prev.rows.filter((_, i) => i !== ri),
-    }));
-  };
-
-  const removeColumn = (ci) => {
-    setEditGuide((prev) => ({
-      ...prev,
-      columns: prev.columns.filter((_, i) => i !== ci),
-      rows: prev.rows.map((r) => r.filter((_, i) => i !== ci)),
-    }));
-  };
-
-  const addRow = () => {
-    setEditGuide((prev) => ({
-      ...prev,
-      rows: [...prev.rows, Array(prev.columns.length).fill('')],
-    }));
-  };
-
-  const addColumn = () => {
-    setEditGuide((prev) => ({
-      ...prev,
-      columns: [...prev.columns, 'New'],
-      rows: prev.rows.map((r) => [...r, '']),
-    }));
-  };
-
   const s = {
     card: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, overflow: 'hidden' },
-    cellInput: { fontSize: 12, padding: '5px 6px', width: '100%', border: '1px solid #E5E7EB', borderRadius: 4, outline: 'none' },
-    headerInput: { fontSize: 12, padding: '5px 6px', width: '100%', fontWeight: 700, border: '1px solid #D1D5DB', borderRadius: 4, background: '#F9FAFB' },
-    removeBtn: { background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', fontSize: 14, padding: '2px 4px', lineHeight: 1 },
     section: { marginBottom: 16 },
     label: { display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: '#374151' },
     hint: { fontSize: 11, color: '#596070', marginTop: 4 },
@@ -256,60 +267,25 @@ export default function SizeGuidesPage() {
 
               <div style={s.section}>
                 <label style={s.label}>Size Table</label>
-                <div style={{ overflowX: 'auto', border: '1px solid #E5E7EB', borderRadius: 8, padding: 8, background: '#FAFAFA' }}>
-                  <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-                    <thead>
-                      <tr>
-                        {editGuide.columns.map((col, ci) => (
-                          <th key={ci} style={{ padding: 2, minWidth: 80 }}>
-                            <input
-                              style={s.headerInput}
-                              value={col}
-                              onChange={(e) => updateColumn(ci, e.target.value)}
-                            />
-                          </th>
-                        ))}
-                        <th style={{ width: 30 }}></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {editGuide.rows.map((row, ri) => (
-                        <tr key={ri}>
-                          {row.map((cell, ci) => (
-                            <td key={ci} style={{ padding: 2 }}>
-                              <input
-                                style={s.cellInput}
-                                value={cell}
-                                onChange={(e) => updateCell(ri, ci, e.target.value)}
-                              />
-                            </td>
-                          ))}
-                          <td style={{ padding: 2 }}>
-                            <button style={s.removeBtn} onClick={() => removeRow(ri)} title="Remove row">✕</button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                  <button className="wsb-btn wsb-btn--sm" onClick={addRow}>+ Row</button>
-                  <button className="wsb-btn wsb-btn--sm" onClick={addColumn}>+ Column</button>
-                  {editGuide.columns.length > 1 && (
-                    <button className="wsb-btn wsb-btn--sm" style={{ color: '#EF4444' }} onClick={() => removeColumn(editGuide.columns.length - 1)}>- Last Column</button>
-                  )}
-                </div>
+                <TableEditor columns={editGuide.columns} rows={editGuide.rows} onChange={(v) => setEditGuide((prev) => ({ ...prev, ...v }))} />
               </div>
 
               <div style={s.section}>
-                <label style={s.label}>How to Measure Image URL (optional)</label>
-                <input
-                  className="wsb-input"
-                  value={editGuide.image_url || ''}
-                  onChange={(e) => setEditGuide((prev) => ({ ...prev, image_url: e.target.value }))}
-                  placeholder="https://your-store.com/wp-content/uploads/size-guide.jpg"
-                />
-                <div style={s.hint}>Paste an image URL showing how to measure. Upload the image in Media Library first.</div>
+                <label style={s.label}>International Sizes (optional)</label>
+                {editGuide.intl ? (
+                  <>
+                    <TableEditor columns={editGuide.intl.columns} rows={editGuide.intl.rows} onChange={(intl) => setEditGuide((prev) => ({ ...prev, intl }))} />
+                    <button type="button" className="wsb-btn wsb-btn--ghost wsb-btn--sm" style={{ color: '#B42318', marginTop: 8 }} onClick={() => setEditGuide((prev) => ({ ...prev, intl: null }))}>Remove This Table</button>
+                  </>
+                ) : (
+                  <button type="button" className="wsb-btn wsb-btn--sm" onClick={() => setEditGuide((prev) => ({ ...prev, intl: intlExample() }))}>+ Add Equivalences Table</button>
+                )}
+                <div style={s.hint}>Equivalences between EU, US and UK sizes, shown under the measurements. Check the example values against your supplier's.</div>
+              </div>
+
+              <div style={s.section}>
+                <label style={s.label} htmlFor="wsb-sg-image">How to Measure Image (optional)</label>
+                <ImageField id="wsb-sg-image" value={editGuide.image_url || ''} onChange={(v) => setEditGuide((prev) => ({ ...prev, image_url: v }))} />
               </div>
 
               <div style={s.section}>

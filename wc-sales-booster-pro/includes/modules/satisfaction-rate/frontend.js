@@ -1,73 +1,51 @@
 /**
  * Satisfaction Rate — Frontend JS
  *
- * Minimal script — module is primarily server-rendered.
- * Handles fade-in animation via IntersectionObserver.
- * Vanilla ES6, no jQuery.
- *
- * @package WSB_Pro
- * @since   1.0.0
+ * Grows the bar when it comes into view and takes "Based on N reviews" to
+ * the reviews, opening their tab or accordion if they are inside one.
  */
-
 ( function () {
     'use strict';
 
-    /**
-     * Trigger the fade-in and bar fill animation.
-     *
-     * @param {HTMLElement} el The satisfaction rate container.
-     */
-    function animateIn( el ) {
-        el.classList.add( 'wsb-satisfaction-rate--visible' );
+    function openReviews( e ) {
+        var link = e.target.closest( '[data-wsb-sr-link]' );
+        if ( ! link ) return;
+        var panel  = document.getElementById( 'tab-reviews' );
+        var target = document.getElementById( 'reviews' ) || panel || document.querySelector( '.wp-block-woocommerce-product-reviews, .wp-block-woocommerce-blockified-product-reviews' );
+        if ( ! target ) return;
+        e.preventDefault();
 
-        // The bar fill width is set inline by PHP; CSS transition handles animation.
-        var fill = el.querySelector( '.wsb-satisfaction-rate__fill' );
+        var tab = document.querySelector( '.reviews_tab a, [href="#tab-reviews"], [aria-controls="tab-reviews"]' );
+        if ( tab && panel && ! panel.offsetParent ) tab.click();
+        var details = target.closest( 'details' );
+        if ( details ) details.open = true;
+        var item = target.closest( '.wp-block-woocommerce-accordion-item, .wp-block-accordion-item' );
+        var head = item && item.querySelector( 'button[aria-expanded="false"]' );
+        if ( head ) head.click();
 
-        if ( fill ) {
-            var targetWidth = fill.style.width;
-
-            // Start from zero and animate to target.
-            fill.style.width = '0%';
-
-            requestAnimationFrame( function () {
-                requestAnimationFrame( function () {
-                    fill.style.width = targetWidth;
-                } );
-            } );
-        }
+        var calm = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+        setTimeout( function () {
+            window.scrollTo( { top: target.getBoundingClientRect().top + window.pageYOffset - 100, behavior: calm ? 'auto' : 'smooth' } );
+            // Keyboard and screen readers follow.
+            if ( ! target.hasAttribute( 'tabindex' ) ) target.setAttribute( 'tabindex', '-1' );
+            target.style.outline = 'none';
+            target.focus( { preventScroll: true } );
+        }, 60 );
     }
 
-    /**
-     * Initialize all satisfaction rate elements on the page.
-     */
     function init() {
-        var elements = document.querySelectorAll( '[data-wsb-module="satisfaction_rate"]' );
-
-        if ( ! elements.length ) {
-            return;
-        }
-
-        elements.forEach( function ( el ) {
-            if ( 'IntersectionObserver' in window ) {
-                var observer = new IntersectionObserver(
-                    function ( entries ) {
-                        entries.forEach( function ( entry ) {
-                            if ( entry.isIntersecting ) {
-                                observer.unobserve( entry.target );
-                                animateIn( entry.target );
-                            }
-                        } );
-                    },
-                    { rootMargin: '50px' }
-                );
-                observer.observe( el );
-            } else {
-                animateIn( el );
-            }
+        document.addEventListener( 'click', openReviews );
+        if ( ! ( 'IntersectionObserver' in window ) ) return;
+        var seen = new IntersectionObserver( function ( entries ) {
+            entries.forEach( function ( entry ) {
+                if ( ! entry.isIntersecting ) return;
+                seen.unobserve( entry.target );
+                entry.target.classList.add( 'wsb-satisfaction-rate--enter' );
+            } );
         } );
+        document.querySelectorAll( '[data-wsb-module="satisfaction_rate"]' ).forEach( function ( el ) { seen.observe( el ); } );
     }
 
-    // Run on DOM ready.
     if ( document.readyState === 'loading' ) {
         document.addEventListener( 'DOMContentLoaded', init );
     } else {

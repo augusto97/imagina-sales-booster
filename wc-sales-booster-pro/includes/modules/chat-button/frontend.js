@@ -4,6 +4,9 @@
  * Keeps the "online / offline" status right as time passes, using the
  * store's opening hours in the store's time zone (not the visitor's clock
  * zone). Must match WSB_Module_Chat_Button::is_open().
+ *
+ * On a variable product it also names the chosen variation in the message
+ * (options, its link, SKU and price), so the shop knows what is asked about.
  */
 ( function () {
     'use strict';
@@ -39,7 +42,53 @@
         setInterval( update, 60000 );
     }
 
+    /** "Blue, M" — the options as the shopper reads them. */
+    function chosen( form, attrs ) {
+        var out = [];
+        form.querySelectorAll( 'select[name^="attribute_"]' ).forEach( function ( sel ) {
+            var o = sel.options[ sel.selectedIndex ];
+            if ( o && o.value ) out.push( o.text.trim() );
+        } );
+        return out.length ? out : Object.keys( attrs || {} ).map( function ( k ) { return attrs[ k ]; } ).filter( Boolean );
+    }
+
+    function priceText( html ) {
+        var box = document.createElement( 'template' );
+        box.innerHTML = html || '';
+        var el = box.content.querySelector( 'ins .amount' ) || box.content.querySelector( '.amount' );
+        return el ? el.textContent.trim() : '';
+    }
+
+    function setupMessage( el, form ) {
+        var base, link = el.querySelector( '.wsb-cb__link' );
+        try { base = JSON.parse( el.getAttribute( 'data-wsb-cb-message' ) ); } catch ( e ) { return; }
+        if ( ! base || ! link ) return;
+        var original = link.getAttribute( 'href' );
+
+        window.jQuery( form )
+            .on( 'found_variation', function ( e, v ) {
+                var url = new URL( base.url, location.href );
+                form.querySelectorAll( 'select[name^="attribute_"]' ).forEach( function ( sel ) {
+                    if ( sel.value ) url.searchParams.set( sel.name, sel.value );
+                } );
+                var opts = chosen( form, v.attributes );
+                var tags = {
+                    '{product_name}': base.name + ( opts.length ? ' (' + opts.join( ', ' ) + ')' : '' ),
+                    '{product_url}': url.href,
+                    '{product_sku}': v.sku || base.sku,
+                    '{product_price}': priceText( v.price_html ) || base.price
+                };
+                var msg = base.message.replace( /\{product_(?:name|url|sku|price)\}/g, function ( t ) { return tags[ t ]; } );
+                link.setAttribute( 'href', original.replace( /([?&](?:text|body)=)[^&]*/, function ( m, k ) { return k + encodeURIComponent( msg ); } ) );
+            } )
+            .on( 'reset_data', function () { link.setAttribute( 'href', original ); } );
+    }
+
     function init() {
+        var form = document.querySelector( 'form.variations_form' );
+        if ( form && window.jQuery ) {
+            document.querySelectorAll( '[data-wsb-cb-message]' ).forEach( function ( el ) { setupMessage( el, form ); } );
+        }
         document.querySelectorAll( '[data-wsb-cb-schedule]' ).forEach( setup );
     }
 

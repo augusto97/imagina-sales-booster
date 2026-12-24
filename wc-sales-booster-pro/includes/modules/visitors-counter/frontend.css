@@ -1,66 +1,21 @@
-/* Visitors Counter */
-
-.wsb-visitors-counter {
-    --wsb-vc-text: #DC2626;
-    --wsb-vc-icon: #DC2626;
-    --wsb-vc-bg: transparent;
-    --wsb-vc-dot: #10B981;
-
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-family: inherit;
-    background: var(--wsb-vc-bg);
-    color: var(--wsb-vc-text);
-    box-sizing: border-box;
-}
-
-.wsb-visitors-counter *, .wsb-visitors-counter *::before, .wsb-visitors-counter *::after { box-sizing: border-box; }
-
-.wsb-visitors-counter__icon {
-    display: inline-flex;
-    align-items: center;
-    color: var(--wsb-vc-icon);
-    flex-shrink: 0;
-    line-height: 1;
-    font-size: 1em;
-}
-
-.wsb-visitors-counter__text {
-    color: var(--wsb-vc-text);
-    line-height: 1.4;
-    transition: opacity 0.3s ease;
-}
-
+/* Visitors Counter — one line: icon, text, key figure. */
+.wsb-visitors-counter { box-sizing: border-box; display: flex; align-items: flex-start; gap: 8px; max-width: 100%; font-family: inherit; font-size: 14px; line-height: 1.4; letter-spacing: normal; text-align: start; color: var(--wsb-vc-text, #374151); }
+.wsb-visitors-counter[hidden] { display: none !important; }
+.wsb-visitors-counter *, .wsb-visitors-counter *::before { box-sizing: border-box; }
+.wsb-visitors-counter__icon { position: relative; flex: none; display: grid; place-items: center; width: var(--wsb-vc-ico, 18px); height: 1.4em; color: var(--wsb-vc-icon, #5B6270); }
+.wsb-visitors-counter__icon .wsb-ico { width: var(--wsb-vc-ico, 18px); height: var(--wsb-vc-ico, 18px); }
+.wsb-visitors-counter__text { min-width: 0; }
+.wsb-visitors-counter .wsb-visitors-counter__num { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--wsb-vc-number, #111827); }
+.wsb-visitors-counter__text { transition: opacity .2s ease; }
 .wsb-visitors-counter__text--fading { opacity: 0; }
 
-/* Live pulse dot */
-.wsb-visitors-counter__dot {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--wsb-vc-dot);
-    flex-shrink: 0;
-    animation: wsb-vc-pulse 2s ease-in-out infinite;
-}
+/* "Live" dot: on the icon's corner, or alone in its place. */
+.wsb-visitors-counter--box, .wsb-visitors-counter--pill { --wsb-vc-ring: var(--wsb-vc-bg, #F6F7F8); }
+.wsb-visitors-counter__dot { position: absolute; top: calc(.7em - var(--wsb-vc-ico, 18px) / 2 - 1px); inset-inline-end: -2px; width: 7px; height: 7px; background: var(--wsb-vc-dot, #12A150); border-radius: 50%; box-shadow: 0 0 0 1.5px var(--wsb-vc-ring, #fff); }
+.wsb-visitors-counter__dot::after { content: ""; position: absolute; inset: 0; background: inherit; border-radius: 50%; animation: wsb-vc-ping 2.4s cubic-bezier(0, 0, .2, 1) infinite; }
+.wsb-visitors-counter__icon--dot .wsb-visitors-counter__dot { width: 8px; height: 8px; position: relative; top: auto; inset-inline-end: auto; box-shadow: none; }
+@keyframes wsb-vc-ping { 0% { transform: scale(1); opacity: .55; } 70%, 100% { transform: scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wsb-visitors-counter__dot::after { animation: none; opacity: 0; } .wsb-visitors-counter__text { transition: none; } }
 
-@keyframes wsb-vc-pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.5; transform: scale(0.85); }
-}
-
-/* Sizes */
-.wsb-visitors-counter--size-small { gap: 4px; }
-.wsb-visitors-counter--size-small .wsb-visitors-counter__icon { font-size: 0.85em; }
-.wsb-visitors-counter--size-small .wsb-visitors-counter__dot { width: 6px; height: 6px; }
-
-.wsb-visitors-counter--size-large { gap: 8px; }
-.wsb-visitors-counter--size-large .wsb-visitors-counter__icon { font-size: 1.2em; }
-.wsb-visitors-counter--size-large .wsb-visitors-counter__dot { width: 10px; height: 10px; }
-
-/* Fade in */
-.wsb-visitors-counter { opacity: 0; transform: translateY(4px); transition: opacity 0.3s ease, transform 0.3s ease; }
-.wsb-visitors-counter--visible { opacity: 1; transform: translateY(0); }
-
-.wsb-visitors-counter[hidden] { display: none !important; }
+/* Boxed styles hug their text. */
+.wsb-visitors-counter--box, .wsb-visitors-counter--pill { width: -moz-fit-content; width: fit-content; background: var(--wsb-vc-bg, #F6F7F8); }

@@ -30,6 +30,9 @@ class WSB_Module_Review_Filters {
 			'show_verified' => true,
 			'show_search'   => true,
 			'show_sort'     => true,
+			'bar_value'     => 'percent',
+			'show_write'    => true,
+			'write_text'    => __( 'Write a review', 'wsb-pro' ),
 			'topics'        => '',
 			'per_page'      => 10,
 			'title'         => __( 'Customer reviews', 'wsb-pro' ),
@@ -77,6 +80,16 @@ class WSB_Module_Review_Filters {
 		return $html;
 	}
 
+	/** Five drawn stars, the coloured ones clipped to the average. */
+	private static function stars( float $average ): string {
+		$row = '';
+		for ( $i = 0; $i < 5; $i++ ) {
+			$row .= '<path transform="translate(' . ( $i * 24 ) . ')" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/>';
+		}
+		$svg = '<svg viewBox="0 0 120 24" width="110" height="22" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $row . '</svg>';
+		return $svg . '<span class="wsb-rf__stars-on" style="width:' . round( max( 0, min( 5, $average ) ) * 20, 1 ) . '%">' . $svg . '</span>';
+	}
+
 	public function has_content( $product, array $config ): bool {
 		return wc_review_ratings_enabled() && $product->get_review_count() >= max( 1, absint( self::settings( $config )['min_reviews'] ) );
 	}
@@ -96,28 +109,28 @@ class WSB_Module_Review_Filters {
 			'star_color'    => '#F59E0B',
 			'track_color'   => '#E5E7EB',
 			'text_color'    => '#111827',
-			'accent_color'  => '#111827',
-			'border_radius' => 6,
+			'accent_color'  => WSB_UI::accent(),
+			'border_radius' => WSB_UI::radius(),
 		) );
 		$css = '--wsb-rf-radius:' . absint( $d['border_radius'] ) . 'px;';
-		foreach ( array( 'star' => 'star_color', 'track' => 'track_color', 'text' => 'text_color', 'accent' => 'accent_color' ) as $var => $key ) {
-			$color = sanitize_hex_color( $d[ $key ] );
-			$css  .= $color ? '--wsb-rf-' . $var . ':' . $color . ';' : '';
-		}
+		$accent = sanitize_hex_color( $d['accent_color'] ) ?: WSB_UI::accent();
+		$css   .= WSB_UI::vars( 'wsb-rf', array( 'star' => $d['star_color'], 'track' => $d['track_color'], 'text' => $d['text_color'], 'accent' => $accent, 'on-accent' => WSB_UI::on( $accent ) ) );
 		$topics = array_slice( array_filter( array_map( 'trim', explode( ',', (string) $s['topics'] ) ) ), 0, 12 );
 		$id     = 'wsb-rf-' . $product->get_id();
 		?>
 		<div class="wsb-rf" data-wsb-module="review_filters" data-wsb-product="<?php echo esc_attr( $product->get_id() ); ?>"
 			data-wsb-rf-url="<?php echo esc_url( WC_AJAX::get_endpoint( self::ENDPOINT ) ); ?>"
 			data-wsb-rf-empty="<?php echo esc_attr( $s['empty_text'] ); ?>" style="<?php echo esc_attr( $css ); ?>">
+			<?php if ( '' !== $s['title'] ) : ?><p class="wsb-rf__title"><?php echo esc_html( $s['title'] ); ?></p><?php endif; ?>
 			<div class="wsb-rf__top">
 				<div class="wsb-rf__summary">
-					<?php if ( '' !== $s['title'] ) : ?><p class="wsb-rf__title"><?php echo esc_html( $s['title'] ); ?></p><?php endif; ?>
-					<p class="wsb-rf__average"><strong><?php echo esc_html( number_format_i18n( $average, 1 ) ); ?></strong>
+					<span class="wsb-rf__average"><?php echo esc_html( number_format_i18n( $average, 1 ) ); ?></span>
+					<span class="wsb-rf__rating">
 						<span class="wsb-rf__stars" role="img" aria-label="<?php
 							/* translators: %s: average rating */
-							echo esc_attr( sprintf( __( '%s out of 5 stars', 'wsb-pro' ), number_format_i18n( $average, 1 ) ) ); ?>" style="--wsb-rf-fill:<?php echo esc_attr( round( $average * 20, 1 ) ); ?>%"></span></p>
-					<p class="wsb-rf__count"><?php echo esc_html( str_replace( '{count}', number_format_i18n( $product->get_review_count() ), $s['count_text'] ) ); ?></p>
+							echo esc_attr( sprintf( __( '%s out of 5 stars', 'wsb-pro' ), number_format_i18n( $average, 1 ) ) ); ?>"><?php echo self::stars( $average ); // phpcs:ignore WordPress.Security.EscapeOutput -- static SVG and a number. ?></span>
+						<span class="wsb-rf__count"><?php echo esc_html( str_replace( '{count}', number_format_i18n( $product->get_review_count() ), $s['count_text'] ) ); ?></span>
+					</span>
 				</div>
 				<?php if ( $s['show_bars'] ) : ?>
 				<div class="wsb-rf__bars" role="group" aria-label="<?php esc_attr_e( 'Filter by stars', 'wsb-pro' ); ?>">
@@ -129,36 +142,55 @@ class WSB_Module_Review_Filters {
 						aria-label="<?php
 							/* translators: 1: number of stars, 2: number of reviews, 3: percentage */
 							echo esc_attr( sprintf( _n( '%1$s star: %2$s reviews (%3$s%%)', '%1$s stars: %2$s reviews (%3$s%%)', $star, 'wsb-pro' ), $star, $n, $percent ) ); ?>">
-						<span class="wsb-rf__bar-star"><?php echo esc_html( $star ); ?> ★</span>
+						<span class="wsb-rf__bar-star"><?php echo esc_html( $star ); ?><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z"/></svg></span>
 						<span class="wsb-rf__track"><span class="wsb-rf__fill" style="width:<?php echo esc_attr( $percent ); ?>%"></span></span>
-						<span class="wsb-rf__bar-n"><?php echo esc_html( $percent ); ?>%</span>
+						<span class="wsb-rf__bar-n"><?php echo esc_html( 'count' === $s['bar_value'] ? number_format_i18n( $n ) : $percent . '%' ); ?></span>
 					</button>
 					<?php endfor; ?>
 				</div>
 				<?php endif; ?>
+				<?php if ( $s['show_write'] && '' !== $s['write_text'] && comments_open( $product->get_id() ) ) : ?>
+				<a class="wsb-rf__write" href="#review_form_wrapper" data-wsb-rf-write><?php echo esc_html( $s['write_text'] ); ?></a>
+				<?php endif; ?>
 			</div>
+			<?php
+			$verified = $s['show_verified'] && 'yes' === get_option( 'woocommerce_review_rating_verification_label', 'yes' );
+			if ( $verified || $topics || $s['show_search'] || $s['show_sort'] ) :
+				?>
 			<div class="wsb-rf__controls">
-				<?php if ( $s['show_verified'] && 'yes' === get_option( 'woocommerce_review_rating_verification_label', 'yes' ) ) : ?>
-				<button type="button" class="wsb-rf__chip" data-wsb-rf-verified aria-pressed="false"><?php echo esc_html( $s['verified_text'] ); ?></button>
+				<?php if ( $verified || $topics ) : ?>
+				<div class="wsb-rf__chips">
+					<?php if ( $verified ) : ?>
+					<button type="button" class="wsb-rf__chip" data-wsb-rf-verified aria-pressed="false"><?php echo WSB_UI::icon( 'verified', '', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo esc_html( $s['verified_text'] ); ?></button>
+					<?php endif; ?>
+					<?php foreach ( $topics as $topic ) : ?>
+					<button type="button" class="wsb-rf__chip" data-wsb-rf-topic="<?php echo esc_attr( $topic ); ?>" aria-pressed="false"><?php echo esc_html( $topic ); ?></button>
+					<?php endforeach; ?>
+				</div>
 				<?php endif; ?>
-				<?php foreach ( $topics as $topic ) : ?>
-				<button type="button" class="wsb-rf__chip" data-wsb-rf-topic="<?php echo esc_attr( $topic ); ?>" aria-pressed="false"><?php echo esc_html( $topic ); ?></button>
-				<?php endforeach; ?>
-				<?php if ( $s['show_search'] ) : ?>
-				<input type="search" class="wsb-rf__field wsb-rf__search" data-wsb-rf-search maxlength="60" enterkeyhint="search"
-					aria-label="<?php esc_attr_e( 'Search in reviews', 'wsb-pro' ); ?>" placeholder="<?php esc_attr_e( 'Search in reviews', 'wsb-pro' ); ?>">
+				<?php if ( $s['show_search'] || $s['show_sort'] ) : ?>
+				<div class="wsb-rf__tools">
+					<?php if ( $s['show_search'] ) : ?>
+					<span class="wsb-rf__box wsb-rf__box--search"><?php echo WSB_UI::icon( 'search', '', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<input type="search" class="wsb-rf__field" data-wsb-rf-search maxlength="60" enterkeyhint="search"
+							aria-label="<?php esc_attr_e( 'Search in reviews', 'wsb-pro' ); ?>" placeholder="<?php esc_attr_e( 'Search in reviews', 'wsb-pro' ); ?>"></span>
+					<?php endif; ?>
+					<?php if ( $s['show_sort'] ) : ?>
+					<span class="wsb-rf__box wsb-rf__box--sort"><select class="wsb-rf__field" data-wsb-rf-sort id="<?php echo esc_attr( $id ); ?>" aria-label="<?php esc_attr_e( 'Sort reviews', 'wsb-pro' ); ?>">
+						<option value=""><?php esc_html_e( 'Sort by', 'wsb-pro' ); ?></option>
+						<option value="new"><?php esc_html_e( 'Newest first', 'wsb-pro' ); ?></option>
+						<option value="high"><?php esc_html_e( 'Highest rated', 'wsb-pro' ); ?></option>
+						<option value="low"><?php esc_html_e( 'Lowest rated', 'wsb-pro' ); ?></option>
+					</select><?php echo WSB_UI::icon( 'chevron', '', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+					<?php endif; ?>
+				</div>
 				<?php endif; ?>
-				<?php if ( $s['show_sort'] ) : ?>
-				<select class="wsb-rf__field" data-wsb-rf-sort id="<?php echo esc_attr( $id ); ?>" aria-label="<?php esc_attr_e( 'Sort reviews', 'wsb-pro' ); ?>">
-					<option value=""><?php esc_html_e( 'Sort by', 'wsb-pro' ); ?></option>
-					<option value="new"><?php esc_html_e( 'Newest first', 'wsb-pro' ); ?></option>
-					<option value="high"><?php esc_html_e( 'Highest rated', 'wsb-pro' ); ?></option>
-					<option value="low"><?php esc_html_e( 'Lowest rated', 'wsb-pro' ); ?></option>
-				</select>
-				<?php endif; ?>
+			</div>
+			<?php endif; ?>
+			<div class="wsb-rf__bottom">
+				<p class="wsb-rf__status" data-wsb-rf-status role="status"></p>
 				<button type="button" class="wsb-rf__clear" data-wsb-rf-clear hidden><?php esc_html_e( 'Clear filters', 'wsb-pro' ); ?></button>
 			</div>
-			<p class="wsb-rf__status" data-wsb-rf-status role="status"></p>
 			<div class="wsb-rf__results woocommerce-Reviews" data-wsb-rf-results hidden>
 				<ol class="commentlist" data-wsb-rf-list></ol>
 				<button type="button" class="wsb-rf__chip wsb-rf__more" data-wsb-rf-more hidden><?php esc_html_e( 'Show more reviews', 'wsb-pro' ); ?></button>

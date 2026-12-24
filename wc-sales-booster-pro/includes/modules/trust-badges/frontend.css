@@ -1,62 +1,24 @@
-/* Trust Badges */
+/* Trust Badges — payment logos on equal white cards. */
+.wsb-tb { --jc: center; box-sizing: border-box; display: flex; flex-direction: column; align-items: var(--jc); line-height: 1.4; background: var(--wsb-tb-bg, transparent); border: 1px none var(--wsb-tb-border, #E5E7EB); }
+.wsb-tb *, .wsb-tb *::before { box-sizing: border-box; }
+.wsb-tb--left { --jc: flex-start; }
+.wsb-tb--right { --jc: flex-end; }
+.wsb-tb--fit { width: fit-content; max-width: 100%; }
+.wsb-tb--fit.wsb-tb--center { margin-inline: auto; }
+.wsb-tb--fit.wsb-tb--right { margin-inline: auto 0; }
+.wsb-tb__title { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 13px; font-weight: 500; color: var(--wsb-muted, #5B6270); }
+.wsb-tb .wsb-tb__badges { display: flex; flex-wrap: wrap; justify-content: var(--jc); align-items: flex-start; gap: inherit; margin: 0; padding: 0; list-style: none; }
+.wsb-tb .wsb-tb__badge { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.wsb-tb .wsb-tb__badge::before { content: none; }
+.wsb-tb__card { position: relative; display: block; overflow: hidden; width: calc(var(--wsb-tb-h, 32px) * 1.5); height: var(--wsb-tb-h, 32px); background: #fff; border-radius: calc(var(--wsb-tb-h, 32px) * .16); }
+/* The hairline sits on top, so logos that fill the card keep the same outline. */
+.wsb-tb__card::after { content: ""; position: absolute; inset: 0; border: 1px solid rgba(17, 24, 39, .13); border-radius: inherit; pointer-events: none; }
+.wsb-tb .wsb-tb__card > :is(svg, img) { display: block; width: 100%; height: 100%; max-width: none; margin: 0; }
+.wsb-tb .wsb-tb__card img { padding: 3px 5px; object-fit: contain; border-radius: 0; }
+.wsb-tb .wsb-tb__card--text { display: flex; align-items: center; gap: 6px; width: auto; padding: 0 10px; font-size: clamp(11px, calc(var(--wsb-tb-h, 32px) * .38), 14px); font-weight: 500; white-space: nowrap; color: var(--wsb-ink, #111827); }
+.wsb-tb .wsb-tb__card--text > svg { flex: none; width: 1.3em; height: 1.3em; }
+.wsb-tb__label { max-width: calc(var(--wsb-tb-h, 32px) * 2); font-size: 11px; line-height: 1.25; text-align: center; color: var(--wsb-muted, #5B6270); }
 
-.wsb-tb {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    font-family: inherit;
-    box-sizing: border-box;
-}
-
-.wsb-tb *, .wsb-tb *::before, .wsb-tb *::after { box-sizing: border-box; }
-
-.wsb-tb__title {
-    font-size: 11px;
-    color: #9CA3AF;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-weight: 500;
-}
-
-.wsb-tb__badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: inherit;
-}
-
-.wsb-tb__badge {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-}
-
-.wsb-tb__badge svg {
-    display: block;
-    border-radius: 3px;
-}
-
-.wsb-tb__label {
-    font-size: 9px;
-    color: #6B7280;
-    text-align: center;
-    line-height: 1.2;
-}
-
-/* Grayscale with color on hover */
-.wsb-tb--grayscale .wsb-tb__badge svg {
-    filter: grayscale(100%);
-    opacity: 0.6;
-    transition: filter 0.2s, opacity 0.2s;
-}
-.wsb-tb--grayscale .wsb-tb__badge:hover svg {
-    filter: grayscale(0);
-    opacity: 1;
-}
-
-/* Responsive */
-@media (max-width: 480px) {
-    .wsb-tb__badges { justify-content: center; }
-}
+/* Grey until hovered. */
+.wsb-tb--grayscale .wsb-tb__card { filter: grayscale(1); opacity: .75; transition: opacity .2s, filter .2s; }
+.wsb-tb--grayscale .wsb-tb__badge:hover .wsb-tb__card { filter: none; opacity: 1; }

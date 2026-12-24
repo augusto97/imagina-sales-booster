@@ -25,31 +25,26 @@
         else if (form) window.location.reload();
     }
 
-    document.addEventListener('change', function (e) {
-        var sel = e.target.closest && e.target.closest('.wsb-ca [data-wsb-bt-option]');
-        if (!sel) return;
-        sel.removeAttribute('aria-invalid');
-        note(sel.closest('.wsb-ca'), '');
+    document.addEventListener('wsb:pick', function (e) {
+        var root = e.target.closest('.wsb-ca');
+        if (root && !e.detail.silent) note(root, '');
     });
 
     document.addEventListener('click', function (e) {
         var btn = e.target.closest && e.target.closest('[data-wsb-ca-add]');
         if (!btn || btn.disabled || !window.WSB || !WSB.addToCart) return;
         var root = btn.closest('.wsb-ca');
-        var item = btn.closest('.wsb-ca__item');
-        var option = item.querySelector('[data-wsb-bt-option]');
-        if (option && !option.value) {
-            option.setAttribute('aria-invalid', 'true');
-            option.focus();
-            note(root, option.options[0].textContent);
-            return;
-        }
-        var label = btn.textContent;
+        var pick = btn.closest('.wsb-ca__item').querySelector('.wsb-pick');
+        var id = pick ? pick.getAttribute('data-value') : btn.getAttribute('data-wsb-ca-add');
+        if (!id) { WSB.pickMissing(pick); return; }
+        var text = btn.querySelector('span');
+        var label = text.textContent;
         btn.disabled = true;
-        btn.textContent = root.getAttribute('data-wsb-ca-adding');
+        text.textContent = root.getAttribute('data-wsb-ca-adding');
         note(root, '');
-        WSB.addToCart(option ? option.value : btn.getAttribute('data-wsb-ca-add'), 1, 'cart_addons').then(function (ok) {
-            btn.textContent = ok ? root.getAttribute('data-wsb-ca-added') : label;
+        WSB.addToCart(id, 1, 'cart_addons').then(function (ok) {
+            text.textContent = ok ? root.getAttribute('data-wsb-ca-added') : label;
+            btn.classList.toggle('is-done', ok);
             if (!ok) {
                 btn.disabled = false;
                 note(root, root.getAttribute('data-wsb-ca-error'));
@@ -58,4 +53,7 @@
             refreshCart();
         });
     });
+
+    // The classic cart replaces its HTML after every change.
+    if (window.jQuery) window.jQuery(document.body).on('updated_wc_div updated_cart_totals', function () { if (window.WSB && WSB.initPickers) WSB.initPickers(); });
 })();

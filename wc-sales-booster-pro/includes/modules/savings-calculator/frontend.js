@@ -15,22 +15,26 @@
         var form   = el.closest( 'form.variations_form' ) || document.querySelector( 'form.variations_form' );
         if ( ! messages || ! textEl || ! form || ! window.jQuery ) return;
 
-        var original = textEl.textContent;
+        var original = textEl.innerHTML;
+        var waits    = el.hasAttribute( 'data-wsb-savings-wait' ); // nothing until a variation is chosen
 
         window.jQuery( form )
             .on( 'found_variation', function ( e, v ) {
                 var msg = messages[ v.variation_id ];
                 el.hidden = ! msg;
-                if ( msg && textEl.textContent !== msg ) {
-                    textEl.textContent = msg;
+                // Ready-to-print markup: escaped by the server.
+                if ( msg && el.getAttribute( 'data-wsb-shown' ) !== String( v.variation_id ) ) {
+                    el.setAttribute( 'data-wsb-shown', v.variation_id );
+                    textEl.innerHTML = msg;
                     el.classList.remove( 'wsb-savings--updated' );
                     void el.offsetWidth;
                     el.classList.add( 'wsb-savings--updated' );
                 }
             } )
             .on( 'reset_data', function () {
-                el.hidden = false;
-                textEl.textContent = original;
+                el.hidden = waits;
+                el.removeAttribute( 'data-wsb-shown' );
+                textEl.innerHTML = original;
             } );
     }
 

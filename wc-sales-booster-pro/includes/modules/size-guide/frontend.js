@@ -1,16 +1,16 @@
 /**
  * Size Guide — Frontend JS
  *
- * - Modal (dialog: focus kept inside, Escape / overlay closes, focus back
- *   to the button) or expandable section.
+ * - Window or side panel (native <dialog>: focus kept inside, Escape closes)
+ *   or a section that opens in place.
  * - cm ⇄ inches only for measurement columns (their header says cm / in),
  *   ranges kept ("86-91" → "33.9-35.8"), header labels follow.
+ * - The row of the size chosen in the product's options is marked.
  */
 ( function () {
     'use strict';
 
     var CM_PER_IN = 2.54;
-    var FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
     function box( node ) { return node && node.closest( '[data-wsb-module="size_guide"]' ); }
 
@@ -18,25 +18,44 @@
         var content = el.querySelector( '[data-wsb-sg-content]' );
         var trigger = el.querySelector( '[data-wsb-sg-trigger]' );
         if ( ! content ) return;
-        content.hidden = false;
-        content.classList.add( 'wsb-sg__content--open' );
-        if ( trigger ) trigger.setAttribute( 'aria-expanded', 'true' );
-        if ( el.getAttribute( 'data-wsb-sg-display' ) === 'modal' ) {
+        markSize( el );
+        if ( content.showModal ) {
+            content.showModal();
             el._wsbScroll = document.documentElement.style.overflow;
             document.documentElement.style.overflow = 'hidden';
-            var first = content.querySelector( '[data-wsb-sg-close]' ) || content.querySelector( FOCUSABLE );
-            if ( first ) first.focus();
+        } else {
+            content.hidden = false;
+            content.setAttribute( 'open', '' );
         }
+        if ( trigger ) trigger.setAttribute( 'aria-expanded', 'true' );
     }
 
     function close( el ) {
         var content = el.querySelector( '[data-wsb-sg-content]' );
-        var trigger = el.querySelector( '[data-wsb-sg-trigger]' );
-        if ( ! content || content.hidden ) return;
+        if ( content.showModal ) { content.close(); return; } // the rest, in "close"
         content.hidden = true;
-        content.classList.remove( 'wsb-sg__content--open' );
-        if ( trigger ) { trigger.setAttribute( 'aria-expanded', 'false' ); trigger.focus(); }
-        if ( el.getAttribute( 'data-wsb-sg-display' ) === 'modal' ) document.documentElement.style.overflow = el._wsbScroll || '';
+        content.removeAttribute( 'open' );
+        el.querySelector( '[data-wsb-sg-trigger]' ).setAttribute( 'aria-expanded', 'false' );
+    }
+
+    // "Talla: M" chosen → the "M" row, whichever attribute holds the size.
+    function markSize( el ) {
+        var label = el.getAttribute( 'data-wsb-sg-mark' );
+        if ( label === null ) return;
+        var chosen = [].map.call( document.querySelectorAll( 'form.variations_form select[name^="attribute_"]' ), function ( s ) {
+            return s.value && s.selectedOptions[ 0 ] ? s.selectedOptions[ 0 ].textContent.trim().toLowerCase() : '';
+        } ).filter( Boolean );
+        el.querySelectorAll( '[data-wsb-sg-size]' ).forEach( function ( row ) {
+            var on = chosen.indexOf( row.getAttribute( 'data-wsb-sg-size' ).trim().toLowerCase() ) > -1;
+            var tag = row.querySelector( '.wsb-sg__mine' );
+            row.classList.toggle( 'is-mine', on );
+            if ( on && ! tag ) {
+                tag = document.createElement( 'span' );
+                tag.className = 'wsb-sg__mine';
+                tag.textContent = label;
+                row.firstElementChild.appendChild( tag );
+            } else if ( ! on && tag ) tag.remove();
+        } );
     }
 
     function fmt( n ) { return ( Math.round( n * 10 ) / 10 ).toString(); }
@@ -79,25 +98,27 @@
             e.preventDefault();
             var el = box( trigger );
             var c = el && el.querySelector( '[data-wsb-sg-content]' );
-            if ( c ) ( c.hidden ? open : close )( el );
+            if ( c ) ( c.hasAttribute( 'open' ) ? close : open )( el );
             return;
         }
-        var x = t.closest( '[data-wsb-sg-close], [data-wsb-sg-overlay]' );
-        if ( x ) { close( box( x ) ); return; }
+        // The dialog itself is only hit outside its panel: the backdrop.
+        if ( t.closest( '[data-wsb-sg-close]' ) || t.matches( 'dialog[data-wsb-sg-content]' ) ) { close( box( t ) ); return; }
         var u = t.closest( '[data-wsb-sg-unit]' );
         if ( u ) setUnit( box( u ), u.getAttribute( 'data-wsb-sg-unit' ) );
     } );
 
-    document.addEventListener( 'keydown', function ( e ) {
-        var dialog = document.querySelector( '.wsb-sg--modal [data-wsb-sg-content]:not([hidden])' );
-        if ( ! dialog ) return;
-        if ( e.key === 'Escape' ) { close( box( dialog ) ); return; }
-        if ( e.key !== 'Tab' ) return;
-        // Keep focus inside the dialog.
-        var items = Array.prototype.filter.call( dialog.querySelectorAll( FOCUSABLE ), function ( n ) { return n.offsetParent !== null; } );
-        if ( ! items.length ) return;
-        var first = items[ 0 ], last = items[ items.length - 1 ];
-        if ( e.shiftKey && document.activeElement === first ) { e.preventDefault(); last.focus(); }
-        else if ( ! e.shiftKey && document.activeElement === last ) { e.preventDefault(); first.focus(); }
+    // Closed by any means (Escape too). "close" does not bubble: capture it.
+    document.addEventListener( 'close', function ( e ) {
+        var el = e.target.matches && e.target.matches( '[data-wsb-sg-content]' ) ? box( e.target ) : null;
+        if ( ! el ) return;
+        document.documentElement.style.overflow = el._wsbScroll || '';
+        var trigger = el.querySelector( '[data-wsb-sg-trigger]' );
+        if ( trigger ) trigger.setAttribute( 'aria-expanded', 'false' );
+    }, true );
+
+    // Open in place: keep the mark up to date (WooCommerce sends jQuery events too, after these).
+    document.addEventListener( 'change', function ( e ) {
+        if ( ! e.target.closest || ! e.target.closest( 'form.variations_form' ) ) return;
+        document.querySelectorAll( '.wsb-sg [data-wsb-sg-content][open]' ).forEach( function ( c ) { markSize( box( c ) ); } );
     } );
 } )();

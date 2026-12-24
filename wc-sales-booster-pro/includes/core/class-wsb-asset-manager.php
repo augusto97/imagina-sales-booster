@@ -9,6 +9,9 @@ defined( 'ABSPATH' ) || exit;
 
 class WSB_Asset_Manager {
 
+    /** Modules whose blocks use the visual option picker / quick-choice window. */
+    const PICKER_MODULES = array( 'bought_together', 'cart_addons', 'sticky_add_to_cart', 'personalized_recommendations', 'comparison_table', 'added_to_cart_popup' );
+
     /** @var WSB_Module_Manager */
     private $module_manager;
 
@@ -63,6 +66,12 @@ class WSB_Asset_Manager {
             }
         }
 
+        if ( array_intersect( self::PICKER_MODULES, array_keys( $active_modules ) ) ) {
+            $this->enqueued['ui'] = true;
+            $css = array( 'ui' => self::ui_file( 'css' ) ) + $css;
+            $js  = array( 'picker' => self::ui_file( 'js' ) ) + $js;
+        }
+
         // One stylesheet and one script for the page instead of one of each
         // per module (some 40 requests with everything on).
         $bundle = count( $css ) > 1 ? self::bundle( $css, 'css' ) : '';
@@ -109,6 +118,11 @@ class WSB_Asset_Manager {
 
     private static function core_file(): string {
         return self::pick( WSB_PLUGIN_DIR . 'assets/frontend/js/core', 'js' );
+    }
+
+    /** Shared option picker: its stylesheet or script. */
+    public static function ui_file( string $type ): string {
+        return self::pick( WSB_PLUGIN_DIR . 'assets/frontend/' . ( 'css' === $type ? 'css/ui' : 'js/picker' ), $type );
     }
 
     private static function pick( string $base, string $type ): string {
@@ -200,6 +214,17 @@ class WSB_Asset_Manager {
         return set_url_scheme( content_url( substr( $dir, strlen( $root ) ) ) );
     }
 
+    /** How prices are written, for the scripts. */
+    public static function currency_data(): array {
+        return array(
+            'symbol'       => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
+            'decimals'     => wc_get_price_decimals(),
+            'decimal_sep'  => wc_get_price_decimal_separator(),
+            'thousand_sep' => wc_get_price_thousand_separator(),
+            'price_format' => html_entity_decode( get_woocommerce_price_format(), ENT_QUOTES, 'UTF-8' ),
+        );
+    }
+
     /** Data for the frontend scripts (window.wsbData). */
     private function frontend_data(): array {
         $track = $this->module_manager->analytics_enabled();
@@ -208,15 +233,10 @@ class WSB_Asset_Manager {
                 'nonce'     => wp_create_nonce( 'wsb_frontend' ),
                 'productId' => is_product() ? get_queried_object_id() : 0,
                 'wcAjaxUrl' => class_exists( 'WC_AJAX' ) ? WC_AJAX::get_endpoint( '%%endpoint%%' ) : '',
+                'close'     => __( 'Close', 'wsb-pro' ),
                 'track'     => $track ? 1 : 0,
                 'modules'   => array_keys( $this->module_manager->get_registry() ),
-                'currency'  => array(
-                    'symbol'       => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
-                    'decimals'     => wc_get_price_decimals(),
-                    'decimal_sep'  => wc_get_price_decimal_separator(),
-                    'thousand_sep' => wc_get_price_thousand_separator(),
-                    'price_format' => html_entity_decode( get_woocommerce_price_format(), ENT_QUOTES, 'UTF-8' ),
-                ),
+                'currency'  => self::currency_data(),
             );
     }
 
@@ -240,6 +260,13 @@ class WSB_Asset_Manager {
             return;
         }
         $this->enqueued[ $module_id ] = true;
+
+        if ( in_array( $module_id, self::PICKER_MODULES, true ) && empty( $this->enqueued['ui'] ) ) {
+            $this->enqueued['ui'] = true;
+            wp_enqueue_style( 'wsb-ui', self::file_url( self::ui_file( 'css' ) ), array(), WSB_VERSION );
+            $this->enqueue_core();
+            wp_enqueue_script( 'wsb-picker', self::file_url( self::ui_file( 'js' ) ), array( 'wsb-frontend-core' ), WSB_VERSION, true );
+        }
 
         $css = self::module_file( $module_id, 'css' );
         if ( $css ) {
@@ -352,7 +379,7 @@ class WSB_Asset_Manager {
             return;
         }
         if ( empty( $this->critical_files ) ) {
-            echo '<style id="wsb-critical-css">' . self::BASE_CSS . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            echo '<style id="wsb-critical-css">' . WSB_UI::tokens() . self::BASE_CSS . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             return;
         }
 
@@ -387,7 +414,7 @@ class WSB_Asset_Manager {
         }
 
         echo '<style id="wsb-critical-css" data-wsb-modules="' . esc_attr( implode( ',', array_keys( $this->critical_files ) ) ) . '">';
-        echo $css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo WSB_UI::tokens() . $css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo '</style>';
     }
 }

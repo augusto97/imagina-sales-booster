@@ -481,9 +481,19 @@ class WSB_Rest_API {
             ? (string) file_get_contents( $js_file ) // phpcs:ignore WordPress.WP.AlternativeFunctions
             : '';
 
+        // The store style, and the option picker for the blocks that use it.
+        $base = WSB_UI::tokens();
+        if ( in_array( $id, WSB_Asset_Manager::PICKER_MODULES, true ) ) {
+            $base .= (string) file_get_contents( WSB_PLUGIN_DIR . 'assets/frontend/css/ui.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+            $js    = 'window.wsbData=' . wp_json_encode( array( 'currency' => WSB_Asset_Manager::currency_data() ) ) . ';'
+                . file_get_contents( WSB_PLUGIN_DIR . 'assets/frontend/js/core.js' ) // phpcs:ignore WordPress.WP.AlternativeFunctions
+                . ';WSB.addToCart=function(){return Promise.resolve(false)};' // a preview buys nothing
+                . file_get_contents( WSB_PLUGIN_DIR . 'assets/frontend/js/picker.js' ) . ';' . $js; // phpcs:ignore WordPress.WP.AlternativeFunctions
+        }
+
         return new WP_REST_Response( array(
             'html'    => $html,
-            'css'     => $css,
+            'css'     => $base . $css,
             'js'      => $js,
             'demo'    => $demo,
             'reason'  => '',
@@ -787,6 +797,7 @@ class WSB_Rest_API {
         $sanitized = $this->sanitize_settings( $data );
 
         update_option( 'wsb_global_settings', wp_json_encode( $sanitized ), true );
+        WSB_UI::flush();
 
         return new WP_REST_Response( array( 'success' => true, 'settings' => $sanitized ), 200 );
     }
@@ -1712,6 +1723,8 @@ class WSB_Rest_API {
             'object_cache'             => ! empty( $data['object_cache'] ),
             'debug_mode'               => ! empty( $data['debug_mode'] ),
             'enable_svg_upload'        => ! empty( $data['enable_svg_upload'] ),
+            'brand_color'              => sanitize_hex_color( $data['brand_color'] ?? '' ) ?: '#111827',
+            'corners'                  => in_array( $data['corners'] ?? 'soft', array( 'square', 'soft', 'round' ), true ) ? ( $data['corners'] ?? 'soft' ) : 'soft',
             'admin_language'           => in_array( $data['admin_language'] ?? 'auto', array( 'auto', 'en', 'es' ), true ) ? $data['admin_language'] : 'auto',
         );
     }

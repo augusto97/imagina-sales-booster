@@ -35,11 +35,15 @@
             qty: bar.querySelector( '[data-wsb-satc-qty]' ),
         };
         ctx.defaultPrice = ctx.priceEl ? ctx.priceEl.innerHTML : '';
+        ctx.panel  = bar.querySelector( '[data-wsb-satc-panel]' );
+        ctx.choice = bar.querySelector( '[data-wsb-satc-choice]' );
+        ctx.pick   = bar.querySelector( '.wsb-pick' );
         ctx.defaultImg   = ctx.imgEl ? ctx.imgEl.getAttribute( 'src' ) : '';
 
         setupVisibility( bar, originalBtn );
         setupQuantity( ctx );
         if ( ctx.isVariable ) setupVariations( ctx );
+        if ( ctx.panel ) setupPanel( ctx );
         setupButtons( ctx );
     }
 
@@ -69,6 +73,7 @@
         if ( bar.classList.contains( VIS_CLS ) === show && bar.inert === ! show ) return;
         bar.classList.toggle( VIS_CLS, show );
         bar.setAttribute( 'aria-hidden', show ? 'false' : 'true' );
+        if ( ! show && bar._wsbClose ) bar._wsbClose();
         // Hidden bar: its controls must not be reachable with the keyboard.
         bar.inert = ! show;
 
@@ -120,50 +125,72 @@
         if ( window.jQuery ) window.jQuery( ctx.form ).on( 'change', 'input.qty', fromOriginal );
     }
 
-    /* ── Variations ── */
+    /* ── Variations: WooCommerce says which one is chosen ── */
     function setupVariations( ctx ) {
-        var selects = ctx.bar.querySelectorAll( '[data-wsb-satc-attribute]' );
+        if ( ! window.jQuery ) return;
+        window.jQuery( ctx.form )
+            .on( 'found_variation', function ( e, variation ) { applyVariation( ctx, variation ); } )
+            .on( 'reset_data hide_variation', function () { resetVariation( ctx ); } );
+    }
 
-        function original( sel ) {
-            return ctx.form.querySelector( 'select[name="' + sel.getAttribute( 'data-attribute_name' ) + '"]' );
-        }
+    /* ── Panel with the options as buttons (picker.js keeps it in step with
+       the product form) ── */
+    function setupPanel( ctx ) {
+        var calm = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 
-        // Sticky → form.
-        selects.forEach( function ( sel ) {
-            sel.addEventListener( 'change', function () {
-                var orig = original( sel );
-                if ( ! orig ) return;
-                orig.value = sel.value;
-                if ( window.jQuery ) window.jQuery( orig ).trigger( 'change' );
-                else orig.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-                hideNotice( ctx );
+        ctx.open = function ( focus ) {
+            ctx.panel.hidden = false;
+            if ( calm ) ctx.panel.classList.add( 'is-open' );
+            else window.requestAnimationFrame( function () { ctx.panel.classList.add( 'is-open' ); } );
+            if ( ctx.choice ) ctx.choice.setAttribute( 'aria-expanded', 'true' );
+            if ( focus ) {
+                var b = ctx.panel.querySelector( '.wsb-pick__opt.is-on, .wsb-pick__opt' );
+                if ( b ) b.focus();
+            }
+        };
+        ctx.close = ctx.bar._wsbClose = function () {
+            if ( ctx.panel.hidden ) return;
+            var inside = ctx.panel.contains( document.activeElement );
+            ctx.panel.classList.remove( 'is-open' );
+            ctx.panel.hidden = true;
+            if ( ctx.choice ) {
+                ctx.choice.setAttribute( 'aria-expanded', 'false' );
+                if ( inside ) ctx.choice.focus();
+            } else if ( inside && ctx.addBtn ) {
+                ctx.addBtn.focus();
+            }
+        };
+
+        if ( ctx.choice ) ctx.choice.addEventListener( 'click', function () { if ( ctx.panel.hidden ) ctx.open( true ); else ctx.close(); } );
+        ctx.bar.querySelector( '[data-wsb-satc-close]' ).addEventListener( 'click', ctx.close );
+        document.addEventListener( 'keydown', function ( e ) { if ( e.key === 'Escape' ) ctx.close(); } );
+        document.addEventListener( 'click', function ( e ) { if ( ! ctx.bar.contains( e.target ) ) ctx.close(); } );
+
+        // "Azul / M" on the button of the bar.
+        var text = ctx.bar.querySelector( '[data-wsb-satc-chosen]' );
+        var dot  = ctx.bar.querySelector( '[data-wsb-satc-dot]' );
+        function label() {
+            if ( ! text ) return;
+            var names = [], color = '';
+            ctx.pick.querySelectorAll( '.wsb-pick__opt.is-on' ).forEach( function ( b ) {
+                names.push( b.getAttribute( 'data-n' ) );
+                var d = b.querySelector( '.wsb-pick__dot' );
+                if ( d ) color = d.style.background;
             } );
+            text.textContent = names.join( ' / ' ) || text.getAttribute( 'data-empty' );
+            dot.hidden = ! color;
+            dot.style.background = color;
+        }
+        ctx.pick.addEventListener( 'click', function () { window.setTimeout( label, 0 ); } );
+        ctx.pick.addEventListener( 'wsb:pick', function ( e ) {
+            label();
+            if ( e.detail.value ) hideNotice( ctx );
+            // Everything chosen here: back to the bar, ready to add.
+            if ( e.detail.value && ! e.detail.silent && ! ctx.panel.hidden ) window.setTimeout( ctx.close, 350 );
         } );
-
-        // Form → sticky. Re-read the form after every change WooCommerce
-        // makes, including "Clear" and its own resets — done through jQuery,
-        // which native listeners never see.
-        function syncFromForm() {
-            selects.forEach( function ( sel ) {
-                var orig = original( sel );
-                if ( orig && sel.value !== orig.value ) sel.value = orig.value;
-            } );
-        }
-        syncFromForm();
-        ctx.form.addEventListener( 'change', syncFromForm );
-
-        if ( window.jQuery ) {
-            var $form = window.jQuery( ctx.form );
-            $form.on( 'woocommerce_variation_has_changed check_variations', syncFromForm );
-            $form.on( 'found_variation', function ( e, variation ) {
-                syncFromForm();
-                applyVariation( ctx, variation );
-            } );
-            $form.on( 'reset_data hide_variation', function () {
-                syncFromForm();
-                resetVariation( ctx );
-            } );
-        }
+        ctx.form.addEventListener( 'change', function () { window.setTimeout( label, 0 ); } );
+        if ( window.jQuery ) window.jQuery( ctx.form ).on( 'woocommerce_variation_has_changed reset_data found_variation', function () { window.setTimeout( label, 0 ); } );
+        window.setTimeout( label, 0 );
     }
 
     function applyVariation( ctx, v ) {
@@ -205,24 +232,23 @@
     }
 
     function showNotice( ctx ) {
-        // Point at the first missing choice: in the bar if it has selects,
-        // otherwise in the product form.
-        // Only selects actually shown count (the bar hides them on phones).
-        var empty = Array.prototype.find.call( ctx.bar.querySelectorAll( '[data-wsb-satc-attribute]' ), function ( s ) { return ! s.value && s.offsetParent !== null; } );
-        if ( empty ) {
-            if ( ctx.notice ) ctx.notice.hidden = false;
-            ctx.bar.classList.add( 'wsb-satc--needs-options' );
-            empty.focus();
-        } else {
-            ctx.form.scrollIntoView( { behavior: 'smooth', block: 'center' } );
-            var firstSel = ctx.form.querySelector( '.variations select' );
-            if ( firstSel ) setTimeout( function () { firstSel.focus( { preventScroll: true } ); }, 400 );
+        // Open the options here; without them, go to the product form.
+        if ( ctx.panel ) {
+            var closed = ctx.panel.hidden;
+            ctx.open( false );
+            // The first press just opens it; insisting points at what is missing.
+            if ( ! closed && window.WSB && window.WSB.pickMissing ) window.WSB.pickMissing( ctx.pick );
+            else { var b = ctx.panel.querySelector( '.wsb-pick__opt' ); if ( b ) b.focus(); }
+            return;
         }
+        if ( ctx.notice ) ctx.notice.hidden = false;
+        ctx.form.scrollIntoView( { behavior: 'smooth', block: 'center' } );
+        var firstSel = ctx.form.querySelector( '.variations select' );
+        if ( firstSel ) setTimeout( function () { firstSel.focus( { preventScroll: true } ); }, 400 );
     }
 
     function hideNotice( ctx ) {
         if ( ctx.notice ) ctx.notice.hidden = true;
-        ctx.bar.classList.remove( 'wsb-satc--needs-options' );
     }
 
     /* ── Buttons ── */

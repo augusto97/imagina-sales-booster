@@ -16,6 +16,15 @@ class WSB_Module_Comparison_Table {
 
     const MODULE_ID = 'comparison_table';
 
+    /** Looks inspired by the large marketplaces; the first three use the colours chosen. */
+    const PALETTES = array(
+        'default'      => array(),
+        'minimal'      => array(),
+        'striped'      => array(),
+        'amazon'       => array( 'bg_color' => '#FFFFFF', 'border_color' => '#D5D9D9', 'text_color' => '#0F1111', 'header_bg' => '#F7F8F8', 'highlight_bg' => '#FFFBF0', 'highlight_border' => '#C45500', 'button_bg' => '#FFD814', 'button_text' => '#0F1111' ),
+        'mercadolibre' => array( 'bg_color' => '#FFFFFF', 'border_color' => '#E6E6E6', 'text_color' => '#333333', 'header_bg' => '#F7F7F7', 'highlight_bg' => '#F3F7FD', 'highlight_border' => '#2968C8', 'button_bg' => '#2968C8', 'button_text' => '#FFFFFF' ),
+    );
+
     /** Settings with their defaults (shared by render() and has_content()). */
     public function settings( array $config ): array {
         return wp_parse_args( $config['settings'] ?? array(), array(
@@ -33,8 +42,12 @@ class WSB_Module_Comparison_Table {
             'this_item_text'     => __( 'This item', 'wsb-pro' ),
             'button_text'        => __( 'Add to Cart', 'wsb-pro' ),
             'view_text'          => __( 'View Product', 'wsb-pro' ),
-            'margin_top'         => 24,
-            'margin_bottom'      => 24,
+            'options_text'       => __( 'Choose options', 'wsb-pro' ),
+            'show_stock'         => false,
+            'label_stock'        => __( 'Availability', 'wsb-pro' ),
+            'only_differences'   => false,
+            'margin_top'         => 32,
+            'margin_bottom'      => 32,
         ) );
     }
 
@@ -44,17 +57,19 @@ class WSB_Module_Comparison_Table {
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'            => 'default',
             'bg_color'         => '#FFFFFF',
-            'border_color'     => '#E2E8F0',
-            'text_color'       => '#1E293B',
-            'header_bg'        => '#F8FAFC',
-            'highlight_bg'     => '#EEF2FF',
-            'highlight_border' => '#4F46E5',
-            'button_bg'        => '#4F46E5',
-            'button_text'      => '#FFFFFF',
-            'image_size'       => 120,
+            'border_color'     => '#E5E7EB',
+            'text_color'       => '#111827',
+            'header_bg'        => '#F6F7F8',
+            'highlight_bg'     => '#F6F7F8',
+            'highlight_border' => WSB_UI::accent(),
+            'button_bg'        => WSB_UI::accent(),
+            'button_text'      => WSB_UI::on_accent(),
+            'image_size'       => 160,
             'image_ratio'      => '3/4',
             'image_fit'        => 'cover',
         ) );
+        $style = array_key_exists( $d['style'], self::PALETTES ) ? $d['style'] : 'default';
+        $d     = array_merge( $d, self::PALETTES[ $style ] );
 
         $products = $this->get_products( $product, $s );
 
@@ -76,13 +91,17 @@ class WSB_Module_Comparison_Table {
             wp_enqueue_script( 'wc-add-to-cart' );
         }
 
-        $style = sanitize_html_class( $d['style'] ) ?: 'default';
-        $css = sprintf(
-            '--wsb-ct-bg:%s;--wsb-ct-border:%s;--wsb-ct-text:%s;--wsb-ct-header:%s;--wsb-ct-hl-bg:%s;--wsb-ct-hl-border:%s;--wsb-ct-btn-bg:%s;--wsb-ct-btn-text:%s;margin-top:%dpx;margin-bottom:%dpx;',
-            $d['bg_color'], $d['border_color'], $d['text_color'], $d['header_bg'],
-            $d['highlight_bg'], $d['highlight_border'], $d['button_bg'], $d['button_text'],
-            (int) $s['margin_top'], (int) $s['margin_bottom']
-        );
+        $css = WSB_UI::vars( 'wsb-ct', array(
+            'bg'        => $d['bg_color'],
+            'border'    => $d['border_color'],
+            'text'      => $d['text_color'],
+            'header'    => $d['header_bg'],
+            'hl-bg'     => $d['highlight_bg'],
+            'hl-border' => $d['highlight_border'],
+            'hl-on'     => WSB_UI::on( $d['highlight_border'] ),
+            'btn-bg'    => $d['button_bg'],
+            'btn-text'  => $d['button_text'],
+        ) ) . sprintf( 'margin-top:%dpx;margin-bottom:%dpx;', absint( $s['margin_top'] ), absint( $s['margin_bottom'] ) );
         // Every product image in the same box, whatever its original shape.
         $ratio = in_array( (string) $d['image_ratio'], array( '1/1', '3/4', '2/3', '4/3', 'auto' ), true ) ? (string) $d['image_ratio'] : '3/4';
         $css  .= sprintf(
@@ -92,35 +111,38 @@ class WSB_Module_Comparison_Table {
             'contain' === $d['image_fit'] ? 'contain' : 'cover'
         );
 
-        $hl       = (bool) $s['highlight_current'];
-        $pid      = $product->get_id();
-        $title_id = 'wsb-ct-' . $pid;
-        $hl_cls   = static function ( $p, $extra = '' ) use ( $hl, $pid ) {
-            return $hl && $p->get_id() === $pid ? ' wsb-ct__cell--hl' . $extra : '';
-        };
+        $pid  = $product->get_id();
+        $rows = $this->rows( $products, $attr_slugs, $s );
         ?>
-        <div class="wsb-ct wsb-ct--<?php echo esc_attr( $style ); ?>"
+        <section class="wsb-ct wsb-ct--<?php echo esc_attr( $style . WSB_UI::wide() . ( $s['highlight_current'] ? ' wsb-ct--hl' : '' ) ); ?>"
              data-wsb-module="comparison_table"
              style="<?php echo esc_attr( $css ); ?>">
 
             <?php if ( ! empty( $s['title'] ) ) : ?>
-                <h3 class="wsb-ct__title" id="<?php echo esc_attr( $title_id ); ?>"><?php echo esc_html( $s['title'] ); ?></h3>
+                <h3 class="wsb-ct__title"><?php echo esc_html( $s['title'] ); ?></h3>
             <?php endif; ?>
 
             <div class="wsb-ct__scroll" tabindex="0" role="region" aria-label="<?php echo esc_attr( $s['title'] ?: __( 'Compare Products', 'wsb-pro' ) ); ?>">
-                <table class="wsb-ct__table">
-                    <?php if ( ! empty( $s['title'] ) ) : ?><caption class="screen-reader-text"><?php echo esc_html( $s['title'] ); ?></caption><?php endif; ?>
+                <table class="wsb-ct__table" style="--wsb-ct-n:<?php echo count( $products ); ?>">
                     <thead>
                         <tr>
                             <td class="wsb-ct__label"><span class="screen-reader-text"><?php echo esc_html( $s['label_product'] ); ?></span></td>
-                            <?php foreach ( $products as $p ) : $cur = $p->get_id() === $pid; ?>
-                                <th scope="col" class="wsb-ct__cell wsb-ct__cell--head<?php echo esc_attr( $hl_cls( $p, ' wsb-ct__cell--hl-top' ) ); ?>"<?php echo $cur ? ' aria-current="page"' : ''; ?>>
+                            <?php foreach ( $products as $p ) :
+                                $cur = $p->get_id() === $pid;
+                                $img = $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-ct__img', 'alt' => '', 'style' => '', 'loading' => 'lazy' ) );
+                                ?>
+                                <th scope="col" class="wsb-ct__cell wsb-ct__cell--head<?php echo $cur ? ' is-current' : ''; ?>"<?php echo $cur ? ' aria-current="page"' : ''; ?>>
+                                    <span class="wsb-ct__photo"><?php
+                                        if ( $cur ) {
+                                            echo $img; // phpcs:ignore WordPress.Security.EscapeOutput
+                                            if ( $s['highlight_current'] && $s['this_item_text'] ) echo '<span class="wsb-ct__badge">' . esc_html( $s['this_item_text'] ) . '</span>';
+                                        } else {
+                                            echo '<a href="' . esc_url( $p->get_permalink() ) . '" tabindex="-1" aria-hidden="true">' . $img . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+                                        }
+                                    ?></span>
                                     <?php if ( $cur ) : ?>
-                                        <?php echo $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-ct__img', 'alt' => '', 'style' => '' ) ); // phpcs:ignore ?>
                                         <span class="wsb-ct__link"><?php echo esc_html( $p->get_name() ); ?></span>
-                                        <?php if ( $hl ) : ?><span class="wsb-ct__badge"><?php echo esc_html( $s['this_item_text'] ); ?></span><?php endif; ?>
                                     <?php else : ?>
-                                        <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__imglink" tabindex="-1" aria-hidden="true"><?php echo $p->get_image( 'woocommerce_thumbnail', array( 'class' => 'wsb-ct__img', 'alt' => '', 'style' => '' ) ); // phpcs:ignore ?></a>
                                         <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__link"><?php echo esc_html( $p->get_name() ); ?></a>
                                     <?php endif; ?>
                                 </th>
@@ -128,66 +150,39 @@ class WSB_Module_Comparison_Table {
                         </tr>
                     </thead>
                     <tbody>
-                        <?php if ( $s['show_price'] ) : ?>
-                        <tr>
-                            <th scope="row" class="wsb-ct__label"><?php echo esc_html( $s['label_price'] ); ?></th>
-                            <?php foreach ( $products as $p ) : ?>
-                                <td class="wsb-ct__cell wsb-ct__cell--price<?php echo esc_attr( $hl_cls( $p ) ); ?>"><?php echo wp_kses_post( $p->get_price_html() ); ?></td>
-                            <?php endforeach; ?>
-                        </tr>
-                        <?php endif; ?>
-
-                        <?php if ( $s['show_rating'] ) : ?>
-                        <tr>
-                            <th scope="row" class="wsb-ct__label"><?php echo esc_html( $s['label_rating'] ); ?></th>
-                            <?php foreach ( $products as $p ) :
-                                $avg = (float) $p->get_average_rating();
-                                $cnt = (int) $p->get_review_count();
-                            ?>
-                                <td class="wsb-ct__cell<?php echo esc_attr( $hl_cls( $p ) ); ?>">
-                                    <?php if ( $avg > 0 ) : ?>
-                                        <?php /* translators: 1: average rating, 2: number of reviews */ ?>
-                                        <span role="img" aria-label="<?php echo esc_attr( sprintf( __( 'Rated %1$s out of 5 (%2$s reviews)', 'wsb-pro' ), number_format_i18n( $avg, 1 ), number_format_i18n( $cnt ) ) ); ?>">
-                                            <span aria-hidden="true">⭐ <?php echo esc_html( number_format_i18n( $avg, 1 ) ); ?> <span class="wsb-ct__rc">(<?php echo esc_html( number_format_i18n( $cnt ) ); ?>)</span></span>
-                                        </span>
-                                    <?php else : ?>
-                                        <span role="img" aria-label="<?php esc_attr_e( 'No reviews yet', 'wsb-pro' ); ?>">—</span>
-                                    <?php endif; ?>
-                                </td>
-                            <?php endforeach; ?>
-                        </tr>
-                        <?php endif; ?>
-
-                        <?php foreach ( $attr_slugs as $slug ) : ?>
-                        <tr>
-                            <th scope="row" class="wsb-ct__label"><?php echo esc_html( wc_attribute_label( $slug ) ); ?></th>
-                            <?php foreach ( $products as $p ) : $val = self::attribute_value( $p, $slug ); ?>
-                                <td class="wsb-ct__cell<?php echo esc_attr( $hl_cls( $p ) ); ?>"><?php echo '' !== $val ? esc_html( $val ) : '<span role="img" aria-label="' . esc_attr__( 'Not specified', 'wsb-pro' ) . '">—</span>'; ?></td>
+                        <?php foreach ( $rows as $row ) : ?>
+                        <tr class="wsb-ct__row wsb-ct__row--<?php echo esc_attr( $row['type'] ); ?>">
+                            <th scope="row" class="wsb-ct__label"><?php echo esc_html( $row['label'] ); ?></th>
+                            <?php foreach ( $products as $i => $p ) : ?>
+                                <td class="wsb-ct__cell<?php echo $p->get_id() === $pid ? ' is-current' : ''; ?>"><?php echo $row['cells'][ $i ]; // phpcs:ignore WordPress.Security.EscapeOutput -- built escaped in rows(). ?></td>
                             <?php endforeach; ?>
                         </tr>
                         <?php endforeach; ?>
 
                         <?php if ( $s['show_button'] ) : ?>
-                        <tr>
+                        <tr class="wsb-ct__row wsb-ct__row--action">
                             <td class="wsb-ct__label"></td>
-                            <?php foreach ( $products as $p ) : ?>
-                                <td class="wsb-ct__cell wsb-ct__cell--action<?php echo esc_attr( $hl_cls( $p, ' wsb-ct__cell--hl-bottom' ) ); ?>">
-                                    <?php if ( $p->is_type( 'simple' ) && $p->is_purchasable() && $p->is_in_stock() ) : ?>
+                            <?php foreach ( $products as $p ) :
+                                $name  = wp_strip_all_tags( $p->get_name() );
+                                $ready = $p->is_purchasable() && $p->is_in_stock();
+                                ?>
+                                <td class="wsb-ct__cell<?php echo $p->get_id() === $pid ? ' is-current' : ''; ?>">
+                                    <?php if ( $ready && $p->is_type( 'simple' ) ) : ?>
                                         <?php // WooCommerce's own AJAX add-to-cart button: its script adds it and fires "added_to_cart" (theme mini cart, Added-to-Cart popup); without JS the link still works. ?>
                                         <a href="<?php echo esc_url( $p->add_to_cart_url() ); ?>"
-                                           class="wsb-ct__btn button add_to_cart_button ajax_add_to_cart"
+                                           class="wsb-ct__btn add_to_cart_button ajax_add_to_cart"
                                            data-product_id="<?php echo esc_attr( $p->get_id() ); ?>"
                                            data-product_sku="<?php echo esc_attr( $p->get_sku() ); ?>"
                                            data-quantity="1"
                                            rel="nofollow"
-                                           aria-label="<?php echo esc_attr( $s['button_text'] . ': ' . wp_strip_all_tags( $p->get_name() ) ); ?>">
-                                            <?php echo esc_html( $s['button_text'] ); ?>
-                                        </a>
+                                           aria-label="<?php echo esc_attr( $s['button_text'] . ': ' . $name ); ?>"><?php echo esc_html( $s['button_text'] ); ?></a>
+                                    <?php elseif ( WSB_Picker::can_quick( $p ) ) : ?>
+                                        <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__btn" role="button"
+                                           data-wsb-quick="<?php echo esc_attr( $p->get_id() ); ?>" data-wsb-quick-src="comparison_table"
+                                           aria-label="<?php echo esc_attr( $s['options_text'] . ': ' . $name ); ?>"><?php echo esc_html( $s['options_text'] ); ?></a>
                                     <?php elseif ( $p->get_id() !== $pid ) : ?>
                                         <a href="<?php echo esc_url( $p->get_permalink() ); ?>" class="wsb-ct__btn wsb-ct__btn--outline"
-                                           aria-label="<?php echo esc_attr( $s['view_text'] . ': ' . wp_strip_all_tags( $p->get_name() ) ); ?>">
-                                            <?php echo esc_html( $s['view_text'] ); ?>
-                                        </a>
+                                           aria-label="<?php echo esc_attr( $s['view_text'] . ': ' . $name ); ?>"><?php echo esc_html( $s['view_text'] ); ?></a>
                                     <?php endif; ?>
                                 </td>
                             <?php endforeach; ?>
@@ -196,8 +191,79 @@ class WSB_Module_Comparison_Table {
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
         <?php
+    }
+
+    /**
+     * Rows between the photos and the buttons, with their cells as HTML.
+     *
+     * @return array[] { type, label, cells }
+     */
+    private function rows( array $products, array $attr_slugs, array $s ): array {
+        $none = '<span role="img" aria-label="' . esc_attr__( 'Not specified', 'wsb-pro' ) . '">—</span>';
+        $rows = array();
+        if ( $s['show_price'] ) {
+            $rows[] = array(
+                'type'  => 'price',
+                'label' => $s['label_price'],
+                'cells' => array_map( static function ( $p ) {
+                    $off = WSB_Products::discount_percent( $p );
+                    return wp_kses_post( $p->get_price_html() ) . ( $off > 0 ? '<span class="wsb-ct__off">-' . (int) $off . '%</span>' : '' );
+                }, $products ),
+            );
+        }
+        if ( $s['show_rating'] ) {
+            $rows[] = array(
+                'type'  => 'rating',
+                'label' => $s['label_rating'],
+                'cells' => array_map( static function ( $p ) {
+                    $avg = (float) $p->get_average_rating();
+                    if ( $avg <= 0 ) {
+                        return '<span role="img" aria-label="' . esc_attr__( 'No reviews yet', 'wsb-pro' ) . '">—</span>';
+                    }
+                    $n = number_format_i18n( $p->get_review_count() );
+                    /* translators: 1: average rating, 2: number of reviews */
+                    return '<span class="wsb-ct__rating" role="img" aria-label="' . esc_attr( sprintf( __( 'Rated %1$s out of 5 (%2$s reviews)', 'wsb-pro' ), number_format_i18n( $avg, 1 ), $n ) ) . '">'
+                        . WSB_Picker::stars( $avg ) . '<span class="wsb-ct__rc" aria-hidden="true">' . esc_html( number_format_i18n( $avg, 1 ) . ' (' . $n . ')' ) . '</span></span>';
+                }, $products ),
+            );
+        }
+        if ( $s['show_stock'] ) {
+            $rows[] = array(
+                'type'  => 'stock',
+                'label' => $s['label_stock'],
+                'cells' => array_map( static function ( $p ) {
+                    return $p->is_in_stock()
+                        ? '<span class="wsb-ct__in">' . esc_html__( 'In stock', 'wsb-pro' ) . '</span>'
+                        : '<span class="wsb-ct__out">' . esc_html__( 'Out of stock', 'wsb-pro' ) . '</span>';
+                }, $products ),
+            );
+        }
+        foreach ( $attr_slugs as $slug ) {
+            $label = wc_attribute_label( $slug );
+            $cells = array();
+            foreach ( $products as $p ) {
+                $val = self::attribute_value( $p, $slug );
+                $low = function_exists( 'mb_strtolower' ) ? mb_strtolower( trim( $val ) ) : strtolower( trim( $val ) );
+                if ( '' === $val ) {
+                    $cells[] = $none;
+                } elseif ( in_array( $low, array( 'yes', 'sí', 'si' ), true ) ) {
+                    $cells[] = '<span class="wsb-ct__yes" role="img" aria-label="' . esc_attr( $val ) . '">' . WSB_UI::icon( 'check', '', 20 ) . '</span>';
+                } elseif ( 'no' === $low ) {
+                    $cells[] = '<span class="wsb-ct__no" role="img" aria-label="' . esc_attr( $val ) . '">' . WSB_UI::icon( 'close', '', 18 ) . '</span>';
+                } else {
+                    // Colours: the dots, with the names for screen readers.
+                    $dots    = $p->is_type( 'variable' ) && WSB_Picker::is_color( $slug . ' ' . $label ) ? WSB_Picker::dots( $p, 6 ) : '';
+                    $cells[] = $dots ? '<span title="' . esc_attr( $val ) . '"><span class="screen-reader-text">' . esc_html( $val ) . '</span>' . $dots . '</span>' : esc_html( $val );
+                }
+            }
+            if ( $s['only_differences'] && 1 === count( array_unique( $cells ) ) ) {
+                continue;
+            }
+            $rows[] = array( 'type' => 'attr', 'label' => $label, 'cells' => $cells );
+        }
+        return $rows;
     }
 
     public function has_content( $product, array $config ): bool {

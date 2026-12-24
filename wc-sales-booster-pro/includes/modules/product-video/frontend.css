@@ -1,233 +1,43 @@
-/**
- * Product Video — Frontend Styles
- */
+/* Product Video — the space is reserved from the start; the player loads on click. */
+.wsb-pv { box-sizing: border-box; clear: both; width: 100%; max-width: var(--wsb-pv-max, none); margin: 12px auto; line-height: 1.4; }
+.wsb-pv *, .wsb-pv *::before, .wsb-pv *::after { box-sizing: border-box; }
+.wsb-pv .wsb-pv__title { margin: 0 0 12px; padding: 0; font-family: inherit; font-size: 18px; font-weight: 600; line-height: 1.3; letter-spacing: normal; text-transform: none; color: inherit; }
+.wsb-pv__wrapper { position: relative; width: 100%; aspect-ratio: var(--wsb-pv-ratio, 16 / 9); overflow: hidden; background: var(--wsb-soft, #F6F7F8); border-radius: var(--wsb-pv-radius, 10px); isolation: isolate; }
+.wsb-pv__wrapper.is-loading { background: #000; }
+.wsb-pv__iframe, .wsb-pv__video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; background: #000; border: 0; }
 
-/* ── Base ── */
-.wsb-pv {
-    margin: 16px 0;
-}
+.wsb-pv__poster { position: absolute; inset: 0; display: grid; place-items: center; background: #2B303B; cursor: pointer; }
+.wsb-pv .wsb-pv__thumb { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; object-fit: cover; border-radius: 0; opacity: 0; transition: opacity .3s, transform .5s ease; }
+.wsb-pv .wsb-pv__thumb.is-ready { opacity: 1; }
+.wsb-pv__poster:hover .wsb-pv__thumb { transform: scale(1.025); }
+.wsb-pv__poster::after { content: ""; position: absolute; inset: 0; background: rgba(17, 24, 39, .08); pointer-events: none; }
 
-.wsb-pv__title {
-    font-size: 16px;
-    font-weight: 700;
-    color: #1E293B;
-    margin: 0 0 10px;
-}
+.wsb-pv .wsb-pv__play { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 72px; height: 72px; min-height: 0; margin: 0; padding: 0; font: inherit; line-height: 1; letter-spacing: normal; text-transform: none; color: var(--wsb-pv-on-play, #111827); background: var(--wsb-pv-play, #fff); border: 0; border-radius: 50%; box-shadow: 0 8px 28px -6px rgba(17, 24, 39, .45); cursor: pointer; transition: transform .2s ease; }
+.wsb-pv .wsb-pv__play:hover, .wsb-pv .wsb-pv__play:focus { color: var(--wsb-pv-on-play, #111827); background: var(--wsb-pv-play, #fff); }
+.wsb-pv__poster:hover .wsb-pv__play { transform: scale(1.06); }
+.wsb-pv .wsb-pv__play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 3px #111827; }
+.wsb-pv__play svg { display: block; flex: none; }
+.wsb-pv .wsb-pv__play--rounded { width: auto; height: 50px; max-width: calc(100% - 32px); padding: 0 24px 0 18px; border-radius: 99px; }
+.wsb-pv__play--rounded svg { width: 20px; height: 20px; }
+.wsb-pv__play-label { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.wsb-pv .wsb-pv__play--minimal, .wsb-pv .wsb-pv__play--minimal:hover, .wsb-pv .wsb-pv__play--minimal:focus { color: var(--wsb-pv-play, #fff); background: transparent; box-shadow: none; }
+.wsb-pv__play--minimal svg { width: 60px; height: 60px; filter: drop-shadow(0 3px 12px rgba(17, 24, 39, .55)); }
 
-.wsb-pv__wrapper {
-    position: relative;
-    width: 100%;
-    padding-bottom: 56.25%;
-    height: 0;
-    overflow: hidden;
-    background: #000;
-    border-radius: var(--wsb-pv-radius, 8px);
-}
+.wsb-pv__badge { position: absolute; z-index: 2; bottom: 10px; inset-inline-end: 10px; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 20px); padding: 5px 10px 5px 8px; font-size: 12px; font-weight: 600; line-height: 1.3; color: #fff; background: rgba(17, 24, 39, .78); border-radius: 99px; pointer-events: none; }
 
-.wsb-pv__iframe,
-.wsb-pv__video {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    border: none;
-    border-radius: inherit;
-}
+/* Styles. */
+.wsb-pv--card .wsb-pv__wrapper::after { content: ""; position: absolute; z-index: 3; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(17, 24, 39, .08); pointer-events: none; }
+.wsb-pv--cinema { padding: 20px; background: #0E0F12; border-radius: var(--wsb-pv-radius, 10px); }
+.wsb-pv--cinema .wsb-pv__title { color: #fff; }
+.wsb-pv--bordered { padding: 12px; background: #fff; border: 1px solid var(--wsb-line, #E5E7EB); border-radius: var(--wsb-pv-radius, 10px); }
+.wsb-pv--cinema .wsb-pv__wrapper, .wsb-pv--bordered .wsb-pv__wrapper { border-radius: calc(var(--wsb-pv-radius, 10px) * .6); }
+.wsb-pv--floating .wsb-pv__wrapper { box-shadow: 0 24px 48px -20px rgba(17, 24, 39, .45); transition: transform .25s ease; }
+.wsb-pv--floating .wsb-pv__wrapper:hover { transform: translateY(-3px); }
 
-/* ── Poster ── */
-.wsb-pv__poster {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.wsb-pv__thumb {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    object-fit: cover;
-    border-radius: inherit;
-}
-
-/* Gradient overlay for better play button visibility */
-.wsb-pv__poster::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(transparent 50%, rgba(0,0,0,0.3));
-    border-radius: inherit;
-    pointer-events: none;
-}
-
-/* ── Badge "🎬 Video" ── */
-.wsb-pv__badge {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 3;
-    background: rgba(0,0,0,0.7);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 4px;
-    line-height: 1.3;
-    pointer-events: none;
-}
-
-/* ── Play button — full reset ── */
-.wsb-pv__play {
-    position: relative;
-    z-index: 2;
-    background: transparent !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    -webkit-appearance: none;
-    appearance: none;
-    cursor: pointer;
-    padding: 0;
-    margin: 0;
-    transition: transform .25s ease;
-}
-
-.wsb-pv__play:hover,
-.wsb-pv__play:focus,
-.wsb-pv__play:active {
-    background: transparent !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    transform: scale(1.08);
-}
-
-/* ── Play: circle ── */
-.wsb-pv__play--circle svg {
-    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.4));
-    display: block;
-}
-
-/* ── Play: rounded label button ── */
-.wsb-pv__play--rounded {
-    background: rgba(0,0,0,0.6) !important;
-    color: #fff;
-    border-radius: 8px;
-    padding: 12px 28px !important;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-}
-
-.wsb-pv__play-label {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: .3px;
-}
-
-.wsb-pv__play--rounded:hover {
-    background: rgba(0,0,0,0.75) !important;
-}
-
-/* ── Play: minimal ── */
-.wsb-pv__play--minimal svg {
-    filter: drop-shadow(0 4px 16px rgba(0,0,0,0.5));
-    display: block;
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: card (default)
-   Rounded card with subtle shadow
-   ═══════════════════════════════════════ */
-.wsb-pv--card .wsb-pv__wrapper {
-    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: clean
-   No shadow, no extra decoration
-   ═══════════════════════════════════════ */
-.wsb-pv--clean .wsb-pv__wrapper {
-    box-shadow: none;
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: cinema
-   Dark background strip, wider feel
-   ═══════════════════════════════════════ */
-.wsb-pv--cinema {
-    background: #0A0A0A;
-    padding: 20px;
-    border-radius: var(--wsb-pv-radius, 8px);
-}
-
-.wsb-pv--cinema .wsb-pv__title {
-    color: #fff;
-    margin-bottom: 14px;
-}
-
-.wsb-pv--cinema .wsb-pv__badge {
-    background: rgba(255,255,255,0.15);
-    backdrop-filter: blur(4px);
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: bordered
-   White card with visible border
-   ═══════════════════════════════════════ */
-.wsb-pv--bordered {
-    border: 1px solid #E5E7EB;
-    border-radius: var(--wsb-pv-radius, 8px);
-    padding: 12px;
-    background: #fff;
-}
-
-.wsb-pv--bordered .wsb-pv__title {
-    margin-bottom: 10px;
-}
-
-
-/* ═══════════════════════════════════════
-   STYLE: floating
-   Elevated card with strong shadow
-   ═══════════════════════════════════════ */
-.wsb-pv--floating .wsb-pv__wrapper {
-    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
-}
-
-.wsb-pv--floating .wsb-pv__wrapper:hover {
-    box-shadow: 0 12px 40px rgba(0,0,0,0.2);
-    transition: box-shadow .3s;
-}
-
-
-/* ═══════════════════════════════════════
-   Responsive
-   ═══════════════════════════════════════ */
 @media (max-width: 600px) {
-    .wsb-pv__play--circle svg {
-        width: 52px;
-        height: 52px;
-    }
-
-    .wsb-pv__play--rounded {
-        padding: 10px 20px;
-    }
-
-    .wsb-pv__play-label {
-        font-size: 13px;
-    }
-
-    .wsb-pv--cinema {
-        padding: 12px;
-    }
-
-    .wsb-pv--bordered {
-        padding: 8px;
-    }
+    .wsb-pv .wsb-pv__play--circle { width: 60px; height: 60px; }
+    .wsb-pv__play--circle svg { width: 24px; height: 24px; }
+    .wsb-pv--cinema { padding: 12px; }
+    .wsb-pv--bordered { padding: 8px; }
 }
+@media (prefers-reduced-motion: reduce) { .wsb-pv * { transition: none !important; } }
