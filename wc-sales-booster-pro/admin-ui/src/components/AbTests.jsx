@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../utils/api';
 import { useToast } from '../hooks/useToast';
 import { money } from '../utils/money';
-import { LOCALE, percent } from '../utils/format';
+import { LOCALE, number, percent } from '../utils/format';
 import { __, ts } from '../i18n';
 
 const box = { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 20, marginBottom: 12 };
@@ -12,10 +12,10 @@ const rate = (h) => (h.visitors ? (h.orders / h.visitors) * 100 : 0);
 function verdict(t) {
   const diff = rate(t.a) - rate(t.b);
   if (t.confidence === null) return { color: '#596070', text: __('Not enough data yet: it needs at least 100 visitors on each side and 20 orders in total.') };
-  if (t.confidence < 95) return { color: '#92400E', text: ts('No clear difference yet ({c}% sure). Leave it running.', { c: t.confidence }) };
+  if (t.confidence < 95) return { color: '#92400E', text: ts('No clear difference yet ({c}% sure). Leave it running.', { c: number(t.confidence, { maximumFractionDigits: 1 }) }) };
   return diff > 0
-    ? { color: '#047857', text: ts('It sells more with the module ({c}% sure). Keep it.', { c: t.confidence }) }
-    : { color: '#B91C1C', text: ts('It sells less with the module ({c}% sure). Better switch it off.', { c: t.confidence }) };
+    ? { color: '#047857', text: ts('It sells more with the module ({c}% sure). Keep it.', { c: number(t.confidence, { maximumFractionDigits: 1 }) }) }
+    : { color: '#B91C1C', text: ts('It sells less with the module ({c}% sure). Better switch it off.', { c: number(t.confidence, { maximumFractionDigits: 1 }) }) };
 }
 
 /** Half of the visitors see a module and the other half do not. */
@@ -76,8 +76,8 @@ export default function AbTests({ modules, tracking }) {
                   {[['With the module', t.a], ['Without it', t.b]].map(([label, h]) => (
                     <tr key={label}>
                       <td>{label}</td>
-                      <td style={{ textAlign: 'right' }}>{h.visitors}</td>
-                      <td style={{ textAlign: 'right' }}>{h.orders}</td>
+                      <td style={{ textAlign: 'right' }}>{number(h.visitors)}</td>
+                      <td style={{ textAlign: 'right' }}>{number(h.orders)}</td>
                       <td style={{ textAlign: 'right' }}>{percent(rate(h), 2)}</td>
                       <td style={{ textAlign: 'right' }}>{money(h.revenue)}</td>
                       <td style={{ textAlign: 'right' }}>{money(h.visitors ? h.revenue / h.visitors : 0)}</td>

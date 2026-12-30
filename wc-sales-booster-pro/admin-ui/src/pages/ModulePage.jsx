@@ -33,7 +33,7 @@ const s = {
     field: { marginBottom: 16 },
     label: { display: 'block', fontSize: 13, fontWeight: 500, color: '#374151', marginBottom: 4 },
     hint: { fontSize: 12, color: '#596070', marginTop: 3 },
-    row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #F3F4F6' },
+    row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, padding: '12px 0', borderBottom: '1px solid #F3F4F6' },
     rowLabel: { fontSize: 13, fontWeight: 500, color: '#374151' },
     rowHint: { fontSize: 12, color: '#596070', marginTop: 2 },
     info: { background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: 8, padding: '12px 16px', fontSize: 13, color: '#4338CA', lineHeight: 1.5 },
