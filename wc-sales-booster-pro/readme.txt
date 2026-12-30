@@ -4,7 +4,7 @@ Tags: woocommerce, product page, urgency, social proof, trust badges
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 5.1.1
+Stable tag: 5.1.2
 WC requires at least: 8.0
 WC tested up to: 11.4
 License: GPLv2 or later
@@ -63,6 +63,9 @@ Most modules are available as blocks, Elementor widgets and shortcodes. The modu
 Purchases, sales, visitors, best sellers, stock and ratings come from your store. If there is no data, the module does not appear. Texts such as return periods, guarantees and delivery days are the ones you write: check them before switching the module on.
 
 == Changelog ==
+
+= 5.1.2 =
+* Spanish panel: the stock of each variation in the preview picker is translated.
 
 = 5.1.1 =
 * Spanish panel: operators, conditions values and flash sale statuses are translated.

@@ -2260,7 +2260,11 @@
 "onbackorder": "se puede reservar",
 "desktop": "computador",
 "tablet": "tableta",
-"mobile": "celular"
+"mobile": "celular",
+"{n} in stock": "{n} en stock",
+"Out of stock": "Agotado",
+"In stock": "En stock",
+"On backorder": "Se puede reservar"
 },
 "patterns": {
 "API error: {e}": "Error de la API: {e}",

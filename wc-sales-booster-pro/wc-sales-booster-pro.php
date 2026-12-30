@@ -3,7 +3,7 @@
  * Plugin Name: Imagina Sales Booster
  * Plugin URI: https://imaginawp.com/
  * Description: 31 blocks for WooCommerce product pages, cart and checkout, with rules to choose where and when each one appears.
- * Version: 5.1.1
+ * Version: 5.1.2
  * Author: Imagina WP
  * Author URI: https://imaginawp.com/
  * License: GPLv2 or later
@@ -21,7 +21,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Plugin constants.
-define( 'WSB_VERSION', '5.1.1' );
+define( 'WSB_VERSION', '5.1.2' );
 define( 'WSB_PLUGIN_FILE', __FILE__ );
 define( 'WSB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WSB_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
