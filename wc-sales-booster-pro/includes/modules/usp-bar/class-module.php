@@ -18,6 +18,7 @@ class WSB_Module_Usp_Bar {
     /** Settings with their defaults (shared by render() and has_content()). */
     public function settings( array $config ): array {
         return wp_parse_args( $config['settings'] ?? array(), array(
+            'texts_ok'         => false,
             'items_count'      => 4,
             'item1_icon'       => 'truck',
             'item1_text'       => __( 'Free shipping over {free_shipping_min}', 'wsb-pro' ),
@@ -110,6 +111,8 @@ class WSB_Module_Usp_Bar {
 
     /** Items to show (text + icon), merge tags filled; none for empty ones. */
     private function build_items( $product, array $s ): array {
+            // Promises made in the store's name: not shown until confirmed.
+            if ( ! $s['texts_ok'] ) return array();
             $count = min( 4, max( 2, absint( $s['items_count'] ) ) );
             $merge_tags = $this->build_merge_tags( $product );
             $items = array();

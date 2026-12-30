@@ -55,7 +55,7 @@ class WSB_Presets {
 			'food'        => array(
 				'label'    => __( 'Food, drinks and supplements', 'wsb-pro' ),
 				'modules'  => $qty + $when + $bundle + $base,
-				'settings' => array( 'quantity_discounts' => array( 'tiers' => array( array( 'qty' => 3, 'value' => 5 ), array( 'qty' => 6, 'value' => 10 ), array( 'qty' => 12, 'value' => 15 ) ) ) ),
+				'settings' => array(),
 			),
 			'home'        => array(
 				'label'    => __( 'Home, furniture and decoration', 'wsb-pro' ),

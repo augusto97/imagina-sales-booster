@@ -4,7 +4,7 @@ Tags: woocommerce, product page, urgency, social proof, trust badges
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 5.1.2
+Stable tag: 5.2.0
 WC requires at least: 8.0
 WC tested up to: 11.4
 License: GPLv2 or later
@@ -28,7 +28,7 @@ WooCommerce is a trademark of its owner. This plugin is not made or endorsed by 
 
 = Key features =
 
-* **Rules** — show each module by product, category, tag, price, stock, user role, device, country, date, day, time, cart total and more (18 conditions)
+* **Rules** — show each module by product, category, tag, price, stock, user role, device, country, date, day, time, cart total, previous purchases and more (22 conditions)
 * **Exceptions** — hide, always show or change a module for some products or categories
 * **Guided setup** — a selection of modules for six types of store
 * **Store Style** — one main colour and corner shape for every module
@@ -60,9 +60,18 @@ Most modules are available as blocks, Elementor widgets and shortcodes. The modu
 
 = Is the information shown real? =
 
-Purchases, sales, visitors, best sellers, stock and ratings come from your store. If there is no data, the module does not appear. Texts such as return periods, guarantees and delivery days are the ones you write: check them before switching the module on.
+Purchases, sales, visitors, best sellers, stock and ratings come from your store. If there is no data, the module does not appear. The return period, the delivery days, the guarantees and the discount levels are yours: those modules do not appear until you write or confirm them.
 
 == Changelog ==
+
+= 5.2.0 =
+* Removed the options that could show figures that are not real: simulated purchases, a number added to the sales, a countdown of its own for each visitor and a sold percentage written by hand
+* Return Policy, Delivery Estimator, Guarantee Box, USP Bar and Quantity Discounts wait for your own details before they appear; the panel tells you what is missing. Modules that were already on do not change
+* Rules: has bought before, orders placed, total spent and SKU. "Between" now asks for two numbers
+* Delivery Estimator: national holidays of Colombia, Spain, Mexico and Peru
+* Switching the plugin off during a flash sale puts the normal prices back; the sale starts again if the plugin is switched on before its end
+* Analytics: choose any dates. Dates and percentages follow the format of your country
+* Comparison Table: long words are no longer cut on phones
 
 = 5.1.2 =
 * Spanish panel: the stock of each variation in the preview picker is translated.

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../utils/api';
 import { useToast } from '../hooks/useToast';
 import { money } from '../utils/money';
+import { LOCALE, percent } from '../utils/format';
 import { __, ts } from '../i18n';
 
 const box = { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 20, marginBottom: 12 };
@@ -35,7 +36,7 @@ export default function AbTests({ modules, tracking }) {
     } catch (e) { addToast(e.message || 'Could not save.', 'error'); } finally { setBusy(false); }
   };
   const nameOf = (id) => __(modules.find((m) => m.id === id)?.name || id);
-  const day = (ts10) => new Date(ts10 * 1000).toLocaleDateString();
+  const day = (ts10) => new Date(ts10 * 1000).toLocaleDateString(LOCALE);
   const running = data.tests.filter((t) => !t.end).map((t) => t.module);
   const options = modules.filter((m) => m.enabled && !data.excluded.includes(m.id) && !running.includes(m.id));
 
@@ -77,7 +78,7 @@ export default function AbTests({ modules, tracking }) {
                       <td>{label}</td>
                       <td style={{ textAlign: 'right' }}>{h.visitors}</td>
                       <td style={{ textAlign: 'right' }}>{h.orders}</td>
-                      <td style={{ textAlign: 'right' }}>{rate(h).toFixed(2)}%</td>
+                      <td style={{ textAlign: 'right' }}>{percent(rate(h), 2)}</td>
                       <td style={{ textAlign: 'right' }}>{money(h.revenue)}</td>
                       <td style={{ textAlign: 'right' }}>{money(h.visitors ? h.revenue / h.visitors : 0)}</td>
                     </tr>

@@ -94,6 +94,12 @@ class WSB_Preview {
 				// Falls back to related products when co-purchase history is thin.
 				'settings' => array( 'show_related' => true ),
 			),
+			'return_policy' => array(
+				'settings' => array( 'days' => 30 ),
+			),
+			'delivery_estimator' => array(
+				'settings' => array( 'shipping_days' => 2 ),
+			),
 			'best_seller_badge' => array(
 				'product' => array( 'total_sales' => 480 ),
 			),
@@ -119,6 +125,7 @@ class WSB_Preview {
 		$spec = self::demo_specs()[ $module_id ] ?? array();
 		$demo = false;
 		$var_filters = array();
+		$early       = array();
 
 		// Variable product: the demo state goes on the selected variation.
 		// Modules load variations fresh from the store, so the state is
@@ -141,9 +148,24 @@ class WSB_Preview {
 
 		// Recent Purchases: a store without recent orders previews with sample
 		// purchases (admin preview only — the storefront shows real ones).
-		if ( 'recent_purchases' === $module_id && 'demo' !== ( $config['settings']['data_source'] ?? '' ) ) {
-			$config['settings']['data_source'] = 'auto';
-			$demo = true;
+		if ( 'recent_purchases' === $module_id ) {
+			$cb = static function ( $purchases ) use ( $product ) {
+				return $purchases ? $purchases : self::sample_purchases( $product );
+			};
+			add_filter( 'wsb/recent_purchases/preview', $cb );
+			$early[] = array( 'wsb/recent_purchases/preview', $cb );
+			$demo    = true;
+		}
+
+		// Texts not confirmed yet, or no discount levels: preview them anyway.
+		$own = $config['settings'] ?? array();
+		if ( in_array( $module_id, array( 'guarantee_box', 'usp_bar' ), true ) && empty( $own['texts_ok'] ) ) {
+			$config['settings']['texts_ok'] = true;
+			$demo                           = true;
+		}
+		if ( 'quantity_discounts' === $module_id && empty( $own['tiers'] ) ) {
+			$config['settings']['tiers'] = array( array( 'qty' => 2, 'value' => 5 ), array( 'qty' => 3, 'value' => 10 ), array( 'qty' => 5, 'value' => 15 ) );
+			$demo                        = true;
 		}
 
 		// ── Configuration gaps ────────────────────────────────────
@@ -154,7 +176,7 @@ class WSB_Preview {
 		}
 
 		// ── Temporary data providers ──────────────────────────────
-		$filters = array();
+		$filters = $early;
 
 		// Free-shipping copy (offer bar, guarantee box, USP bar): a store
 		// without a free-shipping method previews with a sample minimum.
@@ -502,6 +524,31 @@ class WSB_Preview {
 			}
 		}
 		return $settings;
+	}
+
+	/**
+	 * Made-up purchases for the preview of Recent Purchases. Lives here, in
+	 * an admin-only file, so the storefront has no way to show them.
+	 */
+	private static function sample_purchases( WC_Product $product ): array {
+		$others = wc_get_products( array( 'limit' => 3, 'status' => 'publish', 'exclude' => array( $product->get_id() ), 'return' => 'objects' ) );
+		$people = array( array( 'L.', 'Bogotá' ), array( 'M.', 'Lima' ), array( 'A.', 'Quito' ), array( 'J.', 'Santiago' ) );
+		$out    = array();
+		foreach ( array_merge( array( $product ), $others ) as $i => $p ) {
+			$secs  = 300 * ( 1 + $i * 4 );
+			$img   = $p->get_image_id();
+			$out[] = array(
+				'name'         => $people[ $i ][0],
+				'city'         => $people[ $i ][1],
+				'product_name' => $p->get_name(),
+				'pid'          => $p->get_id(),
+				'url'          => $p->get_permalink(),
+				'seconds_ago'  => $secs,
+				'ts'           => time() - $secs,
+				'image_url'    => $img ? wp_get_attachment_image_url( $img, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
+			);
+		}
+		return $out;
 	}
 
 	/**

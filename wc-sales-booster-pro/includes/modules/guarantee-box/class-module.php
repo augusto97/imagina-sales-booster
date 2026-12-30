@@ -18,6 +18,7 @@ class WSB_Module_Guarantee_Box {
 
     public function render( $product, array $config ): void {
         $s = wp_parse_args( $config['settings'] ?? array(), array(
+            'texts_ok'          => false,
             'title'             => '',
             'items_count'       => 4,
             'item1_icon'        => 'truck',
@@ -50,6 +51,10 @@ class WSB_Module_Guarantee_Box {
             'margin_top'        => 12,
             'margin_bottom'     => 12,
         ) );
+
+        // Promises made in the store's name: not shown until someone at the
+        // store has said they are true.
+        if ( ! $s['texts_ok'] ) return;
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'layout'        => 'horizontal',

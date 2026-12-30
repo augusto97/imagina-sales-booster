@@ -135,11 +135,10 @@ const countdown_timer = {
             type: 'select',
             options: [
                 { value: 'fixed', label: 'Fixed Date — syncs with WooCommerce sale schedule' },
-                { value: 'evergreen', label: 'Evergreen — unique countdown per visitor (cookie-based)' },
                 { value: 'recurring', label: 'Recurring daily — restarts every day at a set time (e.g. daily deal)' },
             ],
             default: 'fixed',
-            hint: 'Fixed uses the product sale end date (only while the sale is running; per variation on variable products). Evergreen starts a fresh countdown for each visitor. Recurring counts down to the same time every day, in the store timezone.',
+            hint: 'Fixed uses the product sale end date (only while the sale is running; per variation on variable products). Recurring counts down to the same time every day, in the store timezone.',
         },
         {
             key: 'recurring_time',
@@ -148,16 +147,6 @@ const countdown_timer = {
             default: '23:59',
             hint: '24-hour time in the store timezone (Settings → General). Example: 23:59 or 14:00',
             showWhen: { key: 'timer_type', value: 'recurring' },
-        },
-        {
-            key: 'evergreen_hours',
-            label: 'Evergreen Duration (hours)',
-            type: 'number',
-            default: 24,
-            min: 1,
-            max: 720,
-            hint: 'How many hours the evergreen countdown lasts per visitor.',
-            showWhen: { key: 'timer_type', value: 'evergreen' },
         },
         {
             key: 'custom_end_date',
@@ -788,7 +777,6 @@ const flash_sale_scheduler = {
             options: [
                 { value: 'stock', label: 'Based on stock — (initial stock - current stock) / initial stock' },
                 { value: 'sales', label: 'Based on total sales — total_sales / target amount' },
-                { value: 'manual', label: 'Manual — you set total available and sold count' },
             ],
             default: 'stock',
             hint: 'How the "X% claimed" percentage is calculated.',
@@ -800,17 +788,8 @@ const flash_sale_scheduler = {
             type: 'number',
             default: 0,
             min: 0,
-            hint: 'Stock mode: leave at 0 to use the stock each product had when the campaign started (recommended), or set a fixed total. Sales mode: the target number of sales. Manual: the total units available.',
+            hint: 'Stock mode: leave at 0 to use the stock each product had when the campaign started (recommended), or set a fixed total. Sales mode: the target number of sales.',
             showWhen: { key: 'show_progress', value: true },
-        },
-        {
-            key: 'claimed_sold',
-            label: 'Units Already Sold (manual mode)',
-            type: 'number',
-            default: 0,
-            min: 0,
-            hint: 'Only used in manual mode. How many units have been claimed.',
-            showWhen: { key: 'claimed_mode', value: 'manual' },
         },
         { key: 'margin_top', label: 'Top Margin (px)', type: 'number', default: 12, min: 0, max: 60 },
         { key: 'margin_bottom', label: 'Bottom Margin (px)', type: 'number', default: 12, min: 0, max: 60 },
@@ -1018,32 +997,6 @@ const recent_purchases = {
     positions: [], // Floating popup — position handled by popup_position field
     general: [
         {
-            key: 'data_source',
-            label: 'Data Source',
-            type: 'select',
-            options: [
-                { value: 'real_only', label: 'Real orders only — hide if no orders (recommended)' },
-                { value: 'auto', label: 'Real orders, simulated when there are none' },
-                { value: 'demo', label: 'Simulated only — always generated data' },
-            ],
-            default: 'real_only',
-            hint: '⚠️ Simulated purchases are shown to shoppers as if they were real. In many countries that is deceptive advertising (e.g. the EU Unfair Commercial Practices Directive, FTC rules in the US) and it can cost shoppers\' trust. Use simulated data only for testing. The admin preview always uses sample data when there are no orders.',
-        },
-        {
-            key: 'demo_names',
-            label: 'Demo Names (comma-separated)',
-            type: 'text',
-            default: 'Maria, Carlos, Ana, Pedro, Sofia, Juan, Laura, Diego, Valentina, Luis',
-            hint: 'First names used when showing simulated data. Comma-separated.',
-        },
-        {
-            key: 'demo_cities',
-            label: 'Demo Cities (comma-separated)',
-            type: 'text',
-            default: 'Madrid, Barcelona, Buenos Aires, Mexico City, Bogota, Lima, Santiago, Miami',
-            hint: 'City names used when showing simulated data. Comma-separated.',
-        },
-        {
             key: 'time_window',
             label: 'Show Orders From Last',
             type: 'select',
@@ -1158,7 +1111,6 @@ const recent_purchases = {
             label: 'Show "Verified Purchase"',
             type: 'toggle',
             default: true,
-            hint: 'Only on real orders, never on simulated ones.',
         },
         {
             key: 'verified_text',
@@ -1412,20 +1364,12 @@ const sales_counter = {
             default: 'friendly',
         },
         {
-            key: 'base_offset',
-            label: 'Base Offset',
-            type: 'number',
-            default: 0,
-            min: 0,
-            hint: '⚠️ Adds this number to the real figure, so shoppers see more sales than there were — in many countries that is deceptive advertising (EU UCPD, FTC). Leave at 0 unless you have sales outside this store to account for.',
-        },
-        {
             key: 'min_to_show',
             label: 'Minimum Sales to Display',
             type: 'number',
             default: 1,
             min: 0,
-            hint: 'Hide the counter if total sales (including offset) are below this.',
+            hint: 'Hide the counter if total sales are below this.',
         },
         {
             key: 'count_basis',
@@ -2120,6 +2064,7 @@ const bought_together = {
 const guarantee_box = {
     positions: ['after_add_to_cart', 'before_add_to_cart', 'after_price', 'after_product_summary'],
     general: [
+        { key: 'texts_ok', label: 'These Texts Are True for My Store', type: 'toggle', default: false, hint: 'The texts below are examples. Change what does not match your store and switch this on: until then shoppers do not see the block.' },
         { key: 'title', label: 'Title (optional)', type: 'text', default: '', hint: 'Shown above the items. Example: "Shop with confidence".' },
         {
             key: 'items_count',
@@ -3268,6 +3213,7 @@ const back_in_stock = {
 const usp_bar = {
     positions: ['after_title', 'after_rating', 'after_price', 'before_add_to_cart', 'after_add_to_cart'],
     general: [
+        { key: 'texts_ok', label: 'These Texts Are True for My Store', type: 'toggle', default: false, hint: 'The texts below are examples. Change what does not match your store and switch this on: until then shoppers do not see the block.' },
         {
             key: 'items_count',
             label: 'Number of Items',
@@ -3610,37 +3556,20 @@ const delivery_estimator = {
         {
             key: 'shipping_days',
             label: 'Delivery Time (business days)',
-            type: 'select',
-            options: [
-                { value: '0', label: 'Same day' },
-                { value: '1', label: '1 day — Next day delivery' },
-                { value: '2', label: '2 days' },
-                { value: '3', label: '3 days' },
-                { value: '4', label: '4 days' },
-                { value: '5', label: '5 days' },
-                { value: '7', label: '7 days' },
-                { value: '10', label: '10 days' },
-                { value: '15', label: '15 days' },
-            ],
-            default: '2',
+            type: 'number',
+            default: '',
+            min: 0,
+            max: 90,
+            hint: 'How long the courier takes. The block is not shown until you write it. 0 = same day.',
         },
         {
             key: 'shipping_days_max',
             label: 'Delivery Days (maximum)',
-            type: 'select',
-            options: [
-                { value: '0', label: 'Same as minimum — show one date' },
-                { value: '2', label: '2 days' },
-                { value: '3', label: '3 days' },
-                { value: '4', label: '4 days' },
-                { value: '5', label: '5 days' },
-                { value: '7', label: '7 days' },
-                { value: '10', label: '10 days' },
-                { value: '15', label: '15 days' },
-                { value: '20', label: '20 days' },
-            ],
-            default: '0',
-            hint: 'Set it when couriers are not exact: shows "between Tuesday and Thursday" instead of promising one date.',
+            type: 'number',
+            default: 0,
+            min: 0,
+            max: 120,
+            hint: 'Set it when couriers are not exact: shows "between Tuesday and Thursday" instead of promising one date. 0 = one date.',
         },
         {
             key: 'relative_dates',
@@ -3656,11 +3585,26 @@ const delivery_estimator = {
             hint: 'No dispatch or delivery on Saturday and Sunday.',
         },
         {
+            key: 'holidays_country',
+            label: 'Public Holidays',
+            type: 'select',
+            options: [
+                { value: 'auto', label: 'Automatic — the country of my store' },
+                { value: 'CO', label: 'Colombia' },
+                { value: 'ES', label: 'Spain' },
+                { value: 'MX', label: 'Mexico' },
+                { value: 'PE', label: 'Peru' },
+                { value: 'none', label: 'None' },
+            ],
+            default: 'auto',
+            hint: 'National holidays of Colombia, Spain, Mexico and Peru, worked out every year. For other countries, and for regional holidays, add the dates below.',
+        },
+        {
             key: 'non_business_days',
-            label: 'Holidays / Days Off',
+            label: 'Other Days Off',
             type: 'datelist',
             default: '',
-            hint: 'Add dates when your store doesn\'t ship (holidays, closures). Click the calendar to pick a date, then press "+ Add".',
+            hint: 'Add other dates when your store doesn\'t ship (local holidays, closures). Click the calendar to pick a date, then press "+ Add".',
         },
         {
             key: 'date_format',
@@ -4313,10 +4257,10 @@ const return_policy = {
             key: 'days',
             label: 'Return Days',
             type: 'number',
-            default: 30,
+            default: '',
             min: 0,
             max: 730,
-            hint: '0 = final sale (no returns): the "Final sale text" is shown instead.',
+            hint: 'The block is not shown until you write them. 0 = final sale (no returns): the "Final sale text" is shown instead.',
         },
         {
             key: 'final_sale_text',
@@ -4574,8 +4518,8 @@ const quantity_discounts = {
                 { key: 'qty', label: 'From (units)', type: 'number', min: 2, default: 2 },
                 { key: 'value', label: 'Discount', type: 'decimal', min: 0, default: 5 },
             ],
-            default: [{ qty: 2, value: 5 }, { qty: 3, value: 10 }, { qty: 5, value: 15 }],
-            hint: 'The discount is applied for real to the unit price in the cart.',
+            default: [],
+            hint: 'Nothing is discounted until you add a level. The discount is applied for real to the unit price in the cart.',
         },
         {
             key: 'discount_type', label: 'Discount Type', type: 'select',

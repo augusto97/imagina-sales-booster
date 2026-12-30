@@ -5,6 +5,7 @@ import ContentArea from '../components/Layout/ContentArea';
 import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
 import { MODULES } from '../utils/constants';
+import { moduleNeeds } from '../utils/needs';
 import { __, ts } from '../i18n';
 
 const card = { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 24, marginBottom: 20 };
@@ -33,6 +34,7 @@ export default function SetupPage() {
   const [answers, setAnswers] = useState({});
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(null);
+  const [pending, setPending] = useState([]);
 
   useEffect(() => {
     apiFetch('setup').then((d) => { setData(d); setAnswers({ ...d.answers, free_shipping: d.answers.free_shipping === '0' ? '' : d.answers.free_shipping }); }).catch(() => setFailed(true));
@@ -52,6 +54,8 @@ export default function SetupPage() {
     setSaving(true);
     try {
       const res = await apiFetch('setup', { method: 'POST', body: { type, modules: chosen, answers } });
+      const saved = await apiFetch('modules');
+      setPending(chosen.filter((id) => moduleNeeds(id, saved.find((m) => m.id === id)?.config?.settings)));
       setDone(res.activated || []);
       setData((d) => ({ ...d, enabled: [...new Set([...d.enabled, ...chosen])] }));
       addToast('Your store is set up.', 'success');
@@ -70,7 +74,15 @@ export default function SetupPage() {
           {done && (
             <div style={{ ...card, background: '#ECFDF5', borderColor: '#A7F3D0' }} role="status" data-wsb-setup-done>
               <h2 style={h2}>Done</h2>
-              <p style={{ ...muted, color: '#065F46', marginBottom: 12 }}>{ts('{n} module(s) switched on. Your store already shows them.', { n: done.length })}</p>
+              <p style={{ ...muted, color: '#065F46', marginBottom: 12 }}>{ts('{n} module(s) switched on.', { n: done.length })}</p>
+              {pending.length > 0 && (
+                <div style={{ fontSize: 13, color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '10px 14px', marginBottom: 12 }} data-wsb-setup-pending>
+                  Shoppers will see these as soon as you complete them:
+                  <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                    {pending.map((id) => <li key={id}><Link to={`/module/${id}`}>{__(MODULES.find((m) => m.id === id)?.name || id)}</Link>{': '}{__(moduleNeeds(id, {}))}</li>)}
+                  </ul>
+                </div>
+              )}
               <Link to="/" className="wsb-btn wsb-btn--primary">See my modules</Link>
             </div>
           )}

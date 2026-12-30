@@ -11,6 +11,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/class-holidays.php';
+
 class WSB_Module_Delivery_Estimator {
 
     const MODULE_ID = 'delivery_estimator';
@@ -20,9 +22,10 @@ class WSB_Module_Delivery_Estimator {
         return wp_parse_args( $config['settings'] ?? array(), array(
             'cutoff_time'       => '14:00',
             'handling_days'     => 0,
-            'shipping_days'     => 2,
+            'shipping_days'     => '',
             'shipping_days_max' => 0,
             'exclude_weekends'  => true,
+            'holidays_country'  => 'auto',
             'non_business_days' => '',
             'message_before'    => __( 'Order in the next {time_remaining} and receive it {delivery_date}', 'wsb-pro' ),
             'message_after'     => __( 'Receive it {delivery_date}', 'wsb-pro' ),
@@ -51,6 +54,7 @@ class WSB_Module_Delivery_Estimator {
         if ( ! self::applies_to( $product ) ) return;
 
         $s = self::settings( $config );
+        if ( ! is_numeric( $s['shipping_days'] ) ) return; // The store has not said how long it takes.
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'         => 'timeline',
             'bg_color'      => '#FFFFFF',
@@ -121,6 +125,9 @@ class WSB_Module_Delivery_Estimator {
     public static function compute( array $s, ?DateTimeImmutable $now = null ): array {
         $now     = $now ?: new DateTimeImmutable( 'now', wp_timezone() );
         $closed  = self::parse_non_business( $s['non_business_days'] );
+        foreach ( array( 0, 1 ) as $y ) {
+            $closed = array_merge( $closed, WSB_Holidays::dates( (string) ( $s['holidays_country'] ?? 'auto' ), (int) $now->format( 'Y' ) + $y ) );
+        }
         $no_we   = (bool) $s['exclude_weekends'];
         $is_biz  = static function ( DateTimeImmutable $day ) use ( $closed, $no_we ) {
             if ( $no_we && (int) $day->format( 'N' ) >= 6 ) return false;
@@ -256,11 +263,11 @@ class WSB_Module_Delivery_Estimator {
 
     /** Fresh data for a page served from a cache of an earlier day. */
     public function has_content( $product, array $config ): bool {
-        return self::applies_to( $product );
+        return self::applies_to( $product ) && is_numeric( self::settings( $config )['shipping_days'] );
     }
 
     public function get_ajax_data( $product, array $config = array() ) {
-        if ( ! self::applies_to( $product ) ) {
+        if ( ! self::applies_to( $product ) || ! is_numeric( self::settings( $config )['shipping_days'] ) ) {
             return array( 'hidden' => true );
         }
         return self::compute( self::settings( $config ) );

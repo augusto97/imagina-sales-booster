@@ -21,6 +21,9 @@ class WSB_Module_Return_Policy {
         }
 
         $s = $this->resolve( $product, $config['settings'] ?? array() );
+        if ( null === $s['days'] ) {
+            return; // The store has not said how many days it gives.
+        }
 
         $d = wp_parse_args( $config['design'] ?? array(), array(
             'style'        => 'card',
@@ -93,7 +96,7 @@ class WSB_Module_Return_Policy {
     }
 
     public function has_content( $product, array $config ): bool {
-        return ! $product->is_type( 'external' );
+        return ! $product->is_type( 'external' ) && null !== $this->resolve( $product, $config['settings'] ?? array() )['days'];
     }
 
     public function get_ajax_data( $product ) { return array(); }
@@ -104,7 +107,7 @@ class WSB_Module_Return_Policy {
      * product override (_wsb_overrides["return_policy"]) → category rule
      * (the deepest matching category; a rule on a parent category also
      * covers its subcategories) → global settings.
-     * "days" 0 means final sale (no returns).
+     * "days" 0 means final sale (no returns); null, not set yet.
      */
     public function resolve( $product, array $settings ): array {
         $s = wp_parse_args( $settings, array(
@@ -112,7 +115,7 @@ class WSB_Module_Return_Policy {
             'final_sale_text' => __( 'Final sale — this item cannot be returned', 'wsb-pro' ),
             'short_text'      => '',
             'detail_text'     => '',
-            'days'            => 30,
+            'days'            => '',
             'show_icon'       => true,
             'icon'            => 'return',
             'link_url'        => '',
@@ -153,7 +156,7 @@ class WSB_Module_Return_Policy {
             $s = array_merge( $s, array_intersect_key( $ov, $s ) );
         }
 
-        $s['days'] = max( 0, (int) $s['days'] );
+        $s['days'] = is_numeric( $s['days'] ) ? max( 0, (int) $s['days'] ) : null;
         return $s;
     }
 

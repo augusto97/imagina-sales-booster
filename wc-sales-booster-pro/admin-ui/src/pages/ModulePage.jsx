@@ -7,6 +7,8 @@ import Toggle from '../components/Toggle';
 import IconPicker from '../components/IconPicker';
 import ImageField from '../components/ImageField';
 import ColorField from '../components/ColorField';
+import { moduleNeeds } from '../utils/needs';
+import { date as formatDate } from '../utils/format';
 import { useToast } from '../hooks/useToast';
 import { apiFetch } from '../utils/api';
 import { MODULES, CONDITION_TYPES, CONDITION_CATEGORIES } from '../utils/constants';
@@ -126,7 +128,7 @@ function FlashSalesManager({ addToast }) {
     const stColor = { scheduled: '#3B82F6', applying: '#F59E0B', active: '#10B981', restoring: '#F59E0B', expired: '#6B7280', cancelled: '#9CA3AF' };
     const live = (st) => ['scheduled', 'applying', 'active'].includes(st);
     // Stored dates are store-local "YYYY-MM-DDTHH:MM": show them as typed.
-    const fmt = (d) => d ? d.replace('T', ' ').slice(0, 16) : '—';
+    const fmt = formatDate;
 
     const CheckboxList = ({ items, selected, onChange, labelKey = 'name' }) => (
         <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #E5E7EB', borderRadius: 6, padding: 8 }}>
@@ -391,7 +393,7 @@ export default function ModulePage() {
                             <input id={fid} className="wsb-input" type="text" value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} />
                         )}
                         {field.type === 'number' && (
-                            <input id={fid} className="wsb-input" type="number" value={value ?? ''} min={field.min} max={field.max} onChange={(e) => setValue(field.key, parseInt(e.target.value, 10) || 0)} style={{ width: 120 }} />
+                            <input id={fid} className="wsb-input" type="number" value={value ?? ''} min={field.min} max={field.max} onChange={(e) => setValue(field.key, e.target.value === '' && field.default === '' ? '' : parseInt(e.target.value, 10) || 0)} style={{ width: 120 }} />
                         )}
                         {field.type === 'textarea' && (
                             <textarea id={fid} className="wsb-input" rows={3} value={value || ''} onChange={(e) => setValue(field.key, e.target.value)} style={{ resize: 'vertical' }} />
@@ -431,7 +433,7 @@ export default function ModulePage() {
                                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
                                             {dates.map((d, i) => (
                                                 <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#F3F4F6', border: '1px solid #E5E7EB', borderRadius: 6, padding: '4px 8px', fontSize: 13 }}>
-                                                    {d}
+                                                    {formatDate(d)}
                                                     <button type="button" onClick={() => removeDate(i)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#596070', fontSize: 14, padding: 0, lineHeight: 1 }} title="Remove" aria-label="Remove">×</button>
                                                 </span>
                                             ))}
@@ -465,6 +467,7 @@ export default function ModulePage() {
 
     // ─── Render ──────────────────────────────────────
 
+    const needs = config ? moduleNeeds(id, config.settings) : '';
     const wide = activeTab === 'rules' || activeTab === 'exceptions';
 
     if (!moduleInfo) {
@@ -498,6 +501,11 @@ export default function ModulePage() {
                 ) : (
                     <div className={wide ? undefined : 'wsb-config-split'}>
                       <div style={wide ? s.form : undefined}>
+                        {needs && (
+                            <div role="status" data-wsb-needs style={{ background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E', borderRadius: 12, padding: '12px 16px', fontSize: 13, marginBottom: 20 }}>
+                                <strong>Shoppers do not see this module yet.</strong>{' '}{__(needs)}
+                            </div>
+                        )}
                         {/* ── GENERAL TAB ──────────────────────── */}
                         {activeTab === 'general' && (
                             <>
@@ -584,7 +592,7 @@ export default function ModulePage() {
 
                         {/* ── RULES TAB ───────────────────────── */}
                         {activeTab === 'rules' && (() => {
-                            const OPERATOR_LABELS = { is: 'is', is_not: 'is not', gt: '>', lt: '<', between: 'between', eq: '=', contains: 'contains' };
+                            const OPERATOR_LABELS = { is: 'is', is_not: 'is not', gt: '>', lt: '<', between: 'between', eq: '=', contains: 'contains', starts_with: 'starts with' };
                             const DAY_OPTIONS = [
                                 { value: 1, label: 'Monday' }, { value: 2, label: 'Tuesday' }, { value: 3, label: 'Wednesday' },
                                 { value: 4, label: 'Thursday' }, { value: 5, label: 'Friday' }, { value: 6, label: 'Saturday' }, { value: 7, label: 'Sunday' },
@@ -638,6 +646,12 @@ export default function ModulePage() {
                                             {(ct.options || []).map(opt => <option key={opt} value={opt}>{opt}</option>)}
                                         </select>
                                     );
+                                }
+                                if (vt === 'number' && rule.operator === 'between') {
+                                    const val = rule.value && typeof rule.value === 'object' ? rule.value : { min: rule.value ?? '', max: '' };
+                                    return ['min', 'max'].map((k) => (
+                                        <input key={k} className="wsb-input" type="number" value={val[k] ?? ''} aria-label={k === 'min' ? 'From' : 'To'} placeholder={k === 'min' ? 'From' : 'To'} style={{ flex: '1 1 80px', maxWidth: 110 }} onChange={e => updateRule(gi, ri, { value: { min: val.min ?? '', max: val.max ?? '', [k]: e.target.value } })} />
+                                    ));
                                 }
                                 if (vt === 'number') {
                                     return <input className="wsb-input" type="number" value={rule.value ?? ''} placeholder="0" style={{ flex: '1 1 110px', maxWidth: 140 }} onChange={e => updateRule(gi, ri, { value: e.target.value })} />;
@@ -790,12 +804,13 @@ export default function ModulePage() {
                                                                     ))}
                                                                 </select>
                                                                 <select className="wsb-select" value={rule.operator} style={{ flex: '0 0 110px' }}
-                                                                    onChange={e => updateRule(gi, ri, { operator: e.target.value })}>
+                                                                    onChange={e => updateRule(gi, ri, { operator: e.target.value, ...(rule.value && typeof rule.value === 'object' && 'min' in rule.value ? { value: rule.value.min } : {}) })}>
                                                                     {operators.map(op => <option key={op} value={op}>{OPERATOR_LABELS[op] || op}</option>)}
                                                                 </select>
                                                                 {renderValueInput(rule, gi, ri)}
                                                                 <button className="wsb-btn wsb-btn--ghost wsb-btn--sm" title="Remove" onClick={() => removeRule(gi, ri)} style={{ flexShrink: 0 }}>&times;</button>
                                                             </div>
+                                                            {ct?.hint && <div style={{ ...s.hint, margin: '2px 0 6px' }}>{ct.hint}</div>}
                                                         </React.Fragment>
                                                         );
                                                     })}
@@ -948,7 +963,7 @@ function WaitlistManager({ addToast }) {
                         <tbody>
                             {data.recent.map(r => (
                                 <tr key={r.id}>
-                                    <td style={td}>{r.email}</td><td style={td}>{r.product}</td><td style={td}>{r.status}</td><td style={td}>{r.created_at}</td>
+                                    <td style={td}>{r.email}</td><td style={td}>{r.product}</td><td style={td}>{r.status}</td><td style={td}>{formatDate(r.created_at)}</td>
                                     <td style={td}><button type="button" className="wsb-btn wsb-btn--sm" onClick={() => remove(r.id)} aria-label={`Remove ${r.email}`}>×</button></td>
                                 </tr>
                             ))}

@@ -643,6 +643,15 @@ class WSB_Module_Manager {
             $this->configs[ $module_id ] = json_decode( $row['option_value'], true ) ?: array();
         }
 
+        // Files just updated and nobody has opened the admin yet: use the
+        // settings as the upgrade will leave them (it writes them there).
+        $saved = (string) get_option( 'wsb_version' );
+        if ( '' !== $saved && version_compare( $saved, '5.2.0', '<' ) ) {
+            foreach ( $this->configs as $module_id => $config ) {
+                $this->configs[ $module_id ] = WSB_Activator::upgrade_config( $module_id, $config );
+            }
+        }
+
         // Mark as loaded even when the store is empty, so a site with no saved
         // configuration does not re-run the query for every get_config() call.
         $this->configs_loaded = true;

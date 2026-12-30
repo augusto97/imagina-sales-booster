@@ -13,6 +13,11 @@ class WSB_Deactivator {
      * Run deactivation tasks.
      */
     public static function deactivate(): void {
+        // Prices lowered by a running flash sale go back to normal.
+        require_once WSB_PLUGIN_DIR . 'includes/core/class-wsb-time.php';
+        require_once WSB_PLUGIN_DIR . 'includes/modules/flash-sale-scheduler/class-module.php';
+        ( new WSB_Module_Flash_Sale_Scheduler() )->pause_all();
+
         // Unschedule all cron jobs.
         $crons = array(
             'wsb_recalculate_best_sellers',

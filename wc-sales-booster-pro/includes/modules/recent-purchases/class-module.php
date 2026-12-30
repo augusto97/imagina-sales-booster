@@ -36,11 +36,6 @@ class WSB_Module_Recent_Purchases {
             'verified_text'     => __( 'Verified purchase', 'wsb-pro' ),
             'show_mobile'       => true,
             'initial_delay'     => 3,
-            // Real orders only by default: simulated purchases shown as real
-            // are deceptive advertising (EU UCPD, FTC). Demo is opt-in.
-            'data_source'       => 'real_only',
-            'demo_names'        => 'Maria, Carlos, Ana, Pedro, Sofia, Juan, Laura, Diego, Valentina, Luis',
-            'demo_cities'       => 'Madrid, Barcelona, Buenos Aires, Mexico City, Bogota, Lima, Santiago, Miami',
             'time_seconds'      => __( '{n} seconds ago', 'wsb-pro' ),
             'time_minutes'      => __( '{n} minutes ago', 'wsb-pro' ),
             'time_minute'       => __( '1 minute ago', 'wsb-pro' ),
@@ -72,16 +67,9 @@ class WSB_Module_Recent_Purchases {
             'max_width'     => '360',
         ) );
 
-        // Get purchases: real orders, demo data, or auto (real first, demo fallback).
-        if ( 'demo' === $s['data_source'] ) {
-            $purchases = $this->get_demo_purchases( $product, $s );
-        } else {
-            $purchases = $this->get_recent_purchases( $product, $s );
-            // Auto mode: fallback to demo if no real data.
-            if ( empty( $purchases ) && 'real_only' !== $s['data_source'] ) {
-                $purchases = $this->get_demo_purchases( $product, $s );
-            }
-        }
+        // Real orders only: a store without recent ones shows nothing. (The
+        // admin preview fills in samples through this filter.)
+        $purchases = (array) apply_filters( 'wsb/recent_purchases/preview', $this->get_recent_purchases( $product, $s ), $product );
         if ( empty( $purchases ) ) {
             return;
         }
@@ -144,7 +132,7 @@ class WSB_Module_Recent_Purchases {
                     <p class="wsb-recent-purchases__text"></p>
                     <p class="wsb-recent-purchases__meta">
                         <span class="wsb-recent-purchases__time"></span>
-                        <?php if ( $s['show_verified'] && '' !== trim( (string) $s['verified_text'] ) ) : // Hidden by the script on simulated entries. ?>
+                        <?php if ( $s['show_verified'] && '' !== trim( (string) $s['verified_text'] ) ) : ?>
                         <span class="wsb-recent-purchases__verified" data-wsb-rp-verified><?php echo WSB_UI::icon( 'verified', '', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo esc_html( $s['verified_text'] ); ?></span>
                         <?php endif; ?>
                     </p>
@@ -155,10 +143,9 @@ class WSB_Module_Recent_Purchases {
         <?php
     }
 
-    /** Purchases to show (demo ones only when the data source allows them). */
+    /** Whether there are recent real purchases to show. */
     public function has_content( $product, array $config ): bool {
         $s = $this->settings( $config );
-        if ( 'demo' === $s['data_source'] || 'real_only' !== $s['data_source'] ) return true;
         return (bool) $this->get_recent_purchases( $product, $s );
     }
 
@@ -276,7 +263,6 @@ class WSB_Module_Recent_Purchases {
                 'product_name' => $p->get_name(),
                 'pid'          => $p->get_id(),
                 'url'          => $p->is_visible() ? $p->get_permalink() : '',
-                'real'         => 1,
                 'ts'           => $order->get_date_created()->getTimestamp(),
                 'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
             );
@@ -297,85 +283,5 @@ class WSB_Module_Recent_Purchases {
     /** "Laura" → "L." */
     private static function initial( string $name ): string {
         return mb_strtoupper( mb_substr( $name, 0, 1 ) ) . '.';
-    }
-
-    /**
-     * Generate demo/simulated purchase notifications.
-     *
-     * Uses admin-configured names and cities + real products from the store.
-     */
-    private function get_demo_purchases( $product, array $s ): array {
-        $names  = array_map( 'trim', explode( ',', $s['demo_names'] ) );
-        $cities = array_map( 'trim', explode( ',', $s['demo_cities'] ) );
-
-        if ( empty( $names ) || empty( $cities ) ) {
-            return array();
-        }
-
-        $anonymize = (bool) $s['anonymize'];
-
-        // Get some real products to show (same category or all).
-        $args = array(
-            'limit'   => 10,
-            'status'  => 'publish',
-            'return'  => 'objects',
-            'orderby' => 'rand',
-        );
-
-        if ( 'current_category' === $s['product_filter'] ) {
-            $cats = $product->get_category_ids();
-            if ( ! empty( $cats ) ) {
-                $cat_slugs = array();
-                foreach ( $cats as $cid ) {
-                    $term = get_term( $cid, 'product_cat' );
-                    if ( $term && ! is_wp_error( $term ) ) {
-                        $cat_slugs[] = $term->slug;
-                    }
-                }
-                if ( ! empty( $cat_slugs ) ) {
-                    $args['category'] = $cat_slugs;
-                }
-            }
-        } elseif ( 'current_product' === $s['product_filter'] ) {
-            // Only current product for demo.
-            $args['include'] = array( $product->get_id() );
-        }
-
-        $products = wc_get_products( $args );
-        if ( empty( $products ) ) {
-            $products = array( $product ); // Fallback to current product.
-        }
-
-        $purchases = array();
-        $time_ranges = array( 120, 300, 600, 900, 1800, 2700, 3600, 5400, 7200, 10800 );
-
-        for ( $i = 0; $i < min( 10, max( count( $names ), count( $products ) ) ); $i++ ) {
-            $name = $names[ $i % count( $names ) ];
-            $city = $cities[ $i % count( $cities ) ];
-            $p    = $products[ $i % count( $products ) ];
-
-            if ( $anonymize ) {
-                $name = self::initial( $name );
-            }
-
-            $img_id = $p->get_image_id();
-            $time   = $time_ranges[ $i % count( $time_ranges ) ];
-
-            $purchases[] = array(
-                'name'         => $name,
-                'city'         => $city,
-                'product_name' => $p->get_name(),
-                'pid'          => $p->get_id(),
-                'url'          => $p->get_permalink(),
-                'seconds_ago'  => $time,
-                'ts'           => time() - $time,
-                'image_url'    => $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ),
-            );
-        }
-
-        // Shuffle for variety.
-        shuffle( $purchases );
-
-        return $purchases;
     }
 }

@@ -27,9 +27,60 @@ class WSB_Activator {
         self::create_defaults();
         self::register_cpt();
         self::schedule_crons();
+        self::upgrade_configs( (string) get_option( 'wsb_version' ) );
 
         update_option( 'wsb_version', WSB_VERSION );
         update_option( 'wsb_db_version', self::DB_VERSION );
+    }
+
+    /** Bring the saved module settings of an earlier version up to date. */
+    private static function upgrade_configs( string $from ): void {
+        if ( '' === $from || version_compare( $from, '5.2.0', '>=' ) ) {
+            return;
+        }
+        foreach ( array( 'countdown_timer', 'recent_purchases', 'sales_counter', 'flash_sale_scheduler', 'return_policy', 'delivery_estimator', 'guarantee_box', 'usp_bar', 'quantity_discounts' ) as $id ) {
+            $config = json_decode( (string) get_option( 'wsb_module_' . $id, '' ), true );
+            if ( ! is_array( $config ) ) {
+                continue;
+            }
+            $new = self::upgrade_config( $id, $config );
+            if ( $new !== $config ) {
+                update_option( 'wsb_module_' . $id, wp_json_encode( $new ), false );
+            }
+        }
+    }
+
+    /**
+     * One module's settings from before 5.2.0.
+     *
+     * - Options that could show figures that are not real no longer exist.
+     * - Some modules now wait for the store's own details. A module that was
+     *   already on keeps what it was showing, written down in its settings.
+     */
+    public static function upgrade_config( string $id, array $config ): array {
+        $s = (array) ( $config['settings'] ?? array() );
+        if ( 'countdown_timer' === $id && 'evergreen' === ( $s['timer_type'] ?? '' ) ) {
+            $s['timer_type'] = 'fixed';
+        }
+        if ( 'flash_sale_scheduler' === $id && 'manual' === ( $s['claimed_mode'] ?? '' ) ) {
+            unset( $s['claimed_mode'], $s['claimed_total'] );
+        }
+        unset( $s['evergreen_hours'], $s['data_source'], $s['demo_names'], $s['demo_cities'], $s['base_offset'], $s['claimed_sold'] );
+
+        if ( ! empty( $config['enabled'] ) ) {
+            $kept = array(
+                'return_policy'      => array( 'days' => 30 ),
+                'delivery_estimator' => array( 'shipping_days' => 2, 'holidays_country' => 'none' ),
+                'guarantee_box'      => array( 'texts_ok' => true ),
+                'usp_bar'            => array( 'texts_ok' => true ),
+                'quantity_discounts' => array( 'tiers' => array( array( 'qty' => 2, 'value' => 5 ), array( 'qty' => 3, 'value' => 10 ), array( 'qty' => 5, 'value' => 15 ) ) ),
+            );
+            $s += $kept[ $id ] ?? array();
+        }
+        if ( $s || isset( $config['settings'] ) ) {
+            $config['settings'] = $s;
+        }
+        return $config;
     }
 
     /**
@@ -44,6 +95,7 @@ class WSB_Activator {
         // unchanged, so a file-replacement update does not leave it stale.
         if ( get_option( 'wsb_version' ) !== WSB_VERSION ) {
             $previous = (string) get_option( 'wsb_version' );
+            self::upgrade_configs( $previous );
             update_option( 'wsb_version', WSB_VERSION );
             // New version: drop cached critical CSS (files, and the old
             // ~30 KB transients earlier versions kept in wp_options).
@@ -164,8 +216,6 @@ class WSB_Activator {
     private static function register_cpt(): void {
         $cpts = array(
             'wsb_size_guide'     => __( 'Size Guide', 'wsb-pro' ),
-            'wsb_faq_set'        => __( 'FAQ Set', 'wsb-pro' ),
-            'wsb_aplus_template' => __( 'A+ Template', 'wsb-pro' ),
             'wsb_flash_sale'     => __( 'Flash Sale', 'wsb-pro' ),
         );
 

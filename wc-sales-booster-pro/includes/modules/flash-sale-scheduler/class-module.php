@@ -54,7 +54,6 @@ class WSB_Module_Flash_Sale_Scheduler {
             'ended_text'       => __( 'This deal has ended!', 'wsb-pro' ),
             'claimed_mode'     => 'stock',
             'claimed_total'    => 0,
-            'claimed_sold'     => 0,
             'margin_top'       => 12,
             'margin_bottom'    => 12,
         ) );
@@ -138,8 +137,7 @@ class WSB_Module_Flash_Sale_Scheduler {
         $two  = static function ( $n ) { return str_pad( (string) $n, 2, '0', STR_PAD_LEFT ); };
 
         // Calculate claimed percentage.
-        $claimed_mode = $s['claimed_mode'];
-        if ( 'stock' === $claimed_mode ) {
+        if ( 'sales' !== $s['claimed_mode'] ) {
             // Units sold since the campaign started: stock recorded when its
             // price was applied vs. stock now (summed over variations).
             $initial = 0;
@@ -165,10 +163,6 @@ class WSB_Module_Flash_Sale_Scheduler {
             } else {
                 $claimed = null; // stock not tracked (or per variation): nothing honest to show
             }
-        } elseif ( 'manual' === $claimed_mode ) {
-            $total  = absint( $s['claimed_total'] ) ?: 100;
-            $sold   = absint( $s['claimed_sold'] ) ?: 0;
-            $claimed = $total > 0 ? min( 99, round( ( $sold / $total ) * 100 ) ) : 0;
         } else {
             // 'sales' mode: based on total_sales.
             $total   = absint( $s['claimed_total'] ) ?: 100;
@@ -476,6 +470,44 @@ class WSB_Module_Flash_Sale_Scheduler {
         update_post_meta( $sale_id, '_wsb_fs_status', 'restoring' );
         $this->process( $sale_id );
         return true;
+    }
+
+    /**
+     * The plugin is being switched off: put back every price a campaign
+     * changed, all in this request (nothing of ours runs afterwards).
+     * Campaigns with time left go back to "scheduled", so they start again
+     * by themselves if the plugin is switched on before their end.
+     */
+    public function pause_all(): void {
+        if ( ! function_exists( 'wc_get_product' ) ) {
+            return;
+        }
+        if ( function_exists( 'set_time_limit' ) ) {
+            @set_time_limit( 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        }
+        do {
+            $ids = get_posts( array(
+                'post_type'      => 'wsb_flash_sale',
+                'post_status'    => 'publish',
+                'posts_per_page' => 50,
+                'fields'         => 'ids',
+                'no_found_rows'  => true,
+                'meta_query'     => array(
+                    array( 'key' => '_wsb_fs_status', 'value' => array( 'applying', 'active', 'restoring' ), 'compare' => 'IN' ),
+                ),
+            ) );
+            foreach ( $ids as $sale_id ) {
+                $ending = 'restoring' === $this->status( $sale_id );
+                while ( array_filter( (array) get_post_meta( $sale_id, '_wsb_fs_original_prices', true ) ) ) {
+                    $this->restore_batch( $sale_id );
+                }
+                wp_clear_scheduled_hook( 'wsb_apply_flash_sale', array( $sale_id ) );
+                delete_post_meta( $sale_id, '_wsb_fs_applied_ids' );
+                delete_post_meta( $sale_id, '_wsb_fs_original_prices' );
+                update_post_meta( $sale_id, '_wsb_fs_status', $ending ? ( get_post_meta( $sale_id, '_wsb_fs_final', true ) ?: 'expired' ) : 'scheduled' );
+            }
+        } while ( count( $ids ) === 50 );
+        delete_transient( self::ACTIVE_CACHE );
     }
 
     public function cancel_sale( $sale_id ) {

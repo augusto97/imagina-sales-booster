@@ -186,10 +186,6 @@ class WSB_Rest_API {
 
         // CPT endpoints: Size Guides.
         $this->register_cpt_routes( 'size-guides', 'wsb_size_guide' );
-        // FAQ Sets.
-        $this->register_cpt_routes( 'faq-sets', 'wsb_faq_set' );
-        // A+ Templates.
-        $this->register_cpt_routes( 'aplus-templates', 'wsb_aplus_template' );
 
         // Flash Sales (custom endpoints, not generic CPT).
         register_rest_route( self::NAMESPACE, '/flash-sales', array(
@@ -835,6 +831,9 @@ class WSB_Rest_API {
 
                 // Imported payloads are untrusted — run them through the same
                 // sanitizer as the regular update endpoint.
+                if ( version_compare( (string) ( $data['version'] ?? '0' ), '5.2.0', '<' ) ) {
+                    $config = WSB_Activator::upgrade_config( $id, $config );
+                }
                 $clean = $this->sanitize_module_config( $config );
 
                 if ( isset( $config['rules'] ) && is_array( $config['rules'] ) ) {

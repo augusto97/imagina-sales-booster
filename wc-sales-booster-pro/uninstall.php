@@ -89,9 +89,11 @@ function wsb_uninstall_site(): void {
 		'wsb_check_flash_sales',
 		'wsb_send_stock_notifications',
 		'wsb_apply_flash_sale',
+		'wsb_flash_sale_start',
+		'wsb_flash_sale_end',
 	);
 	foreach ( $crons as $hook ) {
-		wp_clear_scheduled_hook( $hook );
+		wp_unschedule_hook( $hook ); // whatever its arguments
 	}
 }
 

@@ -5,6 +5,7 @@ import ContentArea from '../components/Layout/ContentArea';
 import { useModules } from '../hooks/useModules';
 import AbTests from '../components/AbTests';
 import { money } from '../utils/money';
+import { number, percent, date } from '../utils/format';
 import { apiFetch } from '../utils/api';
 import { __, ts, tx } from '../i18n';
 
@@ -12,6 +13,7 @@ const RANGES = [
   { id: '7', label: 'Last 7 days' },
   { id: '30', label: 'Last 30 days' },
   { id: '90', label: 'Last 90 days' },
+  { id: 'custom', label: 'Choose dates' },
 ];
 
 function daysAgo(n) {
@@ -50,6 +52,9 @@ const pct = (a, b) => (b > 0 ? (a / b) * 100 : 0);
 export default function AnalyticsPage() {
   const { modules, loading } = useModules();
   const [range, setRange] = useState('30');
+  const [dates, setDates] = useState({ start: daysAgo(30), end: daysAgo(0) });
+  const start = range === 'custom' ? dates.start : daysAgo(Number(range));
+  const end = range === 'custom' ? dates.end : daysAgo(0);
   const [events, setEvents] = useState([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
   const [error, setError] = useState('');
@@ -66,7 +71,7 @@ export default function AnalyticsPage() {
     setError('');
     (async () => {
       try {
-        const data = await apiFetch(`analytics?start=${daysAgo(Number(range))}&end=${daysAgo(0)}`);
+        const data = await apiFetch(`analytics?start=${start}&end=${end}`);
         if (!cancelled) setEvents(Array.isArray(data) ? data : []);
       } catch (e) {
         if (!cancelled) { setEvents([]); setError(e?.message || 'Could not load analytics.'); }
@@ -75,7 +80,7 @@ export default function AnalyticsPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [range]);
+  }, [start, end]);
 
   // Rows (module, event_type, total, event_date) → per module and per day.
   const { byModule, byDay } = useMemo(() => {
@@ -121,15 +126,16 @@ export default function AnalyticsPage() {
   // Every day of the range, also the empty ones.
   const series = useMemo(() => {
     const out = [];
-    for (let i = Number(range); i >= 0; i--) {
-      const d = daysAgo(i);
+    const last = new Date(`${end}T00:00:00Z`);
+    for (const t = new Date(`${start}T00:00:00Z`); t <= last && out.length < 800; t.setUTCDate(t.getUTCDate() + 1)) {
+      const d = t.toISOString().slice(0, 10);
       out.push({ date: d, ...(byDay[d] || { impressions: 0, clicks: 0, conversions: 0, sales: 0, direct: 0 }) });
     }
     return out;
-  }, [byDay, range]);
+  }, [byDay, start, end]);
 
-  const fmt = (n) => new Intl.NumberFormat().format(Math.round(n));
-  const fmtPct = (n) => `${n.toFixed(n >= 10 || n === 0 ? 0 : 1)}%`;
+  const fmt = (n) => number(Math.round(n));
+  const fmtPct = (n) => percent(n, n >= 10 || n === 0 ? 0 : 1);
   const hasData = totals.impressions + totals.clicks + totals.conversions > 0;
 
   const exportCsv = () => {
@@ -142,7 +148,7 @@ export default function AnalyticsPage() {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sales-booster-analytics-${daysAgo(Number(range))}_${daysAgo(0)}.csv`;
+    a.download = `sales-booster-analytics-${start}_${end}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -155,10 +161,16 @@ export default function AnalyticsPage() {
   return (
     <>
       <PageHeader title="Analytics" description="How shoppers see and use each module">
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <select className="wsb-select wsb-select--auto" value={range} onChange={(e) => setRange(e.target.value)} style={{ minWidth: 150 }} aria-label="Period">
             {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
           </select>
+          {range === 'custom' && (
+            <>
+              <input type="date" className="wsb-input" style={{ width: 150 }} aria-label="From" value={dates.start} max={dates.end} onChange={(e) => e.target.value && setDates((d) => ({ start: e.target.value, end: e.target.value > d.end ? e.target.value : d.end }))} data-wsb-from />
+              <input type="date" className="wsb-input" style={{ width: 150 }} aria-label="To" value={dates.end} min={dates.start} max={daysAgo(0)} onChange={(e) => e.target.value && setDates((d) => ({ start: e.target.value < d.start ? e.target.value : d.start, end: e.target.value }))} data-wsb-to />
+            </>
+          )}
           <button type="button" className="wsb-btn" onClick={exportCsv} disabled={!hasData} data-wsb-export-csv>Export CSV</button>
         </div>
       </PageHeader>
@@ -198,11 +210,11 @@ export default function AnalyticsPage() {
                     <svg viewBox={`0 0 ${series.length * 10} 100`} preserveAspectRatio="none" style={{ width: '100%', height: 140, display: 'block' }} role="img" aria-label="Impressions per day">
                       {series.map((d, i) => {
                         const h = (d.impressions / maxDay) * 92;
-                        return <rect key={d.date} x={i * 10 + 1} y={100 - h} width={8} height={h} fill="#6366F1" rx="1"><title>{ts('{date}: {i} impressions, {c} clicks, {v} conversions', { date: d.date, i: fmt(d.impressions), c: fmt(d.clicks), v: fmt(d.conversions) })}</title></rect>;
+                        return <rect key={d.date} x={i * 10 + 1} y={100 - h} width={8} height={h} fill="#6366F1" rx="1"><title>{ts('{date}: {i} impressions, {c} clicks, {v} conversions', { date: date(d.date), i: fmt(d.impressions), c: fmt(d.clicks), v: fmt(d.conversions) })}</title></rect>;
                       })}
                     </svg>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#596070', marginTop: 4 }}>
-                      <span>{series[0]?.date}</span><span>{series[series.length - 1]?.date}</span>
+                      <span>{date(series[0]?.date)}</span><span>{date(series[series.length - 1]?.date)}</span>
                     </div>
                   </div>
                 </div>

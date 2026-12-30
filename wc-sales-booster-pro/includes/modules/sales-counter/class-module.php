@@ -21,7 +21,6 @@ class WSB_Module_Sales_Counter {
             // customers = distinct buyers · orders = distinct orders · units = units sold
             'count_basis'   => 'customers',
             'period'        => 'all',
-            'base_offset'   => 0,
             'min_to_show'   => 1,
             'icon'          => 'bag',
             'show_icon'     => true,
@@ -122,20 +121,20 @@ class WSB_Module_Sales_Counter {
         return $boxed ? 'box' : 'line';
     }
 
-    /** Figure shown: the real one, plus the configured offset. */
+    /** Figure shown: the store's real one. */
     private function total( $product, array $s ): int {
         $basis  = in_array( $s['count_basis'], array( 'customers', 'orders', 'units' ), true ) ? $s['count_basis'] : 'customers';
         $period = in_array( (string) $s['period'], array( '7', '30', '90', '365' ), true ) ? (int) $s['period'] : 0;
         $real   = 'units' === $basis && ! $period ? (int) $product->get_total_sales() : self::order_count( $product->get_id(), $basis, $period );
 
         /**
-         * Filter the real sales figure (before any configured offset).
+         * Filter the real sales figure (before formatting).
          * Used by the admin preview to show a sample figure.
          *
          * @param int        $real    Customers, orders or units sold.
          * @param WC_Product $product Product.
          */
-        return (int) apply_filters( 'wsb/sales_counter/count', $real, $product ) + absint( $s['base_offset'] );
+        return (int) apply_filters( 'wsb/sales_counter/count', $real, $product );
     }
 
     public function has_content( $product, array $config ): bool {
