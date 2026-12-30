@@ -1,64 +1,74 @@
-=== WooCommerce Sales Booster Pro ===
+=== Imagina Sales Booster ===
 Contributors: imagina
-Tags: woocommerce, conversion, sales, urgency, social proof, trust badges
+Tags: woocommerce, product page, urgency, social proof, trust badges
 Requires at least: 6.0
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 5.0.0
+Stable tag: 5.1.0
 WC requires at least: 8.0
-WC tested up to: 9.0
+WC tested up to: 11.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-47 conversion-optimized modules for WooCommerce product pages with a powerful conditional rule engine.
+31 modules for WooCommerce product pages, cart and checkout, with rules to choose where and when each one appears.
 
 == Description ==
 
-WooCommerce Sales Booster Pro adds 31 conversion-optimized modules to your product pages, cart and checkout, each controlled by a powerful conditional rule engine. Increase sales with urgency timers, social proof, trust badges, savings calculators, and much more.
+Imagina Sales Booster adds 31 modules to your product pages, cart and checkout. They answer the shopper's questions before they leave: when it arrives, which size to choose, how much is saved, how to pay and what other buyers think.
 
-= Key Features =
+WooCommerce is a trademark of its owner. This plugin is not made or endorsed by WooCommerce.
 
-* **31 Conversion Modules** — Countdown timers, stock indicators, trust badges, savings calculators, and more
-* **Powerful Rule Engine** — Show/hide modules based on product, user, cart, time, and page conditions
-* **Zero Performance Impact** — Maximum 50ms added to page load, conditional asset loading
-* **Modern Admin Panel** — Beautiful React-based interface with drag-and-drop rule builder
-* **HPOS Compatible** — Full compatibility with WooCommerce High-Performance Order Storage
-* **No jQuery** — Vanilla JavaScript and Alpine.js for ultra-lightweight frontend
+= The 31 modules =
 
-= Module Categories =
+* **Offers with a date** — Countdown Timer, Smart Stock Indicator, Sticky Offer Bar, Flash Sale Scheduler, Urgency Escalator
+* **Social proof** — Recent Purchases, Visitors Counter, Sales Counter, Best Seller Badge, Satisfaction Rate, Bought Together, Review Filters
+* **Trust and policies** — Guarantee Box, Trust Badges, Return Policy, Chat / Contact Button, Clip Coupon
+* **Value and shipping** — Savings Calculator, Free Shipping Bar, Quantity Discounts, Delivery Estimator, USP Bar, Size Guide
+* **Conversion and content** — Sticky Add to Cart, Added to Cart Popup, Back in Stock, Cart Suggestions, Colour and Size Buttons, Recommendations, Comparison Table, Product Video
 
-* **Urgency & Scarcity** — Countdown timers, stock indicators, offer bars
-* **Social Proof** — Recent purchases, visitor counters, best seller badges
-* **Trust & Objection Reduction** — Guarantee boxes, trust badges, FAQ accordions
-* **Value & Savings** — Savings calculators, free shipping bars, quantity discounts
-* **Engagement** — Sticky add to cart, USP bars, cart reservations
-* **Shipping & Delivery** — Delivery estimators, shipping options
-* **Payments** — Installment displays, payment method badges
-* **Rich Content** — A+ content, comparison tables, product videos
-* **Reviews and options** — Review filters, size guides, colour and size buttons
+= Key features =
+
+* **Rules** — show each module by product, category, tag, price, stock, user role, device, country, date, day, time, cart total and more (18 conditions)
+* **Exceptions** — hide, always show or change a module for some products or categories
+* **Guided setup** — a selection of modules for six types of store
+* **Store Style** — one main colour and corner shape for every module
+* **Analytics** — impressions, clicks and sales of each module, and A/B tests
+* **English and Spanish** — in the shop and in the admin panel
+* **HPOS compatible** — works with WooCommerce High-Performance Order Storage
+* **Blocks, Elementor widgets and shortcodes** for the modules that can be placed by hand
 
 == Installation ==
 
 1. Upload the plugin files to `/wp-content/plugins/wc-sales-booster-pro/`
 2. Activate the plugin through the 'Plugins' screen in WordPress
-3. Navigate to **Sales Booster** in the WordPress admin menu
-4. Enable and configure your desired modules
+3. Open **Imagina Sales Booster** in the WordPress admin menu
+4. Follow the guided setup, or switch on the modules you want
 
 == Frequently Asked Questions ==
 
 = Does this plugin slow down my site? =
 
-No. The plugin is designed with a strict performance contract: maximum 50ms added to page load, maximum 3 additional database queries, and CSS/JS only loads for active modules.
+Every module adds some weight, so turn on the ones you need. We measured the same product page seven times in each state (median; WordPress 7.2, WooCommerce 11.4, Storefront, no page cache, no compression). With 8 modules on, the page loaded 31 KB more JavaScript and 39 KB more CSS (uncompressed), ran 22 more database queries and took 33 ms more on the server. With all 31 modules on, those figures were 86 KB, 102 KB, 29 queries and 56 ms. Only the code of the modules shown on a page is loaded; the plugin does not load jQuery itself.
 
 = Is it compatible with my theme? =
 
-Yes. The plugin uses standard WooCommerce hooks and is tested with popular themes including Storefront, Astra, OceanWP, and Flatsome.
+The plugin uses the standard WooCommerce hooks, and it also works in block themes. It is tested with Storefront and with the block themes that come with WordPress. A theme or page builder that replaces the product page completely may need the modules to be placed by hand.
 
 = Does it work with page builders? =
 
-Yes. Modules are available as Gutenberg blocks, Elementor widgets, and shortcodes.
+Most modules are available as blocks, Elementor widgets and shortcodes. The modules that place themselves (cart suggestions, review filters, colour and size buttons, flash sales) do not need one.
+
+= Is the information shown real? =
+
+Purchases, sales, visitors, best sellers, stock and ratings come from your store. If there is no data, the module does not appear. Texts such as return periods, guarantees and delivery days are the ones you write: check them before switching the module on.
 
 == Changelog ==
+
+= 5.1.0 =
+* New name: Imagina Sales Booster. The folder, settings and saved data do not change
+* Style names now describe the design ("Vertical list, green icons"). The styles already chosen stay the same
+* Spanish texts for Latin America: "cuenta regresiva", "agregar al carrito", "calificaciones"
+* This readme now lists the modules that exist and speed figures that were measured
 
 = 5.0.0 =
 * New look for all 31 modules: same typography, icons, spacing and corners everywhere

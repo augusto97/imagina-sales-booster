@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WooCommerce Sales Booster Pro\n"
+"Project-Id-Version: Imagina Sales Booster\n"
 "Language: es_ES\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -9,33 +9,28 @@ msgstr ""
 "X-Domain: wsb-pro\n"
 
 #. Plugin Name of the plugin
-#: wc-sales-booster-pro.php:3
-msgid "WooCommerce Sales Booster Pro"
-msgstr "WooCommerce Sales Booster Pro"
+#: wc-sales-booster-pro.php:3 includes/admin/class-wsb-admin.php:36
+#: includes/admin/class-wsb-admin.php:37
+#: includes/integrations/class-wsb-elementor.php:30
+#: includes/integrations/class-wsb-gutenberg.php:147
+msgid "Imagina Sales Booster"
+msgstr "Imagina Sales Booster"
 
 #. Plugin URI of the plugin
-#: wc-sales-booster-pro.php:4
-msgid "https://example.com/wc-sales-booster-pro"
+#. Author URI of the plugin
+#: wc-sales-booster-pro.php:4 wc-sales-booster-pro.php:8
+msgid "https://imaginawp.com/"
 msgstr ""
 
 #. Description of the plugin
 #: wc-sales-booster-pro.php:5
-msgid "31 conversion-optimized modules for WooCommerce product pages, cart and checkout, with a powerful conditional rule engine."
-msgstr "31 módulos optimizados para la conversión en las páginas de producto, el carrito y el pago de WooCommerce, con un potente motor de reglas condicionales."
+msgid "31 blocks for WooCommerce product pages, cart and checkout, with rules to choose where and when each one appears."
+msgstr "31 módulos para la ficha de producto, el carrito y el pago de WooCommerce, con reglas para decidir dónde y cuándo aparece cada uno."
 
 #. Author of the plugin
 #: wc-sales-booster-pro.php:7
-msgid "Imagina"
+msgid "Imagina WP"
 msgstr ""
-
-#. Author URI of the plugin
-#: wc-sales-booster-pro.php:8
-msgid "https://example.com"
-msgstr ""
-
-#: includes/admin/class-wsb-admin.php:36 includes/admin/class-wsb-admin.php:37
-msgid "Sales Booster"
-msgstr "Sales Booster"
 
 #: includes/admin/class-wsb-admin.php:55
 msgid "Loading…"
@@ -55,15 +50,15 @@ msgstr "Muestra los medios de pago que aceptas."
 
 #: includes/admin/class-wsb-presets.php:21
 msgid "The buy button is always in view, above all on phones."
-msgstr "El botón de compra siempre está a la vista, sobre todo en el móvil."
+msgstr "El botón de compra siempre está a la vista, sobre todo en el celular."
 
 #: includes/admin/class-wsb-presets.php:22
 msgid "Adds to the cart without reloading, with a cart button on the whole store."
-msgstr "Añade al carrito sin recargar, con un botón de carrito en toda la tienda."
+msgstr "Agrega al carrito sin recargar, con un botón de carrito en toda la tienda."
 
 #: includes/admin/class-wsb-presets.php:23
 msgid "Encourages adding one more product to get free shipping."
-msgstr "Anima a añadir un producto más para conseguir el envío gratis."
+msgstr "Anima a agregar un producto más para conseguir el envío gratis."
 
 #: includes/admin/class-wsb-presets.php:24
 msgid "Suggests products on the cart page."
@@ -217,11 +212,11 @@ msgstr "Mensual"
 
 #: includes/class-wsb-loader.php:169
 msgid "🎬 Product Video URL"
-msgstr "🎬 URL del vídeo del producto"
+msgstr "🎬 URL del video del producto"
 
 #: includes/class-wsb-loader.php:171
 msgid "Paste a YouTube (also Shorts), Vimeo or video file (MP4, WebM, MOV) URL for this product."
-msgstr "Pega una URL de YouTube (también Shorts), Vimeo o de un archivo de vídeo (MP4, WebM, MOV) para este producto."
+msgstr "Pega una URL de YouTube (también Shorts), Vimeo o de un archivo de video (MP4, WebM, MOV) para este producto."
 
 #: includes/class-wsb-loader.php:187
 #: includes/modules/size-guide/class-module.php:30
@@ -237,8 +232,8 @@ msgid "✂️ Show as Clip Coupon"
 msgstr "✂️ Mostrar como cupón recortable"
 
 #: includes/class-wsb-loader.php:206
-msgid "Display this coupon as a clippable checkbox on the product page (Amazon-style)."
-msgstr "Muestra este cupón como una casilla para recortar en la página del producto (estilo Amazon)."
+msgid "Display this coupon on the product page, to apply with one click."
+msgstr "Muestra este cupón en la página del producto, para aplicarlo con un clic."
 
 #: includes/class-wsb-loader.php:230
 msgid "Size Guides"
@@ -291,7 +286,7 @@ msgstr "No se pudo limpiar el archivo SVG."
 #: includes/modules/clip-coupon/class-module.php:57
 #: includes/modules/clip-coupon/class-module.php:101
 msgid "Your session has expired. Please reload the page."
-msgstr "Tu sesión ha caducado. Vuelve a cargar la página."
+msgstr "Tu sesión ha vencido. Vuelve a cargar la página."
 
 #: includes/core/class-wsb-ajax-handler.php:312
 msgid "Invalid request."
@@ -318,13 +313,13 @@ msgstr "Elige una opción"
 #: includes/modules/bought-together/class-module.php:39
 #: includes/modules/cart-addons/class-module.php:28
 msgid "Added"
-msgstr "Añadido"
+msgstr "Agregado"
 
 #: includes/core/class-wsb-picker.php:253
 #: includes/modules/added-to-cart-popup/class-module.php:54
 #: includes/modules/cart-addons/class-module.php:143
 msgid "The product could not be added to your cart."
-msgstr "No se pudo añadir el producto a tu carrito."
+msgstr "No se pudo agregar el producto a tu carrito."
 
 #: includes/core/class-wsb-picker.php:253
 #: includes/modules/comparison-table/class-module.php:43
@@ -332,7 +327,7 @@ msgstr "No se pudo añadir el producto a tu carrito."
 #: includes/modules/sticky-add-to-cart/class-module.php:59
 #: includes/modules/sticky-add-to-cart/class-module.php:60
 msgid "Add to Cart"
-msgstr "Añadir al carrito"
+msgstr "Agregar al carrito"
 
 #: includes/core/class-wsb-picker.php:255
 msgid "See all the details"
@@ -385,11 +380,11 @@ msgstr "Ventas totales"
 
 #: includes/core/class-wsb-rule-engine.php:379
 msgid "Review Average"
-msgstr "Valoración media"
+msgstr "Calificación promedio"
 
 #: includes/core/class-wsb-rule-engine.php:386
 msgid "Review Count"
-msgstr "Número de valoraciones"
+msgstr "Número de calificaciones"
 
 #: includes/core/class-wsb-rule-engine.php:393
 msgid "Is Featured"
@@ -475,11 +470,6 @@ msgstr "Tipo de página"
 msgid "URL Contains"
 msgstr "La URL contiene"
 
-#: includes/integrations/class-wsb-elementor.php:30
-#: includes/integrations/class-wsb-gutenberg.php:147
-msgid "WooCommerce Sales Booster"
-msgstr "WooCommerce Sales Booster"
-
 #: includes/integrations/class-wsb-elementor.php:107
 #, php-format
 msgid "WSB: %s"
@@ -499,12 +489,12 @@ msgstr "Déjalo vacío o en 0 para usar el producto actual."
 
 #: includes/integrations/class-wsb-elementor.php:146
 #, php-format
-msgid "This widget renders the \"%s\" module. Configure in the Sales Booster admin."
-msgstr "Este widget muestra el módulo «%s». Configúralo en el panel de Sales Booster."
+msgid "This widget renders the \"%s\" module. Configure in the Imagina Sales Booster admin."
+msgstr "Este widget muestra el módulo «%s». Configúralo en el panel de Imagina Sales Booster."
 
 #: includes/modules/added-to-cart-popup/class-module.php:147
 msgid "Added to cart!"
-msgstr "¡Añadido al carrito!"
+msgstr "¡Agregado al carrito!"
 
 #: includes/modules/added-to-cart-popup/class-module.php:148
 msgid "Your cart"
@@ -563,7 +553,7 @@ msgstr "Elegir opciones"
 
 #: includes/modules/added-to-cart-popup/class-module.php:306
 msgid "Add to cart"
-msgstr "Añadir al carrito"
+msgstr "Agregar al carrito"
 
 #: includes/modules/added-to-cart-popup/class-module.php:357
 msgid "View cart"
@@ -722,17 +712,17 @@ msgstr "Ahorra un {percent}%"
 
 #: includes/modules/bought-together/class-module.php:37
 msgid "Add all to cart"
-msgstr "Añadir todo al carrito"
+msgstr "Agregar todo al carrito"
 
 #: includes/modules/bought-together/class-module.php:38
 #: includes/modules/cart-addons/class-module.php:27
 msgid "Adding..."
-msgstr "Añadiendo..."
+msgstr "Agregando..."
 
 #: includes/modules/bought-together/class-module.php:78
 #: includes/modules/bought-together/class-module.php:162
 msgid "These products could not be added."
-msgstr "No se pudieron añadir estos productos."
+msgstr "No se pudieron agregar estos productos."
 
 #. translators: %s: product name
 #: includes/modules/bought-together/class-module.php:109
@@ -751,11 +741,11 @@ msgstr "Primero elige arriba las opciones del producto."
 
 #: includes/modules/cart-addons/class-module.php:20
 msgid "Add to your order"
-msgstr "Añade a tu pedido"
+msgstr "Agrega a tu pedido"
 
 #: includes/modules/cart-addons/class-module.php:26
 msgid "Add"
-msgstr "Añadir"
+msgstr "Agregar"
 
 #: includes/modules/chat-button/class-module.php:29
 msgid "Ask about this product"
@@ -843,7 +833,7 @@ msgstr "Comparar productos"
 
 #: includes/modules/comparison-table/class-module.php:41
 msgid "Rating"
-msgstr "Valoración"
+msgstr "Calificación"
 
 #: includes/modules/comparison-table/class-module.php:44
 msgid "View Product"
@@ -859,7 +849,7 @@ msgstr "No especificado"
 
 #: includes/modules/comparison-table/class-module.php:223
 msgid "No reviews yet"
-msgstr "Aún sin valoraciones"
+msgstr "Aún sin calificaciones"
 
 #. translators: 1: average rating, 2: number of reviews
 #: includes/modules/comparison-table/class-module.php:227
@@ -867,7 +857,7 @@ msgstr "Aún sin valoraciones"
 #: includes/modules/sticky-add-to-cart/class-module.php:181
 #, php-format
 msgid "Rated %1$s out of 5 (%2$s reviews)"
-msgstr "Valorado con %1$s de 5 (%2$s valoraciones)"
+msgstr "Calificado con %1$s de 5 (%2$s calificaciones)"
 
 #: includes/modules/comparison-table/class-module.php:238
 msgid "In stock"
@@ -904,7 +894,7 @@ msgstr "Seg"
 
 #: includes/modules/countdown-timer/class-module.php:182
 msgid "Sale countdown timer"
-msgstr "Cuenta atrás de la oferta"
+msgstr "Cuenta regresiva de la oferta"
 
 #: includes/modules/delivery-estimator/class-module.php:27
 msgid "Order in the next {time_remaining} and receive it {delivery_date}"
@@ -1102,17 +1092,17 @@ msgstr "Siguiente"
 
 #: includes/modules/product-video/class-module.php:29
 msgid "Video"
-msgstr "Vídeo"
+msgstr "Video"
 
 #: includes/modules/product-video/class-module.php:30
 msgid "Play video"
-msgstr "Reproducir vídeo"
+msgstr "Reproducir video"
 
 #. translators: %s: product name
 #: includes/modules/product-video/class-module.php:88
 #, php-format
 msgid "Video: %s"
-msgstr "Vídeo: %s"
+msgstr "Video: %s"
 
 #: includes/modules/quantity-discounts/class-module.php:28
 msgid "Buy more and save"
@@ -1264,11 +1254,11 @@ msgstr "Más recientes"
 
 #: includes/modules/review-filters/class-module.php:182
 msgid "Highest rated"
-msgstr "Mejor valoradas"
+msgstr "Mejor calificadas"
 
 #: includes/modules/review-filters/class-module.php:183
 msgid "Lowest rated"
-msgstr "Peor valoradas"
+msgstr "Peor calificadas"
 
 #: includes/modules/review-filters/class-module.php:192
 msgid "Clear filters"
@@ -1300,11 +1290,11 @@ msgstr "{rate}% de compradores satisfechos"
 
 #: includes/modules/satisfaction-rate/class-module.php:24
 msgid "Based on {count} reviews"
-msgstr "Según {count} valoraciones"
+msgstr "Según {count} calificaciones"
 
 #: includes/modules/satisfaction-rate/class-module.php:25
 msgid "Based on 1 review"
-msgstr "Según 1 valoración"
+msgstr "Según 1 calificación"
 
 #: includes/modules/savings-calculator/class-module.php:20
 msgid "You save {savings_amount} ({savings_percent}%)"
@@ -1371,7 +1361,7 @@ msgstr "Unidades"
 
 #: includes/modules/sticky-add-to-cart/class-module.php:153
 msgid "Quick add to cart"
-msgstr "Añadir rápido al carrito"
+msgstr "Agregar rápido al carrito"
 
 #: includes/modules/sticky-add-to-cart/class-module.php:199
 msgid "Decrease"
@@ -1511,9 +1501,9 @@ msgstr "1 persona está viendo esto ahora"
 #. translators: 1: Required PHP version, 2: Current PHP version
 #: wc-sales-booster-pro.php:44
 #, php-format
-msgid "WooCommerce Sales Booster Pro requires PHP %1$s or higher. You are running %2$s."
-msgstr "WooCommerce Sales Booster Pro necesita PHP %1$s o superior. Estás usando %2$s."
+msgid "Imagina Sales Booster requires PHP %1$s or higher. You are running %2$s."
+msgstr "Imagina Sales Booster necesita PHP %1$s o superior. Estás usando %2$s."
 
 #: wc-sales-booster-pro.php:58
-msgid "WooCommerce Sales Booster Pro requires WooCommerce to be installed and active."
-msgstr "WooCommerce Sales Booster Pro necesita que WooCommerce esté instalado y activo."
+msgid "Imagina Sales Booster requires WooCommerce to be installed and active."
+msgstr "Imagina Sales Booster necesita que WooCommerce esté instalado y activo."

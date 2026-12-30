@@ -890,7 +890,9 @@ Before shipping any module:
 
 ---
 
-## Implementation Notes (v5.0.0)
+## Implementation Notes (v5.1.0)
+
+- **Trade name:** the visible name is "Imagina Sales Booster" by Imagina WP. The folder, prefixes, text domain and saved values keep the old names on purpose. Never name a style after another company (saved values such as `amazon` stay).
 
 - **Look:** start every block from `WSB_UI` (icons, `brand()`, contrast, tokens in `ui.css`). Colours and corners default to the Store Style (Settings); in the schema use `BRAND`, `BRAND_TEXT`, `BRAND_RADIUS`. Never emoji, never coloured side borders.
 - **Options of a variable product:** always `WSB_Picker` (buttons), never a `<select>`. `[data-wsb-quick]` opens the quick-choice window.

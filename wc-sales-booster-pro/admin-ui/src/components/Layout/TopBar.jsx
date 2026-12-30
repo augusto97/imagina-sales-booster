@@ -16,7 +16,7 @@ export default function TopBar({ onMenuToggle }) {
           <line x1="3" y1="18" x2="21" y2="18" />
         </svg>
       </button>
-      <span className="wsb-topbar__title">Sales Booster Pro</span>
+      <span className="wsb-topbar__title">Imagina Sales Booster</span>
     </div>
   );
 }

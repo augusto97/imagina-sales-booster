@@ -27,7 +27,7 @@ class WSB_Elementor {
 		$elements_manager->add_category(
 			self::CATEGORY_SLUG,
 			array(
-				'title' => __( 'WooCommerce Sales Booster', 'wsb-pro' ),
+				'title' => __( 'Imagina Sales Booster', 'wsb-pro' ),
 				'icon'  => 'eicon-woocommerce',
 			)
 		);
@@ -143,7 +143,7 @@ if ( class_exists( '\Elementor\Widget_Base' ) ) {
 				array(
 					'type'            => \Elementor\Controls_Manager::RAW_HTML,
 					'raw'             => sprintf(
-						esc_html__( 'This widget renders the "%s" module. Configure in the Sales Booster admin.', 'wsb-pro' ),
+						esc_html__( 'This widget renders the "%s" module. Configure in the Imagina Sales Booster admin.', 'wsb-pro' ),
 						esc_html( $this->module_name )
 					),
 					'content_classes' => 'elementor-panel-alert elementor-panel-alert-info',

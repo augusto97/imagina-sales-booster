@@ -21,7 +21,7 @@ function daysAgo(n) {
 }
 
 const s = {
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 16, marginBottom: 28 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16, marginBottom: 28 },
   card: { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: '16px 20px' },
   val: { fontSize: 26, fontWeight: 700, color: '#111827', lineHeight: 1.2 },
   label: { fontSize: 12, color: '#596070', marginTop: 4 },

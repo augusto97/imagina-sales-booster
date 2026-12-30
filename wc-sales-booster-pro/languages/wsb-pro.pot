@@ -1,4 +1,4 @@
-# Copyright (C) 2026 Imagina
+# Copyright (C) 2026 Imagina WP
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
@@ -8,40 +8,36 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T02:03:28+00:00\n"
-"Project-Id-Version: WooCommerce Sales Booster Pro 4.8.0\n"
+"POT-Creation-Date: 2026-12-30T21:25:54+00:00\n"
+"Project-Id-Version: Imagina Sales Booster 5.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wc-sales-booster-pro\n"
 "X-Domain: wsb-pro\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: wc-sales-booster-pro.php:3
-msgid "WooCommerce Sales Booster Pro"
+#: includes/admin/class-wsb-admin.php:36
+#: includes/admin/class-wsb-admin.php:37
+#: includes/integrations/class-wsb-elementor.php:30
+#: includes/integrations/class-wsb-gutenberg.php:147
+msgid "Imagina Sales Booster"
 msgstr ""
 
 #. Plugin URI of the plugin
+#. Author URI of the plugin
 #: wc-sales-booster-pro.php:4
-msgid "https://example.com/wc-sales-booster-pro"
+#: wc-sales-booster-pro.php:8
+msgid "https://imaginawp.com/"
 msgstr ""
 
 #. Description of the plugin
 #: wc-sales-booster-pro.php:5
-msgid "31 conversion-optimized modules for WooCommerce product pages, cart and checkout, with a powerful conditional rule engine."
+msgid "31 blocks for WooCommerce product pages, cart and checkout, with rules to choose where and when each one appears."
 msgstr ""
 
 #. Author of the plugin
 #: wc-sales-booster-pro.php:7
-msgid "Imagina"
-msgstr ""
-
-#. Author URI of the plugin
-#: wc-sales-booster-pro.php:8
-msgid "https://example.com"
-msgstr ""
-
-#: includes/admin/class-wsb-admin.php:36
-#: includes/admin/class-wsb-admin.php:37
-msgid "Sales Booster"
+msgid "Imagina WP"
 msgstr ""
 
 #: includes/admin/class-wsb-admin.php:55
@@ -248,7 +244,7 @@ msgid "✂️ Show as Clip Coupon"
 msgstr ""
 
 #: includes/class-wsb-loader.php:206
-msgid "Display this coupon as a clippable checkbox on the product page (Amazon-style)."
+msgid "Display this coupon on the product page, to apply with one click."
 msgstr ""
 
 #: includes/class-wsb-loader.php:230
@@ -486,11 +482,6 @@ msgstr ""
 msgid "URL Contains"
 msgstr ""
 
-#: includes/integrations/class-wsb-elementor.php:30
-#: includes/integrations/class-wsb-gutenberg.php:147
-msgid "WooCommerce Sales Booster"
-msgstr ""
-
 #: includes/integrations/class-wsb-elementor.php:107
 #, php-format
 msgid "WSB: %s"
@@ -510,7 +501,7 @@ msgstr ""
 
 #: includes/integrations/class-wsb-elementor.php:146
 #, php-format
-msgid "This widget renders the \"%s\" module. Configure in the Sales Booster admin."
+msgid "This widget renders the \"%s\" module. Configure in the Imagina Sales Booster admin."
 msgstr ""
 
 #: includes/modules/added-to-cart-popup/class-module.php:147
@@ -1517,9 +1508,9 @@ msgstr ""
 #. translators: 1: Required PHP version, 2: Current PHP version
 #: wc-sales-booster-pro.php:44
 #, php-format
-msgid "WooCommerce Sales Booster Pro requires PHP %1$s or higher. You are running %2$s."
+msgid "Imagina Sales Booster requires PHP %1$s or higher. You are running %2$s."
 msgstr ""
 
 #: wc-sales-booster-pro.php:58
-msgid "WooCommerce Sales Booster Pro requires WooCommerce to be installed and active."
+msgid "Imagina Sales Booster requires WooCommerce to be installed and active."
 msgstr ""

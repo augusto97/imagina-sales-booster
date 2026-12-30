@@ -33,8 +33,8 @@ class WSB_Admin {
         // top-level entry), and a stale string means assets never enqueue.
         $this->page_hook = add_submenu_page(
             'woocommerce',
-            __( 'Sales Booster', 'wsb-pro' ),
-            __( 'Sales Booster', 'wsb-pro' ),
+            __( 'Imagina Sales Booster', 'wsb-pro' ),
+            __( 'Imagina Sales Booster', 'wsb-pro' ),
             'manage_woocommerce',
             'wsb-pro',
             array( $this, 'render_admin_page' )

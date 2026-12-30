@@ -120,7 +120,7 @@ export default function ModuleCard({ module, stats, onToggle }) {
         </div>
       </div>
       <div style={styles.footer}>
-        <Badge status={module.enabled ? 'active' : 'inactive'} />
+        <Badge status={module.enabled ? 'active' : 'inactive'} label={module.enabled ? 'Switched on' : 'Switched off'} />
         {stats && module.enabled && (
           <span style={styles.stats} title="Last 30 days">{ts('{seen} views · {clicks} clicks', { seen: fmt(stats.impression), clicks: fmt(stats.click) })}{stats.revenue > 0 ? ` · ${money(stats.revenue)}` : ''}</span>
         )}
