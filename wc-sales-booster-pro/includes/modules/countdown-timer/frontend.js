@@ -4,7 +4,6 @@
  * The server renders the real remaining time; this keeps it ticking.
  * - fixed / recurring: end time comes as ISO 8601 with offset (same instant
  *   for every visitor, whatever their timezone).
- * - evergreen: a per-visitor end time kept in a cookie per product.
  * - variable products: follows the chosen variation's own sale end.
  * Vanilla ES6, no jQuery required (jQuery only to hear WooCommerce's
  * variation events).
@@ -15,20 +14,7 @@
 ( function () {
     'use strict';
 
-    const COOKIE_PREFIX = 'wsb_ct_eg_';
     const URGENT_THRESHOLD_MS = 3600000; // 1 hour
-
-    function getCookie( name ) {
-        const match = document.cookie.match(
-            new RegExp( '(?:^|;\\s*)' + name.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) + '=([^;]*)' )
-        );
-        return match ? decodeURIComponent( match[ 1 ] ) : null;
-    }
-
-    function setCookie( name, value, hours ) {
-        const expires = new Date( Date.now() + hours * 3600000 ).toUTCString();
-        document.cookie = name + '=' + encodeURIComponent( value ) + ';expires=' + expires + ';path=/;SameSite=Lax';
-    }
 
     function pad( num ) {
         return String( num ).padStart( 2, '0' );
@@ -49,23 +35,12 @@
     }
 
     function parseEnd( raw ) {
-        if ( ! raw || raw === 'evergreen' ) return null;
+        if ( ! raw ) return null;
         const ms = new Date( raw ).getTime();
         return isNaN( ms ) ? null : ms;
     }
 
     function resolveEndTime( el ) {
-        if ( ( el.dataset.type || 'fixed' ) === 'evergreen' ) {
-            const cookieName = COOKIE_PREFIX + ( el.dataset.productId || '0' );
-            const stored = parseInt( getCookie( cookieName ) || '', 10 );
-            if ( ! isNaN( stored ) && stored > Date.now() ) return stored;
-
-            // First visit (or the previous one ran out): a fresh countdown.
-            const hours = parseInt( el.dataset.evergreenDuration, 10 ) || 24;
-            const endMs = Date.now() + hours * 3600000;
-            setCookie( cookieName, String( endMs ), hours );
-            return endMs;
-        }
         return parseEnd( el.dataset.endTime );
     }
 

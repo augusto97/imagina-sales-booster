@@ -69,6 +69,7 @@ export default function ModuleExceptions({ moduleId, schema, categories, renderF
     Object.keys(r.settings || {}).forEach((k) => {
       const f = fields.find((x) => x.key === k);
       const v = r.settings[k];
+      if (!f) return; // an option that no longer exists
       const shown = typeof v === 'boolean' ? __(v ? 'Yes' : 'No') : Array.isArray(v) ? `${v.length}` : f?.options ? __(f.options.find((o) => o.value === v)?.label || String(v)) : String(v);
       parts.push(`${__(f?.label || k)}: ${shown}`);
     });

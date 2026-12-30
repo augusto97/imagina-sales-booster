@@ -4,8 +4,10 @@ import Toggle from './Toggle';
 import { money } from '../utils/money';
 import Badge from './Badge';
 import { ts } from '../i18n';
+import { moduleNeeds } from '../utils/needs';
+import { number } from '../utils/format';
 
-const fmt = (n) => new Intl.NumberFormat(undefined, { notation: 'compact' }).format(n || 0);
+const fmt = (n) => number(n, { notation: 'compact' });
 
 const styles = {
   card: {
@@ -88,6 +90,7 @@ const ICONS = {
 
 export default function ModuleCard({ module, stats, onToggle }) {
   const navigate = useNavigate();
+  const pending = module.enabled && !!moduleNeeds(module.id, module.config?.settings);
 
   const handleClick = (e) => {
     // Don't navigate if clicking the toggle
@@ -120,8 +123,10 @@ export default function ModuleCard({ module, stats, onToggle }) {
         </div>
       </div>
       <div style={styles.footer}>
-        <Badge status={module.enabled ? 'active' : 'inactive'} label={module.enabled ? 'Switched on' : 'Switched off'} />
-        {stats && module.enabled && (
+        {pending
+          ? <Badge status="pending" label="Needs a detail from you" />
+          : <Badge status={module.enabled ? 'active' : 'inactive'} label={module.enabled ? 'Switched on' : 'Switched off'} />}
+        {stats && module.enabled && !pending && (
           <span style={styles.stats} title="Last 30 days">{ts('{seen} views · {clicks} clicks', { seen: fmt(stats.impression), clicks: fmt(stats.click) })}{stats.revenue > 0 ? ` · ${money(stats.revenue)}` : ''}</span>
         )}
         <Toggle aria-label={module.name} checked={module.enabled} onChange={handleToggle} />

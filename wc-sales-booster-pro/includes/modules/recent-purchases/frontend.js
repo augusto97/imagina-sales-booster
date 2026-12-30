@@ -132,8 +132,6 @@
                 return;
             }
             if (thumb && showImg) { thumb.src = p.image_url || ''; thumb.alt = ''; }
-            // Only real orders are "verified".
-            if (verified) verified.hidden = !p.real;
             if (timeEl && showTime) timeEl.textContent = timeAgo(p);
 
             el.classList.remove('wsb-recent-purchases--hiding');

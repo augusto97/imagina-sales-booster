@@ -17,11 +17,8 @@ class WSB_Module_Quantity_Discounts {
 
 	private static function settings( array $config ): array {
 		return wp_parse_args( $config['settings'] ?? array(), array(
-			'tiers'          => array(
-				array( 'qty' => 2, 'value' => 5 ),
-				array( 'qty' => 3, 'value' => 10 ),
-				array( 'qty' => 5, 'value' => 15 ),
-			),
+			// None: no price changes until the store writes its own.
+			'tiers'          => array(),
 			'discount_type'  => 'percent',
 			'mix_variations' => true,
 			'apply_on_sale'  => true,

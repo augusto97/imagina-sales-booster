@@ -2,7 +2,7 @@
 /**
  * Countdown Timer Module
  *
- * Shows countdown to sale end date or custom date. Supports fixed and evergreen types.
+ * Shows countdown to sale end date or custom date. Fixed (one deadline for everybody) or daily.
  * Reads settings from admin panel config stored under 'settings' and 'design' keys.
  *
  * @package WSB
@@ -14,9 +14,8 @@ class WSB_Module_Countdown_Timer {
 
     /** Settings with their defaults (shared by render() and has_content()). */
     public function settings( array $config ): array {
-        return wp_parse_args( $config['settings'] ?? array(), array(
+        $s = wp_parse_args( $config['settings'] ?? array(), array(
             'timer_type'       => 'fixed',
-            'evergreen_hours'  => 24,
             'custom_end_date'  => '',
             'recurring_time'   => '23:59',
             'expired_action'   => 'hide',
@@ -40,6 +39,9 @@ class WSB_Module_Countdown_Timer {
             'margin_top'       => 12,
             'margin_bottom'    => 12,
         ) );
+        // Always a real deadline, the same one for every visitor.
+        $s['timer_type'] = 'recurring' === $s['timer_type'] ? 'recurring' : 'fixed';
+        return $s;
     }
 
     /**
@@ -72,7 +74,7 @@ class WSB_Module_Countdown_Timer {
 
         // Already over (a past custom date): decided here, so the page never
         // flashes a timer that the script would hide a moment later.
-        $end_ts  = 'evergreen' === $end_time ? 0 : (int) WSB_Time::to_timestamp( $end_time );
+        $end_ts  = (int) WSB_Time::to_timestamp( $end_time );
         $expired = $end_ts && $end_ts <= time();
         if ( $expired && 'message' !== $s['expired_action'] ) {
             return;
@@ -83,7 +85,7 @@ class WSB_Module_Countdown_Timer {
 
         // Digits rendered with the real remaining time (no "00:00:00" before
         // the script runs, nor without JavaScript).
-        $left = 'evergreen' === $end_time ? absint( $s['evergreen_hours'] ) * HOUR_IN_SECONDS : max( 0, $end_ts - time() );
+        $left = max( 0, $end_ts - time() );
         $days    = intdiv( $left, DAY_IN_SECONDS );
         $hours   = intdiv( $left % DAY_IN_SECONDS, HOUR_IN_SECONDS );
         $minutes = intdiv( $left % HOUR_IN_SECONDS, MINUTE_IN_SECONDS );
@@ -94,13 +96,10 @@ class WSB_Module_Countdown_Timer {
         $two = static function ( $n ) { return str_pad( (string) $n, 2, '0', STR_PAD_LEFT ); };
 
         // Progress-bar design: how much of the offer's period is left.
-        // Period = sale start → end when the sale has a start date; the
-        // configured duration for evergreen; a day for recurring; otherwise
-        // the last 7 days before the end.
+        // Period = sale start → end when the sale has a start date; a day for
+        // recurring; otherwise the last 7 days before the end.
         $period = DAY_IN_SECONDS * 7;
-        if ( 'evergreen' === $end_time ) {
-            $period = max( HOUR_IN_SECONDS, absint( $s['evergreen_hours'] ) * HOUR_IN_SECONDS );
-        } elseif ( 'recurring' === $s['timer_type'] ) {
+        if ( 'recurring' === $s['timer_type'] ) {
             $period = DAY_IN_SECONDS;
         } elseif ( empty( $s['custom_end_date'] ) && $product->get_date_on_sale_from() && $end_ts ) {
             $period = max( HOUR_IN_SECONDS, $end_ts - $product->get_date_on_sale_from()->getTimestamp() );
@@ -176,7 +175,6 @@ class WSB_Module_Countdown_Timer {
              data-expired-message="<?php echo 'message' === $s['expired_action'] ? esc_attr( $s['expired_message'] ) : ''; ?>"
              <?php if ( absint( $s['show_within_days'] ) && 'fixed' === $s['timer_type'] ) : ?>data-within="<?php echo esc_attr( absint( $s['show_within_days'] ) * DAY_IN_SECONDS ); ?>"<?php endif; ?>
              data-period="<?php echo esc_attr( $period ); ?>"
-             data-evergreen-duration="<?php echo absint( $s['evergreen_hours'] ); ?>"
              data-product-id="<?php echo esc_attr( $product->get_id() ); ?>"
              style="<?php echo esc_attr( $css_vars ); ?>"
              aria-label="<?php echo esc_attr( trim( (string) $s['label_text'] ) ?: __( 'Sale countdown timer', 'wsb-pro' ) ); ?>"
@@ -215,7 +213,6 @@ class WSB_Module_Countdown_Timer {
         $s   = $this->settings( $config );
         $end = $this->get_end_time( $product, $s );
         if ( empty( $end ) ) return false;
-        if ( 'evergreen' === $end ) return true;
         $ts = (int) WSB_Time::to_timestamp( $end );
         if ( $ts > time() && $this->too_early( $product, $s, $ts ) ) return false;
         return ! ( $ts && $ts <= time() && 'message' !== $s['expired_action'] );
@@ -254,10 +251,6 @@ class WSB_Module_Countdown_Timer {
      * @return string
      */
     private function get_end_time( $product, array $s ): string {
-        if ( 'evergreen' === $s['timer_type'] ) {
-            return 'evergreen';
-        }
-
         // Recurring: the next daily reset (store time), e.g. "today 23:59".
         if ( 'recurring' === $s['timer_type'] ) {
             return $this->next_daily( (string) $s['recurring_time'] );

@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-30T21:25:54+00:00\n"
-"Project-Id-Version: Imagina Sales Booster 5.1.0\n"
+"POT-Creation-Date: 2026-12-30T22:55:47+00:00\n"
+"Project-Id-Version: Imagina Sales Booster 5.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wc-sales-booster-pro\n"
 "X-Domain: wsb-pro\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -141,8 +141,8 @@ msgid "Other / a bit of everything"
 msgstr ""
 
 #: includes/admin/class-wsb-preview.php:44
-#: includes/class-wsb-activator.php:169
-#: includes/class-wsb-loader.php:243
+#: includes/class-wsb-activator.php:219
+#: includes/class-wsb-loader.php:235
 #: includes/modules/flash-sale-scheduler/class-module.php:44
 msgid "Flash Sale"
 msgstr ""
@@ -164,61 +164,51 @@ msgstr ""
 msgid "Regular fit. Between two sizes, choose the larger one for a looser feel."
 msgstr ""
 
-#: includes/admin/class-wsb-rest-api.php:729
+#: includes/admin/class-wsb-rest-api.php:725
 msgid "This module cannot be tested."
 msgstr ""
 
-#: includes/admin/class-wsb-rest-api.php:733
+#: includes/admin/class-wsb-rest-api.php:729
 msgid "Turn analytics on in Settings first."
 msgstr ""
 
-#: includes/admin/class-wsb-rest-api.php:736
+#: includes/admin/class-wsb-rest-api.php:732
 msgid "Switch the module on first."
 msgstr ""
 
-#: includes/admin/class-wsb-rest-api.php:1406
+#: includes/admin/class-wsb-rest-api.php:1405
 msgid "No products found for the selected criteria."
 msgstr ""
 
-#: includes/admin/class-wsb-rest-api.php:1410
+#: includes/admin/class-wsb-rest-api.php:1409
 msgid "Set a discount or a sale price."
 msgstr ""
 
-#: includes/admin/class-wsb-rest-api.php:1436
-#: includes/admin/class-wsb-rest-api.php:1460
+#: includes/admin/class-wsb-rest-api.php:1435
+#: includes/admin/class-wsb-rest-api.php:1459
 msgid "Flash sale not found."
 msgstr ""
 
-#: includes/admin/class-wsb-rest-api.php:1469
+#: includes/admin/class-wsb-rest-api.php:1468
 msgid "Not found."
 msgstr ""
 
-#: includes/admin/class-wsb-rest-api.php:1479
+#: includes/admin/class-wsb-rest-api.php:1478
 msgid "Prices are being restored; delete it again in a minute."
 msgstr ""
 
-#: includes/class-wsb-activator.php:166
+#: includes/class-wsb-activator.php:218
 #: includes/class-wsb-loader.php:231
 #: includes/modules/size-guide/class-module.php:67
 #: includes/modules/size-guide/class-module.php:68
 msgid "Size Guide"
 msgstr ""
 
-#: includes/class-wsb-activator.php:167
-#: includes/class-wsb-loader.php:235
-msgid "FAQ Set"
-msgstr ""
-
-#: includes/class-wsb-activator.php:168
-#: includes/class-wsb-loader.php:239
-msgid "A+ Template"
-msgstr ""
-
-#: includes/class-wsb-activator.php:204
+#: includes/class-wsb-activator.php:254
 msgid "Every Six Hours"
 msgstr ""
 
-#: includes/class-wsb-activator.php:208
+#: includes/class-wsb-activator.php:258
 msgid "Monthly"
 msgstr ""
 
@@ -252,42 +242,34 @@ msgid "Size Guides"
 msgstr ""
 
 #: includes/class-wsb-loader.php:234
-msgid "FAQ Sets"
-msgstr ""
-
-#: includes/class-wsb-loader.php:238
-msgid "A+ Templates"
-msgstr ""
-
-#: includes/class-wsb-loader.php:242
 msgid "Flash Sales"
 msgstr ""
 
-#: includes/class-wsb-loader.php:355
+#: includes/class-wsb-loader.php:347
 msgid "Compressed SVG (.svgz) files are not allowed."
 msgstr ""
 
-#: includes/class-wsb-loader.php:359
+#: includes/class-wsb-loader.php:351
 msgid "You are not allowed to upload SVG files."
 msgstr ""
 
-#: includes/class-wsb-loader.php:364
+#: includes/class-wsb-loader.php:356
 msgid "SVG uploads require the PHP DOM extension."
 msgstr ""
 
-#: includes/class-wsb-loader.php:370
+#: includes/class-wsb-loader.php:362
 msgid "The SVG file could not be read."
 msgstr ""
 
-#: includes/class-wsb-loader.php:376
+#: includes/class-wsb-loader.php:368
 msgid "This SVG file contains a document type declaration and was blocked."
 msgstr ""
 
-#: includes/class-wsb-loader.php:391
+#: includes/class-wsb-loader.php:383
 msgid "This file is not a valid SVG image."
 msgstr ""
 
-#: includes/class-wsb-loader.php:399
+#: includes/class-wsb-loader.php:391
 msgid "The SVG file could not be sanitized."
 msgstr ""
 
@@ -311,7 +293,7 @@ msgstr ""
 
 #: includes/core/class-wsb-asset-manager.php:236
 #: includes/modules/added-to-cart-popup/class-module.php:261
-#: includes/modules/recent-purchases/class-module.php:152
+#: includes/modules/recent-purchases/class-module.php:140
 #: includes/modules/size-guide/class-module.php:146
 #: includes/modules/sticky-add-to-cart/class-module.php:159
 msgid "Close"
@@ -551,7 +533,7 @@ msgstr ""
 #. translators: %s: lowest price of a product with variations
 #. translators: %s: lowest price
 #: includes/modules/added-to-cart-popup/class-module.php:299
-#: includes/modules/quantity-discounts/class-module.php:267
+#: includes/modules/quantity-discounts/class-module.php:264
 #, php-format
 msgid "From %s"
 msgstr ""
@@ -776,7 +758,7 @@ msgid "Offline — we'll reply as soon as we're back"
 msgstr ""
 
 #: includes/modules/chat-button/class-module.php:106
-#: includes/modules/return-policy/class-module.php:61
+#: includes/modules/return-policy/class-module.php:64
 msgid "(opens in a new tab)"
 msgstr ""
 
@@ -879,66 +861,66 @@ msgstr ""
 msgid "Out of stock"
 msgstr ""
 
-#: includes/modules/countdown-timer/class-module.php:23
+#: includes/modules/countdown-timer/class-module.php:22
 #: includes/modules/urgency-escalator/class-module.php:28
 msgid "This offer has ended."
 msgstr ""
 
-#: includes/modules/countdown-timer/class-module.php:27
+#: includes/modules/countdown-timer/class-module.php:26
 msgid "Offer ends in:"
 msgstr ""
 
-#: includes/modules/countdown-timer/class-module.php:28
+#: includes/modules/countdown-timer/class-module.php:27
 msgid "Days"
 msgstr ""
 
-#: includes/modules/countdown-timer/class-module.php:29
+#: includes/modules/countdown-timer/class-module.php:28
 msgid "Hours"
 msgstr ""
 
-#: includes/modules/countdown-timer/class-module.php:30
+#: includes/modules/countdown-timer/class-module.php:29
 msgid "Min"
 msgstr ""
 
-#: includes/modules/countdown-timer/class-module.php:31
+#: includes/modules/countdown-timer/class-module.php:30
 msgid "Sec"
 msgstr ""
 
-#: includes/modules/countdown-timer/class-module.php:182
+#: includes/modules/countdown-timer/class-module.php:180
 msgid "Sale countdown timer"
 msgstr ""
 
-#: includes/modules/delivery-estimator/class-module.php:27
+#: includes/modules/delivery-estimator/class-module.php:30
 msgid "Order in the next {time_remaining} and receive it {delivery_date}"
 msgstr ""
 
-#: includes/modules/delivery-estimator/class-module.php:28
+#: includes/modules/delivery-estimator/class-module.php:31
 msgid "Receive it {delivery_date}"
 msgstr ""
 
-#: includes/modules/delivery-estimator/class-module.php:29
+#: includes/modules/delivery-estimator/class-module.php:32
 msgid "between {start} and {end}"
 msgstr ""
 
-#: includes/modules/delivery-estimator/class-module.php:33
+#: includes/modules/delivery-estimator/class-module.php:36
 msgid "Ordered"
 msgstr ""
 
-#: includes/modules/delivery-estimator/class-module.php:34
+#: includes/modules/delivery-estimator/class-module.php:37
 msgid "Shipped"
 msgstr ""
 
-#: includes/modules/delivery-estimator/class-module.php:35
+#: includes/modules/delivery-estimator/class-module.php:38
 msgid "Delivered"
 msgstr ""
 
-#: includes/modules/delivery-estimator/class-module.php:188
-#: includes/modules/delivery-estimator/class-module.php:239
+#: includes/modules/delivery-estimator/class-module.php:195
+#: includes/modules/delivery-estimator/class-module.php:246
 msgid "today"
 msgstr ""
 
-#: includes/modules/delivery-estimator/class-module.php:189
-#: includes/modules/delivery-estimator/class-module.php:240
+#: includes/modules/delivery-estimator/class-module.php:196
+#: includes/modules/delivery-estimator/class-module.php:247
 msgid "tomorrow"
 msgstr ""
 
@@ -962,37 +944,37 @@ msgstr ""
 msgid "This deal has ended!"
 msgstr ""
 
-#: includes/modules/flash-sale-scheduler/class-module.php:346
+#: includes/modules/flash-sale-scheduler/class-module.php:340
 msgid "The end must be after the start."
 msgstr ""
 
-#: includes/modules/flash-sale-scheduler/class-module.php:349
+#: includes/modules/flash-sale-scheduler/class-module.php:343
 msgid "The end date is already in the past."
 msgstr ""
 
-#: includes/modules/flash-sale-scheduler/class-module.php:369
+#: includes/modules/flash-sale-scheduler/class-module.php:363
 msgid "No product can join this flash sale (unsupported type, or already in another flash sale at that time)."
 msgstr ""
 
 #. translators: %1$s: start date, %2$s: end date
-#: includes/modules/flash-sale-scheduler/class-module.php:377
+#: includes/modules/flash-sale-scheduler/class-module.php:371
 #, php-format
 msgid "Flash Sale: %1$s to %2$s"
 msgstr ""
 
-#: includes/modules/flash-sale-scheduler/class-module.php:409
+#: includes/modules/flash-sale-scheduler/class-module.php:403
 msgid "This flash sale has ended and can no longer be edited."
 msgstr ""
 
-#: includes/modules/flash-sale-scheduler/class-module.php:417
+#: includes/modules/flash-sale-scheduler/class-module.php:411
 msgid "The end must be after the start and in the future."
 msgstr ""
 
-#: includes/modules/flash-sale-scheduler/class-module.php:703
+#: includes/modules/flash-sale-scheduler/class-module.php:735
 msgid "The discount must be between 1 and 99%."
 msgstr ""
 
-#: includes/modules/flash-sale-scheduler/class-module.php:706
+#: includes/modules/flash-sale-scheduler/class-module.php:738
 msgid "Sale price must be greater than zero."
 msgstr ""
 
@@ -1012,40 +994,40 @@ msgstr ""
 msgid "Progress towards free shipping"
 msgstr ""
 
-#: includes/modules/guarantee-box/class-module.php:25
+#: includes/modules/guarantee-box/class-module.php:26
 msgid "Free Shipping"
 msgstr ""
 
-#: includes/modules/guarantee-box/class-module.php:26
+#: includes/modules/guarantee-box/class-module.php:27
 msgid "On orders over {free_shipping_min}"
 msgstr ""
 
-#: includes/modules/guarantee-box/class-module.php:29
+#: includes/modules/guarantee-box/class-module.php:30
 msgid "Easy Returns"
 msgstr ""
 
-#: includes/modules/guarantee-box/class-module.php:30
+#: includes/modules/guarantee-box/class-module.php:31
 msgid "Hassle-free returns"
 msgstr ""
 
-#: includes/modules/guarantee-box/class-module.php:33
-#: includes/modules/usp-bar/class-module.php:29
+#: includes/modules/guarantee-box/class-module.php:34
+#: includes/modules/usp-bar/class-module.php:30
 msgid "Secure Payment"
 msgstr ""
 
-#: includes/modules/guarantee-box/class-module.php:34
+#: includes/modules/guarantee-box/class-module.php:35
 msgid "Encrypted checkout"
 msgstr ""
 
-#: includes/modules/guarantee-box/class-module.php:37
+#: includes/modules/guarantee-box/class-module.php:38
 msgid "Customer Support"
 msgstr ""
 
-#: includes/modules/guarantee-box/class-module.php:38
+#: includes/modules/guarantee-box/class-module.php:39
 msgid "We're here to help"
 msgstr ""
 
-#: includes/modules/guarantee-box/class-module.php:86
+#: includes/modules/guarantee-box/class-module.php:91
 msgid "On all orders"
 msgstr ""
 
@@ -1116,36 +1098,36 @@ msgstr ""
 msgid "Video: %s"
 msgstr ""
 
-#: includes/modules/quantity-discounts/class-module.php:28
+#: includes/modules/quantity-discounts/class-module.php:25
 msgid "Buy more and save"
 msgstr ""
 
-#: includes/modules/quantity-discounts/class-module.php:29
+#: includes/modules/quantity-discounts/class-module.php:26
 msgid "Buy {qty}"
 msgstr ""
 
-#: includes/modules/quantity-discounts/class-module.php:30
+#: includes/modules/quantity-discounts/class-module.php:27
 msgid "Buy {qty} or more"
 msgstr ""
 
-#: includes/modules/quantity-discounts/class-module.php:31
+#: includes/modules/quantity-discounts/class-module.php:28
 msgid "{price} each"
 msgstr ""
 
-#: includes/modules/quantity-discounts/class-module.php:32
-#: includes/modules/quantity-discounts/class-module.php:245
+#: includes/modules/quantity-discounts/class-module.php:29
+#: includes/modules/quantity-discounts/class-module.php:242
 msgid "Save {discount}"
 msgstr ""
 
-#: includes/modules/quantity-discounts/class-module.php:35
+#: includes/modules/quantity-discounts/class-module.php:32
 msgid "Best price"
 msgstr ""
 
-#: includes/modules/quantity-discounts/class-module.php:41
+#: includes/modules/quantity-discounts/class-module.php:38
 msgid "{qty} units: {total}. You save {saved}."
 msgstr ""
 
-#: includes/modules/quantity-discounts/class-module.php:241
+#: includes/modules/quantity-discounts/class-module.php:238
 msgid "Quantity discounts"
 msgstr ""
 
@@ -1162,55 +1144,55 @@ msgstr ""
 msgid "Verified purchase"
 msgstr ""
 
-#: includes/modules/recent-purchases/class-module.php:44
+#: includes/modules/recent-purchases/class-module.php:39
 msgid "{n} seconds ago"
 msgstr ""
 
-#: includes/modules/recent-purchases/class-module.php:45
+#: includes/modules/recent-purchases/class-module.php:40
 msgid "{n} minutes ago"
 msgstr ""
 
-#: includes/modules/recent-purchases/class-module.php:46
+#: includes/modules/recent-purchases/class-module.php:41
 msgid "1 minute ago"
 msgstr ""
 
-#: includes/modules/recent-purchases/class-module.php:47
+#: includes/modules/recent-purchases/class-module.php:42
 msgid "1 hour ago"
 msgstr ""
 
-#: includes/modules/recent-purchases/class-module.php:48
+#: includes/modules/recent-purchases/class-module.php:43
 msgid "1 day ago"
 msgstr ""
 
-#: includes/modules/recent-purchases/class-module.php:49
+#: includes/modules/recent-purchases/class-module.php:44
 msgid "{n} hours ago"
 msgstr ""
 
-#: includes/modules/recent-purchases/class-module.php:50
+#: includes/modules/recent-purchases/class-module.php:45
 msgid "{n} days ago"
 msgstr ""
 
-#: includes/modules/recent-purchases/class-module.php:51
+#: includes/modules/recent-purchases/class-module.php:46
 msgid "just now"
 msgstr ""
 
-#: includes/modules/recent-purchases/class-module.php:138
+#: includes/modules/recent-purchases/class-module.php:126
 msgid "Recent purchase notifications"
 msgstr ""
 
-#: includes/modules/recent-purchases/class-module.php:269
+#: includes/modules/recent-purchases/class-module.php:256
 msgid "Someone"
 msgstr ""
 
-#: includes/modules/return-policy/class-module.php:111
+#: includes/modules/return-policy/class-module.php:114
 msgid "Returns accepted within {days} days"
 msgstr ""
 
-#: includes/modules/return-policy/class-module.php:112
+#: includes/modules/return-policy/class-module.php:115
 msgid "Final sale — this item cannot be returned"
 msgstr ""
 
-#: includes/modules/return-policy/class-module.php:119
+#: includes/modules/return-policy/class-module.php:122
 msgid "Full policy"
 msgstr ""
 
@@ -1465,19 +1447,19 @@ msgstr ""
 msgid "%d minutes"
 msgstr ""
 
-#: includes/modules/usp-bar/class-module.php:23
+#: includes/modules/usp-bar/class-module.php:24
 msgid "Free shipping over {free_shipping_min}"
 msgstr ""
 
-#: includes/modules/usp-bar/class-module.php:25
+#: includes/modules/usp-bar/class-module.php:26
 msgid "Easy returns"
 msgstr ""
 
-#: includes/modules/usp-bar/class-module.php:27
+#: includes/modules/usp-bar/class-module.php:28
 msgid "{rating}/5 Stars"
 msgstr ""
 
-#: includes/modules/usp-bar/class-module.php:86
+#: includes/modules/usp-bar/class-module.php:87
 msgid "Product benefits"
 msgstr ""
 

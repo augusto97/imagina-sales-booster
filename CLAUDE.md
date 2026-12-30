@@ -890,7 +890,7 @@ Before shipping any module:
 
 ---
 
-## Implementation Notes (v5.1.0)
+## Implementation Notes (v5.2.0)
 
 - **Trade name:** the visible name is "Imagina Sales Booster" by Imagina WP. The folder, prefixes, text domain and saved values keep the old names on purpose. Never name a style after another company (saved values such as `amazon` stay).
 
@@ -900,6 +900,9 @@ Before shipping any module:
 - **CSS:** no `html:has()` / `body:has()`: every change restyles the whole page. Floating blocks are arranged by `dockFloats()` in `core.js`.
 
 - **Registry:** 31 modules in `class-wsb-module-manager.php`. `CART_HOOK` modules render only on the cart/checkout (classic hooks, or around the blocks through `render_cart_surface()`); `INLINE_HOOK` modules place themselves (`register_hooks` / `register_frontend`) and have no shortcode, block or widget.
+- **Only real data:** no option may show a figure the store did not produce. Texts that promise something for the store stay hidden until it fills them in: check it in PHP (`has_content()` and `render()`) and in `utils/needs.js`. Sample values live only in `class-wsb-preview.php`.
+- **Settings changes:** renamed or removed settings go in `WSB_Activator::upgrade_config()`; stores that already had the module on must keep what they were showing.
+- **Numbers and dates in the panel:** `utils/format.js`, never `toFixed()` or raw ISO dates.
 - **Exceptions:** always read a module's settings with `config_for( $id, $product )`, never `get_config()`, when there is a product. `WSB_Overrides` resolves product > subcategory > category > global (`_wsb_overrides` meta, `wsb_module_category_overrides` option).
 - **Prices:** Quantity Discounts change the cart price in `woocommerce_before_calculate_totals` (90) and skip `wsb_bundle` items, so discounts never stack.
 - **Sales per module:** `conversion` revenue = sales influenced (counts in every module seen); `direct` revenue = added with the module's own button (`_wsb_source` item meta, one module per sale).

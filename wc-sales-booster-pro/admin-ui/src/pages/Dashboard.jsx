@@ -8,6 +8,7 @@ import { MODULE_CATEGORIES } from '../utils/constants';
 import { Link } from 'react-router-dom';
 import { money } from '../utils/money';
 import { apiFetch } from '../utils/api';
+import { moduleNeeds } from '../utils/needs';
 
 const categoryOrder = [
   'urgency', 'social', 'trust', 'value', 'conversion',
@@ -165,7 +166,9 @@ export default function Dashboard() {
   const handleToggle = async (id, enabled) => {
     try {
       await toggleModule(id, enabled);
-      addToast(enabled ? 'Module activated' : 'Module deactivated', 'success');
+      const needs = enabled && moduleNeeds(id, modules.find((m) => m.id === id)?.config?.settings);
+      if (needs) addToast('Switched on, but shoppers do not see it yet: open the module and complete it.', 'warning');
+      else addToast(enabled ? 'Module activated' : 'Module deactivated', 'success');
     } catch {
       addToast('Failed to update module', 'error');
     }

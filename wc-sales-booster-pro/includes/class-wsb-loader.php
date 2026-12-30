@@ -230,14 +230,6 @@ class WSB_Loader {
                 'label' => __( 'Size Guides', 'wsb-pro' ),
                 'singular' => __( 'Size Guide', 'wsb-pro' ),
             ),
-            'wsb_faq_set'        => array(
-                'label' => __( 'FAQ Sets', 'wsb-pro' ),
-                'singular' => __( 'FAQ Set', 'wsb-pro' ),
-            ),
-            'wsb_aplus_template' => array(
-                'label' => __( 'A+ Templates', 'wsb-pro' ),
-                'singular' => __( 'A+ Template', 'wsb-pro' ),
-            ),
             'wsb_flash_sale'     => array(
                 'label' => __( 'Flash Sales', 'wsb-pro' ),
                 'singular' => __( 'Flash Sale', 'wsb-pro' ),

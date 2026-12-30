@@ -142,11 +142,12 @@ export default function PreviewProductPicker({ product, variation, selectedVaria
           <select
             id="wsb-preview-variation"
             style={st.select}
+            title="Automatic: the one that best shows this block"
             value={String(selectedVariation || 0)}
             onChange={(e) => onChange({ productId: product.id, variationId: parseInt(e.target.value, 10) })}
             data-wsb-picker-variation
           >
-            <option value="0">{ts('Automatic{label} — the one that best shows this block', { label: variation ? ` (${variation.label})` : '' })}</option>
+            <option value="0">{ts('Automatic{label}', { label: variation ? ` (${variation.label})` : '' })}</option>
             <option value="-1">None selected (as the page first loads)</option>
             {variations.map((v) => (
               <option key={v.id} value={v.id}>

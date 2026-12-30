@@ -5,6 +5,7 @@ const VARIANT_MAP = {
   inactive: 'wsb-badge--inactive',
   scheduled: 'wsb-badge--scheduled',
   info: 'wsb-badge--info',
+  pending: 'wsb-badge--scheduled',
 };
 
 export default function Badge({ status = 'inactive', label }) {
