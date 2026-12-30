@@ -311,7 +311,7 @@ class WSB_Module_Manager {
                 'name'     => 'Clip Coupon',
                 'category' => 'gamification',
                 'icon'     => 'confirmation_number',
-                'desc'     => 'Amazon-style clip coupon on product page.',
+                'desc'     => 'Coupon to apply with one click on product page.',
                 'class'    => 'clip-coupon',
                 'hook'     => 'woocommerce_single_product_summary',
                 'priority' => 14,

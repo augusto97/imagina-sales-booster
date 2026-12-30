@@ -203,7 +203,7 @@ class WSB_Loader {
                 woocommerce_wp_checkbox( array(
                     'id'          => '_wsb_clip_coupon',
                     'label'       => __( '✂️ Show as Clip Coupon', 'wsb-pro' ),
-                    'description' => __( 'Display this coupon as a clippable checkbox on the product page (Amazon-style).', 'wsb-pro' ),
+                    'description' => __( 'Display this coupon on the product page, to apply with one click.', 'wsb-pro' ),
                     'value'       => get_post_meta( $coupon_id, '_wsb_clip_coupon', true ),
                 ) );
             } );

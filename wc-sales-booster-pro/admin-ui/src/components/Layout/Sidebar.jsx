@@ -49,7 +49,7 @@ export default function Sidebar({ open, onClose }) {
       <div className="wsb-sidebar__header">
         <div className="wsb-sidebar__logo">
           <span className="wsb-sidebar__logo-icon">SB</span>
-          <span>Sales Booster Pro</span>
+          <span>Imagina Sales Booster</span>
         </div>
         <button className="wsb-sidebar__close" onClick={onClose} aria-label="Close menu">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>

@@ -61,7 +61,7 @@ export const MODULES = [
   { id: 'trust_badges', name: 'Trust Badges', category: 'trust', description: 'Payment trust badges and security seals.' },
   { id: 'return_policy', name: 'Return Policy', category: 'trust', description: 'Express return policy display with expandable detail.' },
   { id: 'chat_button', name: 'Chat / Contact Button', category: 'trust', description: 'WhatsApp, email, or live chat button with pre-filled message.' },
-  { id: 'clip_coupon', name: 'Clip Coupon', category: 'trust', description: 'Amazon-style clip coupon checkbox on product page.' },
+  { id: 'clip_coupon', name: 'Clip Coupon', category: 'trust', description: 'Coupon the shopper applies with one click on the product page.' },
 
   // ── Value & Shipping (5) ──
   { id: 'savings_calculator', name: 'Savings Calculator', category: 'value', description: 'Show savings amount and percentage on sale items.' },

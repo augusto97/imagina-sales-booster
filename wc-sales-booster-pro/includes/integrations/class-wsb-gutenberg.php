@@ -144,7 +144,7 @@ JS;
 			array(
 				array(
 					'slug'  => self::CATEGORY_SLUG,
-					'title' => __( 'WooCommerce Sales Booster', 'wsb-pro' ),
+					'title' => __( 'Imagina Sales Booster', 'wsb-pro' ),
 					'icon'  => 'chart-bar',
 				),
 			)

@@ -1,11 +1,11 @@
 <?php
 /**
- * Plugin Name: WooCommerce Sales Booster Pro
- * Plugin URI: https://example.com/wc-sales-booster-pro
- * Description: 31 conversion-optimized modules for WooCommerce product pages, cart and checkout, with a powerful conditional rule engine.
- * Version: 5.0.0
- * Author: Imagina
- * Author URI: https://example.com
+ * Plugin Name: Imagina Sales Booster
+ * Plugin URI: https://imaginawp.com/
+ * Description: 31 blocks for WooCommerce product pages, cart and checkout, with rules to choose where and when each one appears.
+ * Version: 5.1.0
+ * Author: Imagina WP
+ * Author URI: https://imaginawp.com/
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wsb-pro
@@ -21,7 +21,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Plugin constants.
-define( 'WSB_VERSION', '5.0.0' );
+define( 'WSB_VERSION', '5.1.0' );
 define( 'WSB_PLUGIN_FILE', __FILE__ );
 define( 'WSB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WSB_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -41,7 +41,7 @@ function wsb_check_requirements(): bool {
                 esc_html(
                     sprintf(
                         /* translators: 1: Required PHP version, 2: Current PHP version */
-                        __( 'WooCommerce Sales Booster Pro requires PHP %1$s or higher. You are running %2$s.', 'wsb-pro' ),
+                        __( 'Imagina Sales Booster requires PHP %1$s or higher. You are running %2$s.', 'wsb-pro' ),
                         WSB_MIN_PHP,
                         PHP_VERSION
                     )
@@ -55,7 +55,7 @@ function wsb_check_requirements(): bool {
         add_action( 'admin_notices', static function () {
             printf(
                 '<div class="notice notice-error"><p>%s</p></div>',
-                esc_html__( 'WooCommerce Sales Booster Pro requires WooCommerce to be installed and active.', 'wsb-pro' )
+                esc_html__( 'Imagina Sales Booster requires WooCommerce to be installed and active.', 'wsb-pro' )
             );
         } );
         return false;
