@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../utils/api';
-import { ts } from '../i18n';
+import { __, ts } from '../i18n';
 
 /**
  * Product (and variation) chooser for the live preview.
@@ -125,7 +125,7 @@ export default function PreviewProductPicker({ product, variation, selectedVaria
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontWeight: 600, color: '#111827', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
                     <span style={st.meta}>
-                      {[p.price_text, STOCK[p.stock_status] || p.stock_status, p.sku ? `SKU ${p.sku}` : '', `#${p.id}`].filter(Boolean).join(' · ')}
+                      {[p.price_text, __(STOCK[p.stock_status] || p.stock_status), p.sku ? `SKU ${p.sku}` : '', `#${p.id}`].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   {p.type === 'variable' && <span style={st.badge}>{ts('{n} variations', { n: p.variations })}</span>}
@@ -150,7 +150,7 @@ export default function PreviewProductPicker({ product, variation, selectedVaria
             <option value="-1">None selected (as the page first loads)</option>
             {variations.map((v) => (
               <option key={v.id} value={v.id}>
-                {[v.label, v.price_text, v.stock_status === 'outofstock' ? 'Out of stock' : (v.stock !== null ? `${v.stock} in stock` : STOCK[v.stock_status])].filter(Boolean).join(' · ')}
+                {[v.label, v.price_text, v.stock_status === 'outofstock' ? __('Out of stock') : (v.stock !== null ? ts('{n} in stock', { n: v.stock }) : __(STOCK[v.stock_status]))].filter(Boolean).join(' · ')}
               </option>
             ))}
           </select>
