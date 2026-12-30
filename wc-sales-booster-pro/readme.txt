@@ -4,7 +4,7 @@ Tags: woocommerce, product page, urgency, social proof, trust badges
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 5.2.0
+Stable tag: 5.2.1
 WC requires at least: 8.0
 WC tested up to: 11.4
 License: GPLv2 or later
@@ -63,6 +63,10 @@ Most modules are available as blocks, Elementor widgets and shortcodes. The modu
 Purchases, sales, visitors, best sellers, stock and ratings come from your store. If there is no data, the module does not appear. The return period, the delivery days, the guarantees and the discount levels are yours: those modules do not appear until you write or confirm them.
 
 == Changelog ==
+
+= 5.2.1 =
+* A/B tests: figures follow the format of your country
+* Long descriptions no longer touch the switches in the panel
 
 = 5.2.0 =
 * Removed the options that could show figures that are not real: simulated purchases, a number added to the sales, a countdown of its own for each visitor and a sold percentage written by hand
